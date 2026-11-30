@@ -7,7 +7,7 @@ import { OrganizationJsonLd } from "@/components/seo/JsonLd";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-ink">
+    <div className="marketing-shell flex min-h-screen flex-col bg-ink">
       {/* Entidade da marca: vale para todas as páginas públicas. */}
       <OrganizationJsonLd />
       {/* `useSearchParams` obriga um limite de Suspense; o componente não

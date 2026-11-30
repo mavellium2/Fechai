@@ -54,7 +54,7 @@ export function CalendarMonth({
 
   const isCurrentMonth = today.year === year && today.month === month;
 
-  const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(
+  const monthLabel = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", month: "long", year: "numeric" }).format(
     new Date(Date.UTC(year, month - 1, 1)),
   );
 

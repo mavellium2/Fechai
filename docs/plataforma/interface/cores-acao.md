@@ -50,17 +50,12 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
   repintar o produto inteiro de uma vez.
 - **Campo de busca:** lupa, botão de limpar e borda/anel de foco laranjas, como
   em `CrmLiveSearch`.
-- **Menu (painel e admin):** `ShellNav`/`MobileNav` compartilham a mesma regra —
-  **rótulo branco no painel escuro e `ink` no fundo claro**, **ícone laranja** e
-  marca de item ativo laranja (fundo `--tenant-nav-selected`, barra lateral,
-  avatar/badge). Vale para os dois contextos, inclusive com o tema invertido: o
-  `data-surface` escolhe `signal` (escuro) ou `signal-ink` (claro), nunca cor
-  nova. Quem define a cor é `src/components/shell/tenant-shell.css`, não só o
-  Tailwind do componente. Controles de abrir/fechar/fixar menu, perfil, sair,
-  trocar tema e "Voltar ao admin" seguem o mesmo critério. Separadores de uso
-  das abas (`FilterTabs`, `DisparosNav`, `StepTabs`) e o menu de agentes também
-  usam o laranja no ativo. Estados de cota (perto do limite/sem mensagens)
-  continuam `warn`/`danger`, e o dot de status do agente segue `success`/`warn`.
+- **Menu principal (painel e admin)** `ShellNav` e a gaveta `MobileNav`
+  usam texto e fundos neutros em ambos os temas. Os ícones e a barra da página
+  ativa usam `signal` no modo escuro e `signal-ink` no claro. Os mesmos tons
+  valem para os ícones dos controles de menu, perfil e tema. As regras de cor
+  ficam em `src/components/shell/tenant-shell.css`. Os avisos de cota usam
+  âmbar e vermelho, e o indicador do agente segue `success`/`warn`.
 
 ### Exemplo
 
@@ -78,7 +73,7 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
   `danger` (com texto/ícone, nunca só cor).
 - **Destrutivo:** "Excluir", "Arquivar" e confirmações finais continuam em
   `destructive`/`destructiveSolid`.
-- **Identidade e navegação estrutural:** wordmark, barra ativa do menu, links
+- **Identidade e navegação estrutural:** wordmark, foco no menu, links
   editoriais e botão `default` seguem `iris`.
 - **Dado e texto comum:** nome de lead, telefone, origem, título de card e
   rótulo de botão secundário não viram laranja. Se não é ícone nem CTA/filtro,
@@ -87,7 +82,7 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
 ## Checklist da página
 
 - [ ] Ícone de ação, CTA, filtros, aba, busca e interruptor ligado usam `signal`.
-- [ ] Nome de lead/card, rótulo de botão secundário e rótulo do menu continuam branco/preto; o laranja fica no ícone e no ativo.
+- [ ] Nome de lead/card e rótulo de botão secundário continuam neutros. No menu principal, o laranja fica nos ícones e na barra do item ativo.
 - [ ] Há no máximo um `cta` preenchido por seção; o resto é `action`.
 - [ ] `text-signal` não aparece em fundo `paper`; ícones sobre `paper` usam `signal-ink`.
 - [ ] `focus-visible` continua visível e com contraste; `disabled`/`loading` intactos.

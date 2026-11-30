@@ -88,7 +88,7 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
           <button type="button" onClick={toggleMenu} aria-label={expanded ? "Recolher menu" : "Expandir menu"} aria-expanded={expanded} className="tenant-icon-button">
             <Menu size={20} aria-hidden />
           </button>
-          <Link href={brandHref} className="tenant-rail-label tenant-wordmark font-display text-xl font-bold" aria-hidden={!expanded || undefined} tabIndex={expanded ? undefined : -1}>fechai<span className="text-signal">.</span></Link>
+          <Link href={brandHref} className="tenant-rail-label tenant-wordmark font-display text-xl font-bold" aria-hidden={!expanded || undefined} tabIndex={expanded ? undefined : -1}>fechai<span>.</span></Link>
           <button type="button" onClick={togglePin} aria-pressed={pinned} aria-label="Fixar menu aberto"
             title={pinned ? "Desafixar menu" : "Fixar menu aberto"} aria-hidden={!expanded || undefined} tabIndex={expanded ? undefined : -1}
             className={`tenant-icon-button tenant-rail-label tenant-pin ${pinned ? "tenant-pin-on" : ""}`}>
@@ -102,11 +102,11 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
         <details className="tenant-account">
           <summary title={brandSubtitle} aria-label={`Conta: ${brandSubtitle}`}>
             <span className="tenant-avatar">{initials}</span>
-            <span className="tenant-rail-label tenant-account-copy" aria-hidden={!expanded || undefined}><span className="block truncate text-xs font-medium">{brandSubtitle}</span><span className="block truncate text-micro text-neutral">{usage ? `${usage.used.toLocaleString("pt-BR")} de ${usage.limit.toLocaleString("pt-BR")} respostas` : footerLabel}</span></span>
+            <span className="tenant-rail-label tenant-account-copy" aria-hidden={!expanded || undefined}><span className="block truncate text-xs font-medium">{brandSubtitle}</span><span className="tenant-account-note block truncate text-micro">{usage ? `${usage.used.toLocaleString("pt-BR")} de ${usage.limit.toLocaleString("pt-BR")} respostas` : footerLabel}</span></span>
           </summary>
           <div className="tenant-account-menu">
-            <p className="truncate px-3 py-2 text-xs text-neutral" title={userLabel}>{userLabel}</p>
-            {usage && <p className="px-3 pb-2 text-xs text-neutral">{usage.used.toLocaleString("pt-BR")} de {usage.limit.toLocaleString("pt-BR")} respostas{usage.isTrial ? ` · ${usage.trialExpired ? "teste encerrado" : `${usage.trialDaysLeft ?? 0} dias de teste`}` : ""}</p>}
+            <p className="tenant-account-note truncate px-3 py-2 text-xs" title={userLabel}>{userLabel}</p>
+            {usage && <p className="tenant-account-note px-3 pb-2 text-xs">{usage.used.toLocaleString("pt-BR")} de {usage.limit.toLocaleString("pt-BR")} respostas{usage.isTrial ? ` · ${usage.trialExpired ? "teste encerrado" : `${usage.trialDaysLeft ?? 0} dias de teste`}` : ""}</p>}
             <Link href={accountHref}><Settings size={16} aria-hidden />{context === "admin" ? "Contas da plataforma" : "Configurações"}</Link>
             <form action={signOutAction} onSubmit={onSignOut} data-leave-page><button type="submit"><LogOut size={16} aria-hidden />Sair da conta</button></form>
           </div>
@@ -116,7 +116,7 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
         {banner}
         <div className="tenant-mobile-header">
           <MobileNav items={navItems} title="fechai" subtitle={brandSubtitle} usage={usage} variant="tenant" themeControl={<TenantThemeToggle />} />
-          <Link href={brandHref} className="font-display font-bold">fechai<span className="text-signal">.</span></Link>
+          <Link href={brandHref} className="tenant-wordmark font-display font-bold">fechai<span>.</span></Link>
           <Link href={accountHref} aria-label={context === "admin" ? "Contas da plataforma" : "Configurações da conta"} className="tenant-avatar">{initials}</Link>
         </div>
         {context === "admin" && <header className="tenant-admin-header">

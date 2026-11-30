@@ -36,12 +36,8 @@ const ICONS = {
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
 
 /**
- * Navegação lateral dos painéis (dashboard e admin). Tenant e admin usam o
- * mesmo estilo `tenant`: rótulo branco/preto, ícone laranja e marca laranja no
- * item ativo — quem decide as cores é `tenant-shell.css` (as classes Tailwind
- * aqui são só o foco e o fallback do ramo antigo). A barra signal marca o ativo
- * nos dois contextos. `collapsed` vale só da sidebar antiga; a gaveta mobile
- * sempre passa os labels visíveis.
+ * Navegação lateral dos painéis e da gaveta mobile. O estilo compartilhado
+ * `tenant` vem de `tenant-shell.css` e usa a barra laranja para indicar a página.
  */
 export function ShellNav({
   items,
@@ -72,10 +68,9 @@ export function ShellNav({
             className={cn(
               "relative flex items-center gap-2.5 rounded-control px-3 py-2 font-mono text-micro uppercase tracking-[0.15em] transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
-              actionFocus,
               variant === "tenant"
                 ? `tenant-nav-link ${active ? "tenant-nav-active" : ""}`
-                : active ? "bg-signal/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white",
+                : cn(actionFocus, active ? "bg-signal/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white"),
               collapsed && variant !== "tenant" && "justify-center px-0",
             )}
           >
