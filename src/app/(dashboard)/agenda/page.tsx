@@ -5,7 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { Clock, UsersRound } from "lucide-react";
-import { requireTenant } from "@/lib/session";
+import { requirePagePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,7 @@ import { isGoogleCalendarConfigured } from "@/modules/scheduling/google";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import {
   getClinicorpStatus,
-  listClinicorpAgenda,
+  listClinicorpAgendas,
   type ClinicorpAgenda,
   type ClinicorpAgendaItem,
 } from "@/modules/scheduling/clinicorp";
@@ -26,7 +26,9 @@ import { placeIcloudItems } from "@/modules/scheduling/icloud-agenda-view";
 import { listMonthAppointments, listMonthAppointmentReschedules } from "@/modules/scheduling/repository";
 import { loadAppointmentOriginHours } from "@/modules/reports/origin-hours";
 import { clockInZone, dayKeyInZone, todayInZone } from "@/modules/scheduling/time";
-import { agendaVersion, monthDays, warmNeighborMonths } from "@/modules/scheduling/agenda-pulse";
+import { agendaUnitScope, agendaVersion, monthDays, warmNeighborMonths } from "@/modules/scheduling/agenda-pulse";
+import { leadWhereForUnits } from "@/modules/units/units";
+import { FilterTabs } from "@/components/ui/filter-tabs";
 import { AgendaLiveRefresh } from "./AgendaLiveRefresh";
 import { leadStatusLabel } from "../conversas/leadStatus";
 import { CalendarMonth } from "./CalendarMonth";
@@ -38,6 +40,9 @@ export const metadata: Metadata = { title: "Agenda" };
 
 /** As agendas de fora que a página espera juntas: Clinicorp e Calendário da Apple. */
 type ExternalAgendas = [ClinicorpAgenda, IcloudAgenda];
+
+/** Chave do filtro de unidade que volta a mostrar todas as da pessoa. */
+const ALL_UNITS = "todas";
 
 /** Quantos contatos mostrar no painel lateral — o resto fica em /contatos. */
 const SIDEBAR_CONTACTS = 6;
@@ -67,10 +72,14 @@ async function Await<T>({ promise, children }: { promise: Promise<T>; children: 
 export default async function AgendaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ano?: string; mes?: string; dia?: string; google?: string }>;
+  searchParams: Promise<{ ano?: string; mes?: string; dia?: string; google?: string; unidade?: string }>;
 }) {
-  const { tenantId } = await requireTenant();
-  const { ano, mes, dia, google } = await searchParams;
+  const { tenantId, member } = await requirePagePermission("agenda:operar");
+  const { ano, mes, dia, google, unidade } = await searchParams;
+  // SEG-07: a agenda de uma unidade, ou de todas as da pessoa. Quem atua só em
+  // algumas unidades nunca vê as consultas nem as clínicas das outras.
+  const unitView = await agendaUnitScope(tenantId, member, unidade);
+  const unitParam = unitView.scope.selected;
 
   // Tudo que não depende do fuso sai junto com o agente: uma ida ao banco a
   // menos em série em cada troca de mês.
@@ -92,7 +101,7 @@ export default async function AgendaPage({
     getClinicorpStatus(tenantId),
     getIcloudStatus(tenantId),
     prisma.lead.findMany({
-      where: { tenantId, isTest: false },
+      where: { tenantId, isTest: false, ...leadWhereForUnits(unitView.scope) },
       orderBy: { createdAt: "desc" },
       take: 100,
       select: { id: true, name: true, phone: true, status: true },
@@ -126,7 +135,7 @@ export default async function AgendaPage({
   const clinicorpActive = Boolean(features.clinicorpEnabled && clinicorp?.businessId);
   // Começa já e NÃO é esperada aqui: entra pelo `<Suspense>` lá embaixo.
   const clinicorpAgenda: Promise<ClinicorpAgenda> = clinicorpActive
-    ? listClinicorpAgenda(tenantId, from, to, config.timezone)
+    ? listClinicorpAgendas(tenantId, from, to, config.timezone, unitView.businessIds)
     : Promise.resolve({ status: "off" });
   // Calendário da Apple: habilitado, com calendário escolhido e senha ainda
   // válida (revogada, a tela já avisa e não há o que ler).
@@ -137,8 +146,8 @@ export default async function AgendaPage({
   const externalActive = clinicorpActive || icloudActive;
   const externalAgendas: Promise<ExternalAgendas> = Promise.all([clinicorpAgenda, icloudAgenda]);
   const [{ rows: monthRows, byDay }, reschedules] = await Promise.all([
-    listMonthAppointments(tenantId, year, month, config.timezone),
-    listMonthAppointmentReschedules(tenantId, year, month, config.timezone),
+    listMonthAppointments(tenantId, year, month, config.timezone, unitView.appointmentWhere),
+    listMonthAppointmentReschedules(tenantId, year, month, config.timezone, unitView.appointmentWhere),
   ]);
   const historyByDay = new Map<string, typeof reschedules>();
   for (const row of reschedules) {
@@ -156,7 +165,7 @@ export default async function AgendaPage({
 
   // Depois da resposta: o mês anterior e o seguinte ficam no cache, e o
   // clique em ‹ › não espera as agendas externas.
-  if (externalActive) after(() => warmNeighborMonths(tenantId, year, month, config.timezone));
+  if (externalActive) after(() => warmNeighborMonths(tenantId, year, month, config.timezone, unitView.businessIds));
 
   const hrefFor = ({
     year: y = year,
@@ -169,6 +178,14 @@ export default async function AgendaPage({
   }) => {
     const p = new URLSearchParams({ ano: String(y), mes: String(m) });
     if (day) p.set("dia", String(day));
+    if (unitParam) p.set("unidade", unitParam);
+    return `/agenda?${p}`;
+  };
+  // Trocar de unidade mantém o mês e o dia abertos.
+  const unitHref = (key: string) => {
+    const p = new URLSearchParams({ ano: String(year), mes: String(month) });
+    if (selectedDay) p.set("dia", String(selectedDay));
+    if (key !== ALL_UNITS) p.set("unidade", key);
     return `/agenda?${p}`;
   };
 
@@ -234,6 +251,7 @@ export default async function AgendaPage({
     defaultDuration: config.durationMinutes,
     durations: config.durations,
     requiresContact: Boolean(features.clinicorpEnabled && clinicorp?.syncEnabled),
+    unitId: unitParam,
   };
 
   const local = {
@@ -258,6 +276,7 @@ export default async function AgendaPage({
         version={agendas ? agendaVersion(local, agendas[0], agendas[1]) : null}
         dataAsOf={agendas ? (fetched.length ? Math.min(...fetched) : renderedAt) : null}
         updatedAt={updatedAt}
+        unit={unitParam}
       />
     );
   };
@@ -404,6 +423,18 @@ export default async function AgendaPage({
           </>
         }
       />
+
+      {unitView.scope.units.length > 1 && (
+        <FilterTabs
+          options={[
+            { key: ALL_UNITS, label: unitView.scope.restricted ? "Minhas unidades" : "Todas as unidades" },
+            ...unitView.scope.units.map((unit) => ({ key: unit.id, label: unit.name })),
+          ]}
+          active={unitParam ?? ALL_UNITS}
+          href={unitHref}
+          label="Unidade"
+        />
+      )}
 
       {/* Resultado da ida ao Google — a rota de callback devolve por query. */}
       {google === "conectado" && <Alert tone="success">Google Agenda conectado.</Alert>}

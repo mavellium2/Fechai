@@ -68,7 +68,7 @@ export async function adminApproveGap(tenantId: string, gapId: string, answer: s
 export async function adminResumeGap(tenantId: string, gapId: string, message: string): Promise<Result> {
   const auth = await requireMavelliumResponder(tenantId);
   if ("error" in auth) return { ok: false, error: auth.error };
-  const result = await resumeAnsweredGap(tenantId, gapId, message);
+  const result = await resumeAnsweredGap(tenantId, gapId, message, auth.actor);
   if (result.ok && result.resume) {
     await recordAudit({
       event: "knowledge.gap_resumed",

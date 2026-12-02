@@ -3,11 +3,8 @@
 import { useActionState, useCallback, useEffect, useId, useState, useTransition } from "react";
 import { useActionToast } from "@/components/ui/toast";
 import { RefreshCw } from "lucide-react";
-import {
-  MAX_GROUP_REASON,
-  type GroupListResult,
-  type HandoffConfig,
-} from "@/modules/agent-engine/handoff";
+import { MAX_GROUP_REASON, type HandoffConfig } from "@/modules/agent-engine/handoff-config";
+import type { GroupListResult } from "@/modules/agent-engine/handoff";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";

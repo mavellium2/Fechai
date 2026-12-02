@@ -94,7 +94,7 @@ describe("reação no webhook do WhatsApp", () => {
 
     expect(response.status).toBe(200);
     expect(mocks.conversationUpdate).toHaveBeenCalledWith({
-      where: { id: "conversa-1" },
+      where: { id: "conversa-1", tenantId: expect.any(String) },
       data: { agentPaused: true, needsHuman: true },
     });
     expect(mocks.notifyHandoffGroup).toHaveBeenCalledWith(

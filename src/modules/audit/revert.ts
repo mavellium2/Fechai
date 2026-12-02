@@ -52,7 +52,11 @@ type RevertibleModel = {
 const REVERTIBLE_MODELS: Record<string, RevertibleModel> = {
   Tenant: {
     delegate: "tenant",
-    fields: ["status", "planKey", "messageLimitOverride", "priceCentsOverride", "trialEndsAt"],
+    fields: [
+      "status", "planKey", "messageLimitOverride", "priceCentsOverride", "trialEndsAt",
+      // SEG-22: limites de equipe, unidades e números por conta.
+      "userLimitOverride", "unitLimitOverride", "whatsappNumberLimitOverride",
+    ],
     restorable: false,
     label: "conta",
     gender: "f",

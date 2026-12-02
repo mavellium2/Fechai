@@ -11,7 +11,7 @@ describe("contexto de envio, sem interpretação nem interferência", () => {
     db.message.findFirst.mockResolvedValue({ id: "m", conversationId: "c", createdAt: at });
     await recordMessageContext("t", "m", "contact_reminder");
     expect(db.message.findFirst.mock.calls[0][0].where).toEqual({ id: "m", role: "assistant", conversation: { tenantId: "t", isTest: false, lead: { isTest: false } } });
-    expect(db.reportEvent.upsert.mock.calls[0][0]).toEqual({ where: { dedupKey: "contact-context:t:c:contact_reminder:m" }, update: {},
+    expect(db.reportEvent.upsert.mock.calls[0][0]).toEqual({ where: { dedupKey: "contact-context:t:c:contact_reminder:m", tenantId: "t" }, update: {},
       create: { tenantId: "t", conversationId: "c", kind: "contact_reminder", dedupKey: "contact-context:t:c:contact_reminder:m", createdAt: at } });
     expect(contextEventMessageId("contact_reminder", "contact-context:t:c:contact_reminder:m")).toBe("m");
     expect(contextEventMessageId("qualified", "contact-context:t:c:qualified:m")).toBeUndefined();

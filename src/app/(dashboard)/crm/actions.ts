@@ -22,7 +22,7 @@ import { recordAudit, recordDeletion } from "@/modules/audit/log";
 export async function moveCrmCard(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:operar");
     const tenantId = session.user.tenantId;
     const userId = session.user.id;
     const leadId = form.get("leadId");
@@ -64,7 +64,7 @@ export type CrmCardPageResult =
 export async function loadMoreCrmCards(params: CrmSearchParams, stageId: string, cursor: string): Promise<CrmCardPageResult> {
   try {
     if (!(await auth())?.user) return { ok: false, error: "Sua sessão expirou." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:ver");
     if (!validCrmId(stageId) || !validCrmId(cursor)) return { ok: false, error: "Não foi possível carregar mais leads." };
     const result = await listCrmBoardCards({ tenantId: session.user.tenantId, params, stageId, cursor });
     return { ok: true, ...result };
@@ -82,7 +82,7 @@ export async function loadMoreCrmCards(params: CrmSearchParams, stageId: string,
 export async function createCrmLead(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:operar");
     const tenantId = session.user.tenantId;
     const stageId = form.get("stageId");
     const rawName = form.get("name");
@@ -133,7 +133,7 @@ export async function createCrmLead(_previous: ActionResult | null, form: FormDa
 export async function deleteCrmLead(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:operar");
     const leadId = form.get("leadId");
     if (!validCrmId(leadId)) return { ok: false, code: "validation", error: "O lead não está disponível." };
 
@@ -165,7 +165,7 @@ export async function deleteCrmLead(_previous: ActionResult | null, form: FormDa
 export async function saveCrmLead(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:operar");
     const leadId = form.get("leadId");
     if (!validCrmId(leadId)) return { ok: false, code: "validation", error: "O lead não está disponível." };
     if (form.get("operation") === "claim") {

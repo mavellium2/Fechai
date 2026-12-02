@@ -30,7 +30,7 @@ export async function recoverPendingAgentReply(
       leadId: true,
       isTest: true,
       lastInboundAt: true,
-      whatsappProvider: true,
+      whatsappProvider: true, whatsappInstanceId: true,
       lead: { select: { phone: true, isTest: true } },
       messages: {
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -49,7 +49,7 @@ export async function recoverPendingAgentReply(
     return { status: "failed", error: "Este contato está bloqueado. A mensagem não foi enviada." };
   }
 
-  const channel = await findWhatsappChannel(tenantId, conversation.whatsappProvider);
+  const channel = await findWhatsappChannel(tenantId, conversation.whatsappProvider, conversation.whatsappInstanceId);
   if (!channel?.externalId) {
     return { status: "failed", error: "O número desta conversa está desconectado. Reconecte-o antes de responder." };
   }
@@ -117,7 +117,7 @@ export async function recoverPendingAgentReply(
       agent,
       media: result.media,
     });
-    await setConversationChannel(conversation, providerName, { onlyIfUnset: true });
+    await setConversationChannel(tenantId, conversation, providerName, { onlyIfUnset: true });
     return { status: "sent" };
   } catch (error) {
     console.error("[conversation recovery] falha ao responder mensagem pendente", error);

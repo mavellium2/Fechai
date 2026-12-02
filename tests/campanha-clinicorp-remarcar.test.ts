@@ -15,7 +15,9 @@ const db = vi.hoisted(() => ({
   lead: { findFirst: vi.fn() },
 }));
 const clinicorp = vi.hoisted(() => ({ push: vi.fn(), cancel: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: db }));
+vi.mock("@/lib/prisma", async () => ({
+  prisma: { ...db, ...(await import("./helpers/units-mock")).primaryUnitPrisma() },
+}));
 vi.mock("@/modules/scheduling/icloud", () => ({
   pushEventToIcloud: async () => ({ status: "skipped" }), updateIcloudEvent: async () => ({ status: "skipped" }),
   deleteIcloudEvent: async () => true, listIcloudBusyBlocks: async () => [], hasIcloudConflict: async () => false,

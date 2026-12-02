@@ -34,7 +34,7 @@ export async function ingestDocument(input: {
 
   const chunks = chunkText(input.content);
   if (chunks.length === 0) {
-    await prisma.knowledgeDocument.update({ where: { id: doc.id }, data: { status: "ready" } });
+    await prisma.knowledgeDocument.update({ where: { id: doc.id, tenantId: doc.tenantId }, data: { status: "ready" } });
     return doc;
   }
 
@@ -62,7 +62,7 @@ export async function ingestDocument(input: {
   }
 
   const status = embeddings ? "ready" : isEmbeddingConfigured() ? "failed" : "no_embeddings";
-  await prisma.knowledgeDocument.update({ where: { id: doc.id }, data: { status } });
+  await prisma.knowledgeDocument.update({ where: { id: doc.id, tenantId: doc.tenantId }, data: { status } });
   return { ...doc, status };
 }
 
@@ -112,14 +112,14 @@ export async function updateDocument(
   if (!existing) return null;
 
   await prisma.knowledgeDocument.update({
-    where: { id: documentId },
+    where: { tenantId, id: documentId },
     data: { title: input.title, content: input.content, status: "pending" },
   });
   await prisma.knowledgeChunk.deleteMany({ where: { documentId, tenantId } });
 
   const chunks = chunkText(input.content);
   if (chunks.length === 0) {
-    return prisma.knowledgeDocument.update({ where: { id: documentId }, data: { status: "ready" } });
+    return prisma.knowledgeDocument.update({ where: { tenantId, id: documentId }, data: { status: "ready" } });
   }
 
   let embeddings: number[][] | null = null;
@@ -141,7 +141,7 @@ export async function updateDocument(
   }
 
   const status = embeddings ? "ready" : isEmbeddingConfigured() ? "failed" : "no_embeddings";
-  return prisma.knowledgeDocument.update({ where: { id: documentId }, data: { status } });
+  return prisma.knowledgeDocument.update({ where: { tenantId, id: documentId }, data: { status } });
 }
 
 /** Publish a tested local draft atomically. Embedding/network work precedes the transaction. */

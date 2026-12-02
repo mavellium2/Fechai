@@ -12,6 +12,8 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
+// Trocar a senha esquece o estado da sessão no Redis (SEG-04).
+vi.mock("@/lib/redis", () => ({ redis: { get: vi.fn(async () => null), set: vi.fn(), del: vi.fn(async () => 1) } }));
 vi.mock("@/lib/bunny", () => ({ deleteFromBunny: vi.fn(async () => {}) }));
 vi.mock("@/modules/voice/fish", () => ({ deleteVoice: vi.fn(async () => {}) }));
 vi.mock("@/modules/tenants/provision", () => ({ createTenantWithOwner: vi.fn() }));
@@ -32,7 +34,8 @@ describe("admin troca senha de usuário", () => {
     const result = await adminSetUserPassword("u1", "Nova#Senha7x");
     expect(result).toEqual({ ok: true, email: owner.email, tenantId: "t1", tempPassword: undefined });
     const { data, where } = db.user.update.mock.calls[0][0];
-    expect(where).toEqual({ id: "u1" });
+    expect(where).toEqual({ id: "u1", tenantId: "t1" });
+    expect(data.sessionVersion).toEqual({ increment: 1 });
     expect(data.passwordHash).not.toContain("Nova#Senha7x");
     expect(await bcrypt.compare("Nova#Senha7x", data.passwordHash)).toBe(true);
   });

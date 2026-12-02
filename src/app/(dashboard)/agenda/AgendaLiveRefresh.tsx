@@ -37,6 +37,7 @@ export function AgendaLiveRefresh({
   version,
   dataAsOf,
   updatedAt,
+  unit = null,
 }: {
   year: number;
   month: number;
@@ -54,6 +55,8 @@ export function AgendaLiveRefresh({
   dataAsOf: number | null;
   /** Hora (no fuso da agenda) em que a página foi desenhada. */
   updatedAt: string;
+  /** SEG-07: a unidade escolhida na agenda; o pulso calcula a versão do mesmo recorte. */
+  unit?: string | null;
 }) {
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
@@ -66,12 +69,12 @@ export function AgendaLiveRefresh({
   const checkedAt = pulse && pulse.version === version ? pulse.checkedAt : updatedAt;
 
   // O intervalo é criado uma vez; o que ele lê muda a cada página desenhada.
-  const current = useRef({ year, month, version });
+  const current = useRef({ year, month, version, unit });
   const inFlight = useRef(false);
   const lastRun = useRef(0);
   useEffect(() => {
-    current.current = { year, month, version };
-  }, [year, month, version]);
+    current.current = { year, month, version, unit };
+  }, [year, month, version, unit]);
 
   const check = useCallback(
     async (fromClick: boolean) => {
@@ -80,9 +83,9 @@ export function AgendaLiveRefresh({
       lastRun.current = Date.now();
       setChecking(true);
       setManual(fromClick);
-      const { year: y, month: m, version: shown } = current.current;
+      const { year: y, month: m, version: shown, unit: u } = current.current;
       try {
-        const res = await fetch(`/api/agenda/pulso?ano=${y}&mes=${m}`, { cache: "no-store" });
+        const res = await fetch(`/api/agenda/pulso?ano=${y}&mes=${m}${u ? `&unidade=${encodeURIComponent(u)}` : ""}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const next = (await res.json()) as Pulse;
         setFailed(false);

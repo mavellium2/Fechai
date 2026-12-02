@@ -11,11 +11,14 @@ import {
   hasConflictAnywhere,
   listUpcomingLeadAppointments,
 } from "@/modules/scheduling/repository";
+import type { AgendaUnit } from "@/modules/units/units";
+import { conversationAgendaUnit } from "./agenda-unit";
 import { dayKeyInZone as dayKeyOf, formatInZone, parseLocalDateTime } from "@/modules/scheduling/time";
 import { parseKind } from "@/modules/scheduling/dimensions";
 import { clinicorpConfirmationPending } from "@/modules/scheduling/clinicorp";
 import { DISQUALIFY_REASONS, parseReason } from "./disqualify";
-import { handoffPausesAgent, notifyHandoffGroup, handoffToolDescription, type HandoffConfig } from "./handoff";
+import { handoffPausesAgent, notifyHandoffGroup } from "./handoff";
+import { handoffToolDescription, type HandoffConfig } from "./handoff-config";
 import type { HandoffTrigger } from "./handoff-notice";
 import { ACTION_BY_KEY, type ActionKey } from "./actions";
 import { offerAlternativeSlots, runSchedulingTool, SCHEDULING_TOOLS, schedulingToolAllowed } from "./scheduling-tools";
@@ -55,6 +58,12 @@ export type ToolContext = {
   campaign?: LeadCampaign | null;
   /** Arquivos da campanha que o agente pediu para enviar depois do texto. */
   outgoingMedia?: { assetId: string; url: string; kind: string; name: string; mime: string }[];
+  /**
+   * SEG-07: a agenda da unidade da conversa (cadeira e clínica do Clinicorp),
+   * resolvida uma vez por turno por `conversationAgendaUnit`. `undefined` = não
+   * resolvida; `null` = conta com uma unidade só (a agenda inteira).
+   */
+  unit?: AgendaUnit | null;
 };
 type Handler = (ctx: ToolContext, args: Record<string, unknown>) => Promise<string>;
 
@@ -297,7 +306,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
     },
     handler: async (ctx, args) => {
       const name = str(args.name);
-      await prisma.lead.update({ where: { id: ctx.leadId }, data: { status: "warm" } });
+      await prisma.lead.update({ where: { id: ctx.leadId, tenantId: ctx.tenantId }, data: { status: "warm" } });
       // Nome definido pela equipe (`nameEditedAt`) vale mais que o do agente.
       const named = name
         ? (await prisma.lead.updateMany({ where: { id: ctx.leadId, tenantId: ctx.tenantId, nameEditedAt: null }, data: { name } })).count
@@ -320,7 +329,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       },
     },
     handler: async (ctx, args) => {
-      await prisma.lead.update({ where: { id: ctx.leadId }, data: { status: "hot" } });
+      await prisma.lead.update({ where: { id: ctx.leadId, tenantId: ctx.tenantId }, data: { status: "hot" } });
       await recordReportEvent({ tenantId: ctx.tenantId, conversationId: ctx.conversationId,
         kind: "qualified", procedure: str(args.procedure) });
       // Notificação simples (stub): trocar por e-mail/webhook real depois.
@@ -361,7 +370,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
     handler: async (ctx, args) => {
       if (!ctx.agentId) return "Não foi possível agendar agora. Ofereça falar com um atendente.";
 
-      const cfg = await getScheduleConfig(ctx.agentId);
+      const cfg = await getScheduleConfig(ctx.agentId, ctx.tenantId);
       const date = str(args.date);
       const time = str(args.time);
       if (!date || !time) return "Faltou a data ou a hora. Pergunte ao contato e tente de novo.";
@@ -425,7 +434,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       // Olha a nossa agenda E a do Clinicorp, quando conectado: a recepção
       // marca paciente direto no sistema da clínica e esses horários nunca
       // passaram por aqui.
-      if (!slot.eventSlot && await hasConflictAnywhere(ctx.tenantId, startsAt, endsAt, cfg.timezone)) {
+      if (!slot.eventSlot && await hasConflictAnywhere(ctx.tenantId, startsAt, endsAt, cfg.timezone, undefined, undefined, await conversationAgendaUnit(ctx))) {
         // Lead de campanha com agenda restrita: as alternativas são as da
         // campanha, nunca o leque normal da agenda.
         if (slot.campaign && restrictsSchedule(slot.campaign.rules)) {

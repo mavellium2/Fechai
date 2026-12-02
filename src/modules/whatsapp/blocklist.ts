@@ -107,18 +107,4 @@ export async function listBlockedNumbers(tenantId: string): Promise<BlockedNumbe
   });
 }
 
-/**
- * Exibe o número canônico de volta em forma de telefone BR. O nono dígito foi
- * descartado na entrada de propósito (ver `canonicalPhone`), então o que se
- * mostra é "(11) 8765-4321" mesmo quando a pessoa digitou o celular com nove —
- * a alternativa seria guardar as duas formas e ter que explicar qual vale.
- */
-export function formatBlockedPhone(canonical: string): string {
-  // Só 10 dígitos: depois de `canonicalPhone` um número BR é sempre DDD + 8. Um
-  // canônico de 11 é estrangeiro (o `+1 415...` da vida) e vestir máscara de
-  // DDD nele mostraria um número que não existe.
-  if (canonical.length === 10) {
-    return canonical.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
-  }
-  return canonical;
-}
+export { formatBlockedPhone } from "./blocklist-input";

@@ -11,6 +11,7 @@ import { TypingToCheck } from "@/components/ui/TypingToCheck";
 import { EmailField, PasswordField } from "../../_components/fields";
 import { GoogleButton } from "./GoogleButton";
 import { loginBlockStatus } from "./actions";
+import { loginErrorMessage } from "@/modules/auth/login-errors";
 
 type Phase = "idle" | "loading" | "done";
 
@@ -55,6 +56,13 @@ export function LoginForm({
     });
 
     if (result?.error) {
+      // Senha certa, acesso desativado pela clínica (SEG-06): o servidor só
+      // manda este código para quem acertou a senha.
+      if (result.code === "inactive") {
+        setFormError(loginErrorMessage("inactive"));
+        setPhase("idle");
+        return;
+      }
       // O NextAuth devolve um erro genérico de propósito (não conta ao cliente
       // se o e-mail existe). O motivo real — bloqueio por tentativas — só sai
       // desta consulta, senão a pessoa ficaria tentando a senha certa sem

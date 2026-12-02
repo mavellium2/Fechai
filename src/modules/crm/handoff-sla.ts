@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { sendMail } from "@/lib/mail";
 import { panelBaseUrl } from "@/modules/agent-engine/handoff";
 import { parseScheduleConfig } from "@/modules/scheduling/config";
@@ -7,6 +8,7 @@ import { getWeeklyAvailability, type WeeklyAvailability } from "@/modules/schedu
 import { reflectHandoffInGroup } from "./handoff-panel";
 import { crmDurationLabel } from "./sla";
 import { recordCrmTrail } from "./trail";
+import { MANAGER_ROLES, teamMemberWhere } from "@/modules/team/members";
 
 /**
  * Prazo do transbordo (CRM-10).
@@ -103,7 +105,7 @@ export const handoffSlaText = {
 
 /** E-mail único por conta e volta, com o link de cada card. Sem nome, telefone ou texto da conversa. */
 async function emailOwners(tenantId: string, leads: { leadId: string; waited: number }[], sla: HandoffSla) {
-  const owners = await prisma.user.findMany({ where: { tenantId, role: "OWNER", usesProduct: true }, select: { email: true } });
+  const owners = await prisma.user.findMany({ where: { ...teamMemberWhere(tenantId), teamRole: { in: [...MANAGER_ROLES] } }, select: { email: true } });
   if (!owners.length) return;
   const base = panelBaseUrl()?.match(/^https?:\/\//) ? panelBaseUrl() : null;
   const lines = leads.map(({ leadId, waited }) =>
@@ -128,7 +130,12 @@ async function emailOwners(tenantId: string, leads: { leadId: string; waited: nu
 export type HandoffSlaScan = { alerts: number; escalations: number };
 
 /** Uma volta do worker. Nunca lança: falha de uma conta não segura as outras. */
-export async function scanHandoffSla(now = new Date()): Promise<HandoffSlaScan> {
+/** Varre todas as contas: roda como sistema (escopo por conta, SEG-02). */
+export function scanHandoffSla(now = new Date()): Promise<HandoffSlaScan> {
+  return systemScope("worker: prazo do transbordo", () => scanAllNotices(now));
+}
+
+async function scanAllNotices(now: Date): Promise<HandoffSlaScan> {
   const result: HandoffSlaScan = { alerts: 0, escalations: 0 };
   let notices;
   try {

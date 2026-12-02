@@ -23,7 +23,7 @@ import {
 import { recordUsage } from "@/modules/ai/usage";
 import { parseScheduleConfig, scheduleSystemContext } from "@/modules/scheduling/config";
 import { getToolSchemas, runToolHandler, type ToolContext } from "./tools";
-import { parseHandoffConfig } from "./handoff";
+import { parseHandoffConfig } from "./handoff-config";
 import { leadAppointmentsContext } from "./scheduling-tools";
 import { appendMessage, getRecentMessages } from "./conversation";
 import { autoReturnTurnInstruction } from "./handoff-notice";
@@ -159,7 +159,7 @@ export async function runAgentTurn(input: {
   // checa antes de resolver agente/persona porque nem chega a valer a pena
   // montar contexto para um turno que não vai gerar resposta.
   const paused = await prisma.conversation.findUnique({
-    where: { id: conversationId },
+    where: { tenantId, id: conversationId },
     select: { agentPaused: true, isTest: true },
   });
   if (paused?.agentPaused) {
@@ -169,7 +169,7 @@ export async function runAgentTurn(input: {
   async function requestTeamAttention() {
     const at = new Date();
     const marked = await prisma.conversation
-      .update({ where: { id: conversationId }, data: { needsHuman: true } })
+      .update({ where: { tenantId, id: conversationId }, data: { needsHuman: true } })
       .catch(() => null);
     if (marked && !paused?.isTest && !input.dryRunScheduling) {
       await moveLeadToStage(tenantId, leadId, "waiting_human", "system", { reason: "handoff", conversationId, key: incomingMessageId, at });
@@ -215,18 +215,16 @@ export async function runAgentTurn(input: {
   // costuma ter desligado para mexer nele, e um sandbox mudo obrigava a
   // religar (voltando a atender cliente de verdade) só para conferir a
   // mudança. Mesma lógica do `skipUsageCheck` acima.
-  if (agent && !agent.enabled && !input.skipEnabledCheck) {
+  if (!agent.enabled && !input.skipEnabledCheck) {
     await requestTeamAttention();
     return { reply: "", toolsUsed: [], status: "agent_off" };
   }
 
   const [actions, history] = await Promise.all([
-    agent
-      ? prisma.tenantAction.findMany({
-          where: { agentId: agent.id, enabled: true },
-          select: { key: true, config: true },
-        })
-      : Promise.resolve([]),
+    prisma.tenantAction.findMany({
+      where: { tenantId, agentId: agent.id, enabled: true },
+      select: { key: true, config: true },
+    }),
     input.historyOverride ? Promise.resolve([...input.historyOverride.map(message => ({ ...message, createdAt: new Date() })), { role: "user", content: userMessage, createdAt: new Date() }]) : getRecentMessages(conversationId, 10),
   ]);
 
@@ -234,14 +232,14 @@ export async function runAgentTurn(input: {
   // como saber depois qual agente respondeu o quê.
   // O agente da campanha não vira o dono da conversa: terminada a campanha, o
   // lead volta ao de sempre (o original de onde a cópia saiu, ou o principal).
-  const owner = campaignAgentId ? leadCampaign?.campaign.baseAgentId ?? null : agent?.id ?? null;
+  const owner = campaignAgentId ? leadCampaign?.campaign.baseAgentId ?? null : agent.id;
   if (owner) {
     await prisma.conversation
-      .updateMany({ where: { id: conversationId, agentId: null }, data: { agentId: owner } })
+      .updateMany({ where: { tenantId, id: conversationId, agentId: null }, data: { agentId: owner } })
       .catch(() => {});
   }
 
-  const retrieved = agent ? await retrieveContext(tenantId, agent.id, userMessage, input.sandboxDraft) : null;
+  const retrieved = await retrieveContext(tenantId, agent.id, userMessage, input.sandboxDraft);
   const context = retrieved?.text ?? "";
 
   // Expediente e data de hoje entram no prompt quando o agendamento está
@@ -268,14 +266,12 @@ export async function runAgentTurn(input: {
         return "Não foi possível consultar a agenda. Não presuma que o contato está sem consulta; use list_appointments antes de marcar.";
       })
     : "";
-  const variableDefinitions = agent ? parseVariableDefinitions(agent.variableDefinitions) : [];
-  const variableValues = agent
-    ? await loadConversationVariables(tenantId, conversationId).catch((err) => {
-        console.error("[orchestrator] variáveis da conversa indisponíveis", err);
-        return {};
-      })
-    : {};
-  const editedVariables = agent ? await loadEditedVariableKeys(tenantId, conversationId) : [];
+  const variableDefinitions = parseVariableDefinitions(agent.variableDefinitions);
+  const variableValues = await loadConversationVariables(tenantId, conversationId).catch((err) => {
+    console.error("[orchestrator] variáveis da conversa indisponíveis", err);
+    return {};
+  });
+  const editedVariables = await loadEditedVariableKeys(tenantId, conversationId);
 
   const handoffEnabled = actions.some((a) => a.key === "handoff_human");
   const pendingAssets = leadCampaign
@@ -287,10 +283,10 @@ export async function runAgentTurn(input: {
 
   // CRM-12: voltou para a IA porque a equipe não respondeu no prazo.
   const autoReturnContext = paused?.isTest ? "" : await autoReturnTurnInstruction(tenantId, conversationId);
-  const personaPrompt = input.systemPromptOverride?.trim() || agent?.systemPrompt || DEFAULT_SYSTEM;
+  const personaPrompt = input.systemPromptOverride?.trim() || agent.systemPrompt || DEFAULT_SYSTEM;
   const systemPrompt = [
     personaPrompt,
-    input.incomingWasAudio && agent?.speakReplies && agent.voiceId && agent.voicePrompt.trim()
+    input.incomingWasAudio && agent.speakReplies && agent.voiceId && agent.voicePrompt.trim()
       ? `Ao formular a resposta que será falada, siga estas instruções de estilo de fala do dono da conta. Preserve fatos, horários, valores e o resultado das ferramentas:\n${agent.voicePrompt.trim()}`
       : "",
     // Depois da persona: a regra de datas precisa valer sobre os exemplos dela
@@ -301,10 +297,10 @@ export async function runAgentTurn(input: {
     campaignContext,
     appointmentsContext,
     autoReturnContext,
-    agent ? variablesSystemContext(variableDefinitions, variableValues, editedVariables) : "",
+    variablesSystemContext(variableDefinitions, variableValues, editedVariables),
     context,
-    agent ? unansweredRule(retrieved) : "",
-    agent ? leadInsightRule() : "",
+    unansweredRule(retrieved),
+    leadInsightRule(),
     INJECTION_GUARD,
   ]
     .filter(Boolean)
@@ -319,7 +315,7 @@ export async function runAgentTurn(input: {
   const toolSchemas = getToolSchemas(
     actions.map((a) => a.key),
     scheduleConfig,
-    agent ? variableDefinitions : undefined,
+    variableDefinitions,
     handoff ? parseHandoffConfig(handoff.config) : undefined,
   );
   if (leadCampaign && pendingAssets.length) toolSchemas.push(sendCampaignMediaSchema(pendingAssets.map((a) => a.id)));
@@ -327,7 +323,7 @@ export async function runAgentTurn(input: {
     toolSchemas.push(campaignHandoffSchema);
   }
   const ctx: ToolContext = {
-    tenantId, conversationId, leadId, incomingMessageId, agentId: agent?.id ?? null, dryRun: input.dryRunScheduling, campaign: leadCampaign,
+    tenantId, conversationId, leadId, incomingMessageId, agentId: agent.id, dryRun: input.dryRunScheduling, campaign: leadCampaign,
   };
   // A cadeia de fallback vem do painel (/admin/ia): o admin monta a ordem e
   // aponta cada degrau para uma credencial. Sem nada cadastrado, cai no padrão
@@ -411,19 +407,17 @@ export async function runAgentTurn(input: {
 
   // A tool pode ter aprendido um valor neste mesmo turno. Releia antes de
   // substituir tokens; ausentes somem em vez de chegar como {{nome}}.
-  const latestVariableValues = agent
-    ? await loadConversationVariables(tenantId, conversationId).catch(() => variableValues)
-    : variableValues;
+  const latestVariableValues = await loadConversationVariables(tenantId, conversationId).catch(() => variableValues);
   const sanitizedReply = sanitizeUnresolvedPlaceholders(finalReply, latestVariableValues);
   if (sanitizedReply !== finalReply.trim()) {
     console.warn("[orchestrator] variável de template removida da resposta da IA");
   }
   finalReply = sanitizedReply || "Certo!";
   const replyMsg = await appendMessage(conversationId, "assistant", finalReply, "agent");
-  if (agent && !input.dryRunScheduling) {
+  if (!input.dryRunScheduling) {
     await moveLeadToStage(tenantId, leadId, "ai", "ai", { reason: "agent_reply", conversationId, key: replyMsg.id, at: replyMsg.createdAt });
   }
-  return { reply: finalReply, toolsUsed, status: agent ? "ok" : "no_agent", replyMessageId: replyMsg.id,
+  return { reply: finalReply, toolsUsed, status: "ok", replyMessageId: replyMsg.id,
     ...(ctx.outgoingMedia?.length ? { media: ctx.outgoingMedia } : {}),
     ...(input.inspect ? { inspection: { sources: retrieved?.sources ?? [], searched: retrieved?.searched ?? false, instructions: personaPrompt, tools: toolsUsed } } : {}) };
 }

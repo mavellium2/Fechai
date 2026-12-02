@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/session";
+import { sessionCan } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { PLAN_BY_KEY } from "@/modules/billing/plans";
 import { isStepNumber, parseDraft, FIRST_STEP } from "@/modules/tenants/onboarding-wizard";
@@ -16,6 +17,8 @@ import { OnboardingWizard } from "./OnboardingWizard";
  */
 export default async function OnboardingPage() {
   const session = await requireOwner();
+  // O wizard configura a conta: só quem pode (SEG-05). A equipe vai ao painel.
+  if (!sessionCan(session.user, "conta:gerenciar")) redirect("/inicio");
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: session.user.tenantId },

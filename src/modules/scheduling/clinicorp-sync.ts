@@ -7,7 +7,7 @@ import { parseScheduleConfig } from "./config";
 import { deleteEventFromGoogle } from "./google";
 import { deleteIcloudEvent } from "./icloud";
 import {
-  cancelAppointmentInClinicorp, getClinicorpStatus, lookupClinicorpAppointment,
+  cancelAppointmentInClinicorp, clinicorpTargetFor, getClinicorpStatus, lookupClinicorpAppointment,
   pushAppointmentToClinicorp, type ClinicorpEventInput, type ClinicorpSyncResult,
 } from "./clinicorp";
 
@@ -29,10 +29,14 @@ export async function syncAppointmentToClinicorp(tenantId: string, appointmentId
   try {
     const [features, status] = await Promise.all([getCalendarFeatures(tenantId), getClinicorpStatus(tenantId)]);
     if (!features.clinicorpEnabled || status?.syncEnabled === false) return { status: "skipped" };
-    const target = status?.businessId ? {
-      subscriberId: status.subscriberId, businessId: status.businessId,
-      dentistId: status.dentistId, categoryDescription: status.categoryDescription,
-    } : {};
+    // SEG-07: a unidade da consulta pode ser outra unidade do Clinicorp (franquia)
+    // dentro do mesmo assinante; sem ela, a unidade da integração.
+    const unitRow = await prisma.appointment.findFirst({
+      where: { id: appointmentId, tenantId },
+      select: { unit: { select: { clinicorpBusinessId: true } } },
+    });
+    // O profissional fixado é da clínica da integração: noutra clínica não vale.
+    const target = (status && clinicorpTargetFor(status, unitRow?.unit?.clinicorpBusinessId)) ?? {};
     // Uma consulta já enviada pode ter sido reagendada e o novo POST falhado.
     // Só substitua uma versão terminal, nunca um envio ainda incerto.
     await prisma.clinicorpAppointmentSync.updateMany({
@@ -40,7 +44,7 @@ export async function syncAppointmentToClinicorp(tenantId: string, appointmentId
       data: { payload: JSON.parse(JSON.stringify(input)), target, state: "queued", attempts: 0, nextAttemptAt: new Date(), externalId: null, lastError: null },
     });
     const job = await prisma.clinicorpAppointmentSync.upsert({
-      where: { appointmentId },
+      where: { tenantId, appointmentId },
       create: { tenantId, appointmentId, payload: JSON.parse(JSON.stringify(input)), target },
       // Uma segunda chamada não troca o destino nem reinicia um envio incerto.
       update: {},

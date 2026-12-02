@@ -51,10 +51,13 @@ export function MetaEmbeddedSignup({
   config,
   hasCredentials,
   disabled = false,
+  unitId,
 }: {
   config: EmbeddedSignupPublicConfig | null;
   hasCredentials: boolean;
   disabled?: boolean;
+  /** SEG-07: a unidade do número; sem ela, a principal. */
+  unitId?: string;
 }) {
   const router = useRouter();
   const feedback = useSaveFeedback({
@@ -83,7 +86,7 @@ export function MetaEmbeddedSignup({
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ step: "start" }),
+          body: JSON.stringify({ step: "start", ...(unitId ? { unitId } : {}) }),
           signal: controller.signal,
         });
         const body = await response.json().catch(() => null);
@@ -113,7 +116,7 @@ export function MetaEmbeddedSignup({
       alive = false;
       controller.abort();
     };
-  }, [config, revision, run]);
+  }, [config, revision, run, unitId]);
 
   useEffect(() => () => disposeRef.current?.(), []);
 

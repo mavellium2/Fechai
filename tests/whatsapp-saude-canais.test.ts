@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const db = vi.hoisted(() => ({
-  whatsappInstance: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+  whatsappInstance: { findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
   conversation: { findFirst: vi.fn() },
   tenant: { update: vi.fn() },
 }));
@@ -44,15 +44,16 @@ vi.mock("@/modules/whatsapp/meta-config", () => ({
 import { checkTenantWhatsapp, scanWhatsappHealth } from "@/modules/whatsapp/health";
 
 const NOW = new Date("2026-09-28T15:00:00.000Z"); // 12:00 em Brasília, dia útil
-const key = (provider: string) => ({ tenantId_provider: { tenantId: "tenant-1", provider } });
+// SEG-07: o monitor grava na linha exata (por id), com a conta junto.
+const key = (provider: string) => ({ id: `${provider}-row`, tenantId: "tenant-1" });
 
-/** Linhas da conta, entregues pela chave composta que o monitor usa. */
+/** Linhas da conta, pelo provedor (ou pelo id da linha, quando o monitor já o tem). */
 function linhas(rows: Record<string, { status: string; externalId?: string | null }>) {
-  db.whatsappInstance.findUnique.mockImplementation(
-    async ({ where }: { where: { tenantId_provider: { provider: string } } }) => {
-      const provider = where.tenantId_provider.provider;
+  db.whatsappInstance.findFirst.mockImplementation(
+    async ({ where }: { where: { provider?: string; id?: string } }) => {
+      const provider = where.provider ?? where.id?.replace(/-row$/, "") ?? "";
       const r = rows[provider];
-      return r ? { provider, externalId: `${provider}-id`, ...r } : null;
+      return r ? { id: `${provider}-row`, provider, externalId: `${provider}-id`, ...r } : null;
     },
   );
 }
@@ -78,7 +79,7 @@ describe("Checagem de uma conexão (checkTenantWhatsapp)", () => {
 
     const health = await checkTenantWhatsapp("tenant-1", NOW);
 
-    expect(db.whatsappInstance.findUnique).toHaveBeenCalledWith({ where: key("evolution") });
+    expect(db.whatsappInstance.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "tenant-1", provider: "evolution" } }));
     expect(health).toMatchObject({ provider: "evolution", verdict: "ok" });
   });
 
@@ -175,16 +176,17 @@ describe("Varredura (scanWhatsappHealth)", () => {
 
   it("uma conta com as duas conexões é checada duas vezes, cada uma com o seu provedor", async () => {
     db.whatsappInstance.findMany.mockResolvedValue([
-      { tenantId: "tenant-1", provider: "evolution", tenant: tenant() },
-      { tenantId: "tenant-1", provider: "meta", tenant: tenant() },
+      { id: "evolution-row", tenantId: "tenant-1", provider: "evolution", tenant: tenant() },
+      { id: "meta-row", tenantId: "tenant-1", provider: "meta", tenant: tenant() },
     ]);
     linhas({ evolution: { status: "connected" }, meta: { status: "connected" } });
 
     const result = await scanWhatsappHealth(NOW);
 
     expect(result).toMatchObject({ scanned: 2, broken: 0 });
-    expect(db.whatsappInstance.findUnique).toHaveBeenCalledWith({ where: key("evolution") });
-    expect(db.whatsappInstance.findUnique).toHaveBeenCalledWith({ where: key("meta") });
+    // SEG-07: cada linha pelo próprio id (a conta pode ter um número por unidade).
+    expect(db.whatsappInstance.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: key("evolution") }));
+    expect(db.whatsappInstance.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: key("meta") }));
     expect(qr.getConnectionState).toHaveBeenCalledOnce();
     expect(meta.getConnectionState).toHaveBeenCalledOnce();
   });

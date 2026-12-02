@@ -111,6 +111,8 @@ deploy_web() {
       --file prisma/manual/002-broadcast-retry-index.sql --schema prisma/schema.prisma
     "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
       --file prisma/manual/003-crm-tenant-id-unique.sql --schema prisma/schema.prisma
+    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
+      --file prisma/manual/004-unidades.sql --schema prisma/schema.prisma
     "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db push
   fi
 

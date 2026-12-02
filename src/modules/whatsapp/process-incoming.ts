@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
+import { unitAgentId } from "@/modules/units/units";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { recordReportEvent } from "@/modules/reports/events";
 import { rateLimit } from "@/lib/rate-limit";
@@ -82,15 +84,18 @@ export async function processIncomingWhatsapp(
   incoming: IncomingMessage,
   provider: WhatsAppProvider,
 ): Promise<IncomingWebhookResult> {
-  const instance = await prisma.whatsappInstance.findFirst({
+  // A conta ainda não é conhecida: é o próprio número que diz de quem é o evento.
+  const instance = await systemScope("webhook: conta pelo número", () => prisma.whatsappInstance.findFirst({
     where: { externalId: incoming.instanceExternalId, provider: provider.name },
     select: {
+      id: true,
+      unitId: true,
       tenantId: true,
       status: true,
       agentReplies: true,
       tenant: { select: { whatsappIgnoreGroups: true, evolutionWhatsappEnabled: true } },
     },
-  });
+  }));
   if (!instance || (instance.status && instance.status !== "connected")) {
     return ok({ ignored: "instância desconhecida ou desconectada" });
   }
@@ -172,9 +177,10 @@ export async function processIncomingWhatsapp(
 
   // Com as duas conexões de pé, a conversa lembra por qual o contato fala: é
   // desse número que saem a resposta manual, o follow-up e o lembrete.
-  const trackChannel = (conversation: { id: string; whatsappProvider?: string | null }) =>
+  // SEG-07: e qual número exato, porque a conta pode ter um por unidade.
+  const trackChannel = (conversation: { id: string; whatsappProvider?: string | null; whatsappInstanceId?: string | null }) =>
     isWhatsappProviderName(provider.name)
-      ? setConversationChannel(conversation, provider.name)
+      ? setConversationChannel(tenantId, conversation, provider.name, { instanceId: instance.id })
       : Promise.resolve();
 
   if (incoming.isFromMe) {
@@ -205,7 +211,7 @@ export async function processIncomingWhatsapp(
         const at = new Date();
         const marked = await prisma.conversation
           .update({
-            where: { id: conversation.id },
+            where: { tenantId, id: conversation.id },
             data: { agentPaused: true, needsHuman: true },
           })
           .catch(() => null);
@@ -294,7 +300,7 @@ export async function processIncomingWhatsapp(
       { via: "phone", userId: responsible },
     );
     await prisma.conversation.update({
-      where: { id: conversation.id },
+      where: { tenantId, id: conversation.id },
       data: { needsHuman: false, agentPaused: true },
     });
     // Alguém da equipe respondeu pelo celular: a espera acabou.
@@ -335,7 +341,13 @@ export async function processIncomingWhatsapp(
     },
   );
   await trackChannel(conversation);
-  const agent = await resolveAgent(tenantId, conversation.agentId ?? undefined);
+  // SEG-07: conversa sem agente, num número de unidade com agente próprio, fica
+  // com o agente da unidade (fuso, expediente e base são os dele).
+  const unitAgent = conversation.agentId ? null : await unitAgentId(tenantId, instance.unitId);
+  const agent = await resolveAgent(tenantId, conversation.agentId ?? unitAgent ?? undefined);
+  if (unitAgent && agent?.id === unitAgent) {
+    await prisma.conversation.updateMany({ where: { id: conversation.id, tenantId, agentId: null }, data: { agentId: unitAgent } });
+  }
   if (incoming.messageKeyId) {
     const existing = await prisma.message.findUnique({
       where: { whatsappMessageId: incoming.messageKeyId },

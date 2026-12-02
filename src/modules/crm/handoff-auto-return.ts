@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { loadBusinessCalendar, slaMinutes, type HandoffSla } from "./handoff-sla";
 import { reflectHandoffInGroup, replyPendingAfterReturn, returnConversationToAi } from "./handoff-panel";
 
@@ -67,7 +68,12 @@ async function waitingSince(tenantId: string, notice: Candidate): Promise<Date |
 export type AutoReturnScan = { returned: number };
 
 /** Uma volta do worker (na mesma fila do prazo do transbordo). */
-export async function scanAutoReturn(now = new Date()): Promise<AutoReturnScan> {
+/** Varre todas as contas: roda como sistema (escopo por conta, SEG-02). */
+export function scanAutoReturn(now = new Date()): Promise<AutoReturnScan> {
+  return systemScope("worker: devolução automática", () => scanAllAccounts(now));
+}
+
+async function scanAllAccounts(now: Date): Promise<AutoReturnScan> {
   const result: AutoReturnScan = { returned: 0 };
   let accounts;
   try {

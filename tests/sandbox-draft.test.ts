@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ agent: vi.fn(), doc: vi.fn(), conversation: vi.fn(), turn: vi.fn(), reset: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: async () => ({ tenantId: "tenant-1" }) }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: async () => ({ tenantId: "tenant-1" }) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { agent: { findFirst: mock.agent }, knowledgeDocument: { findFirst: mock.doc } } }));
 vi.mock("@/modules/agent-engine/conversation", () => ({ getOrCreateConversation: mock.conversation, startFreshTestConversation: mock.reset }));
 vi.mock("@/modules/agent-engine/orchestrator", () => ({ runAgentTurn: mock.turn }));

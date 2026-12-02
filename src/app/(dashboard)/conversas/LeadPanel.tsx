@@ -44,7 +44,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * follow-up — nem havia ação nenhuma disponível. Esta coluna é o fim do "beco
  * sem saída" do handoff.
  */
-export function LeadPanel({ conversation }: { conversation: LeadPanelData }) {
+export function LeadPanel({ conversation, canAttend = true }: { conversation: LeadPanelData; /** Papel que atende (SEG-05); sem ele, só leitura. */ canAttend?: boolean }) {
   const status = leadStatusLabel(conversation.lead.status);
   const wa = waLink(conversation.lead.phone);
   const agentAvailable = Boolean(conversation.agent?.enabled && !conversation.agent.archived);
@@ -109,12 +109,14 @@ export function LeadPanel({ conversation }: { conversation: LeadPanelData }) {
       )}
 
       <div className="space-y-2">
-        <ResolveButton
-          conversationId={conversation.id}
-          needsHuman={conversation.needsHuman}
-          agentPaused={conversation.agentPaused}
-          agentAvailable={agentAvailable}
-        />
+        {canAttend && (
+          <ResolveButton
+            conversationId={conversation.id}
+            needsHuman={conversation.needsHuman}
+            agentPaused={conversation.agentPaused}
+            agentAvailable={agentAvailable}
+          />
+        )}
         {wa ? (
           <ButtonLink
             href={wa}

@@ -293,7 +293,7 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
     // novo até a etapa ficar velha (`isStale`). Sai pelo número em que o
     // contato escreveu: com as duas conexões, a dele fora do ar espera, não
     // troca de número (ver `pickWhatsappChannel`).
-    const instance = await findWhatsappChannel(c.tenantId, c.whatsappProvider);
+    const instance = await findWhatsappChannel(c.tenantId, c.whatsappProvider, c.whatsappInstanceId);
     if (!instance?.externalId) continue;
     // Número em que o agente não responde (ex.: Meta só para Disparos): o
     // follow-up é o agente escrevendo sozinho, então também não sai.

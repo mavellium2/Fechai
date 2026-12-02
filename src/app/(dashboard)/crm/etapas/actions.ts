@@ -15,7 +15,7 @@ const success = {
 export async function saveCrmStage(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou. Faça login novamente." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:configurar");
     const actor = { tenantId: session.user.tenantId, userId: session.user.id };
     const direction = formData.get("direction");
     const parsed = stageEditSchema.safeParse({
@@ -48,7 +48,7 @@ export async function saveCrmStage(_previous: ActionResult | null, formData: For
 export async function saveCrmLossCatalog(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:configurar");
     const labels = parseCrmLossCatalog(form.get("reasons"));
     const previous = form.get("revision");
     if (!labels || typeof previous !== "string" || !/^[a-f0-9]{64}$/.test(previous)) {

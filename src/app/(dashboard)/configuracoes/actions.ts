@@ -3,8 +3,11 @@
 import bcrypt from "bcryptjs";
 import { BCRYPT_COST } from "@/lib/password";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { signOut } from "@/auth";
+import { revokeSessions } from "@/modules/auth/session-state";
 import { z } from "zod";
-import { requireTenant } from "@/lib/session";
+import { requirePermission, requireTenant } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge, rateLimit } from "@/lib/rate-limit";
 import { requireProductAccess } from "@/lib/require-product";
@@ -32,12 +35,12 @@ export async function updateProfile(_prev: Result | null, formData: FormData): P
   }
 
   const before = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: session.user.id, tenantId: session.user.tenantId },
     select: { name: true },
   });
 
   await prisma.user.update({
-    where: { id: session.user.id },
+    where: { id: session.user.id, tenantId: session.user.tenantId },
     data: { name: parsed.data.name },
   });
 
@@ -81,7 +84,7 @@ export async function changePassword(_prev: Result | null, formData: FormData): 
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
   }
 
-  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+  const user = await prisma.user.findUnique({ where: { id: session.user.id, tenantId: session.user.tenantId } });
   if (!user?.passwordHash) {
     return { ok: false, error: "Esta conta não tem senha configurada." };
   }
@@ -90,7 +93,9 @@ export async function changePassword(_prev: Result | null, formData: FormData): 
   if (!matches) return { ok: false, error: "Senha atual incorreta." };
 
   const passwordHash = await bcrypt.hash(parsed.data.newPassword, BCRYPT_COST);
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+  await prisma.user.update({ where: { id: user.id, tenantId: user.tenantId }, data: { passwordHash } });
+  // SEG-04: senha nova derruba todas as sessões abertas com a senha antiga.
+  await revokeSessions(user.tenantId, user.id);
 
   // Sem `before`/`after`: a troca de senha é registrada como FATO, nunca como
   // estado. Guardar o hash antigo no log daria a quem lesse a trilha um alvo
@@ -101,7 +106,32 @@ export async function changePassword(_prev: Result | null, formData: FormData): 
     target: { type: "User", id: user.id, label: user.email },
   });
 
-  return { ok: true, info: "Senha alterada com sucesso." };
+  // A sessão deste aparelho também caiu: entra de novo com a senha nova. Na
+  // personificação o suporte não é deslogado (a sessão é a dele, não do cliente).
+  if (!session.user.impersonating) {
+    await signOut({ redirect: false });
+    redirect("/login?reset=1");
+  }
+  return { ok: true, info: "Senha alterada. As sessões abertas da pessoa foram encerradas." };
+}
+
+/**
+ * "Sair de todos os dispositivos" (SEG-04): sobe a versão das sessões, o que
+ * derruba todos os aparelhos na próxima requisição, inclusive este.
+ */
+export async function signOutEverywhere(): Promise<Result> {
+  const { session, tenantId } = await requireTenant();
+  const revoked = await revokeSessions(tenantId, session.user.id);
+  if (!revoked) return { ok: false, error: "Não foi possível encerrar as sessões. Tente de novo." };
+  await recordAudit({
+    event: "auth.sessions_revoked",
+    target: { type: "User", id: session.user.id, label: session.user.email },
+  });
+  if (!session.user.impersonating) {
+    await signOut({ redirect: false });
+    redirect("/login");
+  }
+  return { ok: true, info: "Sessões encerradas em todos os aparelhos da pessoa." };
 }
 
 /**
@@ -143,7 +173,7 @@ export async function updateAccountRoles(
 
   if (wantsProduct !== current.usesProduct) {
     await prisma.user.update({
-      where: { id: session.user.id },
+      where: { id: session.user.id, tenantId: session.user.tenantId },
       data: { usesProduct: wantsProduct },
     });
   }
@@ -196,7 +226,8 @@ export async function saveServiceAreaAction(_prev: Result | null, formData: Form
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { session, tenantId } = await requireTenant();
+  // A área de atendimento é configuração da conta: Dono e Admin (SEG-05).
+  const { session, tenantId } = await requirePermission("agentes:configurar");
   const before = await getServiceArea(tenantId);
   const saved = await saveServiceArea(tenantId, { baseCity: formData.get("baseCity"), cities: formData.get("cities") });
   if (!saved.ok) return { ok: false, error: saved.error };

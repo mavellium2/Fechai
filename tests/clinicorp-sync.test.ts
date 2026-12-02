@@ -5,13 +5,16 @@ const db = vi.hoisted(() => ({
   campaignLead: { findMany: async () => [] },
   campaignOverride: { findMany: async () => [] },
   clinicorpAppointmentSync: { upsert: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
-  appointment: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
+  // SEG-07: consulta sem unidade própria usa a unidade do Clinicorp da integração.
+  appointment: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(async () => null) },
+  conversation: { findFirst: vi.fn(async () => null) },
   tenantAction: { findUnique: vi.fn() }, lead: { findUnique: vi.fn(), update: vi.fn() },
 }));
 const api = vi.hoisted(() => ({ push: vi.fn(), lookup: vi.fn(), cancel: vi.fn(), status: vi.fn(), features: vi.fn(), googlePush: vi.fn(), googleDelete: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/scheduling/features", () => ({ getCalendarFeatures: api.features }));
-vi.mock("@/modules/scheduling/clinicorp", () => ({
+vi.mock("@/modules/scheduling/clinicorp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/scheduling/clinicorp")>()),
   pushAppointmentToClinicorp: api.push, lookupClinicorpAppointment: api.lookup,
   cancelAppointmentInClinicorp: api.cancel, getClinicorpStatus: api.status,
 }));

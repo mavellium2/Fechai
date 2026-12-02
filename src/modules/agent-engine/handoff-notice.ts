@@ -17,7 +17,8 @@ import { leadOfConversation, recordCrmTrail } from "@/modules/crm/trail";
  * webhook uma exceção viraria 500 e reentrega em laço.
  */
 
-export type HandoffTrigger = "agent" | "reaction" | "unanswered" | "campaign";
+/** `release`: alguém liberou a conversa para a fila (SEG-11) e ela volta a esperar a equipe. */
+export type HandoffTrigger = "agent" | "reaction" | "unanswered" | "campaign" | "release";
 
 export type HandoffClose =
   | { status: "assumed"; via: HandoffAssumedVia; userId?: string | null }

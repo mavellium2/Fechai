@@ -1,10 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { ingestDocument, updateDocument } from "@/modules/knowledge-base/repository";
-import { resumeGapContacts, type ResumeSummary } from "./resume";
+import { resumeGapContacts, type ResumeAuthor, type ResumeSummary } from "./resume";
 import { answerDocumentContent, answerDocumentTitle, MAX_ANSWER, MAX_RESUME_MESSAGE } from "./text";
 
 /** Quem respondeu. `role` separa a clínica da Mavellium no histórico e no relatório. */
 export type GapActor = { id: string; label: string; role: "clinic" | "mavellium" };
+
+/** Autor da mensagem de retomada (SEG-08): a Mavellium aparece como suporte. */
+export function gapMessageAuthor(actor: GapActor): ResumeAuthor {
+  return { userId: actor.id, via: actor.role === "mavellium" ? "support" : "resume" };
+}
 
 export type GapActionResult =
   | { ok: true; info?: string; resume?: ResumeSummary; documentId?: string }
@@ -114,7 +119,7 @@ export async function approveGapAnswer(input: {
   });
   if (!updated.count) return { ok: false, error: "A pergunta mudou enquanto você respondia. Recarregue a página." };
 
-  const resume = resumeMessage ? await resumeGapContacts(input.tenantId, gap.id, resumeMessage) : undefined;
+  const resume = resumeMessage ? await resumeGapContacts(input.tenantId, gap.id, resumeMessage, new Date(), gapMessageAuthor(input.actor)) : undefined;
 
   const parts = [
     docStatus === "ready"
@@ -157,12 +162,12 @@ export async function reopenGap(tenantId: string, gapId: string): Promise<GapAct
 }
 
 /** Retoma quem ainda não recebeu a resposta de uma pergunta já respondida. */
-export async function resumeAnsweredGap(tenantId: string, gapId: string, raw: unknown): Promise<GapActionResult> {
+export async function resumeAnsweredGap(tenantId: string, gapId: string, raw: unknown, actor?: GapActor): Promise<GapActionResult> {
   const message = cleanAnswer(raw);
   if (!message) return { ok: false, error: "Escreva a mensagem para o contato." };
   if (message.length > MAX_RESUME_MESSAGE) return { ok: false, error: `A mensagem passa de ${MAX_RESUME_MESSAGE} caracteres.` };
   const gap = await prisma.knowledgeGap.findFirst({ where: { id: gapId, tenantId, status: "answered" }, select: { id: true } });
   if (!gap) return { ok: false, error: "Aprove a resposta antes de retomar os contatos." };
-  const resume = await resumeGapContacts(tenantId, gapId, message);
+  const resume = await resumeGapContacts(tenantId, gapId, message, new Date(), actor ? gapMessageAuthor(actor) : undefined);
   return { ok: true, info: describeResume(resume), resume };
 }

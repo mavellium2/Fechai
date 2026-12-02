@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_GROUP_NAME, MAX_GROUP_REASON, normalizeGroupId, type HandoffConfig } from "./handoff";
+import { MAX_GROUP_NAME, MAX_GROUP_REASON, normalizeGroupId, type HandoffConfig } from "./handoff-config";
 
 /**
  * O formulário da ação "Transferir para humano" (`HandoffSettings`). Mora fora

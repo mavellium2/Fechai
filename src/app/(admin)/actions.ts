@@ -14,6 +14,7 @@ import {
   setTenantStatus,
   adminSetPlan,
   adminSetUsageLimit,
+  adminSetTeamLimits,
   adminSetPriceOverride,
   adminSetTrialEndsAt,
   adminCreateAccount,
@@ -269,6 +270,47 @@ export async function setTenantUsageLimit(tenantId: string, limit: number | null
 
   revalidatePath("/admin/contas");
   revalidatePath("/admin/logs");
+}
+
+const teamLimitValue = z.number().int().min(1).max(1000).nullable();
+const teamLimitsSchema = z.object({
+  userLimitOverride: teamLimitValue,
+  unitLimitOverride: teamLimitValue,
+  whatsappNumberLimitOverride: teamLimitValue,
+});
+
+/**
+ * Limites de pessoas, unidades e números da conta (SEG-22). `null` em um campo
+ * = volta ao padrão do plano. Mesmo desenho da cota de mensagens, com trilha e
+ * reversão.
+ */
+export async function setTenantTeamLimits(tenantId: string, limits: unknown): Promise<ActionResult> {
+  await requireSuperadmin();
+  const parsed = teamLimitsSchema.safeParse(limits);
+  if (!parsed.success) return { ok: false, code: "validation", error: "Cada limite é um número inteiro de 1 a 1000, ou o padrão do plano." };
+
+  const before = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { name: true, userLimitOverride: true, unitLimitOverride: true, whatsappNumberLimitOverride: true },
+  });
+  if (!before) return { ok: false, error: "Conta não encontrada." };
+
+  await adminSetTeamLimits(tenantId, parsed.data);
+  await recordChange({
+    event: "admin.team_limits_changed",
+    target: { type: "Tenant", id: tenantId, label: before.name },
+    before: {
+      userLimitOverride: before.userLimitOverride,
+      unitLimitOverride: before.unitLimitOverride,
+      whatsappNumberLimitOverride: before.whatsappNumberLimitOverride,
+    },
+    after: parsed.data,
+    tenantId,
+  });
+
+  revalidatePath("/admin/contas");
+  revalidatePath("/admin/logs");
+  return { ok: true, info: "Limites da conta atualizados." };
 }
 
 /**
@@ -946,6 +988,7 @@ export async function impersonateUser(userId: string): Promise<ImpersonateResult
     email: user.email,
     role: user.role,
     tenantId: user.tenantId,
+    teamRole: user.teamRole,
   });
   revalidatePath("/inicio");
   redirect("/inicio");

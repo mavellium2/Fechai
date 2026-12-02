@@ -10,7 +10,7 @@ import type { ScheduleConfig } from "@/modules/scheduling/config";
 import { splitReminderLead } from "@/modules/scheduling/config";
 import { describeRanges, getWeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import type { FollowUpConfig } from "@/modules/follow-up/config";
-import type { HandoffConfig } from "@/modules/agent-engine/handoff";
+import type { HandoffConfig } from "@/modules/agent-engine/handoff-config";
 import type { VariableDefinition } from "@/modules/agent-engine/variables";
 import { DEFAULT_VARIABLES } from "@/modules/agent-engine/variable-definitions";
 import { Switch } from "@/components/ui/switch";

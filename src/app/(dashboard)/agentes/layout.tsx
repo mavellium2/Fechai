@@ -1,4 +1,5 @@
 import { requireProductAccess } from "@/lib/require-product";
+import { requirePagePermission } from "@/lib/session";
 import "./agents-workspace.css";
 import "./agents-v7.css";
 
@@ -9,5 +10,7 @@ import "./agents-v7.css";
  */
 export default async function Layout({ children }: { children: React.ReactNode }) {
   await requireProductAccess();
+  // Papel na equipe (SEG-05): sem a permissão, a área não existe para a pessoa.
+  await requirePagePermission("agentes:configurar");
   return <>{children}</>;
 }

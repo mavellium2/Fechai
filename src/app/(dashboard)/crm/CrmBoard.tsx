@@ -122,10 +122,12 @@ function ColumnCardList({ column, params, onBusy, children }: {
   );
 }
 
-export function CrmBoard({ columns, stages, lossReasons, params, searches, version, now, sla }: {
+export function CrmBoard({ columns, stages, lossReasons, params, searches, version, now, sla, readOnly = false }: {
   columns: Board["columns"]; stages: Stage[]; lossReasons: LossReason[]; params: CrmSearchParams; searches: Board["searches"]; version: string; now: number;
   /** Prazos da conta (CRM-10): as cores do selo seguem os mesmos limites dos avisos. */
   sla: CrmSlaLimits;
+  /** SEG-05: papel que só vê o CRM. Sem arrastar, mover, excluir nem adicionar; o servidor recusa do mesmo jeito. */
+  readOnly?: boolean;
 }) {
   const [move, setMove] = useState<Move | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -191,7 +193,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
   function drop(stage: Stage) {
     const card = dragged.current;
     endDrag();
-    if (!card?.stageId || card.stageId === stage.id || pending) return;
+    if (readOnly || !card?.stageId || card.stageId === stage.id || pending) return;
     if (stage.kind === "lost") {
       setMove({ card, to: stage.id });
       return;
@@ -237,7 +239,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
               {(cards) => cards.length === 0 ? (
                 <li className="py-4 text-sm text-neutral panel:text-white/55">Nenhum lead nesta etapa.</li>
               ) : cards.map((card) => (
-                <li key={card.id} data-crm-card={card.id} draggable={!pending} className={`min-w-0 shrink-0 rounded-control border border-ink/10 bg-white p-3 transition-colors hover:border-signal/60 panel:border-white/10 panel:bg-ink panel:hover:border-signal/60 ${dragging === card.id ? "opacity-45" : ""}`}
+                <li key={card.id} data-crm-card={card.id} draggable={!pending && !readOnly} className={`min-w-0 shrink-0 rounded-control border border-ink/10 bg-white p-3 transition-colors hover:border-signal/60 panel:border-white/10 panel:bg-ink panel:hover:border-signal/60 ${dragging === card.id ? "opacity-45" : ""}`}
                   onDragStart={(event) => {
                     dragged.current = card;
                     setDragging(card.id);
@@ -245,20 +247,22 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
                     event.dataTransfer.setData("text/plain", card.id);
                   }} onDragEnd={endDrag}>
                   <div className="flex items-start gap-2">
-                    <GripVertical size={15} className="mt-0.5 hidden shrink-0 cursor-grab text-neutral md:block" aria-hidden />
+                    {!readOnly && <GripVertical size={15} className="mt-0.5 hidden shrink-0 cursor-grab text-neutral md:block" aria-hidden />}
                     <div className="min-w-0 flex-1">
                       <Link href={crmBoardHref(params, { lead: card.id })} prefetch={false} draggable={false}
                         className="block text-sm font-medium text-ink [overflow-wrap:anywhere] hover:underline panel:text-white">{card.name}</Link>
                       <p className="mt-1 text-xs text-neutral panel:text-white/60">{card.phone}</p>
                     </div>
-                    <div className="flex shrink-0 items-start">
-                      <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Mover ${card.name}`} title="Mover lead" onClick={() => setMove({ card })}>
-                        <ArrowLeftRight size={15} aria-hidden />
-                      </Button>
-                      <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Excluir ${card.name}`} title="Excluir lead" onClick={() => setDeleting(card)}>
-                        <Trash2 size={15} aria-hidden />
-                      </Button>
-                    </div>
+                    {!readOnly && (
+                      <div className="flex shrink-0 items-start">
+                        <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Mover ${card.name}`} title="Mover lead" onClick={() => setMove({ card })}>
+                          <ArrowLeftRight size={15} aria-hidden />
+                        </Button>
+                        <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Excluir ${card.name}`} title="Excluir lead" onClick={() => setDeleting(card)}>
+                          <Trash2 size={15} aria-hidden />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   <p className="mt-2 text-xs text-neutral panel:text-white/60">{card.origin} · {timeInStage(card.stageSince, Math.max(now, clock))}</p>
                   <p className={`mt-1 text-xs [overflow-wrap:anywhere] ${card.assignee.kind === "user" ? "text-ink panel:text-white/85" : "text-neutral panel:text-white/55"}`}>
@@ -273,7 +277,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
                 </li>
               ))}
             </ColumnCardList>
-            {column.kind !== "lost" && (
+            {column.kind !== "lost" && !readOnly && (
               <Button type="button" variant="action" size="sm" disabled={pending} onClick={() => setCreateAt(column.id)}
                 className="mt-3 w-full shrink-0 justify-center border border-dashed border-signal/60 panel:border-signal/60">
                 <Plus size={15} aria-hidden />Adicionar lead

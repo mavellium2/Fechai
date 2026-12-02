@@ -3,13 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { requireTenant } from "@/lib/session";
+import { requirePermission, type Member } from "@/lib/session";
+import { appointmentUnitWhere, resolveUnitScope } from "@/modules/units/units";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import {
   cancelAppointment,
   createAppointment,
   getScheduleConfig,
+  agendaUnitOfContact,
   hasConflictAnywhere,
   setAppointmentAttendance,
   setAppointmentClassification,
@@ -34,6 +36,18 @@ type Result = { ok: boolean; error?: string; info?: string; warning?: string };
 function revalidateAgenda() {
   revalidatePath("/agenda");
   revalidatePath("/inicio");
+}
+
+/**
+ * SEG-07: quem atua só em algumas unidades não mexe em consulta de outra, nem
+ * chamando a action por POST direto. Dono, Admin e quem não tem unidade
+ * marcada alcançam todas (o filtro vem vazio e não há consulta).
+ */
+async function outsideUnits(access: { tenantId: string; member: Member }, appointmentId: string): Promise<boolean> {
+  const scope = await appointmentUnitWhere(access.tenantId, access.member);
+  if (!Object.keys(scope).length) return false;
+  const reachable = await prisma.appointment.count({ where: { id: appointmentId, tenantId: access.tenantId, AND: [scope] } });
+  return reachable === 0;
 }
 
 /** Agente cuja configuração de horário vale para a conta (o principal). */
@@ -72,7 +86,7 @@ export async function createManualAppointment(
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId, member } = await requirePermission("agenda:operar");
   const parsed = newSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
@@ -80,15 +94,20 @@ export async function createManualAppointment(
   const { title, date, time, durationMinutes, notes } = parsed.data;
 
   const agentId = await primaryAgentId(tenantId);
-  const cfg = agentId ? await getScheduleConfig(agentId) : null;
+  const cfg = agentId ? await getScheduleConfig(agentId, tenantId) : null;
   const timezone = cfg?.timezone ?? "America/Sao_Paulo";
 
   const startsAt = parseLocalDateTime(date, time, timezone);
   if (!startsAt) return { ok: false, error: "Data ou hora inválida." };
 
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
+  // SEG-07: a unidade escolhida na agenda (só uma das da pessoa) ou, sem ela, a
+  // única da pessoa; senão a do número do contato. O conflito é o da agenda dela.
+  const scope = await resolveUnitScope(tenantId, member, String(formData.get("unitId") ?? "") || null);
+  const unitId = scope.selected ?? (scope.restricted && scope.ids?.length === 1 ? scope.ids[0] : null);
+  const unit = await agendaUnitOfContact(tenantId, { unitId, leadId: parsed.data.leadId || null });
   try {
-    if (await hasConflictAnywhere(tenantId, startsAt, endsAt, timezone)) {
+    if (await hasConflictAnywhere(tenantId, startsAt, endsAt, timezone, undefined, undefined, unit)) {
       return { ok: false, error: "Já existe um compromisso nesse horário." };
     }
   } catch (err) {
@@ -119,6 +138,7 @@ export async function createManualAppointment(
   const appointment = await createAppointment({
     tenantId,
     agentId,
+    unitId: unit?.unitId ?? unitId,
     leadId,
     title,
     notes: notes ?? null,
@@ -146,7 +166,9 @@ export async function createManualAppointment(
 }
 
 export async function cancelAppointmentAction(id: string): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const access = await requirePermission("agenda:operar");
+  const { tenantId } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Compromisso não encontrado." };
   const current = await prisma.appointment.findFirst({ where: { id, tenantId }, select: { status: true, attendance: true } });
   if (!current) return { ok: false, error: "Compromisso não encontrado." };
   // O que aconteceu não deixa de ter acontecido: desfaça a marcação antes.
@@ -154,7 +176,7 @@ export async function cancelAppointmentAction(id: string): Promise<Result> {
     return { ok: false, error: "Esta consulta já tem comparecimento marcado. Desfaça a marcação antes de cancelar." };
   }
   const agentId = await primaryAgentId(tenantId);
-  const cfg = agentId ? await getScheduleConfig(agentId) : null;
+  const cfg = agentId ? await getScheduleConfig(agentId, tenantId) : null;
   const canceled = await cancelAppointment(tenantId, id, undefined, { timezone: cfg?.timezone, source: "human" });
   if (!canceled) return { ok: false, error: "Compromisso não encontrado." };
   revalidateAgenda();
@@ -175,7 +197,9 @@ function markError(result: MarkResult, notAllowed: string): Result | null {
  * previsão, e é justamente o que o relatório não pode contar como presença.
  */
 export async function setAttendanceAction(id: string, value: string): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const access = await requirePermission("agenda:operar");
+  const { tenantId } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Compromisso não encontrado." };
   const attendance = parseAttendance(value);
   if (!attendance) return { ok: false, error: "Comparecimento inválido." };
   const failed = markError(await setAppointmentAttendance(tenantId, id, attendance),
@@ -187,7 +211,9 @@ export async function setAttendanceAction(id: string, value: string): Promise<Re
 
 /** Confirmar não é comparecer: só registra que o paciente disse que vem. */
 export async function setConfirmedAction(id: string, confirmed: boolean): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const access = await requirePermission("agenda:operar");
+  const { tenantId } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Compromisso não encontrado." };
   const failed = markError(await setAppointmentConfirmed(tenantId, id, confirmed),
     "Só dá para confirmar uma consulta de pé que ainda não aconteceu.");
   if (failed) return failed;
@@ -201,7 +227,9 @@ const classificationSchema = z.object({
 });
 
 export async function setClassificationAction(id: string, input: { kind: string; procedure: string }): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const access = await requirePermission("agenda:operar");
+  const { tenantId } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Compromisso não encontrado." };
   const parsed = classificationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   // Valor desconhecido não vira um tipo chutado: só vazio volta a "não classificado".
@@ -236,7 +264,9 @@ export async function saveAppointmentRemindersAction(
   id: string,
   reminders: ReminderRule[] | null,
 ): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const access = await requirePermission("agenda:operar");
+  const { tenantId } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Compromisso não encontrado." };
 
   if (reminders !== null) {
     const parsed = z.array(reminderRuleSchema).safeParse(reminders);

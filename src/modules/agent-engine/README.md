@@ -16,7 +16,8 @@ Cérebro do produto: recebe uma mensagem, monta o contexto (persona + RAG + hist
 - `variables.ts` — definições por agente e valores por conversa. Nome, número e endereço existem por padrão; as demais são opcionais e configuradas em Agentes › Variáveis.
 - `summary.ts` — `summarizeConversation(tenantId, conversationId)`: resumo em texto da conversa, sob demanda, com cache no banco. Ver seção abaixo.
 - `disqualify.ts` — motivos da triagem (`DISQUALIFY_REASONS`), rótulos e o custo do atendimento manual que converte triagem em dinheiro. Ver seção abaixo.
-- `handoff.ts` — config da ação "Transferir para humano" e `notifyHandoffGroup`: registra a espera e avisa a equipe no grupo interno ao passar para atendimento, sem adicionar o contato. Ver seção abaixo.
+- `handoff-config.ts` — tipos, defaults, leitura da configuração e descrição da ação "Transferir para humano".
+- `handoff.ts` — persistência da configuração e `notifyHandoffGroup`, que registra a espera e avisa a equipe no grupo interno. Ver seção abaixo.
 - `handoff-notice.ts` — `HandoffNotice` (CRM-06): abre ou reaproveita a espera da conversa, guarda a mensagem do grupo e fecha a espera quando alguém assume ou a conversa volta para a IA.
 - `handoff-form.ts` — schema do formulário da transferência, usado pela action e pelos testes.
 - `unanswered-rule.ts` — `unansweredRule(retrieved)`: a regra "nunca invente" que vai no prompt de todo turno com agente, com aviso extra quando a base não tem trecho próximo. Ver seção abaixo.

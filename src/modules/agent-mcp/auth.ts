@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { hashMcpToken, isMcpScope, MCP_TOKEN_PATTERN, type McpScope } from "./tokens";
 
 /**
@@ -52,7 +53,8 @@ export async function authenticateMcp(
   const token = bearerToken(request);
   if (!token) return UNAUTHORIZED;
 
-  const row = await prisma.mcpToken.findUnique({
+  // A conta ainda não é conhecida: é o próprio token que diz de quem é a chamada.
+  const row = await systemScope("mcp: conta pelo token", () => prisma.mcpToken.findUnique({
     where: { tokenHash: hashMcpToken(token) },
     select: {
       id: true,
@@ -62,7 +64,7 @@ export async function authenticateMcp(
       revokedAt: true,
       tenant: { select: { status: true } },
     },
-  });
+  }));
   if (!row) return UNAUTHORIZED;
 
   const now = options.now ?? new Date();
@@ -76,7 +78,7 @@ export async function authenticateMcp(
 
   // Marcar o uso é observação: se falhar, a chamada segue.
   try {
-    await prisma.mcpToken.update({ where: { id: row.id }, data: { lastUsedAt: now } });
+    await prisma.mcpToken.update({ where: { id: row.id, tenantId: row.tenantId }, data: { lastUsedAt: now } });
   } catch (error) {
     console.error("[agent-mcp] não foi possível registrar lastUsedAt", error);
   }

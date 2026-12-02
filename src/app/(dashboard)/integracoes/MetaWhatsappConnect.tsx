@@ -25,6 +25,8 @@ type Props = {
   businessAccountId: string | null;
   webhookUrl: string;
   verifyToken: string | null;
+  /** SEG-07: a unidade do número; sem ela, a principal. */
+  unitId?: string;
 };
 
 /**
@@ -43,7 +45,7 @@ export function MetaWhatsappConnect(props: Props) {
     setError(null);
     setInfo(null);
     start(async () => {
-      const result = await reconnectMetaWhatsapp();
+      const result = await reconnectMetaWhatsapp(props.unitId);
       if (!result.ok) setError(result.error ?? "Não foi possível reconectar.");
       else setInfo("Credenciais validadas. O WhatsApp oficial está ativo.");
       router.refresh();
@@ -55,6 +57,7 @@ export function MetaWhatsappConnect(props: Props) {
     setInfo(null);
     setWarning(null);
     start(async () => {
+      if (props.unitId) formData.set("unitId", props.unitId);
       const result = await saveMetaWhatsapp(formData);
       if (!result.ok) setError(result.error ?? "Não foi possível validar as credenciais.");
       else {
@@ -67,7 +70,7 @@ export function MetaWhatsappConnect(props: Props) {
 
   return (
     <div className="space-y-5">
-      <MetaEmbeddedSignup config={props.embeddedSignup} hasCredentials={props.hasCredentials} disabled={pending} />
+      <MetaEmbeddedSignup config={props.embeddedSignup} hasCredentials={props.hasCredentials} disabled={pending} unitId={props.unitId} />
       {!props.encryptionConfigured && (
         <Alert tone="warn" title="Criptografia não configurada">
           O servidor precisa de ENCRYPTION_KEY para guardar o token e o App Secret com segurança.
@@ -141,10 +144,11 @@ export function MetaWhatsappConnect(props: Props) {
         <>
           <AgentRepliesControl
             provider="meta"
+            unitId={props.unitId}
             agentReplies={props.agentReplies}
             className="border-t border-white/10 pt-6"
           />
-          <DisconnectControl provider="meta" className="border-t border-white/10 pt-6" />
+          <DisconnectControl provider="meta" unitId={props.unitId} className="border-t border-white/10 pt-6" />
         </>
       )}
     </div>

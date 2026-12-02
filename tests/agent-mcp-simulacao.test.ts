@@ -47,8 +47,9 @@ const mocks = vi.hoisted(() => ({
   notifyHandoffGroup: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/lib/prisma", async () => ({
   prisma: {
+    ...(await import("./helpers/units-mock")).primaryUnitPrisma(),
     campaignLead: { findMany: async () => [] },
     campaignOverride: { findMany: async () => [] },
     mcpToken: { findUnique: mocks.tokenFindUnique, update: mocks.tokenUpdate },

@@ -4,6 +4,7 @@ import { isOverrideCampaignId } from "@/modules/campaign-override/agent";
 import type { ScheduleConfig } from "@/modules/scheduling/config";
 import { hasConflictAnywhere, listFreeSlots } from "@/modules/scheduling/repository";
 import type { ToolContext } from "@/modules/agent-engine/tools";
+import { conversationAgendaUnit } from "@/modules/agent-engine/agenda-unit";
 import { findLeadCampaign } from "./active";
 import { describeAllowedSlots } from "./rules";
 import { campaignSlotsContext } from "./slots";
@@ -39,8 +40,8 @@ export async function campaignSlotsForTool(ctx: ToolContext, cfg: ScheduleConfig
       campaignName: campaign.campaign.name,
       fromDate,
       days,
-      listFreeSlots: (date) => listFreeSlots(ctx.tenantId, cfg, date),
-      hasConflict: (startsAt, endsAt) => hasConflictAnywhere(ctx.tenantId, startsAt, endsAt, cfg.timezone),
+      listFreeSlots: async (date) => listFreeSlots(ctx.tenantId, cfg, date, undefined, await conversationAgendaUnit(ctx)),
+      hasConflict: async (startsAt, endsAt) => hasConflictAnywhere(ctx.tenantId, startsAt, endsAt, cfg.timezone, undefined, undefined, await conversationAgendaUnit(ctx)),
       // Campanha de implantes sem vaga em nenhum dos dois dias: a conversa vai
       // para a equipe pelo mesmo transbordo de sempre, sem depender de a IA pedir.
       // (As `Campaign` reais seguem como antes: só o texto manda transferir.)

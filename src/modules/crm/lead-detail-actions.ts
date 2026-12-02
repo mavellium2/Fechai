@@ -4,6 +4,7 @@ import { lockCrmAdmission } from "./admission";
 import { realBoardLeads } from "./lead-scope";
 import { CRM_TIME_ZONE } from "./board-filters";
 import { recordCrmTrail } from "./trail";
+import { teamMemberWhere } from "@/modules/team/members";
 
 export function parseCrmTaskDue(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
@@ -73,7 +74,7 @@ function applyCrmLeadEdit(tenantId: string, leadId: string, edit: Edit, onChange
       }
       case "createTask": {
         if (edit.assignedUserId && !await db.user.findFirst({
-          where: { id: edit.assignedUserId, tenantId, role: "OWNER", usesProduct: true }, select: { id: true },
+          where: { id: edit.assignedUserId, ...teamMemberWhere(tenantId) }, select: { id: true },
         })) return "unavailable";
         const task = await db.leadTask.create({
           data: { ...scope, text: edit.text, dueAt: edit.dueAt, assignedUserId: edit.assignedUserId }, select: { id: true },

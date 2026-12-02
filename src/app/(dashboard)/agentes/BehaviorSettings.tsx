@@ -78,7 +78,7 @@ export function BehaviorSettings({
     stopOnEmoji,
   });
   // Só a opção que está salvando trava/mostra loading — as outras continuam
-  // clicáveis (mesmo padrão do ActionsToggles).
+  // clicáveis.
   const [busyKey, setBusyKey] = useState<BehaviorKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();

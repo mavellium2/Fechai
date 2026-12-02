@@ -79,7 +79,7 @@ vi.mock("@/lib/rate-limit", () => ({
   payloadTooLarge: () => null,
 }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: mocks.recordAudit, recordChange: mocks.recordChange }));
-vi.mock("@/lib/session", () => ({ requireSuperadmin: mocks.requireSuperadmin, requireTenant: mocks.requireTenant }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireSuperadmin: mocks.requireSuperadmin, requireTenant: mocks.requireTenant }));
 vi.mock("@/lib/app-url", () => ({ appBaseUrl: vi.fn(async () => "https://fechai.test") }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));

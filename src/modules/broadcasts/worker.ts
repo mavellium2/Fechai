@@ -51,7 +51,7 @@ export async function scanBroadcasts() {
         },
       });
       if (next > new Date()) continue;
-      const connection = await getBroadcastConnection(campaign.tenantId);
+      const connection = await getBroadcastConnection(campaign.tenantId, campaign.phoneNumberId);
       if (!connection || connection.phoneNumberId !== campaign.phoneNumberId) {
         await pauseUnavailable(
           campaign.id,
@@ -83,7 +83,7 @@ export async function scanBroadcasts() {
           });
           break;
         }
-        const fresh = await getBroadcastConnection(campaign.tenantId);
+        const fresh = await getBroadcastConnection(campaign.tenantId, campaign.phoneNumberId);
         if (!fresh || fresh.phoneNumberId !== campaign.phoneNumberId) {
           await pauseUnavailable(
             campaign.id,

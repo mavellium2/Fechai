@@ -21,7 +21,7 @@ it("busca histórico pelo horário antigo, sem depender do mês da consulta atua
   db.appointmentReschedule.findMany.mockResolvedValue([]);
   await listMonthAppointmentReschedules("conta-1", 2026, 9, "America/Sao_Paulo");
   expect(db.appointmentReschedule.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {
-    tenantId: "conta-1", appointment: { tenantId: "conta-1" },
+    tenantId: "conta-1", appointment: { tenantId: "conta-1", AND: [{}] },
     startsAt: { gte: new Date("2026-09-01T03:00:00Z"), lt: new Date("2026-10-01T03:00:00Z") },
   } }));
 });

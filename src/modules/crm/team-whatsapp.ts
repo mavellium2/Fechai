@@ -192,7 +192,8 @@ export async function resolveGroupMember(tenantId: string, phoneOrLid: string): 
     const key = lid ? "" : phoneKeyOf(value.split("@")[0]);
     if (!lid && !key) return null;
     const row = await prisma.teamMemberWhatsapp.findFirst({
-      where: { tenantId, ...(lid ? { lid } : { phoneKey: key }), verifiedAt: { not: null }, user: { tenantId, usesProduct: true } },
+      // Desativado (SEG-06) não assume pelo grupo: o número continua ligado a ele, mas não vale.
+      where: { tenantId, ...(lid ? { lid } : { phoneKey: key }), verifiedAt: { not: null }, user: { tenantId, usesProduct: true, active: true } },
       select: { userId: true, user: { select: { name: true, email: true } } },
     });
     return row ? { userId: row.userId, name: memberName(row.user) } : null;

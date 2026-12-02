@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   reminderDispatch: { aggregate: vi.fn() },
   appointmentReschedule: { aggregate: vi.fn() },
 }));
-const clinicorp = vi.hoisted(() => ({ listClinicorpAgenda: vi.fn() }));
+const clinicorp = vi.hoisted(() => ({ listClinicorpAgendas: vi.fn() }));
 const icloud = vi.hoisted(() => ({ listIcloudAgenda: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/scheduling/clinicorp", () => clinicorp);
@@ -106,7 +106,7 @@ describe("pulso da agenda", () => {
   it("relê o iCloud (fresh) e a versão é a mesma que a página calcula", async () => {
     db.agent.findFirst.mockResolvedValue({ actions: [{ config: { timezone: "America/Sao_Paulo" } }] });
     db.appointment.aggregate.mockResolvedValue({ _count: { _all: 2 }, _max: { updatedAt: local.lastUpdate } });
-    clinicorp.listClinicorpAgenda.mockResolvedValue(ok([]));
+    clinicorp.listClinicorpAgendas.mockResolvedValue(ok([]));
     const events = phone([phoneItem("a", "2026-09-29T17:00:00Z")]);
     icloud.listIcloudAgenda.mockResolvedValue(events);
 
@@ -120,7 +120,7 @@ describe("pulso da agenda", () => {
   });
 
   it("aquece também o iCloud nos meses vizinhos, pelo cache", async () => {
-    clinicorp.listClinicorpAgenda.mockResolvedValue(ok([]));
+    clinicorp.listClinicorpAgendas.mockResolvedValue(ok([]));
     await warmNeighborMonths("tenant-1", 2026, 1, "America/Sao_Paulo");
     expect(icloud.listIcloudAgenda.mock.calls).toEqual([
       ["tenant-1", "2025-12-01", "2025-12-31", "America/Sao_Paulo"],
@@ -131,27 +131,27 @@ describe("pulso da agenda", () => {
   it("relê o Clinicorp de verdade e conta os compromissos do mês pelo mesmo filtro da página", async () => {
     db.agent.findFirst.mockResolvedValue({ actions: [{ config: { timezone: "America/Sao_Paulo" } }] });
     db.appointment.aggregate.mockResolvedValue({ _count: { _all: 2 }, _max: { updatedAt: local.lastUpdate } });
-    clinicorp.listClinicorpAgenda.mockResolvedValue(ok([item("1", "12:00")]));
+    clinicorp.listClinicorpAgendas.mockResolvedValue(ok([item("1", "12:00")]));
 
     const pulse = await readAgendaPulse("tenant-1", 2026, 9);
 
-    expect(clinicorp.listClinicorpAgenda).toHaveBeenCalledWith("tenant-1", "2026-09-01", "2026-09-30", "America/Sao_Paulo", { fresh: true });
+    expect(clinicorp.listClinicorpAgendas).toHaveBeenCalledWith("tenant-1", "2026-09-01", "2026-09-30", "America/Sao_Paulo", [null], { fresh: true });
     expect(db.appointment.aggregate).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tenantId: "tenant-1", startsAt: { gte: new Date("2026-09-01T03:00:00Z"), lt: new Date("2026-10-01T03:00:00Z") } },
+      where: { tenantId: "tenant-1", AND: [{}], startsAt: { gte: new Date("2026-09-01T03:00:00Z"), lt: new Date("2026-10-01T03:00:00Z") } },
     }));
     expect(pulse.version).toBe(agendaVersion({ ...local, reminderUpdate: null, historyCount: 0, historyUpdate: null }, ok([item("1", "12:00")])));
     expect(db.appointmentReschedule.aggregate).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tenantId: "tenant-1", appointment: { tenantId: "tenant-1" }, startsAt: { gte: new Date("2026-09-01T03:00:00Z"), lt: new Date("2026-10-01T03:00:00Z") } },
+      where: { tenantId: "tenant-1", appointment: { tenantId: "tenant-1", AND: [{}] }, startsAt: { gte: new Date("2026-09-01T03:00:00Z"), lt: new Date("2026-10-01T03:00:00Z") } },
     }));
     expect(pulse.checkedAt).toMatch(/^\d{2}:\d{2}:\d{2}$/);
   });
 
   it("aquece o mês anterior e o seguinte, pelo cache (sem forçar releitura), virando o ano", async () => {
-    clinicorp.listClinicorpAgenda.mockResolvedValue(ok([]));
+    clinicorp.listClinicorpAgendas.mockResolvedValue(ok([]));
     await warmNeighborMonths("tenant-1", 2026, 12, "America/Sao_Paulo");
-    expect(clinicorp.listClinicorpAgenda.mock.calls).toEqual([
-      ["tenant-1", "2026-11-01", "2026-11-30", "America/Sao_Paulo"],
-      ["tenant-1", "2027-01-01", "2027-01-31", "America/Sao_Paulo"],
+    expect(clinicorp.listClinicorpAgendas.mock.calls).toEqual([
+      ["tenant-1", "2026-11-01", "2026-11-30", "America/Sao_Paulo", [null]],
+      ["tenant-1", "2027-01-01", "2027-01-31", "America/Sao_Paulo", [null]],
     ]);
   });
 

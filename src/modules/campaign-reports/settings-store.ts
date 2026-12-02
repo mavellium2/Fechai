@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { MAX_GROUP_NAME, normalizeGroupId } from "@/modules/agent-engine/handoff";
+import { MAX_GROUP_NAME, normalizeGroupId } from "@/modules/agent-engine/handoff-config";
 import { TIMEZONES } from "@/modules/scheduling/time";
 import { normalizeBrazilianPhone } from "@/modules/whatsapp/contact-phone";
 import { parseCampaignSettings, type CampaignSettings } from "./settings";

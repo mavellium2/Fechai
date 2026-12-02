@@ -55,7 +55,7 @@ async function main() {
   assert.equal(before.lead?.isTest, true, "Consulta não é de teste");
   assert.ok(before.clinicorpAppointmentId, "Consulta de teste não está vinculada ao Clinicorp");
   assert.ok(["scheduled", "canceled"].includes(before.status), "Estado da consulta não permite o teste");
-  const cfg = await getScheduleConfig(agentId);
+  const cfg = await getScheduleConfig(agentId, tenantId);
   const timezone = cfg?.timezone ?? "America/Sao_Paulo";
   const day = dayKeyInZone(before.startsAt, timezone);
   const prior = await externalState(before.clinicorpAppointmentId, day);

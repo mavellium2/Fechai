@@ -58,7 +58,7 @@ export async function sendSurveyTest(tenantId: string, rawPhone: string, now: Da
   }
 
   const open = await prisma.satisfactionSurvey.findFirst({
-    where: { conversationId: conversation.id, status: { in: [...OPEN_STATUSES] } },
+    where: { tenantId, conversationId: conversation.id, status: { in: [...OPEN_STATUSES] } },
     select: { id: true },
   });
   if (open) return { ok: false, error: "Já há uma pesquisa em andamento para esse número. Responda a ela ou aguarde 24 horas." };

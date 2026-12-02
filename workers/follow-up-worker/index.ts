@@ -16,6 +16,7 @@ import { scanIcloudHealth } from "../../src/modules/scheduling/icloud-health";
 import { scanWhatsappHistoryRecovery } from "../../src/modules/whatsapp/history-recovery-worker";
 import { scanHandoffSla } from "../../src/modules/crm/handoff-sla";
 import { scanAutoReturn } from "../../src/modules/crm/handoff-auto-return";
+import { markSystemProcess } from "../../src/lib/tenant-scope";
 
 // Worker de mensagens no tempo. Follow-up/lembretes rodam na cadência comercial
 // configurada; a saúde do WhatsApp tem um job próprio, mais rápido:
@@ -72,6 +73,9 @@ const HANDOFF_SLA_QUEUE = "handoff-sla";
 const HANDOFF_SLA_EVERY_MS = Math.max(15, Number(process.env.HANDOFF_SLA_SCAN_EVERY_SECONDS ?? 60)) * 1000;
 
 async function main() {
+  // O worker varre todas as contas por definição: é processo de sistema para o
+  // escopo obrigatório por conta (SEG-02, ver src/lib/tenant-scope.ts).
+  markSystemProcess("worker");
   const historyQueue = new Queue("whatsapp-history-recovery", { connection });
   await historyQueue.setGlobalConcurrency(1);
   await historyQueue.upsertJobScheduler("history-recovery-scheduler", { every: 10_000 }, { name: "recover-history" });

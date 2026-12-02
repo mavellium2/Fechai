@@ -84,6 +84,43 @@ antiga tem uma linha só — o `db push` não muda nenhuma delas. Para Meta,
 - credencial ilegível nunca vai crua/cifrada para um header: o adapter fica
   `isConfigured() === false` e a tela pede nova configuração.
 
+### Números por unidade (SEG-07, 01/12/2026)
+
+A conta pode ter filiais (`Unit`, ADR-006), e cada unidade tem os próprios
+números: a chave é `@@unique([tenantId, provider, unitId])`, ou seja, **uma
+linha por provedor em cada unidade**. "Uma linha por provedor" continua valendo
+dentro da unidade; na conta inteira, não.
+
+- **Unidade principal.** Toda conta tem uma, criada na primeira leitura
+  (`ensurePrimaryUnit`, `modules/units/units.ts`, sob trava por conta). Ela
+  adota as linhas sem `unitId` (de antes das unidades) e mantém o **nome de
+  instância de sempre** na Evolution (`tenant_<tenantId>`); as outras unidades
+  ganham `unit_<unitId>` no nome (`createInstance(tenantId, { unitKey })`).
+- **Qual linha.** Toda action de `/integracoes` recebe a unidade
+  (`?unidade=` na tela, `resolveUnitId` no servidor) e devolve a principal para
+  id ausente, inativo ou de outra conta. Sem unidade escolhida, é a principal:
+  conta com uma unidade não vê seletor nenhum.
+- **Conversa.** O webhook grava também a linha exata
+  (`Conversation.whatsappInstanceId`) e, em conversa nova, o agente da unidade
+  (`unitAgentId`; vazio = o principal). Envio usa `pickWhatsappChannel` com a
+  linha da conversa (`preferredInstanceId`): o contato continua falando pelo
+  **número** em que escreveu, e com ele fora do ar o envio espera.
+- **Monitor de saúde** checa e grava cada linha pelo `id` (`checkTenantWhatsapp`
+  com `instanceId`), nunca pelo provedor só.
+- **Limite do plano** (`maxWhatsappNumbers`, SEG-22): conectar um número novo
+  pelo QR confere `teamLimitProblem(tenantId, "whatsappNumbers")`.
+- **Atendente com unidade** (`UserUnit`) vê e age só nas conversas dos números
+  da unidade dele (`conversationUnitWhere`); conversa sem número registrado
+  conta como da principal.
+- **Disparos** saem pelo número em que foram preparados
+  (`getBroadcastConnection(tenantId, campaign.phoneNumberId)`), e a conversa
+  aberta pelo disparo fica nessa linha. Sem número pedido, vale o da unidade
+  principal: com mais de um número da Meta a escolha nunca é ao acaso. Preparar
+  um disparo pelo número de outra unidade ainda não tem tela.
+- **Lembrete das consultas marcadas direto no Clinicorp**: o paciente que já
+  conversa por um número recebe por aquela linha (`whatsappInstanceId`); fora
+  do ar, espera. O QR de outra unidade seria primeiro contato.
+
 ### Duas conexões ao mesmo tempo
 
 Antes a conta tinha uma linha só, e trocar de provedor exigia desconectar a

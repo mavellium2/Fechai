@@ -4,13 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createHash } from "node:crypto";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { planOf } from "@/modules/billing/plans";
 import { applyPersonaAnswers, personaSchema, rulesSchema } from "@/modules/agent-engine/persona-apply";
 import { ACTION_BY_KEY, type ActionKey } from "@/modules/agent-engine/actions";
-import { createAgent, getAgentOwned, getAgentUsage } from "@/modules/agent-engine/agents";
+import { createAgent, getAgentOwned, getAgentUsage, saveFollowUpConfig } from "@/modules/agent-engine/agents";
 import { validateQrRiskConsent, createQrRiskAcceptance } from "@/modules/scheduling/qr-risk-terms";
 import { saveScheduleConfig } from "@/modules/scheduling/repository";
 import { parseWeeklyAvailability, validateWeeklyAvailability, type WeeklyAvailability } from "@/modules/scheduling/weekly-availability";
@@ -44,7 +44,6 @@ import {
   MAX_FOLLOWUP_DELAY_MINUTES,
   MAX_FOLLOWUP_MESSAGE_LENGTH,
   MAX_FOLLOWUP_STEPS,
-  saveFollowUpConfig,
   validateFollowUpConfig,
 } from "@/modules/follow-up/config";
 import {
@@ -106,7 +105,7 @@ export async function saveAgentVariables(agentId: string, definitions: VariableD
  * acesso ao agente de outra conta.
  */
 async function requireAgent(agentId: string) {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   const agent = await getAgentOwned(tenantId, agentId);
   if (!agent) return { tenantId, agent: null as null };
   return { tenantId, agent };
@@ -128,7 +127,7 @@ export async function createAgentAction(_prev: Result | null, formData: FormData
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   const parsed = nameSchema.safeParse(formData.get("name"));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
 
@@ -192,7 +191,7 @@ export async function importAgentAction(
   _prev: AgentCopyResult | null,
   formData: FormData,
 ): Promise<AgentCopyResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   const tooLarge = payloadTooLarge(formData, MAX_AGENT_PACKAGE_BYTES);
   if (tooLarge) return { ok: false, error: "O arquivo do agente pode ter no máximo 45MB." };
 
@@ -229,13 +228,13 @@ export async function importAgentAction(
 }
 
 export async function renameAgent(agentId: string, name: string): Promise<Result> {
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   const parsed = nameSchema.safeParse(name);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
 
-  await prisma.agent.update({ where: { id: agent.id }, data: { name: parsed.data } });
+  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { name: parsed.data } });
 
   await recordChange({
     event: "agent.updated",
@@ -259,7 +258,7 @@ export async function setPrimaryAgent(agentId: string): Promise<Result> {
 
   await prisma.$transaction([
     prisma.agent.updateMany({ where: { tenantId }, data: { isPrimary: false } }),
-    prisma.agent.update({ where: { id: agent.id }, data: { isPrimary: true } }),
+    prisma.agent.update({ where: { tenantId, id: agent.id }, data: { isPrimary: true } }),
   ]);
 
   await recordChange({
@@ -284,10 +283,10 @@ export async function setPrimaryAgent(agentId: string): Promise<Result> {
  * só para conferir a mudança.
  */
 export async function setAgentEnabled(agentId: string, enabled: boolean): Promise<Result> {
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
-  await prisma.agent.update({ where: { id: agent.id }, data: { enabled } });
+  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { enabled } });
 
   await recordChange({
     event: "agent.updated",
@@ -321,7 +320,7 @@ export async function setAgentBehavior(
   field: BehaviorField,
   enabled: boolean,
 ): Promise<Result> {
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   if (!BEHAVIOR_FIELDS.includes(field)) {
@@ -336,7 +335,7 @@ export async function setAgentBehavior(
       return { ok: false, error: "A resposta em áudio não está disponível nesta instalação." };
     }
     const voice = await prisma.agent.findUnique({
-      where: { id: agent.id },
+      where: { id: agent.id, tenantId },
       select: { voiceId: true },
     });
     if (!voice?.voiceId) {
@@ -344,7 +343,7 @@ export async function setAgentBehavior(
     }
   }
 
-  await prisma.agent.update({ where: { id: agent.id }, data: { [field]: enabled } });
+  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { [field]: enabled } });
 
   await recordChange({
     event: "agent.behavior_updated",
@@ -366,14 +365,14 @@ export async function setAgentBehavior(
  * escolheria "animada", a tela mostraria neutra e ninguém saberia por quê.
  */
 export async function setAgentVoiceStyle(agentId: string, style: string): Promise<Result> {
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   if (!VOICE_STYLES.some((s) => s.key === style)) {
     return { ok: false, error: "Estilo de voz inválido" };
   }
 
-  await prisma.agent.update({ where: { id: agent.id }, data: { voiceStyle: style } });
+  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { voiceStyle: style } });
 
   await recordChange({
     event: "agent.voice_style_updated",
@@ -387,12 +386,12 @@ export async function setAgentVoiceStyle(agentId: string, style: string): Promis
 }
 
 export async function saveVoicePrompt(agentId: string, raw: string): Promise<Result> {
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado." };
   const parsed = z.string().trim().max(1200, "Use até 1.200 caracteres.").safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Instrução inválida." };
 
-  await prisma.agent.update({ where: { id: agent.id }, data: { voicePrompt: parsed.data } });
+  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { voicePrompt: parsed.data } });
   await recordChange({
     event: "agent.voice_prompt_updated",
     target: { type: "Agent", id: agent.id, label: agent.name },
@@ -432,7 +431,7 @@ export async function saveSpeechBlocklist(
   if (tooLarge) return { ok: false, error: tooLarge };
 
   const agentId = String(formData.get("agentId") ?? "");
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   const parsed = speechBlocklistSchema.safeParse({ terms: formData.get("terms") });
@@ -446,7 +445,7 @@ export async function saveSpeechBlocklist(
   const terms = parseSpeechBlocklist(parsed.data.terms);
   const speechBlocklist = terms.join("\n");
 
-  await prisma.agent.update({ where: { id: agent.id }, data: { speechBlocklist } });
+  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { speechBlocklist } });
 
   await recordChange({
     event: "agent.speech_blocklist_updated",
@@ -501,7 +500,7 @@ export async function saveAgentVoice(
   if (tooLarge) return { ok: false, error: tooLarge };
 
   const agentId = String(formData.get("agentId") ?? "");
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   if (!isFishAudioConfigured()) {
@@ -536,12 +535,12 @@ export async function saveAgentVoice(
   if (!cloned.ok) return { ok: false, error: cloned.error };
 
   const previous = await prisma.agent.findUnique({
-    where: { id: agent.id },
+    where: { id: agent.id, tenantId },
     select: { voiceId: true, voiceSource: true },
   });
 
   await prisma.agent.update({
-    where: { id: agent.id },
+    where: { id: agent.id, tenantId },
     data: {
       voiceId: cloned.referenceId,
       voiceLabel: label,
@@ -575,7 +574,7 @@ export async function previewCatalogVoice(
   voiceKey: string,
 ): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
   // Só exige sessão de tenant: a amostra não toca em nenhum agente.
-  await requireTenant();
+  await requirePermission("agentes:configurar");
 
   if (!isFishAudioConfigured()) {
     return { ok: false, error: "A resposta em áudio não está disponível nesta instalação." };
@@ -601,7 +600,7 @@ export async function previewCatalogVoice(
  * gravação, e deixá-la lá guardaria a voz de um cliente sem ninguém usando.
  */
 export async function setAgentCatalogVoice(agentId: string, voiceKey: string): Promise<Result> {
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   if (!isFishAudioConfigured()) {
@@ -614,12 +613,12 @@ export async function setAgentCatalogVoice(agentId: string, voiceKey: string): P
   if (!voice) return { ok: false, error: "Voz não encontrada." };
 
   const previous = await prisma.agent.findUnique({
-    where: { id: agent.id },
+    where: { id: agent.id, tenantId },
     select: { voiceId: true, voiceSource: true },
   });
 
   await prisma.agent.update({
-    where: { id: agent.id },
+    where: { id: agent.id, tenantId },
     data: {
       voiceId: voice.referenceId,
       voiceLabel: voice.name,
@@ -647,16 +646,16 @@ export async function setAgentCatalogVoice(agentId: string, voiceKey: string): P
  * mais tivesse escolhido a mesma.
  */
 export async function deleteAgentVoice(agentId: string): Promise<Result> {
-  const { agent } = await requireAgent(agentId);
+  const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   const current = await prisma.agent.findUnique({
-    where: { id: agent.id },
+    where: { id: agent.id, tenantId },
     select: { voiceId: true, voiceSource: true },
   });
 
   await prisma.agent.update({
-    where: { id: agent.id },
+    where: { id: agent.id, tenantId },
     data: {
       voiceId: null,
       voiceLabel: null,
@@ -723,9 +722,9 @@ export async function deleteAgent(agentId: string): Promise<Result> {
       data: { agentId: replacement.id },
     });
     if (agent.isPrimary) {
-      await tx.agent.update({ where: { id: replacement.id }, data: { isPrimary: true } });
+      await tx.agent.update({ where: { tenantId, id: replacement.id }, data: { isPrimary: true } });
     }
-    await tx.agent.delete({ where: { id: agent.id } });
+    await tx.agent.delete({ where: { tenantId, id: agent.id } });
   });
 
   revalidatePath("/agentes");
@@ -810,19 +809,19 @@ export async function setActionEnabled(
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
     const limit = planOf(tenant?.planKey).maxActiveActions;
     // Teto por agente: cada agente tem seu próprio orçamento de ações.
-    const active = await prisma.tenantAction.count({ where: { agentId: agent.id, enabled: true } });
+    const active = await prisma.tenantAction.count({ where: { tenantId, agentId: agent.id, enabled: true } });
     if (active >= limit) {
       return { ok: false, error: `Seu plano permite ${limit} ações por agente. Desative uma antes.` };
     }
   }
 
   const previous = await prisma.tenantAction.findUnique({
-    where: { agentId_key: { agentId: agent.id, key } },
+    where: { tenantId, agentId_key: { agentId: agent.id, key } },
     select: { id: true, enabled: true },
   });
 
   const saved = await prisma.tenantAction.upsert({
-    where: { agentId_key: { agentId: agent.id, key } },
+    where: { tenantId, agentId_key: { agentId: agent.id, key } },
     create: { tenantId, agentId: agent.id, key, enabled },
     update: { enabled },
   });
@@ -976,7 +975,7 @@ export async function saveScheduleConfigAction(
   let reminderTypes: unknown;
   if (!formData.has("reminderAudience") && !formData.has("reminderTypes")) {
     const saved = await prisma.tenantAction.findUnique({
-      where: { agentId_key: { agentId: agent.id, key: "schedule_meeting" } },
+      where: { tenantId, agentId_key: { agentId: agent.id, key: "schedule_meeting" } },
       select: { config: true },
     });
     const current = parseScheduleConfig(saved?.config);
@@ -1032,7 +1031,7 @@ export async function saveScheduleConfigAction(
   if (!metaTemplate.ok) return { ok: false, error: metaTemplate.error };
 
   const existingReminderSettings = await prisma.tenantAction.findUnique({
-    where: { agentId_key: { agentId: agent.id, key: "schedule_meeting" } }, select: { config: true },
+    where: { tenantId, agentId_key: { agentId: agent.id, key: "schedule_meeting" } }, select: { config: true },
   });
   const previousReminderSettings = parseScheduleConfig(existingReminderSettings?.config);
   const qrEnabled = formData.has("clinicorpQrEnabled") ? formData.get("clinicorpQrEnabled") === "true" : previousReminderSettings.clinicorpQrEnabled;
@@ -1050,7 +1049,7 @@ export async function saveScheduleConfigAction(
     if (!previousReminderSettings.clinicorpQrEnabled || formData.has("clinicorpQrRiskAccepted")) {
       const consent = validateQrRiskConsent(formData);
       if (!consent.ok) return consent;
-      const { session } = await requireTenant();
+      const { session } = await requirePermission("agentes:configurar");
       if (!session.user.id) return { ok: false, error: "Entre novamente para registrar o aceite." };
       qrRiskAcceptance = createQrRiskAcceptance(consent.responsibleName, session.user.id);
       newQrRiskAcceptance = true;
@@ -1119,7 +1118,7 @@ async function readMetaReminderTemplate(
   if (error) return { ok: false, error };
 
   const saved = await prisma.tenantAction.findUnique({
-    where: { agentId_key: { agentId, key: "schedule_meeting" } },
+    where: { tenantId, agentId_key: { agentId, key: "schedule_meeting" } },
     select: { config: true },
   });
   const current = parseScheduleConfig(saved?.config).metaReminderTemplate;
@@ -1149,7 +1148,7 @@ async function readMetaReminderTemplate(
 export async function loadReminderTemplatesAction(): Promise<
   { ok: true; templates: BroadcastTemplate[] } | { ok: false; error: string }
 > {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   const connection = await getBroadcastConnection(tenantId);
   if (!connection) {
     return { ok: false, error: "Conecte o WhatsApp pela API oficial da Meta em Integrações para usar templates." };
@@ -1196,7 +1195,7 @@ export async function loadClinicorpReminderTypesAction(): Promise<
 async function loadClinicorpAppointmentTypeNames(): Promise<
   { ok: true; names: string[] } | { ok: false; error: string }
 > {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
 
   // Habilitado E conectado: a credencial continua salva com o calendário
   // desabilitado, e nesse caso a conta desligou a integração de propósito.
@@ -1291,7 +1290,7 @@ export async function saveFollowUpConfigAction(
  * muitos grupos.
  */
 export async function loadWhatsAppGroupsAction(): Promise<GroupListResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   return listWhatsAppGroups(tenantId);
 }
 

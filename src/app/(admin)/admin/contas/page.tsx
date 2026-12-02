@@ -179,6 +179,9 @@ export default async function ContasPage({
                   evolutionWhatsappEnabled={t.evolutionWhatsappEnabled}
                   crmEnabled={t.crmEnabled}
                   messageLimitOverride={t.messageLimitOverride}
+                  userLimitOverride={t.userLimitOverride}
+                  unitLimitOverride={t.unitLimitOverride}
+                  whatsappNumberLimitOverride={t.whatsappNumberLimitOverride}
                   priceCentsOverride={t.priceCentsOverride}
                   trialEndsAt={t.trialEndsAt ? t.trialEndsAt.toISOString() : null}
                   planIsTrial={planOf(t.planKey).trialDays != null}

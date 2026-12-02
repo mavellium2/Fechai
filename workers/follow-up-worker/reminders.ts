@@ -242,8 +242,8 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
     include: {
       // A consulta marcada à mão não guarda `conversationId`: o canal do
       // paciente também vem da conversa do lead.
-      lead: { include: { conversation: { select: { whatsappProvider: true, lastInboundAt: true } } } },
-      conversation: { select: { variables: true, whatsappProvider: true, lastInboundAt: true } },
+      lead: { include: { conversation: { select: { whatsappProvider: true, whatsappInstanceId: true, lastInboundAt: true } } } },
+      conversation: { select: { variables: true, whatsappProvider: true, whatsappInstanceId: true, lastInboundAt: true } },
     },
   });
 
@@ -359,7 +359,6 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
       continue;
     }
 
-    if (!appt.lead?.phone) { await blockReminder(dispatchKey, "Cadastre um telefone válido para o contato."); continue; }
     const claim = await claimReminder(dispatchKey);
     if (!claim) continue;
     const currentConfig = (await loadAccountScheduleConfigs()).get(appt.tenantId);
@@ -410,6 +409,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
       const instance = await findWhatsappChannel(
         appt.tenantId,
         appt.conversation?.whatsappProvider ?? appt.lead?.conversation?.whatsappProvider,
+        appt.conversation?.whatsappInstanceId ?? appt.lead?.conversation?.whatsappInstanceId,
       );
       if (instance?.externalId) {
         try {

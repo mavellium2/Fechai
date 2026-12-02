@@ -31,7 +31,14 @@ const blocklist = vi.hoisted(() => ({ isPhoneBlocked: vi.fn() }));
 const conversations = vi.hoisted(() => ({ getOrCreateConversation: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/modules/scheduling/clinicorp", () => ({ ...clinicorp, CLINICORP_UNNAMED_PATIENT: "Paciente sem nome" }));
+vi.mock("@/modules/scheduling/clinicorp", () => ({
+  ...clinicorp,
+  // SEG-07: a conta tem uma clínica só (a da integração); a leitura é a de sempre.
+  listClinicorpAgendas: (tenantId: string, from: string, to: string, tz: string, _businesses: unknown, options?: unknown) =>
+    clinicorp.listClinicorpAgenda(tenantId, from, to, tz, options),
+  CLINICORP_UNNAMED_PATIENT: "Paciente sem nome",
+}));
+vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());
 vi.mock("@/modules/broadcasts/connection", () => ({ getBroadcastConnection: meta.getBroadcastConnection }));
 vi.mock("@/modules/whatsapp/meta-config", () => ({
   WHATSAPP_PROVIDER_SELECT: {},
@@ -441,7 +448,7 @@ describe("com as duas conexões (QR e Meta) de pé", () => {
     await scanAndSendClinicorpReminders(AGORA);
 
     expect(db.conversation.update).toHaveBeenCalledWith({
-      where: { id: "conversa-nova" },
+      where: { id: "conversa-nova", tenantId: expect.any(String) },
       data: { whatsappProvider: "meta" },
     });
   });

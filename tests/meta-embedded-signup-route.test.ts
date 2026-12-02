@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   authorize: vi.fn(),
   finish: vi.fn(),
 }));
-vi.mock("@/lib/session", () => ({ requireTenant: mocks.session }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: mocks.session }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     tenant: { findUnique: mocks.tenant },

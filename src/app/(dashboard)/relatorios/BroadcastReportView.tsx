@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Send } from "lucide-react";
 import { ReportFunnel } from "@/components/reports/ReportFunnel";
-import { ReportInsights } from "@/components/reports/ReportInsights";
 import { ReportKpis } from "@/components/reports/ReportKpis";
 import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -94,13 +93,14 @@ export function BroadcastReportView({ report, sort, selected, hrefFor }: {
           </li>)}
         </ul>
       </Card>
-      <ReportInsights title="Saúde dos disparos">
+      <Card>
+        <CardTitle>Saúde dos disparos</CardTitle>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           {[ ["Falhas de envio", totals.failed], ["Envios sem confirmação", totals.unknown], ["Falhas de entrega", totals.deliveryFailed] ].map(([label, value]) => (
             <div key={label}><dt className="text-neutral panel:text-white/65">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd></div>
           ))}
         </dl>
-      </ReportInsights>
+      </Card>
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
 import { dayKeyInZone, monthRangeUtc, parseLocalDateTime, partsInZone, timeInZone, zonedTimeToUtc } from "./time";
 import { canConfirm, canMarkAttendance, type AppointmentKind, type Attendance } from "./dimensions";
 import { syncAppointmentToClinicorp } from "./clinicorp-sync";
+import { agendaUnit, type AgendaUnit } from "@/modules/units/units";
 import {
   deleteIcloudEvent, hasIcloudConflict, listIcloudBusyBlocks, pushEventToIcloud, updateIcloudEvent, type IcloudSyncResult,
 } from "./icloud";
@@ -31,6 +32,8 @@ import {
 export type CreateAppointmentInput = {
   tenantId: string;
   agentId?: string | null;
+  /** Unidade da consulta (SEG-07). Sem ela, a do número em que o contato escreveu. */
+  unitId?: string | null;
   leadId?: string | null;
   conversationId?: string | null;
   title: string;
@@ -48,9 +51,9 @@ export type CreateAppointmentInput = {
 };
 
 /** Config de agendamento do agente (ou o padrão, se a ação nunca foi tocada). */
-export async function getScheduleConfig(agentId: string): Promise<ScheduleConfig> {
+export async function getScheduleConfig(agentId: string, tenantId: string): Promise<ScheduleConfig> {
   const action = await prisma.tenantAction.findUnique({
-    where: { agentId_key: { agentId, key: "schedule_meeting" } },
+    where: { tenantId, agentId_key: { agentId, key: "schedule_meeting" } },
     select: { config: true },
   });
   return parseScheduleConfig(action?.config);
@@ -62,7 +65,7 @@ export async function saveScheduleConfig(
   config: ScheduleConfig,
 ): Promise<void> {
   await prisma.tenantAction.upsert({
-    where: { agentId_key: { agentId, key: "schedule_meeting" } },
+    where: { tenantId, agentId_key: { agentId, key: "schedule_meeting" } },
     // Salvar horário de atendimento não liga a ação sozinha — quem liga é o
     // toggle. Daí `enabled: false` na criação.
     create: { tenantId, agentId, key: "schedule_meeting", enabled: false, config },
@@ -81,10 +84,13 @@ export async function hasConflict(
   startsAt: Date,
   endsAt: Date,
   ignoreId?: string,
+  /** SEG-07: só a cadeira desta unidade; ausente = a conta inteira. */
+  unit?: AgendaUnit,
 ): Promise<boolean> {
   const clash = await prisma.appointment.findFirst({
     where: {
       tenantId,
+      ...(unit ? { AND: [unit.appointmentWhere] } : {}),
       status: "scheduled",
       ...(ignoreId ? { id: { not: ignoreId } } : {}),
       startsAt: { lt: endsAt },
@@ -113,12 +119,14 @@ export async function hasConflictAnywhere(
   timezone: string,
   ignoreId?: string,
   ignoreClinicorpId?: string,
+  /** SEG-07: a agenda da unidade (cadeira e clínica do Clinicorp); ausente = a conta inteira. */
+  unit?: AgendaUnit,
 ): Promise<boolean> {
-  if (await hasConflict(tenantId, startsAt, endsAt, ignoreId)) return true;
+  if (await hasConflict(tenantId, startsAt, endsAt, ignoreId, unit)) return true;
   // Em paralelo: duas ligações de rede em série segurariam o turno do agente.
   // Remarcando, o evento do próprio fechai no iPhone (`fechai-<id>`) é ignorado.
   const [clinicorp, icloud] = await Promise.all([
-    hasClinicorpConflict(tenantId, startsAt, endsAt, timezone, ignoreClinicorpId),
+    hasClinicorpConflict(tenantId, startsAt, endsAt, timezone, ignoreClinicorpId, { businessId: unit?.businessId }),
     hasIcloudConflict(tenantId, startsAt, endsAt, timezone, ignoreId),
   ]);
   // Sem conferir uma das agendas não se confirma horário: oferecer às cegas
@@ -145,6 +153,8 @@ export async function listFreeSlots(
   cfg: ScheduleConfig,
   date: string,
   now = new Date(),
+  /** SEG-07: a agenda da unidade (cadeira e clínica do Clinicorp); ausente = a conta inteira. */
+  unit?: AgendaUnit,
 ): Promise<Date[]> {
   const earliest = now.getTime() + cfg.minNoticeHours * 3_600_000;
   const durationMs = cfg.durationMinutes * 60_000;
@@ -163,10 +173,10 @@ export async function listFreeSlots(
 
   const [local, clinicorp, icloud] = await Promise.all([
     prisma.appointment.findMany({
-      where: { tenantId, status: "scheduled", startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } },
+      where: { tenantId, ...(unit ? { AND: [unit.appointmentWhere] } : {}), status: "scheduled", startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } },
       select: { startsAt: true, endsAt: true },
     }),
-    listClinicorpBusyBlocks(tenantId, date, cfg.timezone),
+    listClinicorpBusyBlocks(tenantId, date, cfg.timezone, { businessId: unit?.businessId }),
     listIcloudBusyBlocks(tenantId, date, cfg.timezone),
   ]);
   if (clinicorp === null || icloud === null) throw new AvailabilityUnavailableError();
@@ -208,6 +218,33 @@ export async function findOwnAppointment(
   });
 }
 
+/**
+ * A agenda da unidade de um contato (SEG-07): a unidade escolhida ou a do
+ * número em que ele escreveu. `undefined` = conta com uma unidade só, a agenda
+ * inteira como antes. É o recorte de conflito e de horários livres do agente.
+ */
+export async function agendaUnitOfContact(
+  tenantId: string,
+  ref: { unitId?: string | null; conversationId?: string | null; leadId?: string | null },
+): Promise<AgendaUnit | undefined> {
+  return agendaUnit(tenantId, ref.unitId ?? await unitOfContact(tenantId, ref.conversationId, ref.leadId));
+}
+
+/** A unidade do número da conversa (pela conversa ou pelo contato). Nunca lança. */
+async function unitOfContact(tenantId: string, conversationId?: string | null, leadId?: string | null): Promise<string | null> {
+  if (!conversationId && !leadId) return null;
+  try {
+    const conversation = await prisma.conversation.findFirst({
+      where: { tenantId, ...(conversationId ? { id: conversationId } : { leadId: leadId! }) },
+      select: { whatsappInstance: { select: { unitId: true } } },
+    });
+    return conversation?.whatsappInstance?.unitId ?? null;
+  } catch (error) {
+    console.error("[agenda] unidade da conversa indisponível", error);
+    return null;
+  }
+}
+
 export async function createAppointment(input: CreateAppointmentInput) {
   const endsAt = new Date(input.startsAt.getTime() + input.durationMinutes * 60_000);
 
@@ -228,9 +265,13 @@ export async function createAppointment(input: CreateAppointmentInput) {
   const campaignLead = overrideSlot || (manualOverride !== null && input.startsAt.getTime() <= manualOverride.endsAt.getTime());
   const overrideCapacity = slot ? overrideSlotCapacity(slot) : null;
 
+  // SEG-07: a unidade é a escolhida na tela ou a do número em que o contato
+  // escreveu por último; sem nenhum dos dois, fica sem unidade (a principal).
+  const unitId = input.unitId ?? await unitOfContact(input.tenantId, input.conversationId, input.leadId);
   const data = {
     tenantId: input.tenantId,
     agentId: input.agentId ?? null,
+    unitId,
     leadId: input.leadId ?? null,
     conversationId: input.conversationId ?? null,
     title: input.title,
@@ -258,7 +299,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
   // precisa do contato — o Google não usa nada disso.
   const lead = input.leadId
     ? await prisma.lead
-        .findUnique({ where: { id: input.leadId }, select: { name: true, phone: true, isTest: true } })
+        .findUnique({ where: { id: input.leadId, tenantId: input.tenantId }, select: { name: true, phone: true, isTest: true } })
         .catch(() => null)
     : null;
 
@@ -292,7 +333,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
   }
 
   if (input.leadId) {
-    await prisma.lead.update({ where: { id: input.leadId }, data: { status: "scheduled" } }).catch(() => {});
+    await prisma.lead.update({ where: { id: input.leadId, tenantId: input.tenantId }, data: { status: "scheduled" } }).catch(() => {});
   }
   const googleEventId = await pushEventToGoogle(input.tenantId, {
     title: input.title, description: input.notes ?? undefined,
@@ -313,7 +354,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
   const icloudEventUrl = icloud.status === "synced" ? icloud.url : null;
 
   await prisma.appointment.update({
-    where: { id: appointment.id },
+    where: { id: appointment.id, tenantId: input.tenantId },
     data: {
       // Lead da campanha de implantes: o `[]` fica ("esta consulta não recebe nada").
       reminderOverride: campaignLead ? [] : Prisma.DbNull,
@@ -394,7 +435,9 @@ export async function rescheduleAppointment(input: {
     tenantId: input.tenantId, leadId: input.leadId, startsAt: input.startsAt, timezone: input.timezone, ignoreAppointmentId: previous.id,
   });
   if (slot.problem) return { status: "campaign_rule", reason: slot.problem, full: slot.eventSlot } as const;
-  if (!slot.eventSlot && await hasConflictAnywhere(input.tenantId, input.startsAt, endsAt, input.timezone, previous.id, previous.clinicorpAppointmentId ?? undefined)) {
+  // SEG-07: remarca dentro da agenda da unidade da própria consulta.
+  const unit = await agendaUnit(input.tenantId, previous.unitId);
+  if (!slot.eventSlot && await hasConflictAnywhere(input.tenantId, input.startsAt, endsAt, input.timezone, previous.id, previous.clinicorpAppointmentId ?? undefined, unit)) {
     return { status: "conflict" } as const;
   }
   // Campanha de implantes (regra provisória): sem espelho no Clinicorp, sem lembrete,
@@ -597,10 +640,14 @@ const withLead = {
 } as const;
 
 /** Horários antigos, inclusive quando o agendamento atual já está em outro mês. */
-export async function listMonthAppointmentReschedules(tenantId: string, year: number, month: number, timezone: string) {
+export async function listMonthAppointmentReschedules(
+  tenantId: string, year: number, month: number, timezone: string,
+  /** SEG-07: recorte por unidade da agenda (ver `agendaUnitScope`). */
+  where: Prisma.AppointmentWhereInput = {},
+) {
   const { start, end } = monthRangeUtc(year, month, timezone);
   return prisma.appointmentReschedule.findMany({
-    where: { tenantId, appointment: { tenantId }, startsAt: { gte: start, lt: end } },
+    where: { tenantId, appointment: { tenantId, AND: [where] }, startsAt: { gte: start, lt: end } },
     orderBy: [{ startsAt: "asc" }, { createdAt: "asc" }],
     include: { appointment: { include: withLead } },
   });
@@ -612,10 +659,12 @@ export async function listMonthAppointments(
   year: number,
   month: number,
   timezone: string,
+  /** SEG-07: recorte por unidade da agenda (ver `agendaUnitScope`). */
+  where: Prisma.AppointmentWhereInput = {},
 ) {
   const { start, end } = monthRangeUtc(year, month, timezone);
   const rows = await prisma.appointment.findMany({
-    where: { tenantId, startsAt: { gte: start, lt: end } },
+    where: { tenantId, AND: [where], startsAt: { gte: start, lt: end } },
     orderBy: { startsAt: "asc" },
     include: { ...withLead, clinicorpSync: { select: { state: true } } },
   });

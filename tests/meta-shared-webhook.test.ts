@@ -171,7 +171,7 @@ describe("Callback do app parceiro", () => {
       ]),
     );
     expect(mocks.update).toHaveBeenCalledWith({
-      where: { id: "meta-1" },
+      where: { id: "meta-1", tenantId: expect.any(String) },
       data: { status: "disconnected" },
     });
     expect(mocks.process).not.toHaveBeenCalled();

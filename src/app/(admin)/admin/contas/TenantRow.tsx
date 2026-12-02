@@ -12,6 +12,7 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { Switch } from "@/components/ui/switch";
 import { FormFeedback } from "@/components/ui/alert";
 import { CrmAccess } from "./CrmAccess";
+import { TeamLimitsSection } from "./TeamLimitsSection";
 import { TenantDownloadButton } from "./TenantDownloadButton";
 import { UserPasswords, type TenantUser } from "./UserPasswords";
 import {
@@ -39,6 +40,10 @@ type Props = {
   crmEnabled: boolean;
   /** Cota de mensagens/mês fixada fora do padrão do plano (null = usa o plano). */
   messageLimitOverride: number | null;
+  /** SEG-22: limites de pessoas, unidades e números fora do plano (null = plano). */
+  userLimitOverride: number | null;
+  unitLimitOverride: number | null;
+  whatsappNumberLimitOverride: number | null;
   priceCentsOverride: number | null;
   /** Fim do período de teste (ISO); null = sem teste em andamento. */
   trialEndsAt: string | null;
@@ -540,6 +545,16 @@ export function TenantRow(t: Props) {
                 </button>
               )}
             </section>
+
+            <TeamLimitsSection
+              tenantId={t.id}
+              planKey={t.planKey}
+              overrides={{
+                userLimitOverride: t.userLimitOverride,
+                unitLimitOverride: t.unitLimitOverride,
+                whatsappNumberLimitOverride: t.whatsappNumberLimitOverride,
+              }}
+            />
 
             {/* Preço cobrado: override só do VALOR. Serve para desconto
                 negociado ou cortesia sem ter de mexer no plano (que mudaria a

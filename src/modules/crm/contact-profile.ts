@@ -105,7 +105,7 @@ export async function editContactProfile(input: {
       nameData = { name: lead.whatsappName, nameEditedAt: null };
     }
     if (nameData) {
-      await db.lead.update({ where: { id: lead.id }, data: nameData });
+      await db.lead.update({ where: { tenantId, id: lead.id }, data: nameData });
       changed.push("nome");
     }
 

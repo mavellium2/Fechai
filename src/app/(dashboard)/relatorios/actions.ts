@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireTenant } from "@/lib/session";
+import { assertPermission, requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { recordAudit } from "@/modules/audit/log";
@@ -40,7 +40,7 @@ export async function saveLeadValue(_prev: Result | null, formData: FormData): P
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("relatorios:editar");
 
   const cents = parseReais(String(formData.get("value") ?? ""));
   if (!cents) {
@@ -95,7 +95,7 @@ export async function saveAttendanceCost(
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("relatorios:editar");
 
   const minutes = Number(String(formData.get("minutes") ?? "").replace(/[^\d]/g, ""));
   const hourly = parseReais(String(formData.get("hourly") ?? ""));
@@ -130,6 +130,7 @@ export async function saveSurveySettingsAction(_prev: Result | null, formData: F
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
   const { session } = await requireProductAccess();
+  assertPermission(session, "relatorios:editar");
   const tenantId = session.user.tenantId;
 
   const parsed = surveySettingsFormSchema.safeParse(Object.fromEntries(formData));
@@ -152,6 +153,7 @@ export async function sendSurveyTestAction(_prev: Result | null, formData: FormD
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
   const { session } = await requireProductAccess();
+  assertPermission(session, "relatorios:editar");
   const tenantId = session.user.tenantId;
   const result = await sendSurveyTest(tenantId, String(formData.get("phone") ?? "").slice(0, 40));
   if (!result.ok) return { ok: false, error: result.error };
@@ -164,6 +166,7 @@ export async function saveCampaignSettingsAction(_prev: Result | null, formData:
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
   const { session } = await requireProductAccess();
+  assertPermission(session, "relatorios:editar");
   const tenantId = session.user.tenantId;
 
   const parsed = campaignSettingsFormSchema.safeParse(Object.fromEntries(formData));
@@ -202,6 +205,7 @@ const SEND_NOW_ERRORS: Record<Exclude<CampaignSendStatus, "sent">, string> = {
 /** Envia agora o relatório da última semana fechada, sem esperar o horário (também serve de teste). */
 export async function sendCampaignReportNowAction(): Promise<Result> {
   const { session } = await requireProductAccess();
+  assertPermission(session, "relatorios:editar");
   const tenantId = session.user.tenantId;
   const status = await deliverCampaignReport(tenantId);
   await recordAudit({
@@ -221,6 +225,7 @@ export async function sendCampaignReportNowAction(): Promise<Result> {
  */
 export async function requestCampaignHistoryImportAction(): Promise<Result> {
   const { session } = await requireProductAccess();
+  assertPermission(session, "relatorios:editar");
   const tenantId = session.user.tenantId;
   const result = await requestHistoryImport(tenantId);
   if (!result.ok) return { ok: false, error: result.error };
@@ -235,6 +240,7 @@ export async function requestCampaignHistoryImportAction(): Promise<Result> {
 /** Correção humana do motivo: vale mais que a classificação da IA e nunca é sobrescrita por ela. */
 export async function setSurveyTopicAction(surveyId: string, topic: string): Promise<Result> {
   const { session } = await requireProductAccess();
+  assertPermission(session, "relatorios:editar");
   if (topic !== "" && !isSurveyTopic(topic)) return { ok: false, error: "Motivo inválido." };
   const res = await prisma.satisfactionSurvey.updateMany({
     where: { id: surveyId, tenantId: session.user.tenantId, rating: { not: null } },
@@ -248,6 +254,7 @@ export async function setSurveyTopicAction(surveyId: string, topic: string): Pro
 /** Marca a avaliação baixa como revisada: sai do alerta do início. */
 export async function markSurveyReviewedAction(surveyId: string): Promise<Result> {
   const { session } = await requireProductAccess();
+  assertPermission(session, "relatorios:editar");
   const res = await prisma.satisfactionSurvey.updateMany({
     where: { id: surveyId, tenantId: session.user.tenantId, reviewedAt: null },
     data: { reviewedAt: new Date(), reviewedById: session.user.id },

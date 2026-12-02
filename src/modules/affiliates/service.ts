@@ -232,7 +232,7 @@ export async function markReferralChurned(tenantId: string) {
   const referral = await prisma.referral.findUnique({ where: { tenantId } });
   if (!referral || referral.status === "CHURNED") return;
   await prisma.referral.update({
-    where: { id: referral.id },
+    where: { tenantId, id: referral.id },
     data: { status: "CHURNED", churnedAt: new Date() },
   });
 }

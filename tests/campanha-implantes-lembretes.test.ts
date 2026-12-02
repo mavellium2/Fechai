@@ -48,9 +48,13 @@ const dispatch = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
+vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());
 vi.mock("@/modules/scheduling/clinicorp", () => ({
   CLINICORP_UNNAMED_PATIENT: "Paciente sem nome",
   listClinicorpAgenda: clinicorp.listClinicorpAgenda,
+  // SEG-07: a conta tem uma clínica só (a da integração); a leitura é a de sempre.
+  listClinicorpAgendas: (tenantId: string, from: string, to: string, tz: string, _businesses: unknown, options?: unknown) =>
+    clinicorp.listClinicorpAgenda(tenantId, from, to, tz, options),
   listClinicorpCategories: clinicorp.listClinicorpCategories,
   pushAppointmentToClinicorp: clinicorp.pushAppointmentToClinicorp,
   cancelAppointmentInClinicorp: clinicorp.cancelAppointmentInClinicorp,

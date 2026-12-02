@@ -9,7 +9,7 @@ import { financialEnabled, normalizeLabel, outsideHumanHours, type MonthlyAssump
 import type { MonthlyAppointment, MonthlyConversation, MonthlyInput } from "./monthly";
 import type { Bucket, CohortStatus, MonthlyEvidence } from "./monthly-evidence";
 import type { MonthlyTimeMetrics } from "./monthly-time";
-import type { AvailabilityIncident, AvailabilityMetrics } from "./monthly-operations";
+import { median, type AvailabilityIncident, type AvailabilityMetrics } from "./monthly-operations";
 import { buildSatisfaction } from "./monthly-satisfaction";
 import { buildCampaigns } from "./monthly-campaigns";
 
@@ -169,6 +169,7 @@ export type MonthlyReportData = {
 const metric = (value: number | null, status: MetricStatus, source: string, note?: string): Metric =>
   ({ value, status, source, ...(note ? { note } : {}) });
 type Counts = Record<Bucket, number>;
+type CohortCounts = Record<CohortStatus | "total", Counts>;
 const counts = (): Counts => ({ inside: 0, outside: 0, unclassified: 0 });
 
 function splitOf(c: Counts, hoursConfigured: boolean, status: MetricStatus, source: string): Split {
@@ -178,12 +179,6 @@ function splitOf(c: Counts, hoursConfigured: boolean, status: MetricStatus, sour
     ? metric(v, c.unclassified ? "partial" : status, source)
     : metric(null, "partial", source, "Expediente da clínica não cadastrado.");
   return { inside: part(c.inside), outside: part(c.outside), total: metric(total, status, source), unclassified: hoursConfigured ? c.unclassified : 0 };
-}
-
-export function median(values: number[]): number | null {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 /** O tipo explícito vence; sem ele, o nome do serviço conferido nas premissas. */
@@ -226,6 +221,72 @@ export function cohortStatusOf(a: MonthlyAppointment, remoteStatusType: string |
     return a.attendanceAt && local !== "unknown" ? local : "unverified";
   }
   return local === "unknown" ? "unverified" : local;
+}
+
+function estimateReturn(
+  config: MonthlyAssumptions,
+  cohort: CohortCounts,
+  attendedOutside: ReadonlyMap<string, number>,
+  returnedSeconds: number,
+  hasUnmeasuredAudios: boolean,
+): Pick<MonthlyReportData, "estimatedReturn" | "financialSummary" | "estimatedReturnMissing"> {
+  if (!financialEnabled(config)) {
+    return { estimatedReturn: null, financialSummary: null, estimatedReturnMissing: [] };
+  }
+
+  const { attendantMonthlyCents, attendantMonthlyHours, investmentCents, secondsPerMessage } = config;
+  const missing: string[] = [];
+  let revenueUnverified = false;
+  const missingRevenue = (warning: string) => {
+    missing.push(warning);
+    revenueUnverified = true;
+  };
+
+  if (!config.humanHours) missingRevenue("Expediente da clínica não cadastrado.");
+  if (attendantMonthlyCents === null || !attendantMonthlyHours) missing.push("Custo e carga mensal da equipe não informados.");
+  if (!investmentCents) missing.push("Mensalidade não informada.");
+  if (!config.procedures.length || config.procedures.some((p) => p.ticketCents === null || p.conversionBps === null)) missingRevenue("Ticket e conversão por procedimento não informados.");
+  if (secondsPerMessage == null) missing.push("Tempo humano equivalente por mensagem não informado; o padrão de visualização não valida economia financeira.");
+  if (cohort.unverified.outside || cohort.unverified.unclassified) missingRevenue("Há comparecimentos sem verificação na base do retorno financeiro.");
+  if (cohort.upcoming.outside || cohort.upcoming.unclassified) missingRevenue("Há avaliações futuras na base do retorno financeiro.");
+  if (cohort.total.unclassified) missingRevenue("Há avaliações sem classificação por expediente.");
+
+  const lines: EstimatedReturn["lines"] = [];
+  for (const [name, n] of attendedOutside) {
+    const premise = config.procedures.find((p) => normalizeLabel(p.name) === normalizeLabel(name));
+    if (premise?.ticketCents == null || premise.conversionBps == null) {
+      missingRevenue(`Ticket ou conversão de "${name}" não informados.`);
+      continue;
+    }
+    lines.push({ procedure: premise.name, attended: n, conversionBps: premise.conversionBps, ticketCents: premise.ticketCents,
+      revenueCents: Math.round(n * premise.ticketCents * premise.conversionBps / 10_000) });
+  }
+
+  // Cada parcela tem suas próprias premissas; desconhecido não vira zero.
+  const revenueCents = lines.reduce((n, line) => n + line.revenueCents, 0);
+  const savingsCents = secondsPerMessage != null && attendantMonthlyCents !== null && attendantMonthlyHours
+    ? Math.round(returnedSeconds / HOUR * attendantMonthlyCents / attendantMonthlyHours)
+    : null;
+  let estimatedReturn: EstimatedReturn | null = null;
+  if (!missing.length && savingsCents !== null) {
+    const hourCents = Math.round(attendantMonthlyCents! / attendantMonthlyHours!);
+    const investment = investmentCents!;
+    const netCents = revenueCents + savingsCents - investment;
+    estimatedReturn = { attendedOutside: cohort.attended.outside, lines: lines.sort((a, b) => b.revenueCents - a.revenueCents), revenueCents,
+      returnedSeconds, hourCents, savingsCents, investmentCents: investment, netCents, multiple: Math.round(netCents / investment * 10) / 10 };
+  }
+
+  return {
+    estimatedReturn,
+    financialSummary: {
+      status: estimatedReturn ? "complete" : "incomplete",
+      revenueCents: revenueUnverified ? null : revenueCents,
+      savingsCents, investmentCents,
+      operatingBalanceCents: savingsCents !== null && investmentCents !== null ? savingsCents - investmentCents : null,
+      warnings: [...missing, ...(hasUnmeasuredAudios ? ["A economia tem cobertura parcial: há áudios sem duração medida."] : [])],
+    },
+    estimatedReturnMissing: missing,
+  };
 }
 
 export function buildMonthlyReportData(input: MonthlyInput, time: MonthlyTimeMetrics, evidence: MonthlyEvidence, uptime?: AvailabilityMetrics | null): MonthlyReportData {
@@ -293,7 +354,7 @@ export function buildMonthlyReportData(input: MonthlyInput, time: MonthlyTimeMet
 
   /* -------------------------------- Agenda -------------------------------- */
   const external = new Map(input.clinicorp.appointments.map((a) => [a.id, a]));
-  const cohort: Record<CohortStatus | "total", Counts> = { attended: counts(), no_show: counts(), upcoming: counts(), unverified: counts(), total: counts() };
+  const cohort: CohortCounts = { attended: counts(), no_show: counts(), upcoming: counts(), unverified: counts(), total: counts() };
   const earlier = { attended: 0, noShow: 0 };
   const procedures = new Map<string, number>();
   const attendedOutside = new Map<string, number>();
@@ -399,46 +460,7 @@ export function buildMonthlyReportData(input: MonthlyInput, time: MonthlyTimeMet
   const audioNote = time.unmeasuredAudios ? `${time.unmeasuredAudios} áudio(s) sem duração medida.` : undefined;
   const textNote = `${secondsPerMessage} s por mensagem de texto`;
 
-  /* --------------------------- Retorno estimado --------------------------- */
-  const missing: string[] = [];
-  if (!hoursConfigured) missing.push("Expediente da clínica não cadastrado.");
-  if (config.attendantMonthlyCents === null || !config.attendantMonthlyHours) missing.push("Custo e carga mensal da equipe não informados.");
-  if (!config.investmentCents) missing.push("Mensalidade não informada.");
-  if (!config.procedures.length || config.procedures.some((p) => p.ticketCents === null || p.conversionBps === null)) missing.push("Ticket e conversão por procedimento não informados.");
-  if (config.secondsPerMessage == null) missing.push("Tempo humano equivalente por mensagem não informado; o padrão de visualização não valida economia financeira.");
-  if (cohort.unverified.outside || cohort.unverified.unclassified) missing.push("Há comparecimentos sem verificação na base do retorno financeiro.");
-  if (cohort.upcoming.outside || cohort.upcoming.unclassified) missing.push("Há avaliações futuras na base do retorno financeiro.");
-  if (cohort.total.unclassified) missing.push("Há avaliações sem classificação por expediente.");
-  const revenueWarnings = missing.filter((warning) => !warning.startsWith("Custo e carga") && !warning.startsWith("Mensalidade") && !warning.startsWith("Tempo humano"));
-  const lines: EstimatedReturn["lines"] = [];
-  for (const [name, n] of attendedOutside) {
-    const premise = config.procedures.find((p) => normalizeLabel(p.name) === normalizeLabel(name));
-    if (premise?.ticketCents == null || premise.conversionBps == null) { const warning = `Ticket ou conversão de "${name}" não informados.`; missing.push(warning); revenueWarnings.push(warning); continue; }
-    lines.push({ procedure: premise.name, attended: n, conversionBps: premise.conversionBps, ticketCents: premise.ticketCents,
-      revenueCents: Math.round(n * premise.ticketCents * premise.conversionBps / 10_000) });
-  }
-  let estimatedReturn: EstimatedReturn | null = null;
-  if (financialEnabled(config) && !missing.length) {
-    const hourCents = Math.round(config.attendantMonthlyCents! / config.attendantMonthlyHours!);
-    const revenueCents = lines.reduce((n, l) => n + l.revenueCents, 0);
-    const returnedSeconds = audioSeconds + textSeconds;
-    const savingsCents = Math.round(returnedSeconds / HOUR * config.attendantMonthlyCents! / config.attendantMonthlyHours!);
-    const investmentCents = config.investmentCents!;
-    const netCents = revenueCents + savingsCents - investmentCents;
-    estimatedReturn = { attendedOutside: cohort.attended.outside, lines: lines.sort((a, b) => b.revenueCents - a.revenueCents), revenueCents,
-      returnedSeconds, hourCents, savingsCents, investmentCents, netCents, multiple: Math.round(netCents / investmentCents * 10) / 10 };
-  }
-
-  // Cada parcela tem suas próprias premissas; desconhecido nunca vira zero.
-  const partialSavings = config.secondsPerMessage != null && config.attendantMonthlyCents !== null && config.attendantMonthlyHours
-    ? Math.round((audioSeconds + textSeconds) / HOUR * config.attendantMonthlyCents / config.attendantMonthlyHours) : null;
-  const financialSummary = financialEnabled(config) ? {
-    status: estimatedReturn ? "complete" as const : "incomplete" as const,
-    revenueCents: revenueWarnings.length ? null : lines.reduce((sum, line) => sum + line.revenueCents, 0),
-    savingsCents: partialSavings, investmentCents: config.investmentCents,
-    operatingBalanceCents: partialSavings !== null && config.investmentCents !== null ? partialSavings - config.investmentCents : null,
-    warnings: [...missing, ...(time.unmeasuredAudios ? ["A economia tem cobertura parcial: há áudios sem duração medida."] : [])],
-  } : null;
+  const financial = estimateReturn(config, cohort, attendedOutside, audioSeconds + textSeconds, Boolean(time.unmeasuredAudios));
   const arrivalsByWeekday = [1, 2, 3, 4, 5, 6, 0].map((weekday) => {
     const arrivals = list.filter((c) => partsInZone(c.arrival, config.timezone).weekday === weekday);
     return { weekday, inside: arrivals.filter((c) => c.bucket === "inside").length,
@@ -510,7 +532,7 @@ export function buildMonthlyReportData(input: MonthlyInput, time: MonthlyTimeMet
     ...(campaigns ? { campaigns } : {}),
     incidents,
     problems,
-    estimatedReturn, financialSummary, estimatedReturnMissing: financialEnabled(config) ? missing : [],
+    ...financial,
     comparison: null,
   };
 }

@@ -16,6 +16,10 @@ const MESSAGES: Record<string, string> = {
   // detectamos, e quem foi bloqueado por engano resolve falando com o suporte.
   ip_blocked:
     "Este acesso está bloqueado. Se você acha que é um engano, fale com o suporte.",
+  // SEG-06: a clínica desativou o acesso desta pessoa. Só aparece para quem
+  // acertou a senha (ou entrou pelo Google), então não revela se o e-mail existe.
+  inactive:
+    "Seu acesso a esta clínica foi desativado. Fale com o responsável pela conta.",
   google_no_account:
     "Nenhuma conta do fechai usa esse e-mail do Google. Crie sua conta primeiro — leva menos de um minuto.",
   google_unverified:

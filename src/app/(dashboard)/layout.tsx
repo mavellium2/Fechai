@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/session";
-import { hasPermission } from "@/lib/permissions";
+import { hasPermission, sessionTeamRole, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { signOut } from "@/auth";
 import { clearImpersonation } from "@/lib/impersonation";
@@ -13,14 +13,18 @@ import { ImpersonationBanner } from "@/components/shell/ImpersonationBanner";
 import { stopImpersonation } from "@/app/(admin)/actions";
 import type { NavItem } from "@/components/shell/ShellNav";
 
-/** Telas do produto (agente de WhatsApp) — só para quem marcou "usar no meu negócio". */
-const NAV_PRODUTO: NavItem[] = [
+/**
+ * Telas do produto (agente de WhatsApp) — só para quem marcou "usar no meu
+ * negócio". Cada uma diz a permissão do papel na equipe que a abre (SEG-05): o
+ * menu só esconde, quem recusa de verdade é o layout de cada área.
+ */
+const NAV_PRODUTO: (NavItem & { permission?: Permission })[] = [
   { href: "/inicio", label: "Início", icon: "Home" },
-  { href: "/conversas", label: "Conversas", icon: "MessagesSquare" },
-  { href: "/agenda", label: "Agenda", icon: "CalendarDays" },
-  { href: "/perguntas", label: "Perguntas", icon: "CircleHelp" },
-  { href: "/contatos", label: "Contatos", icon: "Users" },
-  { href: "/agentes", label: "Agentes", icon: "Bot" },
+  { href: "/conversas", label: "Conversas", icon: "MessagesSquare", permission: "conversas:ver" },
+  { href: "/agenda", label: "Agenda", icon: "CalendarDays", permission: "agenda:operar" },
+  { href: "/perguntas", label: "Perguntas", icon: "CircleHelp", permission: "perguntas:ver" },
+  { href: "/contatos", label: "Contatos", icon: "Users", permission: "conversas:ver" },
+  { href: "/agentes", label: "Agentes", icon: "Bot", permission: "agentes:configurar" },
 ];
 
 /** Só para quem está no programa de afiliados. */
@@ -48,15 +52,21 @@ const NAV_CONFIG: NavItem = { href: "/configuracoes", label: "Configurações", 
 function navFor(
   roles: { usesProduct: boolean; isAffiliate: boolean },
   features: { metaEnabled: boolean; crmEnabled: boolean },
+  teamRole: string,
 ): NavItem[] {
+  const can = (permission: Permission) => hasPermission(teamRole, permission);
   const items: NavItem[] = [];
-  if (roles.usesProduct) items.push(...NAV_PRODUTO);
-  if (roles.usesProduct && features.crmEnabled) items.push(NAV_CRM);
-  if (roles.usesProduct && features.metaEnabled) items.push({ href: "/disparos", label: "Disparos", icon: "Send" });
+  if (roles.usesProduct) {
+    for (const { permission, ...item } of NAV_PRODUTO) {
+      if (!permission || can(permission)) items.push(item);
+    }
+  }
+  if (roles.usesProduct && features.crmEnabled && can("crm:ver")) items.push(NAV_CRM);
+  if (roles.usesProduct && features.metaEnabled && can("disparos:gerenciar")) items.push({ href: "/disparos", label: "Disparos", icon: "Send" });
   if (roles.isAffiliate) items.push(NAV_AFILIADO);
-  if (roles.usesProduct) items.push(NAV_CAMPANHAS);
-  items.push(NAV_RELATORIOS);
-  if (roles.usesProduct) items.push({ href: "/integracoes", label: "Integrações", icon: "Plug" });
+  if (roles.usesProduct && can("campanhas:gerenciar")) items.push(NAV_CAMPANHAS);
+  if (can("relatorios:ver") || roles.isAffiliate) items.push(NAV_RELATORIOS);
+  if (roles.usesProduct && can("integracoes:gerenciar")) items.push({ href: "/integracoes", label: "Integrações", icon: "Plug" });
   items.push(NAV_CONFIG);
   return items;
 }
@@ -122,7 +132,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // nem agente para configurar, e prendê-lo no wizard seria um beco sem saída.
   // Quem usa o produto continua passando por ele — inclusive quem é as duas
   // coisas, porque aí o agente é metade do motivo de a conta existir.
-  if (tenant && !tenant.onboardingCompleted && !affiliateOnly) redirect("/onboarding");
+  //
+  // O wizard é de quem configura a conta (SEG-05): uma pessoa convidada para a
+  // equipe antes do fim do onboarding entra direto no painel.
+  const teamRole = sessionTeamRole(session.user.teamRole);
+  if (tenant && !tenant.onboardingCompleted && !affiliateOnly && hasPermission(teamRole, "conta:gerenciar")) redirect("/onboarding");
 
   // Uso do mês para o indicador da navegação (mensagens X/Y, link para
   // /configuracoes). Sem sentido para quem só afilia: a cota é de respostas da
@@ -131,8 +145,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const navItems = navFor(roles, {
     metaEnabled: tenant?.metaWhatsappEnabled ?? false,
-    crmEnabled: tenant?.status === "active" && tenant.crmEnabled && hasPermission(session.user.role, "crm:ver"),
-  });
+    crmEnabled: tenant?.status === "active" && tenant.crmEnabled,
+  }, teamRole);
 
   return (
     <PanelShell

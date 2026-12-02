@@ -3,6 +3,7 @@ import { sendMail } from "@/lib/mail";
 import { partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
 import { sendToInternalGroup } from "./group";
 import { clinicAnswers, mavelliumAnswers, parseGapSettings, type GapSettings } from "./settings";
+import { MANAGER_ROLES, teamMemberWhere } from "@/modules/team/members";
 
 /**
  * Avisos da fila — rodam no worker (`workers/follow-up-worker`), nunca no
@@ -79,7 +80,7 @@ async function deliver(tenantId: string, settings: GapSettings, subject: string,
   let delivered = false;
   if (settings.notifyEmail) {
     const users = await prisma.user.findMany({
-      where: { tenantId, role: "OWNER", usesProduct: true },
+      where: { ...teamMemberWhere(tenantId), teamRole: { in: [...MANAGER_ROLES] } },
       select: { email: true },
       take: 10,
     });
@@ -129,7 +130,7 @@ export async function sendGapNotices(now = new Date()): Promise<number> {
     const s = settings.get(tenantId)!;
     const claimed: typeof items = [];
     for (const gap of items) {
-      const res = await prisma.knowledgeGap.updateMany({ where: { id: gap.id, notifiedAt: null }, data: { notifiedAt: now } });
+      const res = await prisma.knowledgeGap.updateMany({ where: { tenantId, id: gap.id, notifiedAt: null }, data: { notifiedAt: now } });
       if (res.count) claimed.push(gap);
     }
     // Reivindicado mesmo sem enviar: sem aviso ligado, velho demais ou a

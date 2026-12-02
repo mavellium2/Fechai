@@ -35,8 +35,9 @@ describe("guarda crm:ver", () => {
   });
 
   it("recusa no servidor quem não tem a permissão, antes de ler a conta", async () => {
-    mocks.requireProductAccess.mockResolvedValue({ session: { user: { id: "u1", tenantId: "t1", role: "SUPERADMIN" } } });
-    await expect(requireCrmSession()).rejects.toThrow("NOT_FOUND");
+    // SEG-05: vale o papel na equipe. Atendente vê o CRM, mas não configura etapas.
+    mocks.requireProductAccess.mockResolvedValue({ session: { user: { id: "u1", tenantId: "t1", role: "OWNER", teamRole: "AGENT" } } });
+    await expect(requireCrmSession("crm:configurar")).rejects.toThrow("NOT_FOUND");
     expect(mocks.tenant).not.toHaveBeenCalled();
   });
 });
@@ -57,7 +58,7 @@ describe("toda action e rota do CRM passa pelo guarda", () => {
     expect(exported.length).toBeGreaterThan(0);
     for (const body of exported) {
       const name = body.slice(0, body.indexOf("("));
-      expect(body.includes("requireCrmSession()"), `${file}: ${name} sem requireCrmSession`).toBe(true);
+      expect(body.includes("requireCrmSession("), `${file}: ${name} sem requireCrmSession`).toBe(true);
     }
   });
 });

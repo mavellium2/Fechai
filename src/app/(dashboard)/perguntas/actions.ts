@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireProductAccess } from "@/lib/require-product";
+import { assertPermission } from "@/lib/session";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/modules/audit/log";
@@ -28,6 +29,8 @@ type Result = { ok: boolean; error?: string; info?: string };
  */
 async function requireGapResponder(): Promise<{ tenantId: string; actor: GapActor } | { error: string }> {
   const { session } = await requireProductAccess();
+  // Responder grava na base do agente: Dono e Admin (SEG-05).
+  assertPermission(session, "agentes:configurar");
   const tenantId = session.user.tenantId;
   const settings = await getGapSettings(tenantId);
   const mavellium = session.user.impersonating === true;
@@ -42,7 +45,8 @@ async function requireGapResponder(): Promise<{ tenantId: string; actor: GapActo
   return {
     tenantId,
     actor: {
-      id: session.user.id,
+      // Na personificação, quem responde é o admin real (SEG-08).
+      id: session.user.actorUserId ?? session.user.id,
       label: session.user.email ?? session.user.name ?? session.user.id,
       role: mavellium ? "mavellium" : "clinic",
     },
@@ -84,7 +88,7 @@ export async function approveGapAction(gapId: string, answer: string, resumeMess
 export async function resumeGapAction(gapId: string, message: string): Promise<Result> {
   const auth = await requireGapResponder();
   if ("error" in auth) return { ok: false, error: auth.error };
-  const result = await resumeAnsweredGap(auth.tenantId, gapId, message);
+  const result = await resumeAnsweredGap(auth.tenantId, gapId, message, auth.actor);
   if (result.ok && result.resume) {
     await recordAudit({
       event: "knowledge.gap_resumed",
@@ -124,6 +128,8 @@ export async function saveGapSettingsAction(_prev: Result | null, formData: Form
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
   const { session } = await requireProductAccess();
+  // Responder grava na base do agente: Dono e Admin (SEG-05).
+  assertPermission(session, "agentes:configurar");
   const tenantId = session.user.tenantId;
 
   const parsed = gapSettingsFormSchema.safeParse(Object.fromEntries(formData));

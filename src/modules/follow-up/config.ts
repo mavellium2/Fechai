@@ -1,5 +1,3 @@
-import { prisma } from "@/lib/prisma";
-
 /**
  * Configuração da ação "Follow-up automático", guardada em `TenantAction.config`
  * (chave `follow_up`) — por agente, como toda ação (mesmo padrão de
@@ -372,26 +370,4 @@ export function formatDelay(minutes: number): string {
 /** "6h às 22h". */
 export function describeWindow(window: FollowUpConfig["window"]): string {
   return `${window.startHour}h às ${window.endHour}h`;
-}
-
-/** Config de follow-up do agente (ou o padrão, se a ação nunca foi tocada). */
-export async function getFollowUpConfig(agentId: string): Promise<FollowUpConfig> {
-  const action = await prisma.tenantAction.findUnique({
-    where: { agentId_key: { agentId, key: "follow_up" } },
-    select: { config: true },
-  });
-  return parseFollowUpConfig(action?.config);
-}
-
-export async function saveFollowUpConfig(
-  tenantId: string,
-  agentId: string,
-  config: FollowUpConfig,
-): Promise<void> {
-  await prisma.tenantAction.upsert({
-    where: { agentId_key: { agentId, key: "follow_up" } },
-    // Salvar a esteira não liga a ação sozinha — quem liga é o toggle.
-    create: { tenantId, agentId, key: "follow_up", enabled: false, config },
-    update: { config },
-  });
 }

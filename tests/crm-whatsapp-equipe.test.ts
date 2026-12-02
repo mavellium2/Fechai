@@ -152,7 +152,7 @@ describe("resolveGroupMember", () => {
       await expect(resolveGroupMember(TENANT, value)).resolves.toEqual({ userId: USER, name: "Marina Souza" });
     }
     for (const [args] of db.teamMemberWhatsapp.findFirst.mock.calls) {
-      expect(args.where).toEqual({ tenantId: TENANT, phoneKey: "1187654321", verifiedAt: { not: null }, user: { tenantId: TENANT, usesProduct: true } });
+      expect(args.where).toEqual({ tenantId: TENANT, phoneKey: "1187654321", verifiedAt: { not: null }, user: { tenantId: TENANT, usesProduct: true, active: true } });
     }
   });
 
@@ -160,7 +160,7 @@ describe("resolveGroupMember", () => {
     db.teamMemberWhatsapp.findFirst.mockResolvedValue(member);
     await expect(resolveGroupMember(TENANT, "98765432109876@lid")).resolves.toMatchObject({ userId: USER });
     expect(db.teamMemberWhatsapp.findFirst.mock.calls[0][0].where).toEqual({
-      tenantId: TENANT, lid: "98765432109876", verifiedAt: { not: null }, user: { tenantId: TENANT, usesProduct: true },
+      tenantId: TENANT, lid: "98765432109876", verifiedAt: { not: null }, user: { tenantId: TENANT, usesProduct: true, active: true },
     });
   });
 

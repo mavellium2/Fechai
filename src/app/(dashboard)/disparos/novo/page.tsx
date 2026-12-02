@@ -31,7 +31,7 @@ export default async function NovoDisparoPage({
   const { rascunho, modelo, campanha } = await searchParams;
   const [connection, user, draft, campaign] = await Promise.all([
     getBroadcastConnection(tenantId),
-    prisma.user.findUnique({ where: { id: userId }, select: { phone: true } }),
+    prisma.user.findUnique({ where: { tenantId, id: userId }, select: { phone: true } }),
     rascunho ? getBroadcastReview(rascunho) : Promise.resolve(null),
     // "Novo disparo para esta campanha": só campanha desta conta, não arquivada.
     campanha

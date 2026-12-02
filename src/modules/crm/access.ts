@@ -1,14 +1,18 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/permissions";
+import { sessionCan, type Permission } from "@/lib/permissions";
 import { requireProductAccess } from "@/lib/require-product";
 import { DEFAULT_PIPELINE_KEY } from "./pipeline";
 
-/** Sessão de quem pode usar o CRM (`crm:ver`). Base de telas, rota de pulso e actions. */
-export async function requireCrmSession() {
+/**
+ * Sessão de quem pode usar o CRM. Telas e pulso pedem `crm:ver`; cada action
+ * diz a sua (`crm:operar` para mover, atribuir e registrar; `crm:configurar`
+ * para etapas, motivos e prazos). O papel é o da equipe (SEG-05).
+ */
+export async function requireCrmSession(permission: Permission = "crm:ver") {
   const { session } = await requireProductAccess();
-  if (!hasPermission(session.user.role, "crm:ver")) notFound();
+  if (!sessionCan(session.user, "crm:ver") || !sessionCan(session.user, permission)) notFound();
   return session;
 }
 

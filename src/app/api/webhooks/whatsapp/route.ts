@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { parseEvolutionReminderReceipts } from "@/modules/whatsapp/reminder-receipts";
 import { recordReminderReceipt } from "@/modules/scheduling/reminder-dispatch";
 import { timingSafeEqual } from "node:crypto";
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   const payload = await req.json().catch(() => null);
   const receipts = parseEvolutionReminderReceipts(payload);
   for (const receipt of receipts) {
-    const instance = await prisma.whatsappInstance.findFirst({ where: { externalId: receipt.instanceExternalId, provider: "evolution" }, select: { tenantId: true } });
+    const instance = await instanceTenant(receipt.instanceExternalId);
     if (instance) await recordReminderReceipt(instance.tenantId, "evolution", receipt.messageId, receipt.status, new Date());
   }
   const provider = getWhatsAppProvider("evolution");
@@ -45,13 +46,24 @@ export async function POST(req: Request) {
   // A atribuição continua usando a mensagem persistida e a mesma regra de 7 dias.
   if ((result.status ?? 200) < 400 && !incoming.isFromMe &&
       !incoming.isReaction && !incoming.isGroup && incoming.messageKeyId) {
-    const instance = await prisma.whatsappInstance.findFirst({
-      where: { externalId: incoming.instanceExternalId, provider: "evolution" },
-      select: { tenantId: true },
-    });
+    const instance = await instanceTenant(incoming.instanceExternalId);
     if (instance) await recordBroadcastResponse(
       instance.tenantId, incoming.fromPhone, incoming.messageKeyId, incoming.occurredAt,
     );
   }
   return NextResponse.json(result.body, { status: result.status ?? 200 });
+}
+
+/**
+ * A conta do evento sai do número: é uma busca entre contas, por isso roda
+ * como sistema. Fica depois do `POST` para o guard continuar antes de qualquer
+ * consulta no arquivo (ver tests/autorizacao.test.ts).
+ */
+function instanceTenant(externalId: string) {
+  return systemScope("webhook evolution: conta pelo número", () =>
+    prisma.whatsappInstance.findFirst({
+      where: { externalId, provider: "evolution" },
+      select: { tenantId: true },
+    }),
+  );
 }

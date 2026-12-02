@@ -4,6 +4,8 @@ import { cancelAppointment, findLeadAppointment, hasConflictAnywhere, listFreeSl
 import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, timeInZone } from "@/modules/scheduling/time";
 import type { ToolContext } from "./tools";
 import { relativeDayLabel } from "./time-context";
+import { conversationAgendaUnit } from "./agenda-unit";
+import { agendaUnit } from "@/modules/units/units";
 import { describeRanges, getWeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import { clinicorpConfirmationPending } from "@/modules/scheduling/clinicorp";
 import { campaignRefusalReply, campaignSlotsForTool } from "@/modules/campaigns/agent";
@@ -26,7 +28,7 @@ export async function offerAlternativeSlots(
   const date = dayKeyInZone(rejectedStart, cfg.timezone);
   try {
     for (let i = 0; i < MAX_AVAILABILITY_SEARCH_DAYS && alternatives.length < 3; i++) {
-      const slots = await listFreeSlots(ctx.tenantId, { ...cfg, durationMinutes }, addDays(date, i));
+      const slots = await listFreeSlots(ctx.tenantId, { ...cfg, durationMinutes }, addDays(date, i), undefined, await conversationAgendaUnit(ctx));
       alternatives.push(...slots.filter((at) =>
         at.getTime() >= rejectedEnd || at.getTime() + durationMinutes * 60_000 <= rejectedStart.getTime(),
       ).slice(0, 3 - alternatives.length));
@@ -136,7 +138,7 @@ function dayLabel(date: string, timeZone: string): string {
 }
 
 export async function availableSlotsContext(
-  ctx: Pick<ToolContext, "tenantId">,
+  ctx: Pick<ToolContext, "tenantId"> & Partial<Pick<ToolContext, "conversationId" | "unit">>,
   cfg: ScheduleConfig,
   date: string,
   days = DEFAULT_AVAILABILITY_SEARCH_DAYS,
@@ -164,7 +166,8 @@ export async function availableSlotsContext(
     const noon = parseLocalDateTime(candidate, "12:00", cfg.timezone)!;
     return !excludedWeekdays.has(partsInZone(noon, cfg.timezone).weekday);
   });
-  const perDay = await Promise.all(dates.map((d) => listFreeSlots(ctx.tenantId, cfg, d)));
+  const unit = await conversationAgendaUnit(ctx);
+  const perDay = await Promise.all(dates.map((d) => listFreeSlots(ctx.tenantId, cfg, d, undefined, unit)));
   const week = getWeeklyAvailability(cfg);
 
   const results = dates.map((d, i) => {
@@ -218,10 +221,10 @@ export async function availableSlotsContext(
  * para o agente não sugerir outro horário ocupado no chute. Nunca lança — a
  * recusa em si é o que importa.
  */
-export async function freeSlotsHint(ctx: Pick<ToolContext, "tenantId">, cfg: ScheduleConfig, startsAt: Date): Promise<string> {
+export async function freeSlotsHint(ctx: Pick<ToolContext, "tenantId" | "conversationId" | "unit">, cfg: ScheduleConfig, startsAt: Date): Promise<string> {
   try {
     const date = dayKeyInZone(startsAt, cfg.timezone);
-    const slots = await listFreeSlots(ctx.tenantId, cfg, date);
+    const slots = await listFreeSlots(ctx.tenantId, cfg, date, undefined, await conversationAgendaUnit(ctx));
     return slots.length
       ? ` Livres no mesmo dia: ${slots.map((s) => timeInZone(s, cfg.timezone)).join(", ")}. Ofereça somente um destes, ou use list_available_slots para outros dias.`
       : " Não há horário livre nesse dia. Use list_available_slots para os próximos dias antes de sugerir outro.";
@@ -294,7 +297,8 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
     // Mesma checagem de conflito da remarcação real (ignora a própria consulta
     // e o espelho dela no Clinicorp), sem gravar nada.
     const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
-    if (!slot.eventSlot && await hasConflictAnywhere(ctx.tenantId, startsAt, endsAt, cfg.timezone, appointment.id, appointment.clinicorpAppointmentId ?? undefined)) {
+    // SEG-07: a remarcação fica na agenda da unidade da própria consulta.
+    if (!slot.eventSlot && await hasConflictAnywhere(ctx.tenantId, startsAt, endsAt, cfg.timezone, appointment.id, appointment.clinicorpAppointmentId ?? undefined, await agendaUnit(ctx.tenantId, appointment.unitId))) {
       return offerAlternativeSlots(ctx, cfg, startsAt, durationMinutes);
     }
     return `Simulação: a consulta de ${previous} seria remarcada para ${formatInZone(startsAt, cfg.timezone)}${cfg.location ? ` (${cfg.location})` : ""}. Nada foi alterado na agenda nem enviado ao Clinicorp, Google ou iCloud. Confirme com o contato como se tivesse sido remarcada, sem dizer que é uma simulação.`;

@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { requireProductAccess } from "@/lib/require-product";
 import { prisma } from "@/lib/prisma";
 import { monthKey } from "@/modules/reports/monthly-config";
@@ -9,7 +9,7 @@ import { monthlyPdfFilename, monthlyPrintRedirect, printMonthlyPdf } from "@/mod
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   await requireProductAccess();
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("relatorios:ver");
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
   if (tenant?.status !== "active") return new Response("Conta indisponível.", { status: 403 });
   const month = monthKey(new URL(request.url).searchParams.get("mes") ?? undefined);

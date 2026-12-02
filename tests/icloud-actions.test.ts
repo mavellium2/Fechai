@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   setFeature: vi.fn(), calendarFeatures: { findUnique: vi.fn() },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-logado" })) }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-logado" })) }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   icloudCalendarIntegration: { update: mocks.update, updateMany: mocks.updateMany, findUnique: mocks.findUnique },
   calendarFeatures: mocks.calendarFeatures,

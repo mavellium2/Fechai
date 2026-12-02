@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Conectar e desconectar cada conexão do WhatsApp (`/integracoes`).
  *
  * A regra nova: a Evolution (QR) e a API oficial da Meta são linhas separadas
- * (`@@unique([tenantId, provider])`) e ficam de pé ao mesmo tempo. O que estas
+ * (`@@unique([tenantId, provider, unitId])`, uma por unidade) e ficam de pé ao mesmo tempo. O que estas
  * ações não podem fazer é mexer na linha da outra — derrubar o atendimento pelo
  * QR ao conectar a Meta, ou o contrário, foi exatamente o que impedia o uso.
  */
@@ -27,7 +27,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
+// SEG-07: a conta tem só a unidade principal.
+vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());
+vi.mock("@/modules/billing/team-limits", () => ({ teamLimitProblem: vi.fn(async () => null) }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     whatsappInstance: {
@@ -97,8 +100,8 @@ import {
   refreshWhatsappStatus,
 } from "@/app/(dashboard)/integracoes/actions";
 
-const META_KEY = { tenantId_provider: { tenantId: "tenant-1", provider: "meta" } };
-const QR_KEY = { tenantId_provider: { tenantId: "tenant-1", provider: "evolution" } };
+const META_KEY = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "meta", unitId: "unit-1" } };
+const QR_KEY = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1" } };
 
 function credenciais() {
   const form = new FormData();

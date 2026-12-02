@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { listClinicorpAgenda, type ClinicorpAgenda } from "./clinicorp";
+import type { Prisma } from "@prisma/client";
+import { listClinicorpAgendas, type ClinicorpAgenda } from "./clinicorp";
+import { appointmentWhereForUnits, clinicorpBusinessesFor, resolveUnitScope, type UnitScope } from "@/modules/units/units";
 import { listIcloudAgenda, type IcloudAgenda } from "./icloud";
 import { parseScheduleConfig } from "./config";
 import { clockInZone, monthRangeUtc } from "./time";
@@ -17,6 +19,29 @@ import { clockInZone, monthRangeUtc } from "./time";
  * loop: as duas passam pelo mesmo `agendaVersion`.
  */
 
+/**
+ * O recorte da agenda por unidade (SEG-07): as consultas das unidades e as
+ * clínicas do Clinicorp que elas usam. A página e o pulso calculam pela mesma
+ * função, senão a versão nunca bate e a tela se refaz a cada volta.
+ */
+export type AgendaScope = {
+  appointmentWhere: Prisma.AppointmentWhereInput;
+  /** Clínicas do Clinicorp lidas; `null` = a da integração. */
+  businessIds: (string | null)[];
+};
+
+/** A conta inteira, como antes das unidades. */
+export const WHOLE_AGENDA: AgendaScope = { appointmentWhere: {}, businessIds: [null] };
+
+export async function agendaUnitScope(
+  tenantId: string,
+  member: { userId: string; teamRole: string },
+  requested?: string | null,
+): Promise<AgendaScope & { scope: UnitScope }> {
+  const scope = await resolveUnitScope(tenantId, member, requested);
+  return { scope, appointmentWhere: appointmentWhereForUnits(scope), businessIds: clinicorpBusinessesFor(scope, scope.units) };
+}
+
 /** Primeiro e último dia do mês, como o Clinicorp recebe (`from`/`to` inclusivos). */
 export function monthDays(year: number, month: number): { from: string; to: string } {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -29,7 +54,9 @@ export function monthDays(year: number, month: number): { from: string; to: stri
  * Apple (sem `fresh`: o que já está lá não é relido). Roda em `after()`, depois
  * da resposta: o clique em ‹ › acha a agenda de lá pronta. Nunca lança.
  */
-export async function warmNeighborMonths(tenantId: string, year: number, month: number, timeZone: string): Promise<void> {
+export async function warmNeighborMonths(
+  tenantId: string, year: number, month: number, timeZone: string, businessIds: (string | null)[] = [null],
+): Promise<void> {
   const neighbors = [
     month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 },
     month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 },
@@ -37,7 +64,7 @@ export async function warmNeighborMonths(tenantId: string, year: number, month: 
   await Promise.all(neighbors.map(({ y, m }) => {
     const { from, to } = monthDays(y, m);
     return Promise.all([
-      listClinicorpAgenda(tenantId, from, to, timeZone),
+      listClinicorpAgendas(tenantId, from, to, timeZone, businessIds),
       listIcloudAgenda(tenantId, from, to, timeZone),
     ]);
   }));
@@ -105,6 +132,7 @@ export async function readAgendaPulse(
   tenantId: string,
   year: number,
   month: number,
+  { appointmentWhere, businessIds }: AgendaScope = WHOLE_AGENDA,
 ): Promise<{ version: string; checkedAt: string }> {
   const timezone = await agendaTimezone(tenantId);
   const { start, end } = monthRangeUtc(year, month, timezone);
@@ -112,14 +140,14 @@ export async function readAgendaPulse(
   const [local, clinicorp, icloud, confirmations, history] = await Promise.all([
     // Mesmo filtro de `listMonthAppointments`.
     prisma.appointment.aggregate({
-      where: { tenantId, startsAt: { gte: start, lt: end } },
+      where: { tenantId, AND: [appointmentWhere], startsAt: { gte: start, lt: end } },
       _count: { _all: true },
       _max: { updatedAt: true },
     }),
-    listClinicorpAgenda(tenantId, from, to, timezone, { fresh: true }),
+    listClinicorpAgendas(tenantId, from, to, timezone, businessIds, { fresh: true }),
     listIcloudAgenda(tenantId, from, to, timezone, { fresh: true }),
     prisma.reminderDispatch.aggregate({ where: { tenantId, startsAt: { gte: start, lt: end } }, _max: { updatedAt: true } }),
-    prisma.appointmentReschedule.aggregate({ where: { tenantId, appointment: { tenantId }, startsAt: { gte: start, lt: end } }, _count: { _all: true }, _max: { createdAt: true } }),
+    prisma.appointmentReschedule.aggregate({ where: { tenantId, appointment: { tenantId, AND: [appointmentWhere] }, startsAt: { gte: start, lt: end } }, _count: { _all: true }, _max: { createdAt: true } }),
   ]);
   return {
     version: agendaVersion({ count: local._count._all, lastUpdate: local._max.updatedAt, reminderUpdate: confirmations._max.updatedAt,

@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
 vi.mock("@/lib/rate-limit", () => ({ payloadTooLarge: vi.fn(() => null) }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   agent: { count: mocks.agentCount, findFirst: mocks.replacement },

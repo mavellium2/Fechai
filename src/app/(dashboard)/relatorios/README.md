@@ -820,7 +820,7 @@ recontados localmente.
 | `TriagePanel.tsx` | "use client": KPIs da triagem (filtrados / tempo / economia), quebra por motivo e `<dialog>` do custo do atendimento. |
 | `FinancialCharts.tsx` | "use client": retorno acumulado × investido, retorno por agente, retorno mês a mês, custo por lead. Só renderizado com valor por lead definido. |
 | `ChartPanel.tsx` | "use client": moldura de card para os gráficos Operacionais, com `ChartActions` (Ampliar / Como é calculado) e tabela de dados. |
-| `BarsChart.tsx` / `DonutChart.tsx` / `FlowChart.tsx` / `SeriesChart.tsx` | Gráficos em SVG/divs (sem lib). `SeriesChart` é o genérico de 2 séries (agora com eixo Y, crosshair/tooltip e rótulo de pico); `FlowChart` é um wrapper dele. |
+| `BarsChart.tsx` / `DonutChart.tsx` / `SeriesChart.tsx` | Gráficos em SVG/divs. `SeriesChart` desenha duas séries, incluindo o fluxo de mensagens. |
 | `StatusBreakdown.tsx` | "use client": lista de leads por status. |
 | `export/route.ts` | Exporta o relatório **Operacional** em CSV (`;` + BOM, abre no Excel BR). |
 
@@ -867,6 +867,7 @@ recontados localmente.
 - **`followUpRecovery`**: `{ sent, recovered }` — conversas com `followUpSentAt` no período (`sent`) e, destas, quantas tiveram uma mensagem `user` com `createdAt` depois do envio, **dentro do mesmo período** (`recovered`). Não olha além da janela selecionada — consistente com o resto do relatório.
 - **`attendanceOutcome`**: agendamentos concluídos × cancelados, por bucket, base `createdAt`.
 - **Deltas**: comparação contra a janela anterior do mesmo tamanho (`prevFrom/prevTo`).
+- **Unidade** (SEG-07, `options.units`): com o recorte, leads, conversas, mensagens, eventos e agendamentos ficam só nas unidades dele (conversa pelo número, `whatsappInstance.unitId`; agendamento por `unitId`; contato sem conversa e agendamento sem unidade são da principal). A página passa o recorte de `resolveUnitScope` (`?unidade=`) na visão operacional e no CSV; sem recorte, a conta inteira como antes. Quem tem unidade marcada vê só a visão operacional: Financeiro, Leads, Campanhas, Satisfação e o mensal são da conta.
 
 ### `computeFinancialSummary` (visão Financeira)
 
@@ -915,7 +916,7 @@ recontados localmente.
 ### Novo gráfico Operacional
 
 1. Tipo + série nova em `computePeriodReport` (`service.ts`) — reuse o padrão de buscar timestamps com `select` estreito e bucketar em memória (não há `_lib`/SQL cru nesta seção).
-2. Variante em `ChartPanel.tsx`: incluir em `Variant`, `DESCRIPTIONS`, `chart()`, `table()` e `sources()`.
+2. Declare a variante em `ChartData` e sua descrição em `DESCRIPTIONS`. Em `chartContent`, monte o gráfico, a tabela e as fontes a partir da mesma série.
 3. (Opcional) seção nova no CSV em `export/route.ts`.
 4. Posicionar o `ChartPanel` na `page.tsx`.
 5. Se o gráfico usa cor categórica (mais de 2 séries por identidade, não por polaridade), usar `chartColor(index)` de `palette.ts` — nunca um hex novo (regra 8).

@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireTenant } from "@/lib/session";
+import { requirePagePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { planOf } from "@/modules/billing/plans";
-import { getAgentOwned } from "@/modules/agent-engine/agents";
+import { getAgentOwned, getFollowUpConfig } from "@/modules/agent-engine/agents";
 import { isActionAvailable } from "@/modules/agent-engine/actions";
 import { getScheduleConfig } from "@/modules/scheduling/repository";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import { getClinicorpStatus } from "@/modules/scheduling/clinicorp";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
-import { getFollowUpConfig } from "@/modules/follow-up/config";
 import { getHandoffConfig } from "@/modules/agent-engine/handoff";
 import { isFishAudioConfigured } from "@/modules/voice/fish";
 import { catalogVoiceByReferenceId } from "@/modules/voice/catalog";
@@ -22,7 +21,7 @@ export const metadata: Metadata = { title: "Agente" };
 
 export default async function AgentePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePagePermission("agentes:configurar");
 
   const agent = await getAgentOwned(tenantId, id);
   // 404 e não "acesso negado": para quem não é dono, o agente não existe.
@@ -37,13 +36,13 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
         select: { id: true, title: true, status: true, createdAt: true, fileUrl: true, fileName: true },
       }),
       prisma.tenantAction.findMany({
-        where: { agentId: agent.id, enabled: true },
+        where: { tenantId, agentId: agent.id, enabled: true },
         select: { key: true },
       }),
       prisma.agent.count({ where: { tenantId, archived: false } }),
-      getScheduleConfig(agent.id),
-      getFollowUpConfig(agent.id),
-      getHandoffConfig(agent.id),
+      getScheduleConfig(agent.id, tenantId),
+      getFollowUpConfig(agent.id, tenantId),
+      getHandoffConfig(agent.id, tenantId),
       getCalendarFeatures(tenantId),
       getClinicorpStatus(tenantId),
       getBroadcastConnection(tenantId),

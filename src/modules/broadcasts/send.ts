@@ -85,12 +85,12 @@ export async function sendBroadcastRecipient(
     // uma resposta manual antes de ele escrever sairia pelo QR — primeiro
     // contato. Quem já fala por outro número continua nele: o template não
     // abre a janela da Meta, e a conversa só muda quando o contato responder.
-    await setConversationChannel(conversation, "meta", { onlyIfUnset: true });
+    await setConversationChannel(campaign.tenantId, conversation, "meta", { onlyIfUnset: true, instanceId: connection.instanceId });
     const current = await prisma.broadcastCampaign.findFirst({
       where: { id: campaign.id, tenantId: campaign.tenantId },
       select: { status: true },
     });
-    const fresh = await getBroadcastConnection(campaign.tenantId);
+    const fresh = await getBroadcastConnection(campaign.tenantId, campaign.phoneNumberId);
     if (
       current?.status !== campaignStatus ||
       !fresh ||
@@ -149,6 +149,11 @@ export async function sendBroadcastRecipient(
         ? { link: recipient.mediaUrl, filename: recipient.mediaFilename }
         : null,
     );
+    // SEG-08: o autor do Disparo é quem confirmou a campanha. Conferido na conta:
+    // usuário removido depois da confirmação não quebra o envio, só fica sem nome.
+    const author = campaign.confirmedBy
+      ? await prisma.user.findFirst({ where: { id: campaign.confirmedBy, tenantId: campaign.tenantId }, select: { id: true } })
+      : null;
     const saved = await prisma.$transaction([
       prisma.broadcastRecipient.update({
         where: { id: recipient.id },
@@ -163,6 +168,8 @@ export async function sendBroadcastRecipient(
           conversationId: conversation.id,
           role: "assistant",
           sentBy: "human",
+          sentVia: "broadcast",
+          ...(author ? { sentByUserId: author.id } : {}),
           content: recipient.content,
           whatsappMessageId: messageId,
         },

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireTenant } from "@/lib/session";
+import { requirePagePermission } from "@/lib/session";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
 import { prisma } from "@/lib/prisma";
 import { isStripeConfigured } from "@/modules/billing/stripe";
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PlanosPage() {
-  const { session, tenantId } = await requireTenant();
+  const { session, tenantId } = await requirePagePermission("conta:gerenciar");
 
   // Planos são assinatura do agente. Quem entrou só como afiliado não tem o
   // que assinar — mandá-lo escolher um plano seria pedir uma decisão que não

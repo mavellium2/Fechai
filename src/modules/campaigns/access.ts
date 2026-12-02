@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { sessionCan } from "@/lib/permissions";
 import { requireProductAccess } from "@/lib/require-product";
 
 /**
@@ -19,23 +21,22 @@ export type CampaignActor = {
 /**
  * Pode criar, editar, pausar e arquivar campanhas?
  *
- * Este é o ponto ÚNICO da permissão. Hoje não existem papéis dentro da conta
- * (todo usuário que entra no produto é o dono), então quem tem acesso ao
- * produto edita. Quando a SEG-05 criar os papéis, é aqui que "só o dono ou um
- * administrador edita" passa a ser verdade — a tela e as actions já leem
- * `canEdit` e recusam por ele, então nada mais precisa mudar.
+ * Este é o ponto ÚNICO da permissão (SEG-05): Dono e Admin. A tela e as
+ * actions leem `canEdit` e recusam por ele.
  */
-function canEditCampaigns(): boolean {
-  return true;
+function canEditCampaigns(user: { teamRole?: unknown }): boolean {
+  return sessionCan(user, "campanhas:gerenciar");
 }
 
 /** Porteira de toda action e página de campanhas. Repassa o redirect de quem só é afiliado. */
 export async function requireCampaignActor(): Promise<CampaignActor> {
   const { session } = await requireProductAccess();
+  // Sem a permissão, campanhas não existe para a pessoa (o layout já recusa a tela).
+  if (!canEditCampaigns(session.user)) notFound();
   return {
     tenantId: session.user.tenantId,
     userId: session.user.id,
     label: session.user.email ?? session.user.name ?? session.user.id,
-    canEdit: canEditCampaigns(),
+    canEdit: canEditCampaigns(session.user),
   };
 }

@@ -48,7 +48,7 @@ export async function sendSurvey(input: {
     where: { id: conversationId, tenantId },
     select: {
       id: true, agentId: true, isTest: true, needsHuman: true, agentPaused: true,
-      followUpReason: true, whatsappProvider: true,
+      followUpReason: true, whatsappProvider: true, whatsappInstanceId: true,
       lead: { select: { phone: true, isTest: true } },
     },
   });
@@ -67,7 +67,7 @@ export async function sendSurvey(input: {
   // seria primeiro contato (bloqueio do número da clínica).
   if (!conv.whatsappProvider) return { status: "skipped", reason: "Não sabemos por qual número este contato fala com a clínica." };
 
-  const instance = await findWhatsappChannel(tenantId, conv.whatsappProvider);
+  const instance = await findWhatsappChannel(tenantId, conv.whatsappProvider, conv.whatsappInstanceId);
   if (!instance?.externalId) return { status: "waiting", reason: "O número deste contato está fora do ar." };
   if (!agentRepliesOn(instance)) return { status: "waiting", reason: "O agente não responde neste número." };
   const provider = getWhatsAppProviderForInstance(instance);
@@ -103,7 +103,7 @@ export async function sendSurvey(input: {
   } catch (err) {
     console.error("[satisfaction] envio sem confirmação", survey.id, err);
     await prisma.satisfactionSurvey
-      .update({ where: { id: survey.id }, data: { status: "unknown" } })
+      .update({ where: { tenantId, id: survey.id }, data: { status: "unknown" } })
       .catch((e) => console.error("[satisfaction] não foi possível marcar como sem confirmação", survey.id, e));
     return { status: "unknown", surveyId: survey.id };
   }
@@ -113,7 +113,7 @@ export async function sendSurvey(input: {
   // e só nesse intervalo a nota pode ser capturada.
   await prisma.satisfactionSurvey
     .update({
-      where: { id: survey.id },
+      where: { tenantId, id: survey.id },
       data: { status: "awaiting_rating", ...(keyId ? { ratingMsgId: keyId } : {}) },
     })
     .catch((e) => console.error("[satisfaction] pesquisa enviada, mas não registrada", survey.id, e));

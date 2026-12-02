@@ -9,6 +9,7 @@ import {
 import { DEFAULT_PIPELINE_KEY } from "./pipeline";
 import { activeCrm, realBoardLeads } from "./lead-scope";
 import { crmOriginLabel } from "./lead-origin";
+import { teamMemberWhere } from "@/modules/team/members";
 
 const activity = { role: { in: ["user", "assistant"] } };
 
@@ -186,7 +187,7 @@ export async function listCrmBoardCards({ tenantId, params, stageId, cursor }: {
 /** Pessoas da conta que podem ser responsáveis. Só id e nome, para o filtro e o card. */
 export async function listCrmUsers(tenantId: string) {
   const rows = await prisma.user.findMany({
-    where: { tenantId, role: "OWNER", usesProduct: true },
+    where: teamMemberWhere(tenantId),
     orderBy: [{ name: "asc" }, { email: "asc" }], select: { id: true, name: true, email: true },
   });
   return rows.map(({ id, name, email }) => ({ id, name: name?.trim() || email.split("@")[0] || "Pessoa da equipe" }));

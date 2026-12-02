@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({
   admin: vi.fn(), tenant: vi.fn(), product: vi.fn(), tenantRow: vi.fn(),
   report: vi.fn(), approved: vi.fn(), print: vi.fn(), legacy: vi.fn(),
 }));
-vi.mock("@/lib/session", () => ({ requireSuperadmin: mocks.admin, requireTenant: mocks.tenant }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireSuperadmin: mocks.admin, requireTenant: mocks.tenant }));
 vi.mock("@/lib/require-product", () => ({ requireProductAccess: mocks.product }));
 vi.mock("@/lib/prisma", () => ({ prisma: { tenant: { findUnique: mocks.tenantRow } } }));
 vi.mock("@/modules/reports/monthly", () => ({ computeMonthlyReport: mocks.report, loadApprovedReport: mocks.approved }));

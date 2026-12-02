@@ -106,6 +106,9 @@ export async function createTenantWithOwner(input: CreateTenantWithOwnerInput) {
         email,
         passwordHash,
         role,
+        // Quem cria a conta é o Dono (SEG-03). Explícito: o padrão do schema
+        // não pode ser quem decide o papel de um login novo.
+        teamRole: "OWNER",
         tenantId: tenant.id,
         usesProduct,
         document: lead?.document,

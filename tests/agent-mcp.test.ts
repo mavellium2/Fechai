@@ -166,7 +166,7 @@ describe("Autenticação da rota MCP", () => {
     expect(res.status).toBe(200);
     expect(await json(res)).toMatchObject({ jsonrpc: "2.0", id: 1, result: {} });
     expect(mocks.tokenUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "tok-1" }, data: { lastUsedAt: expect.any(Date) } }),
+      expect.objectContaining({ where: { id: "tok-1", tenantId: expect.any(String) }, data: { lastUsedAt: expect.any(Date) } }),
     );
   });
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import {
@@ -18,7 +18,8 @@ export const runtime = "nodejs";
 const attemptId = z.string().regex(/^[\w-]{43}$/);
 const assetId = z.string().regex(/^\d{5,30}$/);
 const inputSchema = z.discriminatedUnion("step", [
-  z.object({ step: z.literal("start") }),
+  // SEG-07: a unidade do número; sem ela, a principal. Vale para a tentativa inteira.
+  z.object({ step: z.literal("start"), unitId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).optional() }),
   z.object({
     step: z.literal("authorize"),
     attemptId,
@@ -43,14 +44,14 @@ export async function POST(req: Request) {
       !req.headers.get("content-type")?.startsWith("application/json")
     )
       return reply({ error: "Origem da solicitação inválida." }, 403);
-    const { session, tenantId } = await requireTenant();
+    const { session, tenantId } = await requirePermission("integracoes:gerenciar");
     const [tenant, user] = await Promise.all([
       prisma.tenant.findUnique({
         where: { id: tenantId },
         select: { status: true, metaWhatsappEnabled: true },
       }),
       prisma.user.findUnique({
-        where: { id: session.user.id },
+        where: { tenantId, id: session.user.id },
         select: { usesProduct: true, tenantId: true },
       }),
     ]);
@@ -93,7 +94,7 @@ export async function POST(req: Request) {
     const input = parsed.data,
       actor = { tenantId, userId: session.user.id };
     if (input.step === "start")
-      return reply({ ok: true, ...(await startEmbeddedSignup(actor)) });
+      return reply({ ok: true, ...(await startEmbeddedSignup({ ...actor, unitId: input.unitId })) });
     if (input.step === "authorize")
       await authorizeEmbeddedSignup(actor, input.attemptId, input.code);
     else {

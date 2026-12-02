@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireTenant } from "@/lib/session";
+import { memberOf, requirePermission, type Member } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
-import { assumeConversation } from "@/modules/crm/assignments";
+import { assumeConversation, releaseConversation } from "@/modules/crm/assignments";
+import { conversationUnitWhere } from "@/modules/units/units";
 import {
   currentAssigneeName,
   handoffGroupText,
@@ -14,7 +15,7 @@ import {
   transferCrmConversation,
 } from "@/modules/crm/handoff-panel";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { sendManualReply } from "@/modules/agent-engine/conversation";
+import { messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
 import { summarizeConversation } from "@/modules/agent-engine/summary";
 import { runAgentTurn, resolveAgent } from "@/modules/agent-engine/orchestrator";
 import { closeHandoffNoticesTimed } from "@/modules/agent-engine/handoff-notice";
@@ -33,6 +34,18 @@ type Result = { ok: boolean; error?: string; info?: string };
 const MAX_VOICE_MESSAGE_BYTES = 8 * 1024 * 1024;
 
 /**
+ * SEG-07: quem atua só em algumas unidades não age em conversa de outra, nem
+ * chamando a action por POST direto. Dono, Admin e quem não tem unidade marcada
+ * alcançam todas (o filtro vem vazio e não há consulta).
+ */
+async function outsideUnits(access: { tenantId: string; member: Member }, conversationId: string): Promise<boolean> {
+  const scope = await conversationUnitWhere(access.tenantId, access.member);
+  if (!Object.keys(scope).length) return false;
+  const reachable = await prisma.conversation.count({ where: { id: conversationId, tenantId: access.tenantId, AND: [scope] } });
+  return reachable === 0;
+}
+
+/**
  * Tira a conversa da fila "precisa de você".
  *
  * Fecha o beco sem saída apontado na revisão anterior: o agente marcava
@@ -44,7 +57,9 @@ const MAX_VOICE_MESSAGE_BYTES = 8 * 1024 * 1024;
  * direto, fora da interface.
  */
 export async function resolveConversation(id: string): Promise<Result> {
-  const { tenantId, session } = await requireTenant();
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Conversa não encontrada." };
 
   const res = await prisma.conversation.updateMany({
     where: { id, tenantId },
@@ -78,7 +93,9 @@ export async function resolveConversation(id: string): Promise<Result> {
  * seria o mesmo beco sem saída que essa tela já resolveu uma vez.
  */
 export async function reopenConversation(id: string): Promise<Result> {
-  const { tenantId, session } = await requireTenant();
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Conversa não encontrada." };
 
   const at = new Date();
   const res = await prisma.conversation.updateMany({
@@ -102,8 +119,13 @@ export async function reopenConversation(id: string): Promise<Result> {
  * usado por `sendMessageToContact` (`contatos/actions.ts`), a partir de um lead.
  */
 export async function sendManualMessage(conversationId: string, text: string): Promise<Result> {
-  const { tenantId, session } = await requireTenant();
-  const res = await sendManualReply(tenantId, conversationId, text, undefined, undefined, session?.user.id);
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  if (await outsideUnits(access, conversationId)) return { ok: false, error: "Conversa não encontrada." };
+  const res = await sendManualReply(tenantId, conversationId, text, {
+    actorUserId: session?.user.id,
+    author: messageAuthorOf(memberOf(session)),
+  });
   if (!res.ok) return res;
 
   revalidatePath("/conversas");
@@ -126,7 +148,9 @@ export async function sendManualAudioMessage(
   conversationId: string,
   text: string,
 ): Promise<Result> {
-  const { tenantId, session } = await requireTenant();
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  if (await outsideUnits(access, conversationId)) return { ok: false, error: "Conversa não encontrada." };
 
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Escreva algo antes de enviar." };
@@ -188,9 +212,10 @@ export async function sendManualAudioMessage(
   }
 
   const res = await sendManualReply(tenantId, conversationId, trimmed, {
-    buffer: audio.audio,
-    mime: audio.mime,
-  }, undefined, session?.user.id);
+    audio: { buffer: audio.audio, mime: audio.mime },
+    actorUserId: session?.user.id,
+    author: messageAuthorOf(memberOf(session)),
+  });
   if (!res.ok) return res;
 
   revalidatePath("/conversas");
@@ -217,8 +242,10 @@ export async function sendRecordedAudioMessage(
   const tooLarge = payloadTooLarge(formData, MAX_VOICE_MESSAGE_BYTES);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId, session } = await requireTenant();
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
   const conversationId = String(formData.get("conversationId") ?? "");
+  if (await outsideUnits(access, conversationId)) return { ok: false, error: "Conversa não encontrada." };
 
   const file = formData.get("audio");
   if (!(file instanceof File) || file.size === 0) {
@@ -249,9 +276,10 @@ export async function sendRecordedAudioMessage(
   }
 
   const res = await sendManualReply(tenantId, conversationId, text ?? "🎙️ Áudio enviado", {
-    buffer,
-    mime,
-  }, undefined, session?.user.id);
+    audio: { buffer, mime },
+    actorUserId: session?.user.id,
+    author: messageAuthorOf(memberOf(session)),
+  });
   if (!res.ok) return res;
 
   revalidatePath("/conversas");
@@ -267,7 +295,9 @@ export async function sendRecordedAudioMessage(
  * limpa a pausa e o sinal de atendimento humano.
  */
 export async function setConversationAgentPaused(id: string, paused: boolean): Promise<Result> {
-  const { tenantId, session } = await requireTenant();
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Conversa não encontrada." };
 
   if (!paused) {
     // Devolver para a IA: mesma regra do CRM (responsável, etapa, espera e aviso no grupo).
@@ -326,7 +356,9 @@ const CONVERSATION_ID = /^[A-Za-z0-9_-]{1,64}$/;
  * é gravado e a resposta diz com quem está agora.
  */
 export async function transferConversation(id: string, toUserId: string, expectedUserId: string): Promise<Result> {
-  const { tenantId, session } = await requireTenant();
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  if (await outsideUnits(access, id)) return { ok: false, error: "Conversa não encontrada." };
   const actorUserId = session?.user.id;
   if (!actorUserId) return { ok: false, error: "Sua sessão expirou." };
   if (![id, expectedUserId].every((value) => CONVERSATION_ID.test(value))) return { ok: false, error: "Conversa não encontrada." };
@@ -346,12 +378,38 @@ export async function transferConversation(id: string, toUserId: string, expecte
 }
 
 /**
+ * "Liberar para a fila" (SEG-11): a conversa fica sem responsável e volta a
+ * aguardar a equipe, com a IA ainda pausada. `expectedUserId` é quem a tela
+ * mostrava como responsável: se mudou no meio, nada é gravado.
+ */
+export async function releaseConversationToQueue(id: string, expectedUserId: string): Promise<Result> {
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  if (![id, expectedUserId].every((value) => CONVERSATION_ID.test(value))) return { ok: false, error: "Conversa não encontrada." };
+  if (await outsideUnits(access, id)) return { ok: false, error: "Conversa não encontrada." };
+  const actorUserId = session?.user.id;
+  if (!actorUserId) return { ok: false, error: "Sua sessão expirou." };
+
+  const result = await releaseConversation({ tenantId, conversationId: id, actor: { kind: "user", userId: actorUserId }, expectedUserId, via: "panel" });
+  revalidatePath("/conversas");
+  revalidatePath("/crm");
+  revalidatePath("/inicio");
+  if (result === "released") return { ok: true, info: "Conversa de volta à fila da equipe." };
+  if (result === "not_assigned") return { ok: false, error: "Ninguém assumiu esta conversa ainda." };
+  if (result === "assigned_elsewhere") {
+    const name = await currentAssigneeName(tenantId, id);
+    return { ok: false, error: name ? `O atendimento mudou: agora está com ${name}.` : "O atendimento mudou. Confira e tente de novo." };
+  }
+  return { ok: false, error: "Conversa não encontrada." };
+}
+
+/**
  * Excluir um chat de teste (sandbox) em definitivo: a conversa, as mensagens e
  * o lead de teste vão junto (cascade). Só conversas `isTest: true` da própria
  * conta passam por aqui — um id de conversa real retorna erro, nunca apaga.
  */
 export async function deleteTestConversation(id: string): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
 
   const conv = await prisma.conversation.findFirst({
     where: { id, tenantId, isTest: true, lead: { isTest: true } },
@@ -361,8 +419,8 @@ export async function deleteTestConversation(id: string): Promise<Result> {
 
   await prisma.$transaction([
     prisma.message.deleteMany({ where: { conversationId: conv.id } }),
-    prisma.conversation.delete({ where: { id: conv.id } }),
-    prisma.lead.delete({ where: { id: conv.leadId } }),
+    prisma.conversation.delete({ where: { tenantId, id: conv.id } }),
+    prisma.lead.delete({ where: { tenantId, id: conv.leadId } }),
   ]);
 
   revalidatePath("/conversas");
@@ -382,7 +440,9 @@ export async function deleteTestConversation(id: string): Promise<Result> {
 export async function generateConversationSummary(
   conversationId: string,
 ): Promise<Result & { summary?: string }> {
-  const { tenantId } = await requireTenant();
+  const access = await requirePermission("conversas:atender");
+  const { tenantId } = access;
+  if (await outsideUnits(access, conversationId)) return { ok: false, error: "Conversa não encontrada." };
   const res = await summarizeConversation(tenantId, conversationId);
   if (!res.ok) return { ok: false, error: res.error };
 
@@ -408,7 +468,7 @@ export async function sendTestClientMessage(
   conversationId: string,
   text: string,
 ): Promise<Result & { reply?: string; status?: string }> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
 
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Escreva algo antes de enviar." };

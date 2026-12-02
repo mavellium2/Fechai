@@ -26,7 +26,7 @@ const slaSchema = z.object({
 export async function saveHandoffSlaSettings(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou. Faça login novamente." };
-    const session = await requireCrmSession();
+    const session = await requireCrmSession("crm:configurar");
     const parsed = slaSchema.safeParse({
       alertMinutes: form.get("alertMinutes"),
       escalateMinutes: form.get("escalateMinutes"),

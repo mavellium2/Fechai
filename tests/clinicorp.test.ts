@@ -288,7 +288,7 @@ describe("envio de agendamentos ao Clinicorp", () => {
       startsAt: event.startsAt, durationMinutes: 15, source: "manual", timezone: event.timeZone });
     expect(result).toMatchObject({ id: "appointment-local", clinicorpAppointmentId: null, clinicorpSync: { status: "failed" } });
     expect(db.appointment.create).toHaveBeenCalledOnce();
-    expect(db.appointment.update).toHaveBeenCalledWith({ where: { id: "appointment-local" }, data: { reminderOverride: Prisma.DbNull } });
+    expect(db.appointment.update).toHaveBeenCalledWith({ where: { id: "appointment-local", tenantId: expect.any(String) }, data: { reminderOverride: Prisma.DbNull } });
   });
 
   it("não lança com timeout e não informa sincronização bem-sucedida", async () => {
@@ -321,7 +321,7 @@ describe("envio de agendamentos ao Clinicorp", () => {
     const result = await createAppointment({ tenantId: "tenant-1", leadId: "lead-1", title: event.title,
       startsAt: event.startsAt, durationMinutes: 15, source: "manual", timezone: event.timeZone });
     expect(result.clinicorpAppointmentId).toBe("987654321");
-    expect(db.appointment.update).toHaveBeenCalledWith({ where: { id: "appointment-local" }, data: { clinicorpAppointmentId: "987654321", reminderOverride: Prisma.DbNull } });
+    expect(db.appointment.update).toHaveBeenCalledWith({ where: { id: "appointment-local", tenantId: expect.any(String) }, data: { clinicorpAppointmentId: "987654321", reminderOverride: Prisma.DbNull } });
   });
 });
 

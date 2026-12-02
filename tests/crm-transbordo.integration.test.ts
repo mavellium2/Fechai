@@ -21,8 +21,8 @@ const fakeGroup = vi.hoisted(() => ({
 }));
 // Ações de /conversas chamadas direto: sessão da pessoa da equipe e sem cache do Next.
 const sessionUser = vi.hoisted(() => ({ tenantId: "", id: "" }));
-vi.mock("@/lib/session", () => ({
-  requireTenant: vi.fn(async () => ({ tenantId: sessionUser.tenantId, session: { user: { id: sessionUser.id, tenantId: sessionUser.tenantId } } })),
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({
+  requireTenant: vi.fn(async () => ({ tenantId: sessionUser.tenantId, session: { user: { id: sessionUser.id, tenantId: sessionUser.tenantId } }, member: { userId: sessionUser.id, tenantId: sessionUser.tenantId, teamRole: "OWNER", actorUserId: sessionUser.id, impersonating: false } })),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // CRM-10: o escalonamento por e-mail fica guardado aqui em vez de sair.
@@ -96,7 +96,9 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     }
     vi.stubEnv("DATABASE_URL", testUrl);
     vi.stubEnv("AUTH_URL", "https://app.fechai.test");
-    ({ prisma } = await import("@/lib/prisma"));
+    // Os dados de preparação são escritos direto em várias contas (sistema); o
+    // código do app continua com a conferência de escopo por conta (SEG-02).
+    prisma = (await import("@/lib/tenant-scope")).systemClient((await import("@/lib/prisma")).prisma, "teste: preparação");
     ({ setCrmEnabled } = await import("@/modules/crm/activation"));
     ({ getOrCreateConversation } = await import("@/modules/agent-engine/conversation"));
     ({ getCrmBoard } = await import("@/modules/crm/board"));
@@ -333,8 +335,8 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     // Responder pelo painel: quem respondeu assume e o grupo fica sabendo; a segunda resposta não repete.
     const { conversation: second } = await getOrCreateConversation(tenantId, "5511940007102");
     await sentNotice(tenantId, second.id);
-    expect(await sendManualReply(tenantId, second.id, "Oi, aqui é a Bia.", undefined, undefined, bia.id)).toEqual({ ok: true });
-    expect(await sendManualReply(tenantId, second.id, "Já te ajudo.", undefined, undefined, bia.id)).toEqual({ ok: true });
+    expect(await sendManualReply(tenantId, second.id, "Oi, aqui é a Bia.", { actorUserId: bia.id })).toEqual({ ok: true });
+    expect(await sendManualReply(tenantId, second.id, "Já te ajudo.", { actorUserId: bia.id })).toEqual({ ok: true });
     expect((await row(second.id)).assignedUserId).toBe(bia.id);
     expect(fakeGroup.direct.map(({ text }) => text)).toEqual(["Oi, aqui é a Bia.", "Já te ajudo."]);
 
@@ -828,7 +830,7 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     for (const target of [first, second]) {
       expect(await claimCrmConversation({ tenantId, leadId: target.leadId, conversationId: target.conversationId, userId: ana.id })).toBe("claimed");
     }
-    expect(await sendManualReply(tenantId, first.conversationId, "Oi! Já te ajudo.", undefined, undefined, ana.id)).toEqual({ ok: true });
+    expect(await sendManualReply(tenantId, first.conversationId, "Oi! Já te ajudo.", { actorUserId: ana.id })).toEqual({ ok: true });
     expect(await panel.returnConversationToAi({ tenantId, conversationId: second.conversationId, actorUserId: bia.id })).toMatchObject({ status: "returned" });
 
     const rows = await handoffIndicators(tenantId, new Date(Date.now() - 86_400_000), new Date(Date.now() + 60_000));

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import {
   readMetaWebhookSecrets,
   verifyMetaWebhookSignature,
@@ -66,7 +67,8 @@ export async function POST(req: Request) {
     const entry = object(rawEntry),
       wabaId = typeof entry.id === "string" ? entry.id : "";
     if (!/^\d{5,30}$/.test(wabaId)) continue;
-    const rows = await prisma.whatsappInstance.findMany({
+    // A conta sai da WABA do evento: busca entre contas, por isso é de sistema.
+    const rows = await systemScope("webhook meta: conta pela WABA", () => prisma.whatsappInstance.findMany({
       where: {
         provider: "meta",
         metaBusinessAccountId: wabaId,
@@ -80,7 +82,7 @@ export async function POST(req: Request) {
         metaCoexistenceSync: true,
         ...WHATSAPP_PROVIDER_SELECT,
       },
-    });
+    }));
     for (const instance of rows) {
       // Não usar credenciais de um app diferente para um evento deste app parceiro.
       if (readMetaWebhookSecrets(instance).appSecret !== secret) continue;
@@ -114,7 +116,7 @@ export async function POST(req: Request) {
             entry.time,
           );
           await prisma.whatsappInstance.update({
-            where: { id: instance.id },
+            where: { id: instance.id, tenantId: instance.tenantId },
             data: {
               status: "disconnected",
               ...(removedSync

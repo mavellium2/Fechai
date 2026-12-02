@@ -949,17 +949,18 @@ export async function listClinicorpAgenda(
   from: string,
   to: string,
   timeZone: string,
-  { fresh = false }: { fresh?: boolean } = {},
+  { fresh = false, businessId }: { fresh?: boolean; businessId?: string | null } = {},
 ): Promise<ClinicorpAgenda> {
   try {
     // `as`: o valor muda dentro do callback, e sem isso o TS estreita para "configured".
     let state = "configured" as ClinicorpIntegrationState;
-    const integration = await getIntegration(tenantId, { onInactive: (s) => { state = s; } });
-    if (!integration) {
+    const connected = await getIntegration(tenantId, { onInactive: (s) => { state = s; } });
+    if (!connected) {
       return state === "unavailable"
         ? { status: "error", error: "Não foi possível carregar a configuração do Clinicorp." }
         : { status: "off" };
     }
+    const integration = forBusiness(connected, businessId);
     // Sem clínica escolhida a lista traria todas as unidades do assinante; o
     // card de sincronização já pede para escolher.
     if (!integration.businessId) return { status: "off" };
@@ -984,6 +985,74 @@ export async function listClinicorpAgenda(
     console.error("[clinicorp] ler agenda do período falhou", err);
     return { status: "error", error: "Não foi possível ler a agenda do Clinicorp." };
   }
+}
+
+/**
+ * A conexão apontada para outra clínica do mesmo assinante: a de uma unidade
+ * com `clinicorpBusinessId` próprio (SEG-07). O profissional fixado na
+ * integração é da clínica dela; noutra clínica ele não existe, e filtrar por
+ * ele deixaria a agenda de lá parecendo vazia (e o horário, livre).
+ */
+function forBusiness(integration: ClinicorpIntegration, businessId?: string | null): ClinicorpIntegration {
+  if (!businessId || businessId === integration.businessId) return integration;
+  return { ...integration, businessId, dentistId: null };
+}
+
+/**
+ * O destino de um envio para a clínica de uma unidade (SEG-07): mesma regra de
+ * `forBusiness` (o profissional da integração não vale noutra clínica).
+ */
+export function clinicorpTargetFor(
+  status: { subscriberId: string; businessId: string | null; dentistId: string | null; categoryDescription: string | null },
+  unitBusinessId?: string | null,
+): ClinicorpSyncTarget | null {
+  const businessId = unitBusinessId || status.businessId;
+  if (!businessId) return null;
+  const other = Boolean(unitBusinessId && unitBusinessId !== status.businessId);
+  return {
+    subscriberId: status.subscriberId,
+    businessId,
+    dentistId: other ? null : status.dentistId,
+    categoryDescription: status.categoryDescription,
+  };
+}
+
+/**
+ * Junta as agendas de várias clínicas do Clinicorp numa só (SEG-07: "todas as
+ * unidades" de uma franquia). Uma que falhou faz a junção falhar: a tela avisa,
+ * em vez de mostrar dias livres que estão cheios numa das clínicas.
+ */
+export function mergeClinicorpAgendas(agendas: ClinicorpAgenda[]): ClinicorpAgenda {
+  const live = agendas.filter((agenda) => agenda.status !== "off");
+  if (!live.length) return { status: "off" };
+  const failed = live.find((agenda) => agenda.status === "error");
+  if (failed) return failed;
+  const ok = live as Extract<ClinicorpAgenda, { status: "ok" }>[];
+  if (ok.length === 1) return ok[0];
+  const seen = new Set<string>();
+  const items = ok.flatMap((agenda) => agenda.items).filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)));
+  items.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  return {
+    status: "ok",
+    items,
+    skipped: ok.reduce((sum, agenda) => sum + agenda.skipped, 0),
+    fetchedAt: Math.min(...ok.map((agenda) => agenda.fetchedAt)),
+  };
+}
+
+/** A agenda do período de cada clínica pedida (`null` = a da integração), já junta. */
+export async function listClinicorpAgendas(
+  tenantId: string,
+  from: string,
+  to: string,
+  timeZone: string,
+  businessIds: (string | null)[],
+  options: { fresh?: boolean } = {},
+): Promise<ClinicorpAgenda> {
+  // Recorte sem clínica (pessoa só de unidades desativadas): nada a ler lá.
+  if (!businessIds.length) return { status: "off" };
+  return mergeClinicorpAgendas(await Promise.all(businessIds.map((businessId) =>
+    listClinicorpAgenda(tenantId, from, to, timeZone, { ...options, businessId }))));
 }
 
 /**
@@ -1182,13 +1251,15 @@ export async function listClinicorpBusyBlocks(
   tenantId: string,
   day: string,
   timeZone: string,
+  /** SEG-07: a clínica da unidade; ausente = a da integração. */
+  { businessId }: { businessId?: string | null } = {},
 ): Promise<ClinicorpBusyBlock[] | null> {
   try {
     let unavailable = false;
     const integration = await getIntegration(tenantId, { onUnavailable: () => { unavailable = true; } });
     if (unavailable) return null;
     if (!integration || !integration.checkAvailability) return [];
-    const blocks = await fetchBusyBlocks(integration, day, timeZone);
+    const blocks = await fetchBusyBlocks(forBusiness(integration, businessId), day, timeZone);
     if (!blocks) await recordOutcome(tenantId, `Não foi possível conferir a disponibilidade no Clinicorp em ${day}. Novos horários não serão oferecidos até a consulta funcionar.`);
     return blocks;
   } catch (err) {
@@ -1210,6 +1281,8 @@ export async function hasClinicorpConflict(
   endsAt: Date,
   timeZone: string,
   ignoreAppointmentId?: string,
+  /** SEG-07: a clínica da unidade; ausente = a da integração. */
+  { businessId }: { businessId?: string | null } = {},
 ): Promise<boolean | null> {
   try {
     let unavailable = false;
@@ -1217,7 +1290,7 @@ export async function hasClinicorpConflict(
     if (unavailable) return null;
     if (!integration || !integration.checkAvailability) return false;
 
-    const blocks = await fetchBusyBlocks(integration, localDate(startsAt, timeZone), timeZone, ignoreAppointmentId);
+    const blocks = await fetchBusyBlocks(forBusiness(integration, businessId), localDate(startsAt, timeZone), timeZone, ignoreAppointmentId);
     if (!blocks) {
       await recordOutcome(tenantId, `Não foi possível conferir a disponibilidade no Clinicorp em ${localDate(startsAt, timeZone)}. Nenhum novo horário foi confirmado.`);
       return null;

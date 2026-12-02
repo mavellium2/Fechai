@@ -21,6 +21,17 @@ enum UserRole {
   SUPERADMIN // admin do painel (admin)/
 }
 
+/// Papel da pessoa na equipe da clínica (SEG-03, ADR-006). Não confundir com
+/// `UserRole`, que é o papel na plataforma (cliente ou superadmin), nem com
+/// `Tenant.ownerNames` (o decisor do relatório mensal). A matriz do que cada
+/// papel pode fazer mora em `src/lib/permissions.ts`.
+enum TeamRole {
+  OWNER // Dono
+  ADMIN // Admin
+  AGENT // Atendente
+  VIEWER // Visualizador
+}
+
 enum PlanKey {
   FREE
   STARTER
@@ -41,6 +52,13 @@ model Tenant {
   // (Era `conversationLimitOverride`, quando a cota contava conversas; virou
   // mensagem porque é a resposta da IA que consome LLM, não a conversa.)
   messageLimitOverride Int?
+
+  // Limites de equipe e estrutura por conta (SEG-22). null = o do plano
+  // (`maxUsers`, `maxUnits`, `maxWhatsappNumbers` em billing/plans.ts). Mesmo
+  // desenho de `messageLimitOverride`: o admin dá um teto diferente do plano.
+  userLimitOverride           Int?
+  unitLimitOverride           Int?
+  whatsappNumberLimitOverride Int?
 
   // Preço realmente cobrado desta conta, em centavos. null = usa o preço de
   // tabela do plano (`Plan.priceCents`). Preenchido pelo superadmin em
@@ -139,6 +157,10 @@ model Tenant {
   referralSourceOther  String?
 
   users                     User[]
+  /// Convites para a equipe (SEG-06). Ver `Invitation`.
+  invitations               Invitation[]
+  /// Unidades (filiais) da conta (SEG-07). Ver `Unit`.
+  units                     Unit[]
   /// WhatsApp pessoal de quem é da equipe (CRM-05). Ver `TeamMemberWhatsapp`.
   teamWhatsapps             TeamMemberWhatsapp[]
   /// Prazos do transbordo (CRM-10). Ver `HandoffSlaSettings`.
@@ -890,6 +912,21 @@ model User {
   name         String?
   passwordHash String?
   role         UserRole @default(OWNER)
+  /// Papel na equipe (SEG-03). O padrão Dono faz toda conta anterior virar
+  /// Dono sem script; em troca, todo `user.create` informa o papel (teste em
+  /// tests/membros.test.ts).
+  teamRole     TeamRole @default(OWNER)
+  /// Desativar não apaga: mensagens, trilha e atribuições continuam apontando
+  /// para a pessoa. Inativo não entra e perde as sessões abertas (SEG-04).
+  active             Boolean   @default(true)
+  deactivatedAt      DateTime?
+  deactivatedById    String?
+  deactivationReason String?
+  /// Versão das sessões (SEG-04). Vai no JWT no login; subir o número derruba
+  /// todas as sessões abertas na próxima requisição (`modules/auth/session-state.ts`).
+  sessionVersion     Int       @default(0)
+  /// "Último acesso" da tela Equipe. Gravado no máximo uma vez por hora.
+  lastSeenAt         DateTime?
   tenantId     String
   tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
@@ -923,6 +960,8 @@ model User {
   assignedConversations Conversation[]
   /// WhatsApp pessoal confirmado para o grupo de transbordo (CRM-05).
   teamWhatsapps         TeamMemberWhatsapp[]
+  /// Unidades em que a pessoa atua (SEG-07). Vazio = todas.
+  units                 UserUnit[]
   /// Avisos de transbordo que esta pessoa assumiu (CRM-06).
   handoffNotices        HandoffNotice[]
   /// Respostas pelo celular da clínica atribuídas a esta pessoa (CRM-09).
@@ -1027,6 +1066,8 @@ model Agent {
   isPrimary           Boolean    @default(false)
   /// Campanhas atendidas por este agente (`Campaign.agentId`).
   campaignsServed     Campaign[] @relation("CampaignAgent")
+  /// Unidades que este agente atende pelos números delas (SEG-07).
+  units               Unit[]
   /// Chave geral do agente. `false` = ele para de responder aos CLIENTES
   /// (WhatsApp e widget do site) sem perder persona, base nem ações. Existe
   /// porque a única forma de calar um agente era excluí-lo ou desligar o
@@ -1194,10 +1235,60 @@ model WhatsappInstance {
   // Coexistência: solicitações únicas de sincronização, sem conteúdo de conversas.
   metaCoexistenceSync      Json?
 
+  /// Unidade (filial) dona deste número (SEG-07). Linha de antes das unidades
+  /// fica sem unidade e vale como a "Unidade principal" (`units.ts`).
+  unitId    String?
+  unit      Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  conversations Conversation[]
+
   updatedAt DateTime @updatedAt
 
-  @@unique([tenantId, provider])
+  /// Até uma linha por provedor POR UNIDADE (antes: por conta). O índice nasce
+  /// em prisma/manual/004-unidades.sql, antes do db push.
+  @@unique([tenantId, provider, unitId])
+  @@index([tenantId, provider])
   @@index([provider, externalId])
+}
+
+/// Unidade (filial) da clínica (SEG-07, ADR-006). Toda conta tem a "Unidade
+/// principal" (`isPrimary`), criada na primeira leitura (`ensurePrimaryUnit`).
+/// Fuso e expediente não moram aqui: vêm do `ScheduleConfig` do agente da
+/// unidade (`agentId`; vazio = o agente principal da conta).
+model Unit {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name                String
+  isPrimary           Boolean  @default(false)
+  active              Boolean  @default(true)
+  agentId             String?
+  agent               Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  /// Unidade do Clinicorp (franquia) dentro do mesmo assinante; vazio = o da integração.
+  clinicorpBusinessId String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  whatsappInstances WhatsappInstance[]
+  members           UserUnit[]
+  appointments      Appointment[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+/// Unidades em que um Atendente ou Visualizador atua (SEG-07). Dono e Admin
+/// veem todas; sem linha nenhuma, a pessoa vê todas (comportamento de antes).
+model UserUnit {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unitId    String
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, unitId])
+  @@index([tenantId])
 }
 
 /// Queda comprovada de uma conexão do WhatsApp, aberta e fechada pelo monitor
@@ -1492,6 +1583,11 @@ model Conversation {
   /// (QR) ou à recusa da Meta (fora da janela). Null = conversa anterior a esta
   /// coluna, do site ou de teste. Ver `modules/whatsapp/instances.ts`.
   whatsappProvider  String?
+  /// O número exato em que o contato escreveu por último (SEG-07): com
+  /// unidades, a conta pode ter vários números do mesmo provedor. Gravado no
+  /// webhook junto com `whatsappProvider`; null = conversa de antes das unidades.
+  whatsappInstanceId String?
+  whatsappInstance   WhatsappInstance? @relation(fields: [whatsappInstanceId], references: [id], onDelete: SetNull)
   /// Última mensagem de follow-up enviada, de qualquer etapa. Relatório e
   /// painel leem como "recebeu follow-up"; o worker usa como ponto de partida
   /// da etapa seguinte.
@@ -1569,7 +1665,7 @@ model HandoffNotice {
   tenantId       String
   conversationId String
   conversation   Conversation        @relation(fields: [tenantId, conversationId], references: [tenantId, id], onDelete: Cascade)
-  /// Quem pediu a equipe: `agent` (tool), `reaction`, `unanswered` (fila de perguntas) ou `campaign`.
+  /// Quem pediu a equipe: `agent` (tool), `reaction`, `unanswered` (fila de perguntas), `campaign` ou `release` (liberada para a fila, SEG-11).
   trigger        String
   /// Motivo informado no transbordo mais recente (sem dado do contato além do que o agente escreveu).
   reason         String?
@@ -1688,14 +1784,17 @@ model Message {
   /// "tempo de áudio economizado" do ROI mensal. Null = não medido: texto,
   /// formato que não sabemos ler, ou áudio anterior a esta coluna — nunca zero.
   audioSeconds      Int?
-  /// Quem da equipe escreveu uma mensagem humana. O CRM-09 preenche nas
-  /// respostas pelo celular da clínica: o responsável da conversa naquele
-  /// momento, ou quem se identificou depois ("Fui eu" no card, "assumo" no
-  /// grupo). Null = humano não identificado, ou mensagem anterior à coluna.
+  /// Quem da equipe escreveu uma mensagem humana (SEG-08). Pelo painel, quem
+  /// clicou (na personificação, o admin real). Pelo celular (CRM-09), o
+  /// responsável da conversa naquele momento, ou quem se identificou depois
+  /// ("Fui eu" no card, "assumo" no grupo). Disparo: quem confirmou. Null =
+  /// humano não identificado, ou mensagem anterior à coluna.
   sentByUserId      String?
   sentByUser        User?        @relation("MessageAuthor", fields: [sentByUserId], references: [id], onDelete: SetNull)
-  /// "phone" = a equipe respondeu pelo celular ou pelo WhatsApp Web da clínica
-  /// (o eco `fromMe` que não é automação). Null nas demais mensagens.
+  /// Por onde a mensagem humana saiu: "panel" (painel ou CRM), "support"
+  /// (suporte personificando), "phone" (celular ou WhatsApp Web da clínica, o
+  /// eco `fromMe` que não é automação), "broadcast" (Disparos) ou "resume"
+  /// (retomada de pergunta sem resposta). Null nas mensagens do agente e do contato.
   sentVia           String?
   createdAt         DateTime     @default(now())
 
@@ -1714,6 +1813,10 @@ model Appointment {
   /// `SetNull` como em Conversation: apagar o agente não apaga a agenda.
   agentId        String?
   agent          Agent?        @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  /// Unidade da consulta (SEG-07): a do número em que o contato escreveu, ou a
+  /// escolhida no agendamento manual. Null = de antes das unidades (principal).
+  unitId         String?
+  unit           Unit?         @relation(fields: [unitId], references: [id], onDelete: SetNull)
   leadId         String?
   lead           Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
   conversationId String?
@@ -2164,6 +2267,33 @@ model TenantAttendanceCost {
 ///
 /// Uso único e com validade curta (`PASSWORD_RESET_TTL_MINUTES`): pedir um novo
 /// link invalida os anteriores, e usar um invalida todos os que sobraram.
+/// Convite para a equipe da clínica (SEG-06). O link do e-mail leva o token; no
+/// banco fica só o hash. Vale 72 h e uma vez (`acceptedAt`). Reenviar troca o
+/// token e o prazo; cancelar marca `revokedAt`. E-mail que já tem login no
+/// fechai não é convidado (1 login = 1 clínica, ADR-006).
+model Invitation {
+  id             String    @id @default(cuid())
+  tenantId       String
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email          String
+  teamRole       TeamRole
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  acceptedUserId String?
+  revokedAt      DateTime?
+  /// Quem convidou, com o rótulo congelado (sobrevive à pessoa ser desativada).
+  invitedById    String?
+  invitedByLabel String?
+  /// Unidades em que a pessoa vai atuar (SEG-07); vazio = todas.
+  unitIds        String[]  @default([])
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([tenantId, createdAt])
+  @@index([email])
+}
+
 model PasswordResetToken {
   id        String    @id @default(cuid())
   userId    String

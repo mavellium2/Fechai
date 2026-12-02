@@ -7,7 +7,7 @@ const db = vi.hoisted(() => ({
 const recovery = vi.hoisted(() => ({ run: vi.fn() }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1", member: { userId: "user-1", tenantId: "tenant-1", teamRole: "OWNER", actorUserId: "user-1", impersonating: false } })) }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/rate-limit", () => ({ payloadTooLarge: vi.fn(() => null) }));
 vi.mock("@/modules/agent-engine/recover-pending", () => ({ recoverPendingAgentReply: recovery.run }));

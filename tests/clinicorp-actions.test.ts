@@ -5,8 +5,14 @@ const mocks = vi.hoisted(() => ({
   lead: vi.fn(), conflict: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-logado" })) }));
-vi.mock("@/lib/prisma", () => ({ prisma: {
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({
+  requireTenant: vi.fn(async () => ({
+    tenantId: "tenant-logado",
+    member: { tenantId: "tenant-logado", userId: "usuario-logado", teamRole: "OWNER", actorUserId: "usuario-logado", impersonating: false },
+  })),
+}));
+vi.mock("@/lib/prisma", async () => ({ prisma: {
+  ...(await import("./helpers/units-mock")).primaryUnitPrisma(),
   clinicorpIntegration: { updateMany: mocks.updateMany },
   agent: { findFirst: vi.fn(async () => null) }, lead: { findFirst: mocks.lead },
 } }));
@@ -18,7 +24,11 @@ vi.mock("@/modules/audit/log", () => ({}));
 vi.mock("@/modules/scheduling/google", () => ({}));
 vi.mock("@/modules/scheduling/features", () => ({ getCalendarFeatures: mocks.features }));
 vi.mock("@/modules/scheduling/clinicorp", () => ({ listClinicorpCategories: mocks.categories, getClinicorpStatus: mocks.status }));
-vi.mock("@/modules/scheduling/repository", () => ({ createAppointment: mocks.create, hasConflictAnywhere: mocks.conflict }));
+vi.mock("@/modules/scheduling/repository", () => ({
+  agendaUnitOfContact: async () => undefined,
+  createAppointment: mocks.create,
+  hasConflictAnywhere: mocks.conflict,
+}));
 
 import { saveClinicorpSettingsAction } from "@/app/(dashboard)/integracoes/actions";
 import { createManualAppointment } from "@/app/(dashboard)/agenda/actions";

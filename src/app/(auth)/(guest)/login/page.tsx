@@ -11,16 +11,16 @@ import { LoginForm } from "./LoginForm";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; reset?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string; convite?: string }>;
 }) {
-  const { error, reset } = await searchParams;
+  const { error, reset, convite } = await searchParams;
 
   return (
     <LoginForm
       googleEnabled={isGoogleAuthConfigured}
       initialError={loginErrorMessage(error)}
       suggestSignup={errorSuggestsSignup(error)}
-      notice={reset === "1" ? "Senha alterada. Entre com ela para continuar." : null}
+      notice={reset === "1" ? "Senha alterada. Entre com ela para continuar." : convite === "1" ? "Acesso criado. Entre com o e-mail do convite e a senha que você escolheu." : null}
     />
   );
 }

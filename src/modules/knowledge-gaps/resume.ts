@@ -46,7 +46,16 @@ export type ResumeSummary = {
  * NÃO pausa o agente, ao contrário da resposta manual: se o contato responder,
  * o agente continua a conversa, agora com a resposta na base.
  */
-export async function resumeGapContacts(tenantId: string, gapId: string, message: string, now = new Date()): Promise<ResumeSummary> {
+/** Quem escreveu a retomada (SEG-08): a clínica, ou a Mavellium como suporte. */
+export type ResumeAuthor = { userId: string; via: "resume" | "support" };
+
+export async function resumeGapContacts(
+  tenantId: string,
+  gapId: string,
+  message: string,
+  now = new Date(),
+  author?: ResumeAuthor,
+): Promise<ResumeSummary> {
   const summary: ResumeSummary = { sent: 0, skipped: 0, failed: 0 };
   const text = message.trim();
   if (!text) return summary;
@@ -58,7 +67,7 @@ export async function resumeGapContacts(tenantId: string, gapId: string, message
       askedAt: true,
       conversation: {
         select: {
-          id: true, isTest: true, lastInboundAt: true, followUpReason: true, whatsappProvider: true,
+          id: true, isTest: true, lastInboundAt: true, followUpReason: true, whatsappProvider: true, whatsappInstanceId: true,
           lead: { select: { phone: true, isTest: true } },
         },
       },
@@ -79,7 +88,7 @@ export async function resumeGapContacts(tenantId: string, gapId: string, message
     const c = occ.conversation;
     // Cada contato volta pelo número em que perguntou. `null` = esse número
     // está fora do ar e o outro não o substitui (primeiro contato).
-    const instance = pickWhatsappChannel(usable, c.whatsappProvider);
+    const instance = pickWhatsappChannel(usable, c.whatsappProvider, c.whatsappInstanceId);
     const isMeta = instance ? channelProvider(instance) === "meta" : c.whatsappProvider === "meta";
     const windowMs = (isMeta ? RESUME_WINDOW_HOURS.meta : RESUME_WINDOW_HOURS.evolution) * 3_600_000;
     let skip: string | null = null;
@@ -96,7 +105,7 @@ export async function resumeGapContacts(tenantId: string, gapId: string, message
 
     if (skip) {
       const res = await prisma.knowledgeGapOccurrence.updateMany({
-        where: { id: occ.id, resumeStatus: null },
+        where: { tenantId, id: occ.id, resumeStatus: null },
         data: { resumeStatus: "skipped", resumeNote: skip },
       });
       if (res.count) summary.skipped++;
@@ -110,7 +119,7 @@ export async function resumeGapContacts(tenantId: string, gapId: string, message
     }
 
     const claim = await prisma.knowledgeGapOccurrence.updateMany({
-      where: { id: occ.id, resumeStatus: null },
+      where: { tenantId, id: occ.id, resumeStatus: null },
       data: { resumeStatus: "sending" },
     });
     if (!claim.count) continue;
@@ -121,7 +130,7 @@ export async function resumeGapContacts(tenantId: string, gapId: string, message
     } catch (err) {
       console.error("[knowledge-gaps] retomada sem confirmação", occ.id, err);
       await prisma.knowledgeGapOccurrence.update({
-        where: { id: occ.id },
+        where: { tenantId, id: occ.id },
         data: {
           resumeStatus: "failed",
           resumeNote: "Envio sem confirmação. Pode ter chegado — confira a conversa antes de responder à mão.",
@@ -133,11 +142,14 @@ export async function resumeGapContacts(tenantId: string, gapId: string, message
 
     // Registrar no histórico nunca desfaz o envio: se falhar, a tela ainda
     // mostra "enviada" e o eco do webhook traz a mensagem de volta.
-    await appendMessage(c.id, "assistant", text, "human", keyId ?? undefined).catch((err) =>
+    await appendMessage(
+      c.id, "assistant", text, "human", keyId ?? undefined, undefined, undefined, undefined,
+      author ? { via: author.via, userId: author.userId } : { via: "resume", userId: null },
+    ).catch((err) =>
       console.error("[knowledge-gaps] retomada enviada, mas não registrada na conversa", occ.id, err),
     );
     await prisma.knowledgeGapOccurrence.update({
-      where: { id: occ.id },
+      where: { tenantId, id: occ.id },
       data: { resumeStatus: "sent", resumeNote: null, resumedAt: new Date() },
     });
     summary.sent++;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { googleAuthUrl, isGoogleCalendarConfigured } from "@/modules/scheduling/google";
 
 /**
@@ -10,7 +10,7 @@ import { googleAuthUrl, isGoogleCalendarConfigured } from "@/modules/scheduling/
  * callback usa para saber de quem é o token que voltou.
  */
 export async function GET() {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
 
   if (!isGoogleCalendarConfigured()) {
     return NextResponse.redirect(

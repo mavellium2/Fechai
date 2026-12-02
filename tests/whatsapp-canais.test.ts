@@ -149,32 +149,32 @@ describe("Estado da conta em uma palavra (summarizeWhatsappStatus)", () => {
 
 describe("Canal da conversa (setConversationChannel)", () => {
   it("grava quando muda: o contato passou a falar por outro número", async () => {
-    await setConversationChannel({ id: "c-1", whatsappProvider: "evolution" }, "meta");
+    await setConversationChannel("t-1", { id: "c-1", whatsappProvider: "evolution" }, "meta");
     expect(db.conversation.update).toHaveBeenCalledWith({
-      where: { id: "c-1" },
+      where: { id: "c-1", tenantId: "t-1" },
       data: { whatsappProvider: "meta" },
     });
   });
 
   it("não escreve no banco quando já é esse — o webhook chama a cada mensagem", async () => {
-    await setConversationChannel({ id: "c-1", whatsappProvider: "meta" }, "meta");
+    await setConversationChannel("t-1", { id: "c-1", whatsappProvider: "meta" }, "meta");
     expect(db.conversation.update).not.toHaveBeenCalled();
   });
 
   it("`onlyIfUnset` preenche o vazio, mas não toma a conversa de quem já fala por outro número", async () => {
-    await setConversationChannel({ id: "c-1", whatsappProvider: "evolution" }, "meta", { onlyIfUnset: true });
+    await setConversationChannel("t-1", { id: "c-1", whatsappProvider: "evolution" }, "meta", { onlyIfUnset: true });
     expect(db.conversation.update).not.toHaveBeenCalled();
 
-    await setConversationChannel({ id: "c-2", whatsappProvider: null }, "meta", { onlyIfUnset: true });
+    await setConversationChannel("t-1", { id: "c-2", whatsappProvider: null }, "meta", { onlyIfUnset: true });
     expect(db.conversation.update).toHaveBeenCalledWith({
-      where: { id: "c-2" },
+      where: { id: "c-2", tenantId: "t-1" },
       data: { whatsappProvider: "meta" },
     });
   });
 
   it("nunca lança: anotar o canal não pode derrubar o atendimento", async () => {
     db.conversation.update.mockRejectedValue(new Error("banco fora do ar"));
-    await expect(setConversationChannel({ id: "c-1" }, "meta")).resolves.toBeUndefined();
+    await expect(setConversationChannel("t-1", { id: "c-1" }, "meta")).resolves.toBeUndefined();
     expect(console.error).toHaveBeenCalled();
   });
 });
@@ -251,7 +251,7 @@ describe("Resposta manual com as duas conexões (sendManualReply)", () => {
     db.whatsappInstance.findMany.mockResolvedValue([QR, META]);
     conversa("meta");
 
-    await sendManualReply("tenant-1", "conv-1", "Olá!", { buffer: Buffer.from("ogg"), mime: "audio/ogg" });
+    await sendManualReply("tenant-1", "conv-1", "Olá!", { audio: { buffer: Buffer.from("ogg"), mime: "audio/ogg" } });
 
     expect(meta.sendAudio).toHaveBeenCalledWith("phone-meta", "5514991406457", expect.objectContaining({ mime: "audio/ogg" }));
     expect(qr.sendAudio).not.toHaveBeenCalled();
@@ -265,7 +265,7 @@ describe("Resposta manual com as duas conexões (sendManualReply)", () => {
 
     expect(qr.sendMessage).toHaveBeenCalledOnce();
     expect(db.conversation.update).toHaveBeenCalledWith({
-      where: { id: "conv-1" },
+      where: { id: "conv-1", tenantId: expect.any(String) },
       data: { whatsappProvider: "evolution" },
     });
   });

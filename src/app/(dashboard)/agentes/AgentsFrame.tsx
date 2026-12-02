@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { requireTenant } from "@/lib/session";
+import { requirePagePermission } from "@/lib/session";
 import { getAgentUsage, listAgents } from "@/modules/agent-engine/agents";
 
 export const getAgentsNavigation = cache((tenantId: string) =>
@@ -8,7 +8,7 @@ export const getAgentsNavigation = cache((tenantId: string) =>
 
 /** Read with the page so creation, import and rename never leave a cached layout list. */
 export async function AgentsFrame({ children }: { children: React.ReactNode }) {
-  await requireTenant();
+  await requirePagePermission("agentes:configurar");
   return (
     <div className="agents-layout">
       <div className="agents-page">{children}</div>

@@ -1,10 +1,12 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { requireProductAccess } from "@/lib/require-product";
 import { prisma } from "@/lib/prisma";
-import { listClinicorpAgenda } from "@/modules/scheduling/clinicorp";
+import { listClinicorpAgendas } from "@/modules/scheduling/clinicorp";
+import { agendaUnitScope } from "@/modules/scheduling/agenda-pulse";
+import { appointmentUnitWhere } from "@/modules/units/units";
 import { dayKeyInZone } from "@/modules/scheduling/time";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { loadAccountScheduleConfigs, scanAndSendReminders } from "../../../../workers/follow-up-worker/reminders";
@@ -14,7 +16,7 @@ const schema = z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), source:
   startsAt: z.iso.datetime(), operation: z.enum(["send", "manual"]) });
 export async function appointmentConfirmationAction(_previous: ActionResult | null, data: FormData): Promise<ActionResult> {
   await requireProductAccess();
-  const { tenantId, session } = await requireTenant();
+  const { tenantId, session, member } = await requirePermission("agenda:operar");
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
   if (tenant?.status !== "active") return { ok: false, error: "Esta conta precisa estar ativa.", code: "forbidden" };
   const parsed = schema.safeParse(Object.fromEntries(data));
@@ -27,7 +29,9 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
     let localId = input.source === "appointment" ? input.id : null;
     if (input.source === "clinicorp") {
       const day = dayKeyInZone(startsAt, cfg.timezone);
-      const agenda = await listClinicorpAgenda(tenantId, day, day, cfg.timezone, { fresh: true });
+      // SEG-07: as clínicas das unidades da pessoa (a consulta pode ser da Filial).
+      const { businessIds } = await agendaUnitScope(tenantId, member);
+      const agenda = await listClinicorpAgendas(tenantId, day, day, cfg.timezone, businessIds, { fresh: true });
       const item = agenda.status === "ok" ? agenda.items.find((a) => a.id === input.id && a.startsAt.getTime() === startsAt.getTime() && !a.canceled) : null;
       if (!item) return { ok: false, error: "Não foi possível conferir esta consulta no Clinicorp. Atualize a agenda.", code: "validation" };
       const mirrored = await prisma.appointment.findFirst({ where: { tenantId, clinicorpAppointmentId: input.id }, select: { id: true } });
@@ -45,7 +49,7 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
         return { ok: false, error: messages[result.reason] ?? "Não foi possível enviar esta confirmação. Confira o status na agenda.", code: "validation" };
       }
     }
-    const appt = await prisma.appointment.findFirst({ where: { id: localId!, tenantId, startsAt, status: "scheduled", lead: { isTest: false } }, select: { id: true, clinicorpAppointmentId: true, remindersSent: true, reminderSentAt: true } });
+    const appt = await prisma.appointment.findFirst({ where: { id: localId!, tenantId, AND: [await appointmentUnitWhere(tenantId, member)], startsAt, status: "scheduled", lead: { isTest: false } }, select: { id: true, clinicorpAppointmentId: true, remindersSent: true, reminderSentAt: true } });
     if (!appt) return { ok: false, error: "A consulta foi alterada ou não pode receber confirmação.", code: "validation" };
     const result = await scanAndSendReminders(new Date(), { tenantId, id: appt.id, operation: input.operation, userId: session.user.id });
     revalidatePath("/agenda");

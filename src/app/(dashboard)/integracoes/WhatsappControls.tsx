@@ -35,6 +35,7 @@ export function WhatsappControls({
   agentName,
   agentEnabled,
   ignoreGroups,
+  unitId,
 }: {
   /** true quando o número está conectado (desconectar só faz sentido aí). */
   connected: boolean;
@@ -42,6 +43,8 @@ export function WhatsappControls({
   agentName: string;
   agentEnabled: boolean;
   ignoreGroups: boolean;
+  /** SEG-07: a unidade do número; sem ela, a principal. */
+  unitId?: string;
 }) {
   return (
     <div className="space-y-4 border-t border-white/10 pt-6">
@@ -52,7 +55,7 @@ export function WhatsappControls({
         showGroups={provider === "evolution"}
       />
       {connected && (
-        <DisconnectControl provider={provider} className="border-t border-white/10 pt-4" />
+        <DisconnectControl provider={provider} unitId={unitId} className="border-t border-white/10 pt-4" />
       )}
     </div>
   );
@@ -195,10 +198,13 @@ export function AgentRepliesControl({
   provider,
   agentReplies,
   className,
+  unitId,
 }: {
   provider: "evolution" | "meta";
   agentReplies: boolean;
   className?: string;
+  /** SEG-07: a unidade do número; sem ela, a principal. */
+  unitId?: string;
 }) {
   const [on, setOn] = useState(agentReplies);
   const { pending, error, info, run } = useControlAction();
@@ -232,7 +238,7 @@ export function AgentRepliesControl({
         <Switch
           checked={on}
           onCheckedChange={(next) =>
-            run(() => setWhatsappAgentReplies(provider, next), () => setOn(next))
+            run(() => setWhatsappAgentReplies(provider, next, unitId), () => setOn(next))
           }
           loading={pending}
           disabled={pending}
@@ -253,9 +259,12 @@ export function AgentRepliesControl({
 export function DisconnectControl({
   provider,
   className,
+  unitId,
 }: {
   provider: "evolution" | "meta";
   className?: string;
+  /** SEG-07: a unidade do número; sem ela, a principal. */
+  unitId?: string;
 }) {
   const { pending, error, info, setError, setInfo, router } = useControlAction();
   const meta = provider === "meta";
@@ -290,7 +299,7 @@ export function DisconnectControl({
             tone: "danger",
           }}
           onConfirm={async () => {
-            const res = await disconnectWhatsapp(provider);
+            const res = await disconnectWhatsapp(provider, unitId);
             if (res.ok) {
               setError(null);
               setInfo(res.info ?? "WhatsApp desconectado.");

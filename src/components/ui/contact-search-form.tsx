@@ -5,16 +5,20 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
-/** Busca de contatos por nome ou telefone — mesmo padrão da tela de conversas. */
-export function ContatoSearch({ q }: { q: string }) {
+export function ContactSearchForm({ path, query, label }: {
+  path: "/contatos" | "/conversas";
+  query: Record<string, string> & { q: string };
+  label: string;
+}) {
   const router = useRouter();
   const ref = useRef<HTMLInputElement>(null);
   const id = useId();
 
   function go(term: string) {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(query);
     if (term) params.set("q", term);
-    router.push(`/contatos?${params}`);
+    else params.delete("q");
+    router.push(`${path}?${params}`);
   }
 
   return (
@@ -26,9 +30,7 @@ export function ContatoSearch({ q }: { q: string }) {
       }}
       className="relative"
     >
-      <label htmlFor={id} className="sr-only">
-        Buscar contato por nome ou telefone
-      </label>
+      <label htmlFor={id} className="sr-only">{label}</label>
       <Search
         size={15}
         aria-hidden
@@ -39,12 +41,12 @@ export function ContatoSearch({ q }: { q: string }) {
         ref={ref}
         name="q"
         type="search"
-        defaultValue={q}
+        defaultValue={query.q}
         placeholder="Buscar nome ou telefone"
         autoComplete="off"
         className="pl-9 pr-9"
       />
-      {q && (
+      {query.q && (
         <button
           type="button"
           onClick={() => {

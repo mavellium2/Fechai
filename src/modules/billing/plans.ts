@@ -20,6 +20,15 @@ export type Plan = {
   /** Teto de agentes ativos (não arquivados) por conta. */
   maxAgents: number;
   /**
+   * SEG-22: teto de logins ativos da equipe (convites em aberto reservam vaga),
+   * de unidades e de números de WhatsApp conectados. Override por conta no
+   * `Tenant` (`userLimitOverride` etc.), como a cota de mensagens. Ainda sem
+   * cobrança: são limites de uso.
+   */
+  maxUsers: number;
+  maxUnits: number;
+  maxWhatsappNumbers: number;
+  /**
    * Plano de teste por tempo: vale por N dias a partir da criação da conta e
    * depois para de responder até a pessoa assinar (ver `usage.ts`). Só o FREE
    * usa; nos pagos é `undefined` (a assinatura é que mantém a conta viva).
@@ -38,6 +47,9 @@ export const PLANS: Plan[] = [
     messagesPerMonth: 100,
     maxActiveActions: 2,
     maxAgents: 1,
+    maxUsers: 2,
+    maxUnits: 1,
+    maxWhatsappNumbers: 2,
     trialDays: 7,
     features: [
       "7 dias para testar",
@@ -55,6 +67,9 @@ export const PLANS: Plan[] = [
     messagesPerMonth: 3000,
     maxActiveActions: 3,
     maxAgents: 3,
+    maxUsers: 5,
+    maxUnits: 1,
+    maxWhatsappNumbers: 2,
     features: ["3 agentes", "3.000 mensagens/mês", "3 ações ativas", "Follow-up automático"],
   },
   {
@@ -65,6 +80,9 @@ export const PLANS: Plan[] = [
     messagesPerMonth: 9000,
     maxActiveActions: 5,
     maxAgents: 5,
+    maxUsers: 15,
+    maxUnits: 3,
+    maxWhatsappNumbers: 6,
     highlight: true,
     features: ["5 agentes", "9.000 mensagens/mês", "Todas as ações", "Suporte prioritário"],
   },
@@ -76,6 +94,9 @@ export const PLANS: Plan[] = [
     messagesPerMonth: 30000,
     maxActiveActions: 5,
     maxAgents: 10,
+    maxUsers: 50,
+    maxUnits: 10,
+    maxWhatsappNumbers: 20,
     features: ["10 agentes", "30.000 mensagens/mês", "Todas as ações", "Onboarding assistido"],
   },
 ];

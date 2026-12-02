@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { Prisma } from "@prisma/client";
 import { UsersRound, UserPlus, MessageSquare } from "lucide-react";
-import { requireTenant } from "@/lib/session";
+import { requirePagePermission } from "@/lib/session";
+import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import { isReadyChannel, listWhatsappChannels } from "@/modules/whatsapp/instances";
@@ -12,7 +13,7 @@ import { InfoHint } from "@/components/ui/info-hint";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
-import { ContatoSearch } from "./ContatoSearch";
+import { ContactSearchForm } from "@/components/ui/contact-search-form";
 import { AddContactDialog } from "./AddContactDialog";
 import { SendMessageDialog, type ContactRef } from "./SendMessageDialog";
 import { EditContactDialog } from "./EditContactDialog";
@@ -47,7 +48,9 @@ export default async function ContatosPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const { tenantId } = await requireTenant();
+  const { tenantId, member } = await requirePagePermission("conversas:ver");
+  // SEG-05: quem só vê (Visualizador) não adiciona, não escreve e não edita contato.
+  const canAttend = hasPermission(member.teamRole, "conversas:atender");
   const { q = "" } = await searchParams;
   const search = q.trim();
 
@@ -99,7 +102,7 @@ export default async function ContatosPage({
         eyebrow="contatos"
         title="Contatos"
         hint="Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
-        actions={<AddContactDialog />}
+        actions={canAttend ? <AddContactDialog /> : undefined}
       />
 
       {!connected && (
@@ -161,7 +164,7 @@ export default async function ContatosPage({
                       <MessageSquare size={14} aria-hidden />
                       Conversar
                     </ButtonLink>
-                    <SendMessageDialog contact={contact} canSend={connected} />
+                    {canAttend && <SendMessageDialog contact={contact} canSend={connected} />}
                   </div>
                 </Card>
               );
@@ -172,7 +175,7 @@ export default async function ContatosPage({
 
       <Card className="flex min-h-0 flex-col p-0">
         <div className="space-y-3 border-b border-ink/10 p-4 panel:border-white/10">
-          <ContatoSearch q={search} />
+          <ContactSearchForm path="/contatos" query={{ q: search }} label="Buscar contato por nome ou telefone" />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -185,7 +188,7 @@ export default async function ContatosPage({
                   ? "Ajuste a busca para achar o contato, ou adicione um número novo."
                   : "Quando um cliente falar com seu agente, ele aparece aqui. Você também pode adicionar um número para mandar a primeira mensagem."
               }
-              action={search ? undefined : <AddContactDialog label="Adicionar o primeiro contato" />}
+              action={search || !canAttend ? undefined : <AddContactDialog label="Adicionar o primeiro contato" />}
               className="py-10"
             />
           ) : (
@@ -233,9 +236,9 @@ export default async function ContatosPage({
                       <span className="font-mono text-micro text-neutral panel:text-white/40">
                         {lead.conversation ? relativeTime(lead.conversation.updatedAt) : "—"}
                       </span>
-                      <EditContactDialog leadId={lead.id} data={contactProfileData(lead,
-                        lead.conversation?.agent?.tenantId === tenantId ? lead.conversation.agent.variableDefinitions : null)} />
-                      <SendMessageDialog contact={contact} canSend={connected} />
+                      {canAttend && <EditContactDialog leadId={lead.id} data={contactProfileData(lead,
+                        lead.conversation?.agent?.tenantId === tenantId ? lead.conversation.agent.variableDefinitions : null)} />}
+                      {canAttend && <SendMessageDialog contact={contact} canSend={connected} />}
                     </div>
                   </li>
                 );

@@ -4,6 +4,8 @@ import bcrypt from "bcryptjs";
 import { BCRYPT_COST } from "@/lib/password";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
+import { forgetSessionState } from "@/modules/auth/session-state";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { strongPassword } from "@/lib/password-schema";
 import { clearLoginFailures } from "@/lib/login-throttle";
@@ -55,10 +57,13 @@ export async function resetPassword(
    * está guardado na caixa de entrada, que é justamente o que pode ter sido
    * comprometido. `updateMany` derruba junto qualquer outro link em aberto.
    */
-  await prisma.$transaction([
+  // Sem sessão: a conta sai do próprio token do e-mail, por isso é de sistema.
+  // A versão das sessões sobe junto (SEG-04): quem estava logado com a senha
+  // antiga, inclusive um invasor, cai na próxima requisição.
+  await systemScope("redefinição de senha: usuário do token", () => prisma.$transaction([
     prisma.user.update({
       where: { id: resolved.userId },
-      data: { passwordHash },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
     }),
     prisma.passwordResetToken.update({
       where: { tokenHash: hashResetToken(parsed.data.token) },
@@ -68,7 +73,8 @@ export async function resetPassword(
       where: { userId: resolved.userId, usedAt: null },
       data: { usedAt: new Date() },
     }),
-  ]);
+  ]));
+  await forgetSessionState(resolved.userId);
 
   // Quem chegou aqui provavelmente errou a senha várias vezes e está bloqueado.
   // Manter o bloqueio depois da redefinição faria a pessoa não conseguir entrar

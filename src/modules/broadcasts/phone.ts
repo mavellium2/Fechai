@@ -14,10 +14,4 @@ export function normalizeBroadcastPhone(value: unknown): string | null {
 }
 
 /** O mesmo celular brasileiro pode chegar do WhatsApp com ou sem o nono dígito. */
-export function broadcastPhoneVariants(phone: string): string[] {
-  if (/^55\d{2}9\d{8}$/.test(phone))
-    return [phone, phone.slice(0, 4) + phone.slice(5)];
-  if (/^55\d{2}[6-9]\d{7}$/.test(phone))
-    return [phone, phone.slice(0, 4) + "9" + phone.slice(4)];
-  return [phone];
-}
+export { contactPhoneAliases as broadcastPhoneVariants } from "../whatsapp/contact-phone";

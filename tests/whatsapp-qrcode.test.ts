@@ -31,7 +31,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
+// SEG-07: a conta tem só a unidade principal.
+vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());
+vi.mock("@/modules/billing/team-limits", () => ({ teamLimitProblem: vi.fn(async () => null) }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     whatsappInstance: {
@@ -128,7 +131,8 @@ describe("Gerar o QR de conexão (connectWhatsapp)", () => {
     await connectWhatsapp();
 
     expect(mocks.disconnect).not.toHaveBeenCalled();
-    expect(mocks.createInstance).toHaveBeenCalledWith("tenant-1");
+    // A unidade principal mantém o nome de instância de sempre (sem `unitKey`).
+    expect(mocks.createInstance).toHaveBeenCalledWith("tenant-1", {});
   });
 
   it("entrega o código mesmo se o logout falhar", async () => {
@@ -151,7 +155,7 @@ describe("QR com a API oficial da Meta também conectada", () => {
 
     await connectWhatsapp();
 
-    const key = { tenantId_provider: { tenantId: "tenant-1", provider: "evolution" } };
+    const key = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1" } };
     expect(mocks.findUnique).toHaveBeenCalledWith({ where: key });
     expect(mocks.upsert).toHaveBeenCalledWith(
       expect.objectContaining({

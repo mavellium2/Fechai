@@ -17,6 +17,7 @@ import { CrmLeadDrawer } from "./CrmLeadDrawer";
 import { contactProfileData } from "@/modules/crm/contact-profile";
 import { CrmAssumeLead, CrmCompleteTask, CrmContactProfile, CrmHandoffControls, CrmItWasMe, CrmLeadTags, CrmTaskForm } from "./CrmLeadForms";
 import { sendCrmReply } from "./reply-actions";
+import { humanMessageAuthor } from "../conversas/message-author";
 
 type Lead = Awaited<ReturnType<typeof getCrmLeadDetail>>;
 const sourceNames = { ai: "Agente", system: "Sistema", user: "Equipe", group: "Grupo" };
@@ -75,10 +76,15 @@ const muted = "text-sm text-neutral panel:text-white/55";
 
 const minutesBetween = (from: Date, to: Date) => Math.max(0, Math.floor((+to - +from) / 60_000));
 
-export function CrmLeadDetail({ lead, params, now }: { lead: Lead; params: CrmSearchParams; now: Date }) {
+export function CrmLeadDetail({ lead, params, now, readOnly = false }: {
+  lead: Lead; params: CrmSearchParams; now: Date;
+  /** SEG-05: papel que só vê o CRM. Sem responder, assumir, editar, etiquetar nem criar tarefa. */
+  readOnly?: boolean;
+}) {
   const { conversation, insight, history, adOrigin, reply, handoff } = lead;
   const users = lead.users.map(({ id, name, email }) => ({ id, name: name?.trim() || email }));
-  const userNames = new Map(users.map(({ id, name }) => [id, name]));
+  // Equipe ativa + quem já saiu e ainda assina mensagens e ações (SEG-08).
+  const userNames = new Map([...users.map(({ id, name }) => [id, name] as const), ...Object.entries(lead.authorNames ?? {})]);
   const manualLoss = lead.stage?.kind === "lost" ? lead.transitions.find((event) => event.toStage?.kind === "lost") : undefined;
   const loss = manualLoss?.lossReasonLabel ?? LOSS_CATEGORIES.find(({ key }) => key === manualLoss?.reason)?.label;
   const origin = crmOriginLabel(lead.originChannel, Boolean(adOrigin));
@@ -94,10 +100,10 @@ export function CrmLeadDetail({ lead, params, now }: { lead: Lead; params: CrmSe
       : phoneUnknown
         ? "Humano não identificado (respondeu pelo celular da clínica)"
         : "Sem responsável";
+  // SEG-08: mesma regra de autor da tela de Conversas.
+  const authorNames = Object.fromEntries(userNames);
   const author = (message: { sentBy: string | null; sentVia: string | null; sentByUserId: string | null }) =>
-    message.sentVia === "phone"
-      ? `${message.sentByUserId ? userNames.get(message.sentByUserId) ?? "Pessoa da equipe" : "Não identificado"} · pelo celular da clínica`
-      : "Equipe";
+    humanMessageAuthor(message, authorNames);
   // Linha do tempo (CRM-11): histórico de etapas + trilha do CRM e do transbordo.
   // Transbordos de antes da trilha (só `ReportEvent`) continuam aparecendo.
   const trailStart = lead.trail.length ? Math.min(...lead.trail.map(({ createdAt }) => +createdAt)) : Infinity;
@@ -167,10 +173,10 @@ export function CrmLeadDetail({ lead, params, now }: { lead: Lead; params: CrmSe
             </li>
           ))}
         </ul>}
-      {!params.antes && reply?.status === "ready" && (
+      {!params.antes && !readOnly && reply?.status === "ready" && (
         <SendMessageForm conversationId={conversation.id} textReplyAction={sendCrmReply.bind(null, lead.id)} />
       )}
-      {!params.antes && reply && reply.status !== "ready" && (
+      {!params.antes && !readOnly && reply && reply.status !== "ready" && (
         <div className="space-y-2 border-t border-ink/10 pt-3 text-sm text-neutral panel:border-white/10 panel:text-white/65">
           <p>{crmReplyPaused[reply.status]}</p>
           {reply.templates && (reply.status === "no_inbound" || reply.status === "window_closed") && (
@@ -183,7 +189,7 @@ export function CrmLeadDetail({ lead, params, now }: { lead: Lead; params: CrmSe
 
   const dataTab = (
     <>
-      {conversation && (
+      {conversation && !readOnly && (
         <DetailSection title="Atendimento">
           {!conversation.assignedUserId && (phoneUnknown
             ? <CrmItWasMe leadId={lead.id} conversationId={conversation.id} />
@@ -204,13 +210,17 @@ export function CrmLeadDetail({ lead, params, now }: { lead: Lead; params: CrmSe
           ))}
         </dl>
       </DetailSection>
-      <DetailSection title="Editar contato">
-        {/* A chave remonta o formulário quando o valor salvo muda (o `defaultValue` não acompanha a revalidação). */}
-        <CrmContactProfile key={JSON.stringify(profile)} leadId={lead.id} data={profile} />
-      </DetailSection>
-      <DetailSection title="Etiquetas">
-        <CrmLeadTags leadId={lead.id} tags={lead.tags} attached={lead.leadTags.map(({ tagId }) => tagId)} />
-      </DetailSection>
+      {!readOnly && (
+        <>
+          <DetailSection title="Editar contato">
+            {/* A chave remonta o formulário quando o valor salvo muda (o `defaultValue` não acompanha a revalidação). */}
+            <CrmContactProfile key={JSON.stringify(profile)} leadId={lead.id} data={profile} />
+          </DetailSection>
+          <DetailSection title="Etiquetas">
+            <CrmLeadTags leadId={lead.id} tags={lead.tags} attached={lead.leadTags.map(({ tagId }) => tagId)} />
+          </DetailSection>
+        </>
+      )}
     </>
   );
 
@@ -229,14 +239,16 @@ export function CrmLeadDetail({ lead, params, now }: { lead: Lead; params: CrmSe
                 {task.completedAt ? <p>Concluída em {dateTimeLabel(task.completedAt)}</p> :
                   task.dueAt < now && <p className="text-danger">Prazo vencido</p>}
               </div>
-              {!task.completedAt && <CrmCompleteTask leadId={lead.id} taskId={task.id} label={task.text} />}
+              {!task.completedAt && !readOnly && <CrmCompleteTask leadId={lead.id} taskId={task.id} label={task.text} />}
             </li>
           ))}
         </ul>
       )}
-      <DetailSection title="Nova tarefa">
-        <CrmTaskForm leadId={lead.id} users={users} />
-      </DetailSection>
+      {!readOnly && (
+        <DetailSection title="Nova tarefa">
+          <CrmTaskForm leadId={lead.id} users={users} />
+        </DetailSection>
+      )}
     </>
   );
 

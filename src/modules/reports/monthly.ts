@@ -7,7 +7,7 @@ import { latestRevisionBefore } from "./monthly-assumptions";
 import { prisma } from "@/lib/prisma";
 import { readClinicorpReport, type ClinicorpReportData } from "@/modules/scheduling/clinicorp";
 import { dayKeyInZone, partsInZone } from "@/modules/scheduling/time";
-import { attendanceOf, parseKind } from "@/modules/scheduling/dimensions";
+import { attendanceOf } from "@/modules/scheduling/dimensions";
 import { applyMonthlyOverrides, parseMonthlyOverrides, type MonthlyOverrides } from "./monthly-overrides";
 import { monthlyAccountPrice, sameMonthlyAgentScope } from "./monthly-import";
 import { EMPTY_ASSUMPTIONS, monthlyWindow, normalizeLabel, outsideHumanHours,
@@ -25,7 +25,7 @@ import { arrivalSlot, availabilityMetrics, emptyArrivals, median, RECEPTION_LONG
 import { CASE_AUDIOS_MAX, casePeriod, parseCaseFacts, type CaseFacts, type CasePeriod } from "./monthly-case";
 import { parsePreviousActions, reviewPreviousActions, type PreviousAction } from "./monthly-previous-actions";
 import { parseAgentChanges, type ReportedAgentChange } from "./monthly-agent-changes";
-import { buildMonthlyReportData, monthlyComparison, type MonthlyReportData } from "./monthly-data";
+import { buildMonthlyReportData, evaluationOf, monthlyComparison, procedureLabel, type MonthlyReportData } from "./monthly-data";
 import { loadMonthlySurveys } from "./monthly-satisfaction";
 import { loadCampaignRows, loadCampaignTrackedSince, type CampaignLeadRow } from "@/modules/campaign-reports/queries";
 import { getServiceArea } from "@/modules/lead-insights/service-area-store";
@@ -166,14 +166,6 @@ function addSplit(split: SplitCount, at: Date | null, config: MonthlyAssumptions
 }
 const split = (): SplitCount => ({ inside: 0, outside: 0, unclassified: 0 });
 const inRange = (at: Date, start: Date, end: Date) => at >= start && at < end;
-function procedureOf(conversation: MonthlyConversation | undefined, config: MonthlyAssumptions): string | null {
-  const raw = conversation?.variables;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const value = (raw as Record<string, unknown>)[config.procedureVariable];
-  if (typeof value !== "string" || !value.trim()) return null;
-  return config.procedures.find((p) => normalizeLabel(p.name) === normalizeLabel(value))?.name ?? value.trim();
-}
-
 export type MonthlyInput = {
   start: Date; end: Date; now: Date; trackingSince: Date; accountCreatedAt?: Date; config: MonthlyAssumptions;
   conversations: MonthlyConversation[]; appointments: MonthlyAppointment[]; events: MonthlyEvent[];
@@ -215,10 +207,6 @@ export function evaluateMonthlyMetrics(input: MonthlyInput): { metrics: MonthlyM
   const evidence = emptyEvidence();
   const iso = (at: Date | null) => at?.toISOString() ?? null;
   const includesAgent = (agentId?: string | null) => !config.agentIds?.length || Boolean(agentId && config.agentIds.includes(agentId));
-  // O procedimento registrado na consulta vence a variável da conversa.
-  const procedureName = (a: MonthlyAppointment, c?: MonthlyConversation) => a.procedure?.trim()
-    ? config.procedures.find((p) => normalizeLabel(p.name) === normalizeLabel(a.procedure!))?.name ?? a.procedure.trim()
-    : procedureOf(c, config);
   const current: MonthlyMetrics = { newContacts: 0, conversations: split(), firstResponseSeconds: null,
     scheduled: split(), attended: split(), attendanceUnknown: 0, untypedAppointments: 0,
     qualified: 0, handoffs: 0, unanswered: 0, trackingComplete: input.trackingSince.getTime() <= Math.max(start.getTime(), input.accountCreatedAt?.getTime() ?? start.getTime()),
@@ -316,7 +304,7 @@ export function evaluateMonthlyMetrics(input: MonthlyInput): { metrics: MonthlyM
       qualified.add(event.conversationId);
       const explicit = event.procedure;
       const name = explicit ? config.procedures.find((p) => normalizeLabel(p.name) === normalizeLabel(explicit))?.name ?? explicit
-        : procedureOf(byConversation.get(event.conversationId), config);
+        : procedureLabel(null, byConversation.get(event.conversationId), config);
       getProcedure(name).qualified.add(event.conversationId);
       row(name);
     }
@@ -363,25 +351,19 @@ export function evaluateMonthlyMetrics(input: MonthlyInput): { metrics: MonthlyM
     const remote = appointment.clinicorpAppointmentId ? external.get(appointment.clinicorpAppointmentId) : undefined;
     const row: AppointmentEvidence = { appointmentId: appointment.id, conversationId: conversation?.id ?? appointment.conversationId,
       createdAt: appointment.createdAt.toISOString(), startsAt: appointment.startsAt.toISOString(), createdInMonth, startsInMonth,
-      serviceType: appointment.serviceType, kind: appointment.kind ?? null, status: appointment.status, procedure: procedureName(appointment, conversation),
+      serviceType: appointment.serviceType, kind: appointment.kind ?? null, status: appointment.status, procedure: procedureLabel(appointment, conversation, config),
       clinicorp: { linked: Boolean(appointment.clinicorpAppointmentId), statusType: remote?.statusType ?? null },
       arrivalAt: iso(origin), bucket: bucketOf(origin, config), scheduled: "other_month", attended: "other_month" };
     evidence.appointments.push(row);
     if (appointment.status === "canceled") { row.scheduled = row.attended = "canceled"; continue; }
-    // O tipo explícito vence; sem ele, o nome do serviço conferido nas premissas.
-    const kind = parseKind(appointment.kind);
-    const typed = Boolean(kind || appointment.serviceType);
-    const evaluation = kind ? kind === "evaluation"
-      : appointment.serviceType
-        ? config.evaluationTypes.some((t) => normalizeLabel(t) === normalizeLabel(appointment.serviceType!))
-        : config.countUntypedAsEvaluations;
+    const { typed, evaluation } = evaluationOf(appointment, config);
     if (!typed && !config.countUntypedAsEvaluations) current.untypedAppointments++;
     if (!evaluation) { row.scheduled = row.attended = typed ? "not_evaluation" : "untyped"; continue; }
     if (createdInMonth) {
       addSplit(current.scheduled, origin, config);
       row.scheduled = typed ? "counted" : "counted_untyped";
       // Por procedimento contam todos os contatos; só a receita olha o horário.
-      getProcedure(procedureName(appointment, conversation)).scheduled++;
+      getProcedure(row.procedure).scheduled++;
       // Marcada no mês para depois: aguarda a consulta, não é falta.
       if (!remote?.canceled && (appointment.startsAt >= end || appointment.startsAt > now)) addSplit(agenda.upcoming, origin, config);
     }
@@ -409,8 +391,9 @@ export function evaluateMonthlyMetrics(input: MonthlyInput): { metrics: MonthlyM
     }
     row.attended = "attended";
     addSplit(current.attended, origin, config);
-    getProcedure(procedureName(appointment, conversation)).attended++;
-    if (origin && outsideHumanHours(origin, config) === true) getProcedure(procedureName(appointment, conversation)).attendedOutside++;
+    const procedure = getProcedure(row.procedure);
+    procedure.attended++;
+    if (origin && outsideHumanHours(origin, config) === true) procedure.attendedOutside++;
   }
   current.procedures = [...procedures].map(([name, value]) => {
     return { name, qualified: value.qualified.size, attendedOutside: value.attendedOutside, revenueCents: null, scheduled: value.scheduled, attended: value.attended };

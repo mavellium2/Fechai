@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
 import { SelectMenu } from "@/components/ui/select-menu";
+import { FilterSelectionDialog } from "../FilterSelectionDialog";
 import { filtersToHref, type FieldKey, type TenantFilterValues } from "./filter-url";
 
 type Opt = { value: string; label: string; dot?: string };
@@ -113,7 +113,6 @@ export function AccountsFilters({
       label: LABEL_OF[f.key][v] ?? v,
     })),
   );
-  const draftCount = FIELDS.reduce((n, f) => n + draft[f.key].length, 0);
 
   return (
     <>
@@ -185,77 +184,22 @@ export function AccountsFilters({
         </div>
       )}
 
-      <Modal
+      <FilterSelectionDialog
         open={open}
-        onClose={() => setOpen(false)}
         title="Filtrar contas"
-        description="Dentro de um campo, vale qualquer um dos marcados. Entre campos, todos."
-        size="wide"
-      >
-        <div className="space-y-6">
-          {FIELDS.map((f) => {
-            const chosen = draft[f.key];
-            return (
-              <div key={f.key}>
-                <p className="mb-2 text-sm font-medium text-white/85">{f.label}</p>
-
-                {/* Os escolhidos acima do menu, cada um com ×: tirar um valor
-                    deixa de exigir abrir o menu e caçar a linha certa. O menu
-                    continua sendo por onde se ADICIONA. */}
-                {chosen.length > 0 && (
-                  <div className="mb-2 flex flex-wrap gap-1.5">
-                    {chosen.map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => toggle(f.key, v)}
-                        aria-label={`Remover ${LABEL_OF[f.key][v] ?? v} de ${f.label}`}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-iris/40 bg-iris/15 py-1 pl-3 pr-2 text-sm text-white transition-colors hover:border-iris/60 hover:bg-iris/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
-                      >
-                        {LABEL_OF[f.key][v] ?? v}
-                        <X size={13} aria-hidden className="text-white/60" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <SelectMenu
-                  multiple
-                  label={f.label}
-                  value={chosen}
-                  onChange={(next) => setDraft((d) => ({ ...d, [f.key]: next }))}
-                  placeholder="Todas"
-                  options={f.options}
-                />
-              </div>
-            );
-          })}
-
-          <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-5">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={draftCount === 0}
-              onClick={() => setDraft(clearedDraft)}
-            >
-              Limpar
-            </Button>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={() => setOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                onClick={() => {
-                  push(draft);
-                  setOpen(false);
-                }}
-              >
-                Aplicar{draftCount > 0 ? ` (${draftCount})` : ""}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Modal>
+        placeholder="Todas"
+        fields={FIELDS}
+        selected={draft}
+        labels={LABEL_OF}
+        onClose={() => setOpen(false)}
+        onClear={() => setDraft(clearedDraft)}
+        onApply={() => {
+          push(draft);
+          setOpen(false);
+        }}
+        onRemove={toggle}
+        onChange={(key, next) => setDraft((d) => ({ ...d, [key]: next }))}
+      />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 
 /**
  * Papéis da conta: usar o produto, participar do programa de afiliados, ou os
@@ -24,10 +25,11 @@ export type AccountRoles = {
 
 /** Papéis do usuário. Uma query só — usada no layout de toda página do painel. */
 export async function getAccountRoles(userId: string): Promise<AccountRoles> {
-  const user = await prisma.user.findUnique({
+  // O id vem sempre da sessão assinada, nunca de formulário: é o próprio usuário.
+  const user = await systemScope("papéis do usuário da sessão", () => prisma.user.findUnique({
     where: { id: userId },
     select: { usesProduct: true, affiliate: { select: { status: true } } },
-  });
+  }));
 
   // Usuário inexistente não deveria chegar aqui (a sessão já foi validada),
   // mas o fallback mantém o painel utilizável em vez de quebrar a página.

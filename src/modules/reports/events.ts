@@ -13,7 +13,7 @@ export async function recordReportEvent(input: {
     if (!conversation || !conversation.messages[0]) return;
     const dedupKey = `${input.tenantId}:${conversation.id}:${input.kind}:${input.sourceKey ?? conversation.messages[0].id}`;
     await prisma.reportEvent.upsert({
-      where: { dedupKey }, update: {},
+      where: { dedupKey, tenantId: input.tenantId }, update: {},
       create: { tenantId: input.tenantId, conversationId: conversation.id, kind: input.kind,
         procedure: input.procedure?.trim().slice(0, 100) || null, dedupKey },
     });

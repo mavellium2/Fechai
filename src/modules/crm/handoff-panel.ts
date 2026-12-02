@@ -5,11 +5,14 @@ import {
   closeHandoffNotices,
   latestSentHandoffNotice,
   openHandoffNotice,
+  recordHandoffNoticeSent,
   returnHandoffNotices,
   transferHandoffNotice,
 } from "@/modules/agent-engine/handoff-notice";
 import { moveLeadToStage } from "./automatic-stage";
 import { recordCrmTrail } from "./trail";
+import { teamMemberWhere } from "@/modules/team/members";
+import { teamRolesWith } from "@/lib/permissions";
 
 /**
  * CRM-07: transferir e devolver para a IA pelo painel, e o reflexo de cada
@@ -18,8 +21,9 @@ import { recordCrmTrail } from "./trail";
  * a mesma regra de `claimCrmConversation`.
  */
 
+/** SEG-05/11: só quem atende conversas recebe ou passa um atendimento (Visualizador não). */
 const teamMember = (tenantId: string, id: string) =>
-  prisma.user.findFirst({ where: { id, tenantId, role: "OWNER", usesProduct: true }, select: { id: true, name: true } });
+  prisma.user.findFirst({ where: { id, ...teamMemberWhere(tenantId), teamRole: { in: teamRolesWith("conversas:atender") } }, select: { id: true, name: true } });
 
 /** Nome mostrado no grupo. Nunca o e-mail: o grupo é de conversa, não de cadastro. */
 export async function teamMemberName(tenantId: string, userId: string | null | undefined): Promise<string> {
@@ -33,7 +37,33 @@ export const handoffGroupText = {
   returned: (name: string) => `↩️ Lead devolvido para a IA por ${name}`,
   transferred: (to: string, by: string) => `🔁 Transferido para ${to} por ${by}`,
   resolved: (name: string) => `✅ ${name} resolveu pelo Fechai`,
+  released: (name: string) => `📥 ${name} liberou para a fila. Responda "assumo" a esta mensagem para assumir.`,
 };
+
+/**
+ * "Liberar para a fila" (SEG-11): a conversa volta a esperar a equipe. Abre uma
+ * espera nova, então o prazo do transbordo (CRM-10) e a devolução automática
+ * (CRM-12) voltam a contar dali. Se a espera anterior foi ao grupo, avisa lá
+ * citando-a, e essa mensagem vira o aviso da espera nova: "assumo" citando ela
+ * assume. Nunca lança: a conversa já foi liberada.
+ */
+export async function reopenHandoffAfterRelease(tenantId: string, conversationId: string, actorUserId: string | null): Promise<void> {
+  try {
+    // Antes de abrir a nova: depois dela, a mais recente é a que ainda não foi ao grupo.
+    const previous = await latestSentHandoffNotice(tenantId, conversationId);
+    const notice = await openHandoffNotice({ tenantId, conversationId, trigger: "release" });
+    if (!notice?.created || !previous) return;
+    const instance = await findWhatsappChannel(tenantId, "evolution");
+    if (!instance?.externalId) return;
+    const provider = getWhatsAppProviderForInstance(instance);
+    if (!provider.sendGroupMessage || !provider.isConfigured()) return;
+    const text = handoffGroupText.released(await teamMemberName(tenantId, actorUserId));
+    const messageId = await provider.sendGroupMessage(instance.externalId, previous.groupId, text, previous.messageId);
+    await recordHandoffNoticeSent(tenantId, notice.id, { groupId: previous.groupId, messageId });
+  } catch (error) {
+    console.error("[crm] falha ao reabrir a espera da conversa liberada", error);
+  }
+}
 
 /**
  * Responde no grupo citando o aviso da espera mais recente. Sem aviso enviado

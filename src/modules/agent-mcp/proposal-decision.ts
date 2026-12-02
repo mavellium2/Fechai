@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { agentBaseHash, applyPersonaAnswers } from "@/modules/agent-engine/persona-apply";
 import { recordAudit } from "@/modules/audit/log";
 import { effectiveStatus, parseStoredSide, PROPOSAL_STATUS_LABELS } from "./proposals";
@@ -40,7 +41,10 @@ function alreadyDecided(status: keyof typeof PROPOSAL_STATUS_LABELS): DecisionRe
 }
 
 export async function approveProposal(proposalId: string, actor: DecisionActor, now: Date = new Date()): Promise<DecisionResult> {
-  const proposal = await prisma.agentChangeProposal.findUnique({ where: { id: proposalId } });
+  // Quem decide é o superadmin, entre contas: a conta sai da própria proposta.
+  const proposal = await systemScope("admin: proposta do MCP", () =>
+    prisma.agentChangeProposal.findUnique({ where: { id: proposalId } }),
+  );
   if (!proposal) return { ok: false, error: NOT_FOUND };
   const { tenantId, agentId } = proposal;
 

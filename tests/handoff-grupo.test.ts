@@ -46,15 +46,17 @@ vi.mock("@/modules/whatsapp", () => ({
 import {
   notifyHandoffGroup,
   formatHandoffNotice,
+  listWhatsAppGroups,
+} from "@/modules/agent-engine/handoff";
+import {
   describeHandoff,
   handoffToolDescription,
-  listWhatsAppGroups,
   MAX_GROUP_NAME,
   MAX_GROUP_REASON,
   normalizeGroupId,
   parseHandoffConfig,
   type HandoffConfig,
-} from "@/modules/agent-engine/handoff";
+} from "@/modules/agent-engine/handoff-config";
 import { getToolSchemas, runToolHandler } from "@/modules/agent-engine/tools";
 import { handoffConfigSchema } from "@/modules/agent-engine/handoff-form";
 import { EvolutionProvider } from "@/modules/whatsapp/evolution";

@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { requireCrmAccess } from "@/modules/crm/access";
+import { requireCrmAccess, requireCrmSession } from "@/modules/crm/access";
 import { loadBusinessCalendar, readHandoffSla } from "@/modules/crm/handoff-sla";
 import { AUTO_RETURN_SUGGESTED_HOURS, parseAutoReturn } from "@/modules/crm/handoff-auto-return";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +15,8 @@ export const metadata: Metadata = { title: "Prazos do transbordo" };
 
 export default async function HandoffDeadlinesPage() {
   const tenantId = await requireCrmAccess();
+  // Prazos e devolução automática são configuração: Dono e Admin (SEG-05).
+  await requireCrmSession("crm:configurar");
   const [sla, calendar, row] = await Promise.all([
     readHandoffSla(tenantId),
     loadBusinessCalendar(tenantId),

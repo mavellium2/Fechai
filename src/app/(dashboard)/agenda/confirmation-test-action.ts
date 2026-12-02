@@ -1,12 +1,12 @@
 "use server";
 import { requireProductAccess } from "@/lib/require-product";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prepareConfirmationTest } from "@/modules/scheduling/confirmation-test";
 import type { ActionResult } from "@/components/ui/toast/types";
 
 export async function testConfirmationMessage(agentId: string): Promise<ActionResult> {
   await requireProductAccess();
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   try {
     const result = await prepareConfirmationTest(tenantId, agentId);
     if (!result.ok) return { ok: false, error: result.error, code: "validation" };

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type WhatsappInstance } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { resolveUnitId } from "@/modules/units/units";
 import { redis } from "@/lib/redis";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { recordAudit } from "@/modules/audit/log";
@@ -14,7 +15,8 @@ import {
 import type { SignupAssets } from "./embedded-signup-events";
 import { syncForOnboarding, type CoexistenceSync } from "./coexistence-sync";
 
-export type SignupActor = { tenantId: string; userId: string };
+/** `unitId` (SEG-07): a unidade do número; sem ele, a principal. */
+export type SignupActor = { tenantId: string; userId: string; unitId?: string | null };
 type Previous = {
   id: string;
   metaPhoneNumberId: string | null;
@@ -61,15 +63,17 @@ const previousSelect = {
 /** Redis falha fechado; nunca trocar por memória local (há vários processos). */
 export async function startEmbeddedSignup(actor: SignupActor) {
   requireSignupConfig();
+  const unitId = await resolveUnitId(actor.tenantId, actor.unitId);
   const previous = await prisma.whatsappInstance.findUnique({
     where: {
-      tenantId_provider: { tenantId: actor.tenantId, provider: "meta" },
+      tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
     },
     select: previousSelect,
   });
   const attemptId = randomBytes(32).toString("base64url");
   const attempt: Attempt = {
     ...actor,
+    unitId,
     expires: Date.now() + TTL * 1000,
     configuration: configurationFingerprint(),
     previous: previousFingerprint(previous),
@@ -149,13 +153,14 @@ export async function authorizeEmbeddedSignup(
 
 type SyncConnection = Pick<
   WhatsappInstance,
-  "id" | "updatedAt" | "metaAccessTokenEncrypted"
+  "id" | "tenantId" | "updatedAt" | "metaAccessTokenEncrypted"
 >;
 async function saveSyncCheckpoint(row: SyncConnection, sync: CoexistenceSync) {
   // Uma desconexão ou troca de credenciais no meio do fluxo vence a ativação.
   const saved = await prisma.whatsappInstance.update({
     where: {
       id: row.id,
+      tenantId: row.tenantId,
       updatedAt: row.updatedAt,
       metaAccessTokenEncrypted: row.metaAccessTokenEncrypted,
       tenant: { status: "active", metaWhatsappEnabled: true },
@@ -210,10 +215,13 @@ export async function finishEmbeddedSignup(
   assets: SignupAssets,
 ) {
   return withAttempt(actor, id, async (attempt) => {
+    // A unidade é a escolhida no início da tentativa (SEG-07), não a do passo
+    // final. Fora da transação: criar a unidade principal, se faltar, é outra.
+    const unitId = await resolveUnitId(actor.tenantId, attempt.unitId ?? actor.unitId);
     if (attempt.completed) {
       const current = await prisma.whatsappInstance.findUnique({
         where: {
-          tenantId_provider: { tenantId: actor.tenantId, provider: "meta" },
+          tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
         },
         select: {
           status: true,
@@ -278,7 +286,7 @@ export async function finishEmbeddedSignup(
       // Conferir antes de alterar qualquer assinatura no WABA.
       const current = await prisma.whatsappInstance.findUnique({
         where: {
-          tenantId_provider: { tenantId: actor.tenantId, provider: "meta" },
+          tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
         },
         select: previousSelect,
       });
@@ -344,7 +352,7 @@ export async function finishEmbeddedSignup(
             );
           const latest = await tx.whatsappInstance.findUnique({
             where: {
-              tenantId_provider: { tenantId: actor.tenantId, provider: "meta" },
+              tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
             },
           });
           if (previousFingerprint(latest) !== attempt.previous)
@@ -400,9 +408,9 @@ export async function finishEmbeddedSignup(
           };
           return tx.whatsappInstance.upsert({
             where: {
-              tenantId_provider: { tenantId: actor.tenantId, provider: "meta" },
+              tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
             },
-            create: { tenantId: actor.tenantId, provider: "meta", ...data },
+            create: { tenantId: actor.tenantId, unitId, provider: "meta", ...data },
             update: data,
           });
         },
@@ -417,6 +425,7 @@ export async function finishEmbeddedSignup(
       const activated = await prisma.whatsappInstance.updateMany({
         where: {
           id: row.id,
+          tenantId: row.tenantId,
           updatedAt: row.updatedAt,
           metaAccessTokenEncrypted: row.metaAccessTokenEncrypted,
           tenant: { status: "active", metaWhatsappEnabled: true },

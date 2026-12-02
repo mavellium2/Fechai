@@ -48,13 +48,14 @@ describe("Liberação administrativa da API oficial da Meta", () => {
 });
 
 describe("Evolution e Meta conectadas ao mesmo tempo", () => {
-  it("guarda uma linha por provedor e por conta", () => {
+  it("guarda uma linha por provedor e por unidade da conta", () => {
     const schema = read("prisma/schema.prisma");
     const model = schema.slice(
       schema.indexOf("model WhatsappInstance {"),
       schema.indexOf("model Lead {"),
     );
-    expect(model).toMatch(/@@unique\(\[tenantId, provider\]\)/);
+    // SEG-07: uma linha por provedor em cada unidade (a principal guarda as de antes).
+    expect(model).toMatch(/@@unique\(\[tenantId, provider, unitId\]\)/);
     // `tenantId @unique` voltaria a impedir a segunda conexão.
     expect(model).not.toMatch(/tenantId\s+String\s+@unique/);
     expect(schema).toMatch(/whatsappInstances\s+WhatsappInstance\[\]/);

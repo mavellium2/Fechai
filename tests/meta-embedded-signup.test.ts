@@ -42,6 +42,9 @@ vi.mock("@/lib/redis", () => ({
     ),
   },
 }));
+// SEG-07: a conta tem só a unidade principal.
+vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());
+vi.mock("@/modules/billing/team-limits", () => ({ teamLimitProblem: vi.fn(async () => null) }));
 vi.mock("@/lib/prisma", () => {
   const db = {
     tenant: {
@@ -262,7 +265,7 @@ describe("Conclusão segura e sincronizações únicas", () => {
     await finishEmbeddedSignup(actor, id, assets);
     expect(mocks.verifyAssets).toHaveBeenCalledWith(accessToken, assets, null);
     expect(mocks.upsert.mock.calls[0][0]).toMatchObject({
-      where: { tenantId_provider: { tenantId: "clinic", provider: "meta" } },
+      where: { tenantId_provider_unitId: { tenantId: "clinic", provider: "meta", unitId: "unit-1" } },
       create: { provider: "meta", status: "disconnected" },
     });
     expect(mocks.upsert.mock.calls[0][0].update).not.toHaveProperty(

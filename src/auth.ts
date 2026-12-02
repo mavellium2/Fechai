@@ -1,9 +1,11 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import {
   clearLoginFailures,
   peekLoginBlock,
@@ -11,6 +13,21 @@ import {
 } from "@/lib/login-throttle";
 import { recordLoginAttempt, requestContext } from "@/modules/auth/attempts";
 import { isIpBlocked } from "@/modules/auth/ip-block";
+import {
+  renewSessionToken,
+  SESSION_IDLE_SECONDS,
+  SESSION_UPDATE_SECONDS,
+  touchLastSeen,
+} from "@/modules/auth/session-state";
+
+/**
+ * Senha certa, acesso desativado pela clínica (SEG-06). Só quem acertou a
+ * senha recebe este motivo: para os outros, o erro continua genérico e não
+ * conta que o e-mail existe.
+ */
+class InactiveMember extends CredentialsSignin {
+  code = "inactive";
+}
 
 /**
  * Sanidade de entrada do login — de propósito NÃO usa a política de senha
@@ -58,23 +75,29 @@ const authUserSelect = {
   name: true,
   role: true,
   tenantId: true,
+  teamRole: true,
+  active: true,
+  sessionVersion: true,
 } as const;
 
+/** O login ainda não sabe a conta: é o próprio e-mail que diz de quem é. */
 async function findUserByEmail(email: string) {
-  return prisma.user.findUnique({
-    where: { email: email.toLowerCase() },
-    select: { ...authUserSelect, passwordHash: true },
-  });
+  return systemScope("login: usuário pelo e-mail", () =>
+    prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+      select: { ...authUserSelect, passwordHash: true },
+    }),
+  );
 }
 
 /**
  * Anota o vínculo com a conta Google. Não derruba o login se falhar: é metadado
  * (por onde a pessoa entrou), não autorização.
  */
-async function linkGoogleAccount(userId: string, googleSub: string) {
+async function linkGoogleAccount(userId: string, tenantId: string, googleSub: string) {
   try {
     await prisma.user.update({
-      where: { id: userId },
+      where: { id: userId, tenantId },
       data: { googleId: googleSub, googleLinkedAt: new Date() },
     });
   } catch (error) {
@@ -82,8 +105,31 @@ async function linkGoogleAccount(userId: string, googleSub: string) {
   }
 }
 
+type AuthUser = {
+  id: string;
+  role: string;
+  tenantId: string;
+  teamRole: string;
+  sessionVersion: number;
+};
+
+/** Grava no token o que vale para a sessão inteira, no momento do login. */
+function stampLogin(token: JWT, user: AuthUser, now: number): JWT {
+  token.sub = user.id;
+  token.role = user.role;
+  token.tenantId = user.tenantId;
+  token.teamRole = user.teamRole;
+  token.sessionVersion = user.sessionVersion;
+  token.loginAt = now;
+  token.seenAt = now;
+  void touchLastSeen(user.tenantId, user.id, new Date(now));
+  return token;
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  session: { strategy: "jwt" },
+  // SEG-04: sem uso por 12 h a sessão expira (`maxAge` é renovado a cada uso);
+  // em uso contínuo, cai em 7 dias (`SESSION_ABSOLUTE_MS`, conferido no `jwt`).
+  session: { strategy: "jwt", maxAge: SESSION_IDLE_SECONDS, updateAge: SESSION_UPDATE_SECONDS },
   // `error` aponta para /login: assim o erro do OAuth volta como ?error= na
   // própria tela de login, em português, em vez da página padrão do NextAuth.
   pages: { signIn: "/login", error: "/login" },
@@ -154,6 +200,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Acertou: o contador zera. Sem isso, quem erra duas vezes hoje e uma
         // amanhã acabaria bloqueado sem nunca ter sofrido ataque nenhum.
         await clearLoginFailures(email, context.ip);
+
+        // Senha certa, acesso desativado pela clínica: diz o motivo, porque só
+        // chega aqui quem sabe a senha.
+        if (!user.active) {
+          await recordLoginAttempt({ context, email, success: false, provider: "credentials", reason: "inactive" });
+          throw new InactiveMember();
+        }
         await recordLoginAttempt({ context, email, success: true, provider: "credentials" });
 
         return {
@@ -162,6 +215,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name ?? undefined,
           role: user.role,
           tenantId: user.tenantId,
+          teamRole: user.teamRole,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),
@@ -230,37 +285,46 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return "/login?error=google_no_account";
       }
 
-      await linkGoogleAccount(dbUser.id, account.providerAccountId);
+      if (!dbUser.active) {
+        await recordLoginAttempt({ context, email, success: false, provider: "google", reason: "inactive" });
+        return "/login?error=inactive";
+      }
+
+      await linkGoogleAccount(dbUser.id, dbUser.tenantId, account.providerAccountId);
       await clearLoginFailures(email, context.ip);
       await recordLoginAttempt({ context, email, success: true, provider: "google" });
       return true;
     },
 
     async jwt({ token, user, account }) {
+      const now = Date.now();
       // No login pelo Google o `user` vem do perfil do Google, não do nosso
       // banco: `id` é o `sub` do Google e não existe role nem tenantId. Sem
       // esta releitura `session.user.id` viraria o id do Google e toda query
       // multi-tenant passaria a filtrar por um tenant que não existe.
       if (account?.provider === GOOGLE_PROVIDER && user?.email) {
-        const dbUser = await prisma.user.findUnique({
-          where: { email: user.email.toLowerCase() },
-          select: authUserSelect,
-        });
+        const dbUser = await findUserByEmail(user.email);
         if (dbUser) {
-          token.sub = dbUser.id;
           token.name = dbUser.name;
           token.email = dbUser.email;
-          token.role = dbUser.role;
-          token.tenantId = dbUser.tenantId;
-          return token;
+          return stampLogin(token, dbUser, now);
         }
       }
 
-      if (user) {
-        token.role = user.role;
-        token.tenantId = user.tenantId;
+      if (user?.id && user.tenantId) {
+        return stampLogin(token, {
+          id: user.id,
+          role: user.role ?? "OWNER",
+          tenantId: user.tenantId,
+          teamRole: user.teamRole ?? "OWNER",
+          sessionVersion: user.sessionVersion ?? 0,
+        }, now);
       }
-      return token;
+
+      // Renovação (SEG-04): confere no banco, com cache curto, se a pessoa
+      // segue ativa, na mesma conta e com a mesma versão de sessão. Divergiu,
+      // `null` apaga a sessão e a próxima tela vai para o /login.
+      return renewSessionToken(token, now);
     },
 
     async session({ session, token }) {
@@ -268,6 +332,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.sub as string;
         session.user.role = token.role as string;
         session.user.tenantId = token.tenantId as string;
+        session.user.teamRole = (token.teamRole as string | undefined) ?? "OWNER";
       }
       return session;
     },

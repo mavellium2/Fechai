@@ -33,7 +33,7 @@ describe("recordLeadInsight", () => {
     expect(out).toEqual({ status: "saved", fields: ["city", "procedure", "firstQuestion", "lossReason"] });
     expect(db.conversation.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "c1", tenantId: "t1" } }));
     const call = db.conversationInsight.upsert.mock.calls[0][0];
-    expect(call.where).toEqual({ conversationId: "c1" });
+    expect(call.where).toEqual({ conversationId: "c1", tenantId: "t1" });
     expect(call.update).toEqual({ city: "Marília - SP", cityKey: "marilia", procedure: "implante", lossReasonKey: "fora_da_regiao", lossReasonText: "queria em Marília" });
     expect(call.create).toMatchObject({ tenantId: "t1", conversationId: "c1", cityKey: "marilia", firstQuestionKey: "localizacao" });
   });

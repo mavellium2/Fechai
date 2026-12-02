@@ -1,6 +1,6 @@
 "use server";
 
-import { requireSuperadmin, requireTenant } from "@/lib/session";
+import { requireSuperadmin, requirePermission } from "@/lib/session";
 import { requireProductAccess } from "@/lib/require-product";
 import { recordAudit } from "@/modules/audit/log";
 import { readHistoryRecovery, startHistoryRecovery } from "@/modules/whatsapp/history-recovery";
@@ -12,7 +12,7 @@ export type HistoryRecoveryResult = { ok: boolean; error?: string; info?: string
 export async function recoverWhatsappHistory(): Promise<HistoryRecoveryResult> {
   const admin = await requireSuperadmin();
   await requireProductAccess();
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   try {
     const id = await startHistoryRecovery(tenantId, admin.user.id);
     await recordAudit({ event: "whatsapp.history_recovery_started", tenantId,

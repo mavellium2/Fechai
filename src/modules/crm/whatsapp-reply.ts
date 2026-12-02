@@ -3,7 +3,7 @@ import { outsideMetaWindow } from "@/modules/scheduling/meta-reminder";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { parseWhatsappInboundProof } from "@/modules/whatsapp/inbound-proof";
-import { agentRepliesOn, findWhatsappChannel } from "@/modules/whatsapp/instances";
+import { agentRepliesOn, listWhatsappChannels, pickWhatsappChannel } from "@/modules/whatsapp/instances";
 import { realBoardLeads } from "./lead-scope";
 
 export const crmReplyPaused = {
@@ -19,7 +19,7 @@ export async function crmWhatsappReplyTarget(tenantId: string, leadId: string, c
   const lead = await prisma.lead.findFirst({
     where: { ...realBoardLeads(tenantId), id: leadId, conversation: { is: { id: conversationId, tenantId, isTest: false } } },
     select: { phone: true, tenant: { select: { metaWhatsappEnabled: true } }, conversation: { select: {
-      id: true, isTest: true, whatsappProvider: true, followUpReason: true, whatsappInboundAt: true, whatsappInbound: true,
+      id: true, isTest: true, whatsappProvider: true, whatsappInstanceId: true, followUpReason: true, whatsappInboundAt: true, whatsappInbound: true,
     } } },
   });
   if (!lead?.conversation) return { status: "unavailable", templates: false } as const;
@@ -38,7 +38,8 @@ export async function crmWhatsappReplyTarget(tenantId: string, leadId: string, c
   if (proof.provider === "meta" && outsideMetaWindow(conversation.whatsappInboundAt, now)) {
     return { status: "window_closed", templates } as const;
   }
-  const channel = await findWhatsappChannel(tenantId, proof.provider);
+  // SEG-07: o número exato da prova (a conta pode ter vários do mesmo provedor).
+  const channel = pickWhatsappChannel((await listWhatsappChannels(tenantId)).filter((row) => row.externalId === proof.externalId), proof.provider);
   if (!channel || channel.externalId !== proof.externalId ||
     (proof.provider === "meta" && (!templates || !agentRepliesOn(channel) || (channel.metaPhoneNumberId ?? channel.externalId) !== proof.receiver))) {
     return { status: "connection", templates } as const;

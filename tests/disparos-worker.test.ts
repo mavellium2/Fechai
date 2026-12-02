@@ -156,6 +156,7 @@ describe("fila de disparos", () => {
         conversationId: "conv-a",
         role: "assistant",
         sentBy: "human",
+        sentVia: "broadcast",
         content: "Olá Ana",
         whatsappMessageId: "wamid.a",
       },
@@ -169,7 +170,7 @@ describe("fila de disparos", () => {
   it("contato novo do Disparo nasce como conversa da Meta: a resposta manual não sai pelo QR", async () => {
     await scanBroadcasts();
     expect(mocks.conversationUpdate).toHaveBeenCalledWith({
-      where: { id: "conv-a" },
+      where: { id: "conv-a", tenantId: expect.any(String) },
       data: { whatsappProvider: "meta" },
     });
   });

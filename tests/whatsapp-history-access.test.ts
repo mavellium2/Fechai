@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ admin: vi.fn(), product: vi.fn(), tenant: vi.fn(), start: vi.fn(), read: vi.fn(), connection: vi.fn(), audit: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireSuperadmin: mocks.admin, requireTenant: mocks.tenant }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireSuperadmin: mocks.admin, requireTenant: mocks.tenant }));
 vi.mock("@/lib/require-product", () => ({ requireProductAccess: mocks.product }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: mocks.audit }));
 vi.mock("@/modules/whatsapp/history-recovery", () => ({ startHistoryRecovery: mocks.start, readHistoryRecovery: mocks.read, recoveryConnection: mocks.connection }));

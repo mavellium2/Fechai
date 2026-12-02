@@ -17,9 +17,11 @@ import { WHATSAPP_PROVIDER_SELECT, type WhatsappProviderInstance } from "./meta-
  */
 
 /** Linha de conexão com o que os consumidores precisam para escolher e enviar. */
-export type WhatsappChannel = WhatsappProviderInstance & { status: string; agentReplies: boolean };
+export type WhatsappChannel = WhatsappProviderInstance & { id: string; unitId: string | null; status: string; agentReplies: boolean };
 
 export const WHATSAPP_CHANNEL_SELECT = {
+  id: true,
+  unitId: true,
   status: true,
   agentReplies: true,
   ...WHATSAPP_PROVIDER_SELECT,
@@ -60,12 +62,16 @@ export const EVOLUTION_DISABLED_ROW = {
   tenant: { evolutionWhatsappEnabled: false },
 } as const;
 
-/** As conexões da conta, no máximo uma por provedor (`@@unique([tenantId, provider])`). */
+/**
+ * As conexões da conta: até uma por provedor POR UNIDADE (SEG-07). A unidade
+ * principal vem primeiro em cada provedor, para quem escolhe "o QR da conta"
+ * (avisos no grupo, histórico) continuar no número de sempre.
+ */
 export async function listWhatsappChannels(tenantId: string): Promise<WhatsappChannel[]> {
   return prisma.whatsappInstance.findMany({
     where: { tenantId, NOT: EVOLUTION_DISABLED_ROW },
     select: WHATSAPP_CHANNEL_SELECT,
-    orderBy: { provider: "asc" },
+    orderBy: [{ provider: "asc" }, { unit: { isPrimary: "desc" } }, { updatedAt: "asc" }],
   });
 }
 
@@ -92,11 +98,22 @@ export function isReadyChannel(row: { status: string; externalId: string | null 
  *   única conexão de pé; com as duas, a Evolution — era a conexão de todas as
  *   contas antes da Meta existir, e é ela que atende a rotina.
  */
-export function pickWhatsappChannel<T extends { provider?: string | null; status: string; externalId: string | null }>(
+export function pickWhatsappChannel<T extends { id?: string; provider?: string | null; status: string; externalId: string | null }>(
   channels: readonly T[],
   preferred?: string | null,
+  /**
+   * SEG-07: `Conversation.whatsappInstanceId`, o número exato em que o contato
+   * escreveu (a conta pode ter vários do mesmo provedor, um por unidade). Esse
+   * número fora do ar devolve `null`: nunca cruza para o de outra unidade.
+   */
+  preferredInstanceId?: string | null,
 ): T | null {
   const ready = channels.filter(isReadyChannel);
+  if (preferredInstanceId) {
+    const exact = channels.find((c) => c.id === preferredInstanceId);
+    if (exact) return isReadyChannel(exact) ? exact : null;
+    // A linha sumiu (número removido): vale a regra pelo provedor, como antes.
+  }
   if (isWhatsappProviderName(preferred)) {
     return ready.find((c) => channelProvider(c) === preferred) ?? null;
   }
@@ -107,8 +124,9 @@ export function pickWhatsappChannel<T extends { provider?: string | null; status
 export async function findWhatsappChannel(
   tenantId: string,
   preferred?: string | null,
+  preferredInstanceId?: string | null,
 ): Promise<WhatsappChannel | null> {
-  return pickWhatsappChannel(await listWhatsappChannels(tenantId), preferred);
+  return pickWhatsappChannel(await listWhatsappChannels(tenantId), preferred, preferredInstanceId);
 }
 
 export type WhatsappStatus = "connected" | "pending_qr" | "disconnected";
@@ -140,16 +158,19 @@ export async function getWhatsappStatus(tenantId: string): Promise<WhatsappStatu
  * anotação do que já aconteceu, não pode derrubar o atendimento.
  */
 export async function setConversationChannel(
-  conversation: { id: string; whatsappProvider?: string | null },
+  tenantId: string,
+  conversation: { id: string; whatsappProvider?: string | null; whatsappInstanceId?: string | null },
   provider: WhatsAppProviderName,
-  options: { onlyIfUnset?: boolean } = {},
+  /** `instanceId` (SEG-07): o número exato da mensagem, quando se sabe. */
+  options: { onlyIfUnset?: boolean; instanceId?: string | null } = {},
 ): Promise<void> {
-  if (conversation.whatsappProvider === provider) return;
+  const sameInstance = !options.instanceId || conversation.whatsappInstanceId === options.instanceId;
+  if (conversation.whatsappProvider === provider && sameInstance) return;
   if (options.onlyIfUnset && conversation.whatsappProvider) return;
   try {
     await prisma.conversation.update({
-      where: { id: conversation.id },
-      data: { whatsappProvider: provider },
+      where: { id: conversation.id, tenantId },
+      data: { whatsappProvider: provider, ...(options.instanceId ? { whatsappInstanceId: options.instanceId } : {}) },
     });
   } catch (err) {
     console.error("[whatsapp] não foi possível registrar o canal da conversa", conversation.id, err);

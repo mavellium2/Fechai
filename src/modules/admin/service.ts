@@ -4,6 +4,7 @@ import type { PlanKey, Prisma, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { generateStrongPassword, BCRYPT_COST } from "@/lib/password";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
+import { forgetSessionState } from "@/modules/auth/session-state";
 import { deleteFromBunny } from "@/lib/bunny";
 import {
   getWhatsAppProviderForInstance,
@@ -216,6 +217,21 @@ export async function adminSetUsageLimit(tenantId: string, limit: number | null)
   });
 }
 
+export type TeamLimitOverrides = {
+  userLimitOverride: number | null;
+  unitLimitOverride: number | null;
+  whatsappNumberLimitOverride: number | null;
+};
+
+/**
+ * Limites de pessoas, unidades e números fora do padrão do plano (SEG-22), ou o
+ * padrão de volta com `null`. Mesmo desenho de `messageLimitOverride`. Baixar o
+ * limite não desativa ninguém nem desconecta número: só barra o próximo.
+ */
+export async function adminSetTeamLimits(tenantId: string, limits: TeamLimitOverrides) {
+  await prisma.tenant.update({ where: { id: tenantId }, data: limits });
+}
+
 /**
  * Fixa (ou remove, com `null`) o preço realmente cobrado desta conta.
  *
@@ -420,6 +436,11 @@ export async function adminSetUserPassword(
 
   const tempPassword = password ? undefined : generatePassword();
   const passwordHash = await bcrypt.hash(password || tempPassword!, BCRYPT_COST);
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+  // SEG-04: a senha nova do admin derruba as sessões abertas com a antiga.
+  await prisma.user.update({
+    where: { id: user.id, tenantId: user.tenantId },
+    data: { passwordHash, sessionVersion: { increment: 1 } },
+  });
+  await forgetSessionState(user.id);
   return { ok: true, email: user.email, tenantId: user.tenantId, tempPassword };
 }

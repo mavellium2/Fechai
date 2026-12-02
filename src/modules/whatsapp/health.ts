@@ -136,9 +136,12 @@ export async function checkTenantWhatsapp(
   tenantId: string,
   now = new Date(),
   providerName: WhatsAppProviderName = "evolution",
+  /** SEG-07: a linha exata (a conta pode ter vários números do mesmo provedor, um por unidade). */
+  instanceId?: string,
 ): Promise<WhatsappHealth> {
-  const instance = await prisma.whatsappInstance.findUnique({
-    where: { tenantId_provider: { tenantId, provider: providerName } },
+  const instance = await prisma.whatsappInstance.findFirst({
+    where: instanceId ? { id: instanceId, tenantId } : { tenantId, provider: providerName },
+    orderBy: { unit: { isPrimary: "desc" } },
   });
 
   const base: WhatsappHealth = {
@@ -229,7 +232,7 @@ export async function checkTenantWhatsapp(
   if (live.reachable && live.status !== instance.status) {
     await prisma.whatsappInstance
       .update({
-        where: { tenantId_provider: { tenantId, provider: providerName } },
+        where: { id: instance.id, tenantId },
         data: { status: live.status },
       })
       .catch((err) => console.error(`[whatsapp health] falha ao sincronizar ${tenantId}`, err));
@@ -303,6 +306,7 @@ export async function scanWhatsappHealth(now = new Date()): Promise<{
   const instances = await prisma.whatsappInstance.findMany({
     where: { externalId: { not: null } },
     select: {
+      id: true,
       tenantId: true,
       provider: true,
       tenant: {
@@ -332,7 +336,7 @@ export async function scanWhatsappHealth(now = new Date()): Promise<{
     if (channelProvider(row) === "evolution" && row.tenant.evolutionWhatsappEnabled === false) continue;
 
     try {
-      const health = await checkTenantWhatsapp(row.tenantId, now, channelProvider(row));
+      const health = await checkTenantWhatsapp(row.tenantId, now, channelProvider(row), row.id);
       // Queda e volta ficam registradas para a disponibilidade do relatório mensal.
       await trackWhatsappIncident(health, now);
       if (health.verdict === "ok" || health.verdict === "indeterminado") continue;

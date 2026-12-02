@@ -140,7 +140,7 @@ describe("áudio no histórico do WhatsApp", () => {
     );
     expect(mocks.runAgentTurn).not.toHaveBeenCalled();
     expect(mocks.conversationUpdate).toHaveBeenCalledWith({
-      where: { id: "conversa-1" }, data: { needsHuman: false, agentPaused: true },
+      where: { id: "conversa-1", tenantId: expect.any(String) }, data: { needsHuman: false, agentPaused: true },
     });
   });
 

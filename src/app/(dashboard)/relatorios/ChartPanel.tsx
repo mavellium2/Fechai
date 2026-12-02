@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ChartActions } from "@/components/charts/ChartActions";
 import { ChartTable } from "@/components/charts/ChartTable";
@@ -19,23 +20,22 @@ import type {
 } from "@/modules/reports/service";
 import { BarsChart } from "./BarsChart";
 import { DonutChart } from "./DonutChart";
-import { FlowChart } from "./FlowChart";
 import { SeriesChart } from "./SeriesChart";
 
-type Variant =
-  | "flow"
-  | "results"
-  | "donut"
-  | "attendance"
-  | "closed"
-  | "funnel"
-  | "peakHours"
-  | "firstResponseTime"
-  | "autonomyRate"
-  | "followUpRecovery"
-  | "attendanceOutcome";
+type ChartData =
+  | { variant: "flow"; flow: FlowPoint[] }
+  | { variant: "results"; results: ResultPoint[] }
+  | { variant: "donut"; slices: { name: string; count: number }[] }
+  | { variant: "attendance"; attendance: AttendancePoint[] }
+  | { variant: "closed"; closed: AiHumanPoint[] }
+  | { variant: "funnel"; funnel: FunnelStep[] }
+  | { variant: "peakHours"; peakHours: HeatmapCell[] }
+  | { variant: "firstResponseTime"; firstResponseTime: ResponseTimeBucket[] }
+  | { variant: "autonomyRate"; autonomyRate: { current: number; previous: number | null } }
+  | { variant: "followUpRecovery"; followUpRecovery: { sent: number; recovered: number } }
+  | { variant: "attendanceOutcome"; attendanceOutcome: AttendanceOutcomePoint[] };
 
-const DESCRIPTIONS: Record<Variant, string> = {
+const DESCRIPTIONS: Record<ChartData["variant"], string> = {
   flow: "Mensagens gravadas em conversas reais (o sandbox de teste não conta). Recebidas são mensagens do cliente (role user); enviadas são respostas do agente e mensagens manuais do painel (role assistant). Contadas pela data em que foram gravadas.",
   results: "Leads novos são contatos criados no período, sem o sandbox. Agendamentos são horários com status marcado ou concluído que começam no período.",
   donut: "Conversas com atividade no período, agrupadas pelo agente que as atendeu. Conversas sem agente vinculado aparecem como 'Sem agente'.",
@@ -49,336 +49,265 @@ const DESCRIPTIONS: Record<Variant, string> = {
   attendanceOutcome: "Consultas de pé cujo horário caiu no período, pelo comparecimento marcado na agenda (ou mapeado do Clinicorp): compareceu ou faltou. Agendar ou confirmar não conta como comparecimento — consulta que ninguém conferiu aparece como não verificada na tabela, e cancelada não entra.",
 };
 
-/**
- * Card de gráfico do relatório. As ações "Ampliar" e "Como é calculado" vêm do
- * `ChartActions` compartilhado (ver `src/components/charts/ChartActions.tsx`).
- */
-export function ChartPanel({
-  title,
-  hint,
-  variant,
-  flow,
-  results,
-  slices,
-  attendance,
-  closed,
-  funnel,
-  peakHours,
-  firstResponseTime,
-  autonomyRate,
-  followUpRecovery,
-  attendanceOutcome,
-}: {
-  title: string;
-  hint: string;
-  variant: Variant;
-  flow?: FlowPoint[];
-  results?: ResultPoint[];
-  slices?: { name: string; count: number }[];
-  attendance?: AttendancePoint[];
-  closed?: AiHumanPoint[];
-  funnel?: FunnelStep[];
-  peakHours?: HeatmapCell[];
-  firstResponseTime?: ResponseTimeBucket[];
-  autonomyRate?: { current: number; previous: number | null };
-  followUpRecovery?: { sent: number; recovered: number };
-  attendanceOutcome?: AttendanceOutcomePoint[];
-}) {
-  const chart = (tall: boolean) => {
-    switch (variant) {
-      case "flow":
-        return <FlowChart points={flow ?? []} className={tall ? "h-64" : undefined} />;
-      case "results":
-        return <BarsChart points={results ?? []} className={tall ? "h-64" : undefined} />;
-      case "donut":
-        return <DonutChart slices={slices ?? []} className={tall ? "h-48 w-48" : undefined} />;
-      case "attendance":
-        return (
-          <SeriesChart
-            points={(attendance ?? []).map((p) => ({ key: p.key, label: p.label, a: p.ai, b: p.human }))}
-            labelA="Só IA"
-            labelB="Com humano"
-            colorA="text-success"
-            colorB="text-warn"
-            empty="Nenhuma conversa com resposta no período."
-            className={tall ? "h-64" : undefined}
-          />
-        );
-      case "closed":
-        return (
-          <SeriesChart
-            points={(closed ?? []).map((p) => ({ key: p.key, label: p.label, a: p.ai, b: p.human }))}
-            labelA="IA"
-            labelB="Humano"
-            colorA="text-iris"
-            colorB="text-success"
-            empty="Nenhum agendamento no período."
-            className={tall ? "h-64" : undefined}
-          />
-        );
-      case "funnel":
-        return <FunnelChart steps={funnel ?? []} />;
-      case "peakHours":
-        return <HeatmapChart cells={peakHours ?? []} />;
-      case "firstResponseTime": {
-        const points = firstResponseTime ?? [];
-        return (
-          <HorizontalBars
-            points={points.map((p) => ({ key: p.label, label: p.label, value: p.ai + p.human, secondaryLabel: p.human > 0 ? `${p.ai} IA · ${p.human} humano` : undefined }))}
-            empty="Nenhuma resposta registrada no período."
-          />
-        );
-      }
-      case "autonomyRate": {
-        const rate = autonomyRate ?? { current: 0, previous: null };
-        const delta = rate.previous !== null ? rate.current - rate.previous : null;
-        return (
-          <MeterChart
-            value={rate.current}
-            label="Resolvido sem humano"
-            delta={delta}
-            hint="Das conversas que o paciente iniciou no período."
-          />
-        );
-      }
-      case "followUpRecovery": {
-        const r = followUpRecovery ?? { sent: 0, recovered: 0 };
-        if (r.sent === 0) {
-          return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhum follow-up enviado no período.</p>;
-        }
-        return (
+type ChartContent = {
+  chart: (tall: boolean) => ReactNode;
+  table: { head: string[]; rows: string[][]; foot: string[] };
+  sources: [string, string][];
+};
+
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const SANDBOX_EXCLUSION: [string, string] = ["Testes (sandbox)", "excluídos"];
+
+function total<T>(points: T[], value: (point: T) => number) {
+  return String(points.reduce((sum, point) => sum + value(point), 0));
+}
+
+function coveredPeriod(points: { label: string }[]): [string, string] {
+  return ["Período coberto", `${points[0]?.label ?? "—"} a ${points[points.length - 1]?.label ?? "—"}`];
+}
+
+function chartContent(data: ChartData): ChartContent {
+  switch (data.variant) {
+    case "flow": {
+      const points = data.flow;
+      const inbound = total(points, (p) => p.inbound);
+      const outbound = total(points, (p) => p.outbound);
+      const series = points.map((p) => ({ key: p.key, label: p.label, a: p.inbound, b: p.outbound }));
+      return {
+        chart: (tall) => (
+          <SeriesChart points={series} labelA="Recebidas" labelB="Enviadas" colorA="text-success" colorB="text-neutral"
+            empty="Nenhuma mensagem no período." className={tall ? "h-64" : undefined} />
+        ),
+        table: {
+          head: ["Período", "Recebidas", "Enviadas"],
+          rows: points.map((p) => [p.label, String(p.inbound), String(p.outbound)]),
+          foot: ["Total", inbound, outbound],
+        },
+        sources: [
+          ["Mensagens recebidas do cliente", inbound],
+          ["Mensagens enviadas (agente + painel)", outbound],
+          coveredPeriod(points),
+          SANDBOX_EXCLUSION,
+        ],
+      };
+    }
+    case "results": {
+      const points = data.results;
+      const leads = total(points, (p) => p.leads);
+      const appointments = total(points, (p) => p.appts);
+      return {
+        chart: (tall) => <BarsChart points={points} className={tall ? "h-64" : undefined} />,
+        table: {
+          head: ["Período", "Leads novos", "Agendamentos"],
+          rows: points.map((p) => [p.label, String(p.leads), String(p.appts)]),
+          foot: ["Total", leads, appointments],
+        },
+        sources: [
+          ["Leads novos", leads],
+          ["Agendamentos", appointments],
+          coveredPeriod(points),
+          SANDBOX_EXCLUSION,
+        ],
+      };
+    }
+    case "donut": {
+      const parts = data.slices;
+      const count = parts.reduce((sum, part) => sum + part.count, 0);
+      return {
+        chart: (tall) => <DonutChart slices={parts} className={tall ? "h-48 w-48" : undefined} />,
+        table: {
+          head: ["Agente", "Conversas", "Participação"],
+          rows: parts.map((p) => [p.name, String(p.count), `${Math.round((p.count / count) * 100)}%`]),
+          foot: ["Total", String(count), "100%"],
+        },
+        sources: [
+          ["Total de conversas", String(count)],
+          ["Agentes distintos", String(parts.length)],
+          SANDBOX_EXCLUSION,
+        ],
+      };
+    }
+    case "attendance": {
+      const points = data.attendance;
+      const ai = total(points, (p) => p.ai);
+      const aiAndHuman = total(points, (p) => p.aiAndHuman);
+      const humanOnly = total(points, (p) => p.humanOnly);
+      const series = points.map((p) => ({ key: p.key, label: p.label, a: p.ai, b: p.human }));
+      return {
+        chart: (tall) => (
+          <SeriesChart points={series} labelA="Só IA" labelB="Com humano" colorA="text-success" colorB="text-warn"
+            empty="Nenhuma conversa com resposta no período." className={tall ? "h-64" : undefined} />
+        ),
+        table: {
+          head: ["Período", "Só IA", "IA + humano", "Só humano"],
+          rows: points.map((p) => [p.label, String(p.ai), String(p.aiAndHuman), String(p.humanOnly)]),
+          foot: ["Total", ai, aiAndHuman, humanOnly],
+        },
+        sources: [
+          ["Iniciadas pelo paciente, só IA", ai],
+          ["Iniciadas pelo paciente, IA + humano", aiAndHuman],
+          ["Iniciadas pelo paciente, só humano", humanOnly],
+          ["Abordagens, campanhas e lembretes", "fora da base"],
+          coveredPeriod(points),
+          SANDBOX_EXCLUSION,
+        ],
+      };
+    }
+    case "closed": {
+      const points = data.closed;
+      const ai = total(points, (p) => p.ai);
+      const human = total(points, (p) => p.human);
+      const series = points.map((p) => ({ key: p.key, label: p.label, a: p.ai, b: p.human }));
+      return {
+        chart: (tall) => (
+          <SeriesChart points={series} labelA="IA" labelB="Humano" colorA="text-iris" colorB="text-success"
+            empty="Nenhum agendamento no período." className={tall ? "h-64" : undefined} />
+        ),
+        table: {
+          head: ["Período", "IA", "Humano"],
+          rows: points.map((p) => [p.label, String(p.ai), String(p.human)]),
+          foot: ["Total", ai, human],
+        },
+        sources: [
+          ["Agendamentos fechados pela IA", ai],
+          ["Agendamentos fechados manualmente", human],
+          coveredPeriod(points),
+          ["Cancelados", "excluídos"],
+          SANDBOX_EXCLUSION,
+        ],
+      };
+    }
+    case "funnel": {
+      const steps = data.funnel;
+      const first = steps[0]?.count ?? 0;
+      return {
+        chart: () => <FunnelChart steps={steps} />,
+        table: {
+          head: ["Degrau", "Contagem", "Do primeiro degrau"],
+          rows: steps.map((s) => [s.name, String(s.count), first > 0 ? `${Math.round((s.count / first) * 100)}%` : "—"]),
+          foot: ["—", "—", "—"],
+        },
+        sources: steps.map((s) => [s.name, String(s.count)]),
+      };
+    }
+    case "peakHours": {
+      const cells = data.peakHours;
+      const ranked = cells.filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
+      const peak = cells.reduce((best, c) => (c.count > best.count ? c : best), cells[0]);
+      return {
+        chart: () => <HeatmapChart cells={cells} />,
+        table: {
+          head: ["Dia", "Hora", "Mensagens"],
+          rows: ranked.map((c) => [WEEKDAYS[c.weekday], `${c.hour}h`, String(c.count)]),
+          foot: ["Total", "—", total(ranked, (c) => c.count)],
+        },
+        sources: [
+          ["Mensagens do lead no período", total(cells, (c) => c.count)],
+          ["Pico", peak ? `${WEEKDAYS[peak.weekday]} às ${peak.hour}h (${peak.count})` : "—"],
+          ["Fuso", "Brasília (America/Sao_Paulo)"],
+          SANDBOX_EXCLUSION,
+        ],
+      };
+    }
+    case "firstResponseTime": {
+      const points = data.firstResponseTime;
+      const ai = total(points, (p) => p.ai);
+      const human = total(points, (p) => p.human);
+      const bars = points.map((p) => ({
+        key: p.label,
+        label: p.label,
+        value: p.ai + p.human,
+        secondaryLabel: p.human > 0 ? `${p.ai} IA · ${p.human} humano` : undefined,
+      }));
+      return {
+        chart: () => <HorizontalBars points={bars} empty="Nenhuma resposta registrada no período." />,
+        table: {
+          head: ["Faixa", "IA", "Humano"],
+          rows: points.map((p) => [p.label, String(p.ai), String(p.human)]),
+          foot: ["Total", ai, human],
+        },
+        sources: [["Respostas da IA", ai], ["Respostas humanas", human], SANDBOX_EXCLUSION],
+      };
+    }
+    case "autonomyRate": {
+      const rate = data.autonomyRate;
+      const delta = rate.previous !== null ? rate.current - rate.previous : null;
+      const current = `${Math.round(rate.current * 100)}%`;
+      const previous = rate.previous === null ? "—" : `${Math.round(rate.previous * 100)}%`;
+      return {
+        chart: () => (
+          <MeterChart value={rate.current} label="Resolvido sem humano" delta={delta}
+            hint="Das conversas que o paciente iniciou no período." />
+        ),
+        table: {
+          head: ["Período", "Resolução autônoma"],
+          rows: [["Atual", current], ["Anterior", previous]],
+          foot: ["—", "—"],
+        },
+        sources: [["Resolução autônoma atual", current], ["Período anterior", previous]],
+      };
+    }
+    case "followUpRecovery": {
+      const { sent, recovered } = data.followUpRecovery;
+      const rate = sent > 0 ? `${Math.round((recovered / sent) * 100)}%` : "—";
+      return {
+        chart: () => sent === 0 ? (
+          <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhum follow-up enviado no período.</p>
+        ) : (
           <HorizontalBars
             points={[
-              { key: "sent", label: "Follow-ups enviados", value: r.sent },
-              { key: "recovered", label: "Com resposta depois", value: r.recovered, secondaryLabel: `${Math.round((r.recovered / r.sent) * 100)}%` },
+              { key: "sent", label: "Follow-ups enviados", value: sent },
+              { key: "recovered", label: "Com resposta depois", value: recovered, secondaryLabel: rate },
             ]}
             empty="Nenhum follow-up enviado no período."
             colorClass="bg-success"
           />
-        );
-      }
-      case "attendanceOutcome":
-        return (
-          <SeriesChart
-            points={(attendanceOutcome ?? []).map((p) => ({ key: p.key, label: p.label, a: p.attended, b: p.noShow }))}
-            labelA="Compareceu"
-            labelB="Faltou"
-            colorA="text-success"
-            colorB="text-warn"
+        ),
+        table: {
+          head: ["Indicador", "Valor"],
+          rows: [
+            ["Follow-ups enviados", String(sent)],
+            ["Com resposta depois", String(recovered)],
+            ["Taxa de recuperação", rate],
+          ],
+          foot: ["—", "—"],
+        },
+        sources: [
+          ["Follow-ups enviados", String(sent)],
+          ["Com resposta depois do envio", String(recovered)],
+        ],
+      };
+    }
+    case "attendanceOutcome": {
+      const points = data.attendanceOutcome;
+      const attended = total(points, (p) => p.attended);
+      const noShow = total(points, (p) => p.noShow);
+      const unknown = total(points, (p) => p.unknown);
+      const series = points.map((p) => ({ key: p.key, label: p.label, a: p.attended, b: p.noShow }));
+      return {
+        chart: (tall) => (
+          <SeriesChart points={series} labelA="Compareceu" labelB="Faltou" colorA="text-success" colorB="text-warn"
             empty="Nenhum comparecimento marcado no período. Marque na agenda quem veio e quem faltou."
-            className={tall ? "h-64" : undefined}
-          />
-        );
-    }
-  };
-
-  // Tabela completa do gráfico + totais (o "mais informações" da tela cheia).
-  const table = (() => {
-    if (variant === "flow") {
-      const points = flow ?? [];
-      const tIn = points.reduce((s, p) => s + p.inbound, 0);
-      const tOut = points.reduce((s, p) => s + p.outbound, 0);
-      return {
-        head: ["Período", "Recebidas", "Enviadas"],
-        rows: points.map((p) => [p.label, String(p.inbound), String(p.outbound)]),
-        foot: ["Total", String(tIn), String(tOut)],
-      };
-    }
-    if (variant === "results") {
-      const points = results ?? [];
-      const tL = points.reduce((s, p) => s + p.leads, 0);
-      const tA = points.reduce((s, p) => s + p.appts, 0);
-      return {
-        head: ["Período", "Leads novos", "Agendamentos"],
-        rows: points.map((p) => [p.label, String(p.leads), String(p.appts)]),
-        foot: ["Total", String(tL), String(tA)],
-      };
-    }
-    if (variant === "attendance") {
-      const points = attendance ?? [];
-      const total = (pick: (p: AttendancePoint) => number) => String(points.reduce((s, p) => s + pick(p), 0));
-      return {
-        head: ["Período", "Só IA", "IA + humano", "Só humano"],
-        rows: points.map((p) => [p.label, String(p.ai), String(p.aiAndHuman), String(p.humanOnly)]),
-        foot: ["Total", total((p) => p.ai), total((p) => p.aiAndHuman), total((p) => p.humanOnly)],
-      };
-    }
-    if (variant === "closed") {
-      const points = closed ?? [];
-      const tAi = points.reduce((s, p) => s + p.ai, 0);
-      const tHuman = points.reduce((s, p) => s + p.human, 0);
-      return {
-        head: ["Período", "IA", "Humano"],
-        rows: points.map((p) => [p.label, String(p.ai), String(p.human)]),
-        foot: ["Total", String(tAi), String(tHuman)],
-      };
-    }
-    if (variant === "funnel") {
-      const steps = funnel ?? [];
-      const first = steps[0]?.count ?? 0;
-      return {
-        head: ["Degrau", "Contagem", "Do primeiro degrau"],
-        rows: steps.map((s) => [s.name, String(s.count), first > 0 ? `${Math.round((s.count / first) * 100)}%` : "—"]),
-        foot: ["—", "—", "—"],
-      };
-    }
-    if (variant === "peakHours") {
-      const cells = (peakHours ?? []).filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
-      const weekdayLabel = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-      const totalCells = cells.reduce((s, c) => s + c.count, 0);
-      return {
-        head: ["Dia", "Hora", "Mensagens"],
-        rows: cells.map((c) => [weekdayLabel[c.weekday], `${c.hour}h`, String(c.count)]),
-        foot: ["Total", "—", String(totalCells)],
-      };
-    }
-    if (variant === "firstResponseTime") {
-      const points = firstResponseTime ?? [];
-      const tAi = points.reduce((s, p) => s + p.ai, 0);
-      const tHuman = points.reduce((s, p) => s + p.human, 0);
-      return {
-        head: ["Faixa", "IA", "Humano"],
-        rows: points.map((p) => [p.label, String(p.ai), String(p.human)]),
-        foot: ["Total", String(tAi), String(tHuman)],
-      };
-    }
-    if (variant === "autonomyRate") {
-      const rate = autonomyRate ?? { current: 0, previous: null };
-      return {
-        head: ["Período", "Resolução autônoma"],
-        rows: [
-          ["Atual", `${Math.round(rate.current * 100)}%`],
-          ["Anterior", rate.previous === null ? "—" : `${Math.round(rate.previous * 100)}%`],
+            className={tall ? "h-64" : undefined} />
+        ),
+        table: {
+          head: ["Período", "Compareceu", "Faltou", "Não verificado"],
+          rows: points.map((p) => [p.label, String(p.attended), String(p.noShow), String(p.unknown)]),
+          foot: ["Total", attended, noShow, unknown],
+        },
+        sources: [
+          ["Compareceu", attended],
+          ["Faltou", noShow],
+          ["Não verificado", unknown],
+          coveredPeriod(points),
         ],
-        foot: ["—", "—"],
       };
     }
-    if (variant === "followUpRecovery") {
-      const r = followUpRecovery ?? { sent: 0, recovered: 0 };
-      return {
-        head: ["Indicador", "Valor"],
-        rows: [
-          ["Follow-ups enviados", String(r.sent)],
-          ["Com resposta depois", String(r.recovered)],
-          ["Taxa de recuperação", r.sent > 0 ? `${Math.round((r.recovered / r.sent) * 100)}%` : "—"],
-        ],
-        foot: ["—", "—"],
-      };
-    }
-    if (variant === "attendanceOutcome") {
-      const points = attendanceOutcome ?? [];
-      const sum = (pick: (p: AttendanceOutcomePoint) => number) => String(points.reduce((s, p) => s + pick(p), 0));
-      return {
-        head: ["Período", "Compareceu", "Faltou", "Não verificado"],
-        rows: points.map((p) => [p.label, String(p.attended), String(p.noShow), String(p.unknown)]),
-        foot: ["Total", sum((p) => p.attended), sum((p) => p.noShow), sum((p) => p.unknown)],
-      };
-    }
-    const parts = slices ?? [];
-    const total = parts.reduce((s, x) => s + x.count, 0);
-    return {
-      head: ["Agente", "Conversas", "Participação"],
-      rows: parts.map((s) => [s.name, String(s.count), `${Math.round((s.count / total) * 100)}%`]),
-      foot: ["Total", String(total), "100%"],
-    };
-  })();
+  }
+}
 
-  // Origem dos dados: o que compõe o resultado (a tabela resumo do diálogo).
-  const sources: [string, string][] = (() => {
-    if (variant === "flow") {
-      const points = flow ?? [];
-      return [
-        ["Mensagens recebidas do cliente", String(points.reduce((s, p) => s + p.inbound, 0))],
-        ["Mensagens enviadas (agente + painel)", String(points.reduce((s, p) => s + p.outbound, 0))],
-        ["Período coberto", `${points[0]?.label ?? "—"} a ${points[points.length - 1]?.label ?? "—"}`],
-        ["Testes (sandbox)", "excluídos"],
-      ];
-    }
-    if (variant === "results") {
-      const points = results ?? [];
-      return [
-        ["Leads novos", String(points.reduce((s, p) => s + p.leads, 0))],
-        ["Agendamentos", String(points.reduce((s, p) => s + p.appts, 0))],
-        ["Período coberto", `${points[0]?.label ?? "—"} a ${points[points.length - 1]?.label ?? "—"}`],
-        ["Testes (sandbox)", "excluídos"],
-      ];
-    }
-    if (variant === "attendance") {
-      const points = attendance ?? [];
-      return [
-        ["Iniciadas pelo paciente, só IA", String(points.reduce((s, p) => s + p.ai, 0))],
-        ["Iniciadas pelo paciente, IA + humano", String(points.reduce((s, p) => s + p.aiAndHuman, 0))],
-        ["Iniciadas pelo paciente, só humano", String(points.reduce((s, p) => s + p.humanOnly, 0))],
-        ["Abordagens, campanhas e lembretes", "fora da base"],
-        ["Período coberto", `${points[0]?.label ?? "—"} a ${points[points.length - 1]?.label ?? "—"}`],
-        ["Testes (sandbox)", "excluídos"],
-      ];
-    }
-    if (variant === "closed") {
-      const points = closed ?? [];
-      return [
-        ["Agendamentos fechados pela IA", String(points.reduce((s, p) => s + p.ai, 0))],
-        ["Agendamentos fechados manualmente", String(points.reduce((s, p) => s + p.human, 0))],
-        ["Período coberto", `${points[0]?.label ?? "—"} a ${points[points.length - 1]?.label ?? "—"}`],
-        ["Cancelados", "excluídos"],
-        ["Testes (sandbox)", "excluídos"],
-      ];
-    }
-    if (variant === "funnel") {
-      const steps = funnel ?? [];
-      return steps.map((s): [string, string] => [s.name, String(s.count)]);
-    }
-    if (variant === "peakHours") {
-      const cells = peakHours ?? [];
-      const total = cells.reduce((s, c) => s + c.count, 0);
-      const peak = cells.reduce((best, c) => (c.count > best.count ? c : best), cells[0]);
-      const weekdayLabel = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-      return [
-        ["Mensagens do lead no período", String(total)],
-        ["Pico", peak ? `${weekdayLabel[peak.weekday]} às ${peak.hour}h (${peak.count})` : "—"],
-        ["Fuso", "Brasília (America/Sao_Paulo)"],
-        ["Testes (sandbox)", "excluídos"],
-      ];
-    }
-    if (variant === "firstResponseTime") {
-      const points = firstResponseTime ?? [];
-      return [
-        ["Respostas da IA", String(points.reduce((s, p) => s + p.ai, 0))],
-        ["Respostas humanas", String(points.reduce((s, p) => s + p.human, 0))],
-        ["Testes (sandbox)", "excluídos"],
-      ];
-    }
-    if (variant === "autonomyRate") {
-      const rate = autonomyRate ?? { current: 0, previous: null };
-      return [
-        ["Resolução autônoma atual", `${Math.round(rate.current * 100)}%`],
-        ["Período anterior", rate.previous === null ? "—" : `${Math.round(rate.previous * 100)}%`],
-      ];
-    }
-    if (variant === "followUpRecovery") {
-      const r = followUpRecovery ?? { sent: 0, recovered: 0 };
-      return [
-        ["Follow-ups enviados", String(r.sent)],
-        ["Com resposta depois do envio", String(r.recovered)],
-      ];
-    }
-    if (variant === "attendanceOutcome") {
-      const points = attendanceOutcome ?? [];
-      return [
-        ["Compareceu", String(points.reduce((s, p) => s + p.attended, 0))],
-        ["Faltou", String(points.reduce((s, p) => s + p.noShow, 0))],
-        ["Não verificado", String(points.reduce((s, p) => s + p.unknown, 0))],
-        ["Período coberto", `${points[0]?.label ?? "—"} a ${points[points.length - 1]?.label ?? "—"}`],
-      ];
-    }
-    const parts = slices ?? [];
-    const total = parts.reduce((s, x) => s + x.count, 0);
-    return [
-      ["Total de conversas", String(total)],
-      ["Agentes distintos", String(parts.length)],
-      ["Testes (sandbox)", "excluídos"],
-    ];
-  })();
+export function ChartPanel({ title, hint, ...data }: { title: string; hint: string } & ChartData) {
+  const { chart, table, sources } = chartContent(data);
 
   return (
     <Card>
@@ -393,7 +322,7 @@ export function ChartPanel({
             label={title}
             title={title}
             hint={hint}
-            description={DESCRIPTIONS[variant]}
+            description={DESCRIPTIONS[data.variant]}
             sources={sources}
             full={
               <>

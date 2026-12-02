@@ -35,6 +35,7 @@ export const AUDIT_GROUPS = {
   contatos: "Contatos",
   campanhas: "Campanhas",
   crm: "CRM e transbordo",
+  equipe: "Equipe",
   integracoes: "Integrações",
   admin: "Admin",
 } as const;
@@ -62,6 +63,26 @@ export const AUDIT_EVENTS = {
   "auth.password_changed": { label: "Trocou a senha", kind: "update", group: "auth" },
   "auth.password_reset": { label: "Redefiniu a senha por e-mail", kind: "update", group: "auth" },
   "auth.google_linked": { label: "Vinculou a conta Google", kind: "update", group: "auth" },
+  "auth.sessions_revoked": { label: "Saiu de todos os dispositivos", kind: "auth", group: "auth" },
+
+  // ── equipe (SEG-06): convites, papéis e acesso de cada pessoa ─────────
+  "team.invited": { label: "Convidou uma pessoa para a equipe", kind: "create", group: "equipe" },
+  "team.invite_resent": { label: "Reenviou um convite da equipe", kind: "update", group: "equipe" },
+  "team.invite_revoked": { label: "Cancelou um convite da equipe", kind: "update", group: "equipe" },
+  "team.invite_accepted": { label: "Aceitou o convite e entrou na equipe", kind: "create", group: "equipe" },
+  "team.role_changed": { label: "Mudou o papel de uma pessoa da equipe", kind: "update", group: "equipe" },
+  "team.deactivated": { label: "Desativou o acesso de uma pessoa da equipe", kind: "update", group: "equipe" },
+  "team.reactivated": { label: "Reativou o acesso de uma pessoa da equipe", kind: "update", group: "equipe" },
+  "team.units_changed": { label: "Mudou as unidades de uma pessoa da equipe", kind: "update", group: "equipe" },
+
+  // ── unidades (SEG-07): filiais da conta ───────────────────────────────
+  "unit.created": { label: "Criou uma unidade", kind: "create", group: "equipe" },
+  "unit.updated": { label: "Editou uma unidade", kind: "update", group: "equipe" },
+  "unit.deactivated": { label: "Desativou uma unidade", kind: "update", group: "equipe" },
+  "unit.reactivated": { label: "Reativou uma unidade", kind: "update", group: "equipe" },
+
+  // ── conversa (SEG-08): o envio fica com autor, nunca com o texto ──────
+  "conversation.message_sent": { label: "Enviou uma mensagem a um contato", kind: "create", group: "contatos" },
 
   // ── conta (o cliente mexendo na própria conta) ────────────────────────
   "account.created": { label: "Conta criada", kind: "create", group: "conta" },
@@ -103,6 +124,7 @@ export const AUDIT_EVENTS = {
   "handoff.requested": { label: "Conversa transferida para a equipe", kind: "update", group: "crm" },
   "handoff.assumed": { label: "Assumiu um atendimento", kind: "update", group: "crm" },
   "handoff.transferred": { label: "Transferiu um atendimento", kind: "update", group: "crm" },
+  "handoff.released": { label: "Liberou um atendimento para a fila", kind: "update", group: "crm" },
   "handoff.returned_to_ai": { label: "Devolveu um atendimento para a IA", kind: "update", group: "crm" },
   "handoff.sla_alerted": { label: "Alerta de prazo do transbordo", kind: "update", group: "crm" },
 
@@ -308,6 +330,12 @@ export const AUDIT_EVENTS = {
   },
   "admin.usage_limit_changed": {
     label: "Alterou a cota de mensagens",
+    kind: "update",
+    group: "admin",
+    revertible: true,
+  },
+  "admin.team_limits_changed": {
+    label: "Alterou os limites de equipe, unidades ou números",
     kind: "update",
     group: "admin",
     revertible: true,

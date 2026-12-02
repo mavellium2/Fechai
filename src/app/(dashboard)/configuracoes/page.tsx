@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Check, X } from "lucide-react";
 import { requireTenant } from "@/lib/session";
+import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { tenantChecks, type Check as HealthCheck } from "@/lib/health";
 import { getUsageSummary, type UsageSummary } from "@/modules/billing/usage";
@@ -11,6 +12,7 @@ import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
 import { ProfileForm } from "./ProfileForm";
 import { RolesForm } from "./RolesForm";
 import { PasswordForm } from "./PasswordForm";
+import { SessionsForm } from "./SessionsForm";
 import { ServiceAreaForm } from "./ServiceAreaForm";
 import { getServiceArea } from "@/modules/lead-insights/service-area-store";
 import { getTeamWhatsapp } from "@/modules/crm/team-whatsapp";
@@ -18,6 +20,7 @@ import { findWhatsappChannel } from "@/modules/whatsapp/instances";
 import { TeamWhatsappForm } from "./TeamWhatsappForm";
 import { WhatsappBlocklist } from "./WhatsappBlocklist";
 import { listBlockedNumbers } from "@/modules/whatsapp/blocklist";
+import { teamLimits } from "@/modules/billing/team-limits";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -167,7 +170,11 @@ function UsageCard({ usage }: { usage: UsageSummary }) {
 }
 
 export default async function ConfiguracoesPage() {
-  const { session, tenantId } = await requireTenant();
+  const { session, tenantId, member } = await requireTenant();
+  // SEG-05: blocos que são configuração da conta só para quem pode alterá-los.
+  const canConfigureAgents = hasPermission(member.teamRole, "agentes:configurar");
+  const canManageIntegrations = hasPermission(member.teamRole, "integracoes:gerenciar");
+  const canManageTeam = hasPermission(member.teamRole, "usuarios:gerenciar");
 
   // Direto do banco, não da sessão: o nome no JWT só atualiza no próximo
   // login, então relendo aqui o formulário sempre mostra o valor salvo.
@@ -176,9 +183,9 @@ export default async function ConfiguracoesPage() {
 
   // Cota e checklist de configuração medem o agente: para quem só afilia são
   // perguntas sem objeto, e nem chegam a ser consultadas.
-  const [user, checks, usage, serviceArea, tenant, teamWhatsapp, qrChannel, blocked] = await Promise.all([
+  const [user, checks, usage, serviceArea, tenant, teamWhatsapp, qrChannel, blocked, limits] = await Promise.all([
     prisma.user.findUniqueOrThrow({
-      where: { id: session.user.id },
+      where: { tenantId, id: session.user.id },
       select: { name: true, email: true },
     }),
     affiliateOnly ? null : tenantChecks(tenantId),
@@ -188,6 +195,7 @@ export default async function ConfiguracoesPage() {
     affiliateOnly ? null : getTeamWhatsapp(tenantId, session.user.id),
     affiliateOnly ? null : findWhatsappChannel(tenantId, "evolution"),
     affiliateOnly ? null : listBlockedNumbers(tenantId),
+    affiliateOnly || !canManageTeam ? null : teamLimits(tenantId),
   ]);
   const renderedAt = new Date();
   const pending = checks ? checks.filter((c) => !c.ok).length : 0;
@@ -220,6 +228,11 @@ export default async function ConfiguracoesPage() {
             <PasswordForm />
           </Card>
 
+          <Card>
+            <CardTitle hint="Trocar a senha também encerra as outras sessões.">Sessões</CardTitle>
+            <SessionsForm />
+          </Card>
+
           {teamWhatsapp && (
             <Card>
               <CardTitle hintInline hint="Liga quem escreve no grupo de transbordo ao seu usuário do Fechai.">
@@ -236,7 +249,7 @@ export default async function ConfiguracoesPage() {
             </Card>
           )}
 
-          {!affiliateOnly && (
+          {!affiliateOnly && canConfigureAgents && (
             <Card>
               <CardTitle hintInline hint="Define o que é lead de fora do raio nos relatórios de qualidade dos leads.">
                 Área de atendimento
@@ -245,7 +258,7 @@ export default async function ConfiguracoesPage() {
             </Card>
           )}
 
-          {blocked && (
+          {blocked && canManageIntegrations && (
             <Card>
               <WhatsappBlocklist blocked={blocked} />
             </Card>
@@ -260,6 +273,18 @@ export default async function ConfiguracoesPage() {
         </div>
 
         <div className="space-y-6">
+          {limits && (
+            <Card>
+              <CardTitle hint="Quem entra na conta, com que papel e em que unidades.">Equipe</CardTitle>
+              <ul className="mb-4 space-y-1 text-sm text-white/70">
+                <li>Pessoas: {limits.users.used} de {limits.users.limit}</li>
+                <li>Unidades: {limits.units.used} de {limits.units.limit}</li>
+                <li>Números de WhatsApp: {limits.whatsappNumbers.used} de {limits.whatsappNumbers.limit}</li>
+              </ul>
+              <ButtonLink href="/configuracoes/equipe" variant="outline" size="sm">Gerenciar equipe</ButtonLink>
+            </Card>
+          )}
+
           {checks && (
           <Card>
             <CardTitle

@@ -31,6 +31,7 @@ export function NewAppointmentDialog({
   durations = [],
   requiresContact = false,
   triggerLabel = "Marcar horário",
+  unitId = null,
 }: {
   contacts: ContactOption[];
   /** Dia aberto no calendário — já vem preenchido para poupar dois cliques. */
@@ -46,6 +47,8 @@ export function NewAppointmentDialog({
   requiresContact?: boolean;
   /** Texto do gatilho conforme o lugar onde o diálogo aparece. */
   triggerLabel?: string;
+  /** SEG-07: a unidade escolhida na agenda; o servidor confere se é da pessoa. */
+  unitId?: string | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const confirmNavigation = useUnsavedNavigation();
@@ -106,6 +109,7 @@ export function NewAppointmentDialog({
           className="space-y-5"
           onSubmit={() => posthog.capture("appointment_creation_submitted")}
         >
+          {unitId && <input type="hidden" name="unitId" value={unitId} />}
           <Field label="Assunto" htmlFor="ag-title">
             <Input
               {...fieldProps("ag-title")}

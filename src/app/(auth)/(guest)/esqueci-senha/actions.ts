@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { appBaseUrl } from "@/lib/app-url";
 import { sendMail } from "@/lib/mail";
 import { formatWait, rateLimit, payloadTooLarge } from "@/lib/rate-limit";
@@ -59,15 +60,20 @@ export async function requestPasswordReset(
     };
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true, email: true, name: true },
-  });
+  // Sem sessão: a conta sai do próprio e-mail, por isso é de sistema.
+  const user = await systemScope("esqueci a senha: usuário pelo e-mail", () =>
+    prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, name: true, active: true },
+    }),
+  );
 
   // Sem conta: sai por aqui com a mesma mensagem de sucesso. O tempo de resposta
   // difere um pouco (não mandamos e-mail), mas isso não é observável de fora com
   // confiança — e o custo de esconder seria enfileirar um envio falso.
-  if (!user) return { ok: true, email, message: GENERIC_MESSAGE };
+  // Acesso desativado pela clínica (SEG-06) também não recebe link: a senha
+  // nova não serviria para entrar.
+  if (!user || !user.active) return { ok: true, email, message: GENERIC_MESSAGE };
 
   const token = await issueResetToken({
     userId: user.id,

@@ -79,7 +79,7 @@ export async function recordLeadInsight(input: RecordInsightInput): Promise<Reco
     if (conversation.isTest || conversation.lead.isTest) return { status: "test", fields };
 
     const write = () => prisma.conversationInsight.upsert({
-      where: { conversationId: conversation.id },
+      where: { conversationId: conversation.id, tenantId: input.tenantId },
       create: { tenantId: input.tenantId, conversationId: conversation.id, ...latest, ...(first ?? {}) },
       update: latest,
     });

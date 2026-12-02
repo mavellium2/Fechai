@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ product: vi.fn(), tenant: vi.fn(), active: vi.fn(), save: vi.fn(), disconnect: vi.fn(), test: vi.fn(), enabled: vi.fn(), retry: vi.fn(), resolve: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/require-product", () => ({ requireProductAccess: mock.product }));
-vi.mock("@/lib/session", () => ({ requireTenant: mock.tenant }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: mock.tenant }));
 vi.mock("@/lib/prisma", () => ({ prisma: { tenant: { findUnique: mock.active } } }));
 vi.mock("next/cache", () => ({ revalidatePath: mock.refresh }));
 vi.mock("@/modules/bitrix/integration", () => ({ saveBitrix: mock.save, disconnectBitrix: mock.disconnect, testBitrix: mock.test, setBitrixEnabled: mock.enabled, retryBitrix: mock.retry, resolveUncertainBitrix: mock.resolve }));

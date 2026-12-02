@@ -435,7 +435,7 @@ export async function startBroadcast(
       error: "Este disparo foi cancelado. Prepare um novo disparo.",
     };
   if (campaign.status !== "draft") return { ok: true }; // confirmação repetida nunca reabre a fila
-  const connection = await getBroadcastConnection(tenantId);
+  const connection = await getBroadcastConnection(tenantId, campaign.phoneNumberId);
   if (!connection || connection.phoneNumberId !== campaign.phoneNumberId)
     return {
       ok: false,
@@ -512,8 +512,21 @@ export async function startBroadcast(
   };
 }
 
+/**
+ * O disparo é desta conta? Cancelar, pausar e descartar continuam idempotentes
+ * (repetir o clique não é erro), mas id de outra conta é "não encontrado",
+ * nunca um "pronto" que não fez nada (SEG-02).
+ */
+async function ownsCampaign(tenantId: string, id: string): Promise<boolean> {
+  const row = await prisma.broadcastCampaign.findFirst({ where: { id, tenantId }, select: { id: true } });
+  return row !== null;
+}
+
+const CAMPAIGN_NOT_FOUND = { ok: false as const, error: "Disparo não encontrado." };
+
 export async function cancelBroadcast(id: string) {
   const tenantId = await requireBroadcastAccess();
+  if (!(await ownsCampaign(tenantId, id))) return CAMPAIGN_NOT_FOUND;
   await prisma.$transaction(async (tx) => {
     await tx.broadcastCampaign.updateMany({
       where: { id, tenantId, status: { in: ["draft", "queued", "paused"] } },
@@ -541,6 +554,7 @@ export async function cancelBroadcast(id: string) {
  */
 export async function discardBroadcastDraft(id: string) {
   const tenantId = await requireBroadcastAccess();
+  if (!(await ownsCampaign(tenantId, id))) return CAMPAIGN_NOT_FOUND;
   const tests = await prisma.broadcastRecipient.count({
     where: { campaignId: id, isTest: true, campaign: { tenantId } },
   });
@@ -606,7 +620,7 @@ export async function confirmBroadcastRetry(id: string, token: string, consent: 
   const source = await prisma.broadcastCampaign.findFirst({ where: { id, tenantId } });
   if (!source || !canReviewBroadcastRetry(source))
     return invalid("O reenvio só está disponível para disparos já encerrados.");
-  const connection = await getBroadcastConnection(tenantId);
+  const connection = await getBroadcastConnection(tenantId, source.phoneNumberId);
   if (!connection || connection.phoneNumberId !== source.phoneNumberId)
     return invalid("Reconecte o mesmo número da Meta usado no disparo original.");
   try {
@@ -795,6 +809,7 @@ export async function inspectBroadcastImport(form: FormData) {
 
 export async function pauseBroadcast(id: string) {
   const tenantId = await requireBroadcastAccess();
+  if (!(await ownsCampaign(tenantId, id))) return CAMPAIGN_NOT_FOUND;
   await prisma.broadcastCampaign.updateMany({
     where: { id, tenantId, status: "queued" },
     data: {
@@ -816,7 +831,7 @@ export async function resumeBroadcast(id: string) {
     where: { id, tenantId, status: "paused" },
   });
   if (!campaign) return { ok: false, error: "Disparo pausado não encontrado." };
-  const connection = await getBroadcastConnection(tenantId);
+  const connection = await getBroadcastConnection(tenantId, campaign.phoneNumberId);
   if (!connection || connection.phoneNumberId !== campaign.phoneNumberId)
     return {
       ok: false,
@@ -882,7 +897,7 @@ export async function sendBroadcastTest(id: string, rawPhone: string) {
             "O teste para este número já foi solicitado. Confira o histórico."),
       status: existing.status,
     };
-  const connection = await getBroadcastConnection(tenantId);
+  const connection = await getBroadcastConnection(tenantId, campaign.phoneNumberId);
   if (!connection || connection.phoneNumberId !== campaign.phoneNumberId)
     return {
       ok: false,

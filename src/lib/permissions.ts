@@ -1,28 +1,89 @@
 /**
- * Catálogo de permissões do painel, sempre conferido no servidor.
+ * Catálogo de permissões do painel e matriz por papel na equipe (SEG-05,
+ * ADR-006). Sempre conferido no servidor: `requirePermission` nas actions e
+ * rotas, `requirePagePermission` nos layouts e páginas. Menu e botões leem a
+ * mesma matriz só para esconder o que a pessoa não pode usar.
  *
- * É a primeira peça do SEG-05: hoje um login da conta só tem o papel `OWNER`
- * (o suporte, ao personificar, herda o papel do usuário personificado), então
- * esse papel tem todas as permissões abaixo. Quando o SEG-05 trouxer Admin,
- * Atendente e Visualizador, a matriz cresce aqui e os guardas que já chamam
- * `hasPermission` passam a valer sem mudar de lugar.
- *
+ * O papel é o da equipe (`User.teamRole`), não o da plataforma (`User.role`).
  * Papel desconhecido ou ausente não tem permissão nenhuma (negar por padrão).
- * Esconder o menu continua sendo só aparência: a tela e a action checam.
+ * O superadmin só entra no painel da clínica personificando, e aí vale o papel
+ * do usuário personificado.
  */
 export const PERMISSIONS = {
-  "crm:ver": "Ver e operar o CRM",
+  "conversas:ver": "Ver conversas e contatos",
+  "conversas:atender": "Assumir, responder e transferir conversas e editar dados do contato",
+  "agenda:operar": "Usar a agenda: marcar, confirmar, cancelar e registrar comparecimento",
+  "agentes:configurar": "Configurar agentes, base de conhecimento, área de atendimento e respostas às perguntas",
+  "integracoes:gerenciar": "Conectar WhatsApp, calendários e integrações",
+  "disparos:gerenciar": "Criar e enviar Disparos",
+  "campanhas:gerenciar": "Criar e editar campanhas",
+  "relatorios:ver": "Ver relatórios e o financeiro",
+  "relatorios:editar": "Editar valores e premissas dos relatórios",
+  "crm:ver": "Ver o CRM",
+  "crm:operar": "Mover cards, atribuir, etiquetar e registrar no CRM",
+  "crm:configurar": "Configurar etapas, motivos de perda e prazos do transbordo",
+  "perguntas:ver": "Ver as perguntas que o agente não soube responder",
+  "pacientes:lgpd": "Exportar ou excluir os dados de um contato",
+  "usuarios:gerenciar": "Convidar e gerenciar a equipe",
+  "auditoria:ver": "Ver o histórico de auditoria",
+  "conta:gerenciar": "Plano, cobrança, configuração inicial e excluir a conta",
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
 
-const MATRIX: Record<string, readonly Permission[]> = {
-  OWNER: ["crm:ver"],
-  // O superadmin só entra no painel da clínica personificando, e aí o papel é o do usuário.
-  SUPERADMIN: [],
+export const TEAM_ROLE_LABELS = {
+  OWNER: "Dono",
+  ADMIN: "Admin",
+  AGENT: "Atendente",
+  VIEWER: "Visualizador",
+} as const;
+
+export type TeamRoleKey = keyof typeof TEAM_ROLE_LABELS;
+
+const ALL = Object.keys(PERMISSIONS) as Permission[];
+
+/**
+ * A matriz do SEG-05. Admin tem tudo menos plano/cobrança/excluir a conta (e,
+ * na tela Equipe, não mexe em Dono — trava da própria action). Atendente atende
+ * e agenda. Visualizador só lê conversas, CRM e relatórios.
+ */
+const MATRIX: Record<TeamRoleKey, readonly Permission[]> = {
+  OWNER: ALL,
+  ADMIN: ALL.filter((permission) => permission !== "conta:gerenciar"),
+  AGENT: ["conversas:ver", "conversas:atender", "agenda:operar", "crm:ver", "crm:operar", "perguntas:ver"],
+  VIEWER: ["conversas:ver", "crm:ver", "relatorios:ver"],
 };
 
-export function hasPermission(role: string | null | undefined, permission: Permission): boolean {
-  if (!role || !Object.hasOwn(MATRIX, role)) return false;
-  return MATRIX[role].includes(permission);
+export function isTeamRoleKey(role: unknown): role is TeamRoleKey {
+  return typeof role === "string" && Object.hasOwn(MATRIX, role);
+}
+
+/**
+ * O papel que vale para uma sessão. Ausente só em sessão de antes do SEG-03 (o
+ * callback do Auth.js sempre preenche hoje): vale Dono, como era. Presente e
+ * desconhecido nunca vira papel: `"NONE"`, sem permissão nenhuma.
+ */
+export function sessionTeamRole(teamRole: unknown): TeamRoleKey | "NONE" {
+  if (teamRole === undefined || teamRole === null) return "OWNER";
+  return isTeamRoleKey(teamRole) ? teamRole : "NONE";
+}
+
+/** Atalho para quem tem a sessão: `can(session.user, "crm:ver")`. */
+export function sessionCan(user: { teamRole?: unknown }, permission: Permission): boolean {
+  return hasPermission(sessionTeamRole(user.teamRole), permission);
+}
+
+export function hasPermission(teamRole: string | null | undefined, permission: Permission): boolean {
+  if (!isTeamRoleKey(teamRole)) return false;
+  return MATRIX[teamRole].includes(permission);
+}
+
+/** Tudo o que o papel pode, para o menu e os botões. */
+export function permissionsOf(teamRole: string | null | undefined): Permission[] {
+  return isTeamRoleKey(teamRole) ? [...MATRIX[teamRole]] : [];
+}
+
+/** Papéis que têm a permissão (ex.: para quem transferir uma conversa). */
+export function teamRolesWith(permission: Permission): TeamRoleKey[] {
+  return (Object.keys(MATRIX) as TeamRoleKey[]).filter((role) => MATRIX[role].includes(permission));
 }

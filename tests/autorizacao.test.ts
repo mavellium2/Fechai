@@ -36,6 +36,9 @@ const rel = (f: string) => path.relative(ROOT, f).replace(/\\/g, "/");
 /** Guards que estabelecem quem é o usuário e a que tenant ele pertence. */
 const GUARDS = [
   "requireTenant",
+  // SEG-05: requireTenant + permissão do papel na equipe (src/lib/session.ts).
+  "requirePermission",
+  "requirePagePermission",
   "requireOwner",
   "requireSuperadmin",
   "requireSession",
@@ -63,7 +66,79 @@ const SEM_SESSAO_JUSTIFICADO: Record<string, string> = {
     "recuperação: rate limit por IP e por e-mail, resposta idêntica em ambos os casos",
   "src/app/(auth)/redefinir-senha/actions.ts":
     "redefinição: autoriza pelo token de uso único (hash no banco, com prazo)",
+  "src/app/(auth)/convite/actions.ts":
+    "aceite do convite (SEG-06): autoriza pelo token de uso único (hash, 72 h) e rate limit por IP",
 };
+
+/**
+ * SEG-05: toda action exportada do painel confere a permissão do papel na
+ * equipe, não só a sessão. Valem `requirePermission`/`assertPermission` e as
+ * porteiras de área que já conferem a permissão por dentro. Helpers locais que
+ * chamam uma delas também valem (ex.: `requireAgent` em /agentes).
+ */
+const PERMISSION_GUARDS = [
+  "requirePermission(",
+  "assertPermission(",
+  "requireCrmSession(",
+  "requireBroadcastAccess(",
+  "requireBroadcastActor(",
+  "requireCampaignActor(",
+];
+
+/** Actions da própria pessoa (perfil, senha, sessões, papéis, WhatsApp pessoal, afiliado). */
+const PESSOAIS: Record<string, string[] | "todas"> = {
+  "src/app/(dashboard)/configuracoes/actions.ts": [
+    "updateProfile", "changePassword", "signOutEverywhere", "updateAccountRoles",
+    "startTeamWhatsappAction", "cancelTeamWhatsappAction", "removeTeamWhatsappAction",
+  ],
+  "src/app/(dashboard)/afiliado/actions.ts": "todas",
+};
+
+function walkActions(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) walkActions(full, out);
+    else if (/actions?\.ts$/.test(entry)) out.push(full);
+  }
+  return out;
+}
+
+function exportedFunctions(src: string): { name: string; body: string }[] {
+  const starts = [...src.matchAll(/^export async function (\w+)/gm)];
+  return starts.map((match, index) => ({
+    name: match[1],
+    body: src.slice(match.index, starts[index + 1]?.index ?? src.length),
+  }));
+}
+
+describe("Server Actions do painel: permissão do papel (SEG-05)", () => {
+  const files = [
+    ...walkActions(path.join(APP, "(dashboard)")),
+    ...walkActions(path.join(APP, "onboarding")),
+  ].filter((file) => readFileSync(file, "utf8").includes('"use server"'));
+
+  it("encontrou as actions do painel", () => {
+    expect(files.length).toBeGreaterThan(10);
+  });
+
+  for (const file of files) {
+    const nome = rel(file);
+    const src = readFileSync(file, "utf8");
+    const pessoais = PESSOAIS[nome];
+    if (pessoais === "todas") continue;
+    // Helpers locais (não exportados) que já conferem a permissão.
+    const helpers = [...src.matchAll(/^async function (\w+)\([\s\S]*?^\}/gm)]
+      .filter((match) => PERMISSION_GUARDS.some((guard) => match[0].includes(guard)))
+      .map((match) => `${match[1]}(`);
+    for (const { name, body } of exportedFunctions(src)) {
+      if (pessoais?.includes(name)) continue;
+      it(`${nome} › ${name} confere a permissão do papel`, () => {
+        const ok = [...PERMISSION_GUARDS, ...helpers].some((guard) => body.includes(guard));
+        expect(ok, `${name} precisa de requirePermission("...") (ou porteira da área que a confira).`).toBe(true);
+      });
+    }
+  }
+});
 
 describe("Server Actions: guard de sessão", () => {
   it("encontrou os arquivos de actions", () => {

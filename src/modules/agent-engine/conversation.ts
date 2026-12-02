@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import type { LeadOriginChannel, Prisma } from "@prisma/client";
 import { newLeadCrmFields } from "@/modules/crm/admission";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
@@ -6,6 +7,7 @@ import { assumeConversation, claimCrmConversation } from "@/modules/crm/assignme
 import { handoffGroupText, reflectHandoffInGroup, teamMemberName } from "@/modules/crm/handoff-panel";
 import { closeHandoffNoticesTimed, markHandoffFirstReply } from "./handoff-notice";
 import { leadOfConversation, recordCrmTrail, secondsBetween } from "@/modules/crm/trail";
+import { eventDef } from "@/modules/audit/events";
 import { crmReplyPaused, crmWhatsappReplyTarget } from "@/modules/crm/whatsapp-reply";
 import { outsideMetaWindow } from "@/modules/scheduling/meta-reminder";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
@@ -92,7 +94,7 @@ async function getOrCreateLockedConversation(db: Prisma.TransactionClient, tenan
     const newProfile = profileName && profileName !== lead.whatsappName;
     if (fillName || newProfile) {
       lead = await db.lead.update({
-        where: { id: lead.id },
+        where: { tenantId, id: lead.id },
         data: { ...(fillName && { name: fillName }), ...(newProfile && { whatsappName: profileName }) },
         include: { conversation: true },
       });
@@ -107,8 +109,8 @@ async function getOrCreateLockedConversation(db: Prisma.TransactionClient, tenan
   } else if (isTest && !lead.isTest) {
     // Sandbox de contas antigas: o lead "sandbox" já existia sem a marca.
     // Corrigir na leitura evita depender de o backfill ter rodado.
-    await db.lead.update({ where: { id: lead.id }, data: { isTest: true } });
-    await db.conversation.update({ where: { id: lead.conversation.id }, data: { isTest: true } });
+    await db.lead.update({ where: { tenantId, id: lead.id }, data: { isTest: true } });
+    await db.conversation.update({ where: { tenantId, id: lead.conversation.id }, data: { isTest: true } });
     lead = { ...lead, isTest: true, conversation: { ...lead.conversation, isTest: true } };
   }
 
@@ -128,9 +130,20 @@ export async function startFreshTestConversation(tenantId: string, phone: string
   const lead = await prisma.lead.findFirst({ where: { tenantId, phone, isTest: true } });
   if (!lead) return;
   await prisma.lead.update({
-    where: { id: lead.id },
+    where: { tenantId, id: lead.id },
     data: { phone: `${phone}:archived:${Date.now()}` },
   });
+}
+
+/** Por onde a mensagem da equipe saiu (`Message.sentVia`, SEG-08). */
+export type HumanMessageVia = "panel" | "support" | "phone" | "broadcast" | "resume";
+
+/** Autor de uma resposta manual. `support` = enviada pelo admin na personificação. */
+export type MessageAuthor = { userId: string; support: boolean };
+
+/** O autor a partir do membro da sessão: na personificação, o admin real. */
+export function messageAuthorOf(member: { actorUserId: string; impersonating: boolean }): MessageAuthor {
+  return { userId: member.actorUserId, support: member.impersonating };
 }
 
 export async function appendMessage(
@@ -146,8 +159,11 @@ export async function appendMessage(
   /** Duração do áudio recebido pelo webhook, em segundos. Ver schema. */
   audioSeconds?: number | null,
   whatsappInbound?: WhatsappContactInbound,
-  /** Resposta da equipe pelo celular da clínica (CRM-09): por onde e quem, quando se sabe. */
-  human?: { via: "phone"; userId: string | null },
+  /**
+   * Quem da equipe escreveu e por onde (SEG-08): painel, suporte (personificação),
+   * celular da clínica (CRM-09, quando se sabe), Disparo ou retomada de pergunta.
+   */
+  human?: { via: HumanMessageVia; userId: string | null },
 ) {
   const message = await prisma.message.create({
     data: {
@@ -162,16 +178,28 @@ export async function appendMessage(
     },
   });
   if (role === "user") {
-    await prisma.conversation.update({
+    // A conta não vem por parâmetro: é a da conversa em que a mensagem acabou de
+    // ser gravada, e quem chama já resolveu essa conversa dentro da conta.
+    await systemScope("mensagem recebida: conversa já resolvida", () => prisma.conversation.update({
       where: { id: conversationId },
       data: { lastInboundAt: new Date() },
-    });
+    }));
     if (whatsappInbound) await recordWhatsappInbound(conversationId, whatsappInbound);
   }
   return message;
 }
 
 export type SendManualReplyResult = { ok: true } | { ok: false; error: string };
+
+type ManualReplyOptions = {
+  /** Se preenchido, envia uma mensagem de voz. */
+  audio?: { buffer: Buffer; mime: string };
+  crm?: { leadId: string; userId: string };
+  /** Identifica quem respondeu para a assunção e o aviso de transbordo. */
+  actorUserId?: string;
+  /** Na personificação, registra o administrador como autor de suporte. */
+  author?: MessageAuthor;
+};
 
 /**
  * Por que não há por onde responder. Com as duas conexões, "o WhatsApp não está
@@ -212,11 +240,7 @@ export async function sendManualReply(
   tenantId: string,
   conversationId: string,
   text: string,
-  /** Manda como mensagem de voz. Sem isto, envio de texto normal. */
-  audio?: { buffer: Buffer; mime: string },
-  crm?: { leadId: string; userId: string },
-  /** Quem respondeu pelo painel, para o aviso de transbordo saber quem assumiu. */
-  actorUserId?: string,
+  { audio, crm, actorUserId, author }: ManualReplyOptions = {},
 ): Promise<SendManualReplyResult> {
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Escreva algo antes de enviar." };
@@ -234,7 +258,7 @@ export async function sendManualReply(
 
   const conversation = target?.conversation ?? await prisma.conversation.findFirst({
     where: { id: conversationId, tenantId },
-    select: { id: true, isTest: true, whatsappProvider: true, lead: { select: { phone: true } } },
+    select: { id: true, isTest: true, whatsappProvider: true, whatsappInstanceId: true, lead: { select: { phone: true } } },
   });
   if (!conversation) return { ok: false, error: "Conversa não encontrada." };
 
@@ -242,7 +266,7 @@ export async function sendManualReply(
   if (!conversation.isTest) {
     // Sai pelo número em que o contato escreveu (ver `pickWhatsappChannel`).
     const channels = target ? [] : await listWhatsappChannels(tenantId);
-    const instance = target?.channel ?? pickWhatsappChannel(channels, conversation.whatsappProvider);
+    const instance = target?.channel ?? pickWhatsappChannel(channels, conversation.whatsappProvider, conversation.whatsappInstanceId);
     if (!instance?.externalId) {
       // "Reconecte em Integrações" seria enganoso: o QR foi desligado pelo admin
       // e a conta não consegue religá-lo sozinha.
@@ -288,7 +312,7 @@ export async function sendManualReply(
     }
     // Contato sem canal registrado (cadastrado à mão): o número por onde a
     // primeira mensagem saiu passa a ser o dele, e o follow-up segue por ali.
-    await setConversationChannel(conversation, channelProvider(instance), { onlyIfUnset: true });
+    await setConversationChannel(tenantId, conversation, channelProvider(instance), { onlyIfUnset: true });
   }
 
   // Só guarda na CDN DEPOIS do envio: se o WhatsApp recusar, não sobra arquivo
@@ -304,6 +328,8 @@ export async function sendManualReply(
     });
   }
 
+  // SEG-08: toda mensagem humana nova tem autor e por onde saiu.
+  const writer = author ?? (crm?.userId ?? actorUserId ? { userId: (crm?.userId ?? actorUserId)!, support: false } : null);
   const sent = await appendMessage(
     conversationId,
     "assistant",
@@ -311,9 +337,35 @@ export async function sendManualReply(
     "human",
     externalId ?? undefined,
     audioUrl,
+    undefined,
+    undefined,
+    writer ? { via: writer.support ? "support" : "panel", userId: writer.userId } : undefined,
   );
+  // Trilha sem o texto: quem, em qual conversa e por onde (SEG-08).
+  // Grava direto, com o ator explícito (como a trilha do CRM): sem depender da
+  // sessão do Auth.js, que este módulo também roda fora de requisição.
+  // A mensagem já saiu: a trilha nunca derruba o envio.
+  if (sent && !conversation.isTest) {
+    try {
+      await prisma.auditLog.create({
+        data: {
+          tenantId,
+          actorId: writer?.userId ?? null,
+          actorRole: writer?.support ? "SUPERADMIN" : "OWNER",
+          impersonated: Boolean(writer?.support),
+          event: "conversation.message_sent",
+          kind: eventDef("conversation.message_sent")?.kind ?? "create",
+          targetType: "Conversation",
+          targetId: conversationId,
+          meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio) },
+        },
+      });
+    } catch (error) {
+      console.error("[conversas] envio sem registro na trilha", error);
+    }
+  }
   await prisma.conversation.update({
-    where: { id: conversationId },
+    where: { tenantId, id: conversationId },
     data: { needsHuman: false, agentPaused: true },
   });
   // Respondeu por Conversas ou Contatos: quem respondeu assume, se ninguém

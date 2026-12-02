@@ -5,6 +5,7 @@ import { requireCrmAccess } from "./access";
 import { realBoardLeads } from "./lead-scope";
 import { CRM_TIME_ZONE, validCrmId } from "./board-filters";
 import { crmWhatsappReplyTarget } from "./whatsapp-reply";
+import { teamMemberWhere } from "@/modules/team/members";
 
 const historyRoles = { in: ["user", "assistant"] };
 const MESSAGE_PAGE_SIZE = 40;
@@ -58,7 +59,7 @@ export async function getCrmLeadDetail(id: string, before?: string) {
 
   const [tags, users, history, broadcast, reply, lastHumanReply, handoff, trail] = await Promise.all([
     listCrmTags(tenantId),
-    prisma.user.findMany({ where: { tenantId, role: "OWNER", usesProduct: true }, orderBy: { email: "asc" }, select: { id: true, name: true, email: true } }),
+    prisma.user.findMany({ where: teamMemberWhere(tenantId), orderBy: { email: "asc" }, select: { id: true, name: true, email: true } }),
     lead.conversation ? readMessages(tenantId, lead.conversation.id, before) : null,
     lead.conversation ? readBroadcastResponse(tenantId, lead.conversation.id) : null,
     lead.conversation ? crmWhatsappReplyTarget(tenantId, lead.id, lead.conversation.id) : null,
@@ -72,12 +73,23 @@ export async function getCrmLeadDetail(id: string, before?: string) {
     readLeadTrail(tenantId, lead.id),
   ]);
 
+  // SEG-08: nome de quem escreveu ou agiu, inclusive quem já foi desativado (a
+  // lista `users` acima é só a equipe ativa, para atribuir e transferir).
+  const authorIds = [...new Set([
+    ...(history?.messages ?? []).map((message) => message.sentByUserId),
+    ...(lead.conversation?.assignedUserId ? [lead.conversation.assignedUserId] : []),
+  ].filter((id): id is string => Boolean(id) && !users.some((user) => user.id === id)))];
+  const formerMembers = authorIds.length
+    ? await prisma.user.findMany({ where: { tenantId, id: { in: authorIds } }, select: { id: true, name: true, email: true } })
+    : [];
+
   return {
     ...lead,
     adOrigin: lead.adOrigin?.tenantId === tenantId ? lead.adOrigin : null,
     insight: lead.conversation?.insight?.tenantId === tenantId ? lead.conversation.insight : null,
     variableDefinitions: lead.conversation?.agent?.tenantId === tenantId ? lead.conversation.agent.variableDefinitions : null,
     tags, users, history, broadcast, lastHumanReply, handoff, trail,
+    authorNames: Object.fromEntries(formerMembers.map((user) => [user.id, user.name?.trim() || user.email])) as Record<string, string>,
     reply: reply ? { status: reply.status, templates: reply.templates } : null,
   };
 }

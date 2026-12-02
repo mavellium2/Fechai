@@ -73,7 +73,9 @@ describe.skipIf(!testUrl)("CRM no PostgreSQL", () => {
 
     // Importar após trocar a URL impede que o singleton use o banco normal.
     vi.stubEnv("DATABASE_URL", testUrl);
-    ({ prisma } = await import("@/lib/prisma"));
+    // Os dados de preparação são escritos direto em várias contas (sistema); o
+    // código do app continua com a conferência de escopo por conta (SEG-02).
+    prisma = (await import("@/lib/tenant-scope")).systemClient((await import("@/lib/prisma")).prisma, "teste: preparação");
     ({ provisionDentalPipeline } = await import("@/modules/crm/pipeline"));
     ({ setLeadStage } = await import("@/modules/crm/lead-stage"));
     ({ setCrmEnabled } = await import("@/modules/crm/activation"));
@@ -328,7 +330,9 @@ describe.skipIf(!testUrl)("CRM no PostgreSQL", () => {
     ] });
     await db.message.create({ data: { conversationId: conversation.id, ...inbound, whatsappMessageId: randomUUID() } });
     const target = () => crmWhatsappReplyTarget(tenantId, lead.id, conversation.id);
-    const send = () => sendManualReply(tenantId, conversation.id, "Resposta fictícia", undefined, { leadId: lead.id, userId: user.id });
+    const send = () => sendManualReply(tenantId, conversation.id, "Resposta fictícia", {
+      crm: { leadId: lead.id, userId: user.id },
+    });
     let qrPhone = "5511990000011";
     const fakeFetch = vi.fn(async (url: string) => {
       if (url === "http://127.0.0.1:1/instance/fetchInstances?instanceName=qr-crm-qa") {

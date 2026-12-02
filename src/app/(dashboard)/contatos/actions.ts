@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireTenant } from "@/lib/session";
+import { memberOf, requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { getOrCreateConversation, sendManualReply } from "@/modules/agent-engine/conversation";
+import { getOrCreateConversation, messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
 import { recordAudit } from "@/modules/audit/log";
 import { editContactProfile, readContactProfileForm } from "@/modules/crm/contact-profile";
 
@@ -46,7 +46,7 @@ function revalidateContatos() {
  * pausa o agente nesta conversa, para ele não responder por cima depois.
  */
 export async function sendMessageToContact(leadId: string, text: string): Promise<Result> {
-  const { tenantId, session } = await requireTenant();
+  const { tenantId, session } = await requirePermission("conversas:atender");
   const parsed = messageSchema.safeParse(text);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
 
@@ -60,7 +60,10 @@ export async function sendMessageToContact(leadId: string, text: string): Promis
   }
 
   const { conversation } = await getOrCreateConversation(tenantId, lead.phone, lead.name ?? undefined);
-  const res = await sendManualReply(tenantId, conversation.id, parsed.data, undefined, undefined, session?.user.id);
+  const res = await sendManualReply(tenantId, conversation.id, parsed.data, {
+    actorUserId: session?.user.id,
+    author: messageAuthorOf(memberOf(session)),
+  });
   if (!res.ok) return res;
 
   revalidateContatos();
@@ -75,7 +78,7 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("conversas:atender");
 
   const rawPhone = phoneSchema.safeParse(formData.get("phone"));
   if (!rawPhone.success) return { ok: false, error: rawPhone.error.issues[0]?.message };
@@ -114,7 +117,7 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
 export async function saveContactProfile(_prev: Result | null, formData: FormData): Promise<Result> {
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
-  const { tenantId, session } = await requireTenant();
+  const { tenantId, session } = await requirePermission("conversas:atender");
   const leadId = formData.get("leadId");
   if (typeof leadId !== "string" || !leadId) return { ok: false, error: "Contato não encontrado." };
   const profile = readContactProfileForm(formData);

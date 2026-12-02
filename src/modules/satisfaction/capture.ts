@@ -50,9 +50,9 @@ async function say(input: SurveyReplyInput, text: string): Promise<string | null
   }
 }
 
-async function note(surveyId: string, data: { followMsgId?: string; thanksMsgId?: string }) {
+async function note(tenantId: string, surveyId: string, data: { followMsgId?: string; thanksMsgId?: string }) {
   await prisma.satisfactionSurvey
-    .update({ where: { id: surveyId }, data })
+    .update({ where: { id: surveyId, tenantId }, data })
     .catch((e) => console.error("[satisfaction] id da mensagem não registrado", surveyId, e));
 }
 
@@ -98,7 +98,7 @@ async function capture(input: SurveyReplyInput): Promise<{ handled: boolean }> {
     const since = survey.ratedAt ?? survey.sentAt;
     if (now.getTime() - since.getTime() > SURVEY_WINDOW_HOURS * HOUR) {
       // A nota ficou sem comentário: encerra, e a mensagem segue o atendimento.
-      await prisma.satisfactionSurvey.updateMany({ where: { id: survey.id, status: "awaiting_comment" }, data: { status: "completed" } });
+      await prisma.satisfactionSurvey.updateMany({ where: { tenantId, id: survey.id, status: "awaiting_comment" }, data: { status: "completed" } });
       return { handled: false };
     }
     return captureComment(input, survey.id, text, settings);
@@ -106,7 +106,7 @@ async function capture(input: SurveyReplyInput): Promise<{ handled: boolean }> {
 
   // sending | awaiting_rating
   if (now.getTime() - survey.sentAt.getTime() > SURVEY_WINDOW_HOURS * HOUR) {
-    await prisma.satisfactionSurvey.updateMany({ where: { id: survey.id, status: { in: ["sending", "awaiting_rating"] } }, data: { status: "no_reply" } });
+    await prisma.satisfactionSurvey.updateMany({ where: { tenantId, id: survey.id, status: { in: ["sending", "awaiting_rating"] } }, data: { status: "no_reply" } });
     return { handled: false };
   }
 
@@ -115,30 +115,30 @@ async function capture(input: SurveyReplyInput): Promise<{ handled: boolean }> {
   const rating = parseRating(text, input.replyId);
   if (rating === null) {
     // Escreveu outra coisa: a pesquisa fica sem resposta e o atendimento segue.
-    await prisma.satisfactionSurvey.updateMany({ where: { id: survey.id, status: { in: ["sending", "awaiting_rating"] } }, data: { status: "no_reply" } });
+    await prisma.satisfactionSurvey.updateMany({ where: { tenantId, id: survey.id, status: { in: ["sending", "awaiting_rating"] } }, data: { status: "no_reply" } });
     return { handled: false };
   }
 
   const claim = await prisma.satisfactionSurvey.updateMany({
-    where: { id: survey.id, status: { in: ["sending", "awaiting_rating"] } },
+    where: { tenantId, id: survey.id, status: { in: ["sending", "awaiting_rating"] } },
     data: { status: "awaiting_comment", rating, ratedAt: now, ...(messageKeyId ? { ratingInboundId: messageKeyId } : {}) },
   });
   // Outra entrega já registrou a nota: nada a fazer, e o agente também não responde.
   if (!claim.count) return { handled: true };
 
   const followId = await say(input, isLowRating(rating) ? settings.texts.low : settings.texts.high);
-  if (followId) await note(survey.id, { followMsgId: followId });
+  if (followId) await note(input.tenantId, survey.id, { followMsgId: followId });
   return { handled: true };
 }
 
 async function captureComment(input: SurveyReplyInput, surveyId: string, text: string, settings: SurveySettings) {
   if (isOptOutText(text)) {
-    await prisma.satisfactionSurvey.updateMany({ where: { id: surveyId, status: "awaiting_comment" }, data: { status: "completed" } });
+    await prisma.satisfactionSurvey.updateMany({ where: { id: surveyId, tenantId: input.tenantId, status: "awaiting_comment" }, data: { status: "completed" } });
     return optOut(input, surveyId);
   }
   const untranscribed = text === UNTRANSCRIBED_AUDIO;
   const claim = await prisma.satisfactionSurvey.updateMany({
-    where: { id: surveyId, status: "awaiting_comment" },
+    where: { id: surveyId, tenantId: input.tenantId, status: "awaiting_comment" },
     data: {
       status: "completed",
       comment: !text || untranscribed ? null : text.slice(0, COMMENT_MAX),
@@ -150,7 +150,7 @@ async function captureComment(input: SurveyReplyInput, surveyId: string, text: s
   if (!claim.count) return { handled: true };
 
   const thanksId = await say(input, settings.texts.thanks);
-  if (thanksId) await note(surveyId, { thanksMsgId: thanksId });
+  if (thanksId) await note(input.tenantId, surveyId, { thanksMsgId: thanksId });
   return { handled: true };
 }
 
@@ -161,7 +161,7 @@ async function optOut(input: SurveyReplyInput, surveyId: string) {
     data: { followUpReason: "stop" },
   });
   await prisma.satisfactionSurvey.updateMany({
-    where: { id: surveyId, status: { in: ["sending", "awaiting_rating"] } },
+    where: { id: surveyId, tenantId: input.tenantId, status: { in: ["sending", "awaiting_rating"] } },
     data: { status: "no_reply" },
   });
   await say(input, STOP_CONFIRMATION);

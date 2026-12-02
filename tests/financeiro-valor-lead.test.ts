@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
     tenant: { findUnique: vi.fn() }, appointment: { findMany: vi.fn() }, agent: { findMany: vi.fn() },
     lead: { findMany: vi.fn(), count: vi.fn() }, tenantAttendanceCost: { findMany: vi.fn() }, monthlyRoiReport: { updateMany: vi.fn() } },
 }));
-vi.mock("@/lib/session", () => ({ requireTenant: mocks.auth }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: mocks.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: mocks.db }));
 vi.mock("@/lib/rate-limit", () => ({ payloadTooLarge: () => null }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: mocks.audit }));

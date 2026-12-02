@@ -232,7 +232,7 @@ describe("Canal da conversa na entrada", () => {
     expect(result.body).toEqual({ ok: true });
     expect(canaisGravados()).toEqual(["meta"]);
     expect(mocks.conversationUpdate).toHaveBeenCalledWith({
-      where: { id: "conv-1" },
+      where: { id: "conv-1", tenantId: expect.any(String) },
       data: { whatsappProvider: "meta" },
     });
     // Sai pelo número em que a mensagem chegou, não por "o da conta".

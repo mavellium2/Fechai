@@ -35,6 +35,7 @@ export function RangePicker({
   ate,
   visao,
   secao,
+  unidade,
 }: {
   active: PeriodKey | "custom";
   de?: string;
@@ -42,6 +43,8 @@ export function RangePicker({
   /** Mantém a visão atual (Operacional/Financeiro) ao trocar o período. */
   visao?: string;
   secao?: string;
+  /** SEG-07: mantém a unidade escolhida ao trocar o período. */
+  unidade?: string;
 }) {
   const custom = active === "custom";
   const summaryLabel = custom
@@ -53,6 +56,7 @@ export function RangePicker({
   const query = new URLSearchParams();
   if (visao) query.set("visao", visao);
   if (secao) query.set("secao", secao);
+  if (unidade) query.set("unidade", unidade);
   const viewQs = query.size ? `&${query}` : "";
 
   return (
@@ -110,6 +114,7 @@ export function RangePicker({
           <form method="get" action="/relatorios" className="mt-2 grid grid-cols-2 gap-2">
             {visao && <input type="hidden" name="visao" value={visao} />}
             {secao && <input type="hidden" name="secao" value={secao} />}
+            {unidade && <input type="hidden" name="unidade" value={unidade} />}
             <label className="flex flex-col gap-1">
               <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
                 De

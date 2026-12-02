@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { PLAN_BY_KEY } from "@/modules/billing/plans";
 import { composeSystemPrompt } from "@/modules/agent-engine/persona";
@@ -32,7 +32,7 @@ export async function saveOnboardingProgress(input: {
   step: number;
   draft: unknown;
 }): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("conta:gerenciar");
 
   const parsed = progressSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Não conseguimos salvar seu progresso." };
@@ -61,7 +61,7 @@ export async function saveOnboardingProgress(input: {
  * wizard não aparecer de novo.
  */
 export async function completeOnboarding(input: { draft: unknown }): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("conta:gerenciar");
 
   const draft = parseDraft(input.draft);
   if (!canComplete(draft)) {
@@ -92,7 +92,7 @@ export async function completeOnboarding(input: { draft: unknown }): Promise<Res
   // ou nada muda (evita conta "concluída" com agente vazio).
   await prisma.$transaction([
     prisma.agent.update({
-      where: { id: agent.id },
+      where: { tenantId, id: agent.id },
       data: {
         name: persona.agentName || tenant.name,
         systemPrompt,
@@ -105,7 +105,7 @@ export async function completeOnboarding(input: { draft: unknown }): Promise<Res
     // Liga o que foi escolhido e desliga o resto, para o estado bater com o wizard.
     ...ACTION_CATALOG.map((action) =>
       prisma.tenantAction.upsert({
-        where: { agentId_key: { agentId: agent.id, key: action.key } },
+        where: { tenantId, agentId_key: { agentId: agent.id, key: action.key } },
         create: {
           tenantId,
           agentId: agent.id,
@@ -132,7 +132,7 @@ export async function completeOnboarding(input: { draft: unknown }): Promise<Res
 
 /** Reabre o wizard a partir de um passo específico (usado pela revisão final). */
 export async function goToOnboardingStep(step: number): Promise<Result> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("conta:gerenciar");
   if (!isStepNumber(step)) return { ok: false, error: "Passo inválido." };
 
   await prisma.tenant.update({

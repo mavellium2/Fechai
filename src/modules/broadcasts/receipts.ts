@@ -42,7 +42,7 @@ export async function reconcileBroadcastReceipts(
       // Um envio sem wamid confirmado continua ambíguo; não inferir pelo telefone.
       if (Date.now() - r.receivedAt.getTime() > 10 * 60_000)
         await prisma.broadcastReceipt.update({
-          where: { id: r.id },
+          where: { tenantId, id: r.id },
           data: { appliedAt: new Date() },
         });
       continue;
@@ -82,7 +82,7 @@ export async function reconcileBroadcastReceipts(
         data: { deliveryStatus: "sent" },
       });
     await prisma.broadcastReceipt.update({
-      where: { id: r.id },
+      where: { tenantId, id: r.id },
       data: { appliedAt: new Date() },
     });
   }

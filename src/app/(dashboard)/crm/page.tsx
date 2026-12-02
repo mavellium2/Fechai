@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { dateTimeLabel } from "@/lib/format";
-import { requireCrmAccess } from "@/modules/crm/access";
+import { requireCrmAccess, requireCrmSession } from "@/modules/crm/access";
+import { hasPermission, sessionTeamRole } from "@/lib/permissions";
 import { getCrmBoard } from "@/modules/crm/board";
 import { crmBoardHref, validCrmId, type CrmSearchParams } from "@/modules/crm/board-filters";
 import { crmBoardVersion } from "@/modules/crm/board-version";
@@ -26,6 +27,10 @@ export const metadata: Metadata = { title: "CRM" };
 export default async function CrmPage({ searchParams }: { searchParams: Promise<CrmSearchParams> }) {
   const params = await searchParams;
   const tenantId = await requireCrmAccess();
+  // SEG-05: quem só vê o CRM (Visualizador) tem o quadro e a ficha sem controles de escrita.
+  const teamRole = sessionTeamRole((await requireCrmSession()).user.teamRole);
+  const readOnly = !hasPermission(teamRole, "crm:operar");
+  const canConfigure = hasPermission(teamRole, "crm:configurar");
   if (params.lead !== undefined && !validCrmId(params.lead)) notFound();
   if (params.antes !== undefined && (!params.lead || !validCrmId(params.antes))) notFound();
   const now = new Date();
@@ -49,8 +54,8 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
           <CrmGlobalSearch params={params} term={searches.global} />
           <CrmFiltersButton filters={filters} />
           <ButtonLink href="/crm/indicadores" variant="action" size="icon" aria-label="Indicadores do transbordo" title="Indicadores do transbordo" className="size-10 xl:h-10 xl:w-auto xl:px-4"><ChartNoAxesColumn size={16} aria-hidden /><span className="hidden xl:inline">Indicadores do transbordo</span></ButtonLink>
-          <ButtonLink href="/crm/transbordo" variant="action" size="icon" aria-label="Prazos do transbordo" title="Prazos do transbordo" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Timer size={16} aria-hidden /><span className="hidden xl:inline">Prazos do transbordo</span></ButtonLink>
-          <ButtonLink href="/crm/etapas" variant="action" size="icon" aria-label="Configurar etapas" title="Configurar etapas" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Settings2 size={16} aria-hidden /><span className="hidden xl:inline">Configurar etapas</span></ButtonLink>
+          {canConfigure && <ButtonLink href="/crm/transbordo" variant="action" size="icon" aria-label="Prazos do transbordo" title="Prazos do transbordo" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Timer size={16} aria-hidden /><span className="hidden xl:inline">Prazos do transbordo</span></ButtonLink>}
+          {canConfigure && <ButtonLink href="/crm/etapas" variant="action" size="icon" aria-label="Configurar etapas" title="Configurar etapas" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Settings2 size={16} aria-hidden /><span className="hidden xl:inline">Configurar etapas</span></ButtonLink>}
         </div>}
       />
       {/* Escalonamento no painel (CRM-10): esperas que passaram do 2º prazo e seguem sem ninguém. */}
@@ -80,10 +85,10 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
       {filters.invalidRange && <p role="alert" className="text-sm text-danger">A data inicial precisa ser anterior ou igual à final.</p>}
       </div>
       {columns.length > 0 ? <CrmBoard columns={columns} stages={pipeline.stages} lossReasons={lossCatalog?.options ?? []} params={params} searches={searches} version={version} now={observedAt}
-        sla={{ alertMinutes: sla.alertMinutes, escalateMinutes: sla.escalateMinutes }} /> : (
+        sla={{ alertMinutes: sla.alertMinutes, escalateMinutes: sla.escalateMinutes }} readOnly={readOnly} /> : (
         <Card><EmptyState title="Nenhuma etapa para exibir" description="Escolha uma etapa ativa para consultar os leads." action={<ButtonLink href="/crm" variant="cta" className="text-ink">Limpar filtros</ButtonLink>} /></Card>
       )}
-      {detail && <CrmLeadDetail key={detail.id} lead={detail} params={params} now={now} />}
+      {detail && <CrmLeadDetail key={detail.id} lead={detail} params={params} now={now} readOnly={readOnly} />}
     </div>
     </CrmFiltersProvider>
   );

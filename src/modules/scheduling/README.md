@@ -411,6 +411,34 @@ gasta uma chamada de rede.
 Sobreposição é `início < fimExistente && fim > inícioExistente`. Encostar não é
 conflito: 14:00–15:00 e 15:00–16:00 convivem.
 
+### Cada unidade é uma agenda (SEG-07, 02/12/2026)
+
+Conta com filiais: `hasConflict`, `hasConflictAnywhere` e `listFreeSlots`
+recebem a agenda da unidade (`AgendaUnit`, de `agendaUnit` em
+`modules/units/units.ts`). Ela diz quais consultas ocupam a cadeira (as da
+unidade; consulta sem unidade é da principal) e qual clínica do Clinicorp
+consultar (`Unit.clinicorpBusinessId`; vazio = a da integração). Uma consulta na
+Filial não bloqueia o mesmo horário na principal. Noutra clínica o profissional
+fixado na integração não vale (`forBusiness`, `clinicorpTargetFor`): filtrar
+por ele deixaria a agenda de lá parecendo livre. O Calendário da Apple continua
+da conta e bloqueia todas as unidades.
+
+- O agente usa a unidade do número da conversa (`conversationAgendaUnit`,
+  resolvida uma vez por turno); remarcar fica na unidade da própria consulta; a
+  consulta marcada à mão fica na unidade escolhida na `/agenda` (ou na do
+  contato).
+- Conta com uma unidade ativa só: `agendaUnit` devolve `undefined` e tudo segue
+  exatamente como antes (a agenda da conta inteira).
+- A `/agenda` mostra uma unidade ou todas as da pessoa (`?unidade=`,
+  `agendaUnitScope`), e a lista do Clinicorp junta as clínicas do recorte
+  (`listClinicorpAgendas`; uma que falha faz a junção falhar, com aviso). O
+  pulso (`/api/agenda/pulso?unidade=`) calcula a versão pelo mesmo recorte,
+  senão a tela se refaz em loop. Quem atua só em algumas unidades nunca vê as
+  outras, e as actions conferem de novo.
+- O lembrete das consultas marcadas direto no Clinicorp lê as clínicas de
+  todas as unidades (`tenantClinicorpBusinesses`) e sai pela linha exata da
+  conversa do paciente.
+
 ### Simulação (chat de teste) não escreve na agenda
 
 Com `ToolContext.dryRun` (ligado pelo chat de teste), as tools de agenda

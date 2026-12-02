@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BarChart3, Download } from "lucide-react";
-import { requireTenant, requireOwner } from "@/lib/session";
+import { requirePagePermission, requireTenant, requireOwner } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { requireProductAccess } from "@/lib/require-product";
 import { publishedMonthlyMonths, selectPublishedMonth } from "@/modules/reports/monthly-publication";
@@ -21,6 +21,10 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { resolveUnitScope } from "@/modules/units/units";
+
+/** Chave do filtro de unidade que volta a mostrar todas as da pessoa. */
+const ALL_UNITS = "todas";
 import { PageHeader } from "@/components/ui/page-header";
 import { Stat } from "@/components/ui/stat";
 import { getAffiliateByUser, approveMaturedCommissions } from "@/modules/affiliates/service";
@@ -59,11 +63,11 @@ type View = (typeof VIEWS)[number];
 export default async function RelatoriosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string; de?: string; ate?: string; visao?: string; mes?: string; nota?: string; agente?: string; secao?: string; ordem?: string; disparo?: string }>;
+  searchParams: Promise<{ periodo?: string; de?: string; ate?: string; visao?: string; mes?: string; nota?: string; agente?: string; secao?: string; ordem?: string; disparo?: string; unidade?: string }>;
 }) {
-  const { tenantId } = await requireTenant();
+  const { tenantId, member } = await requireTenant();
   const session = await requireOwner();
-  const { periodo, de, ate, visao, mes, nota, agente, secao, ordem, disparo } = await searchParams;
+  const { periodo, de, ate, visao, mes, nota, agente, secao, ordem, disparo, unidade } = await searchParams;
   const period = (PERIODS as string[]).includes(periodo ?? "") ? (periodo as PeriodKey) : "30";
 
   // O afiliado é do USUÁRIO, não do tenant: a mesma pessoa pode ser cliente e
@@ -73,6 +77,10 @@ export default async function RelatoriosPage({
     getAccountRoles(session.user.id),
   ]);
   const affiliateOnly = isAffiliateOnly(roles);
+  // SEG-07: unidade escolhida (ou as da pessoa). Quem atua só em algumas
+  // unidades vê só a visão operacional delas: as outras visões são da conta.
+  const units = affiliateOnly ? null : await resolveUnitScope(tenantId, member, unidade);
+  const unitParam = units?.selected ?? null;
 
   // Quem só afilia tem uma aba só — as outras medem o agente, que essa conta
   // não usa. É também o padrão ao abrir /relatorios sem `?visao=`.
@@ -86,10 +94,14 @@ export default async function RelatoriosPage({
   const view: View = affiliateOnly
     ? "afiliados"
     : (requested === "afiliados" && !affiliate) || (requested === "mensal" && !month)
+        || (units?.restricted && requested !== "afiliados")
       ? "operacional"
       : requested;
 
   const range = resolveRange(period, de, ate);
+  // Os relatórios da clínica pedem a permissão do papel na equipe (SEG-05). A
+  // aba de afiliados é da própria pessoa e não depende do papel.
+  if (view !== "afiliados") await requirePagePermission("relatorios:ver");
   if (view === "mensal") await requireProductAccess();
   const monthlyReport = view === "mensal" && month ? await computeMonthlyReport(tenantId, month) : null;
   // Uma revisão reaberta durante esta leitura não pode aparecer ao cliente.
@@ -136,7 +148,7 @@ export default async function RelatoriosPage({
 
   const [hasAnyData, report, financial, leadQuality, affiliateOverview] = await Promise.all([
     affiliateOnly ? 1 : prisma.lead.count({ where: { tenantId, isTest: false } }),
-    view === "operacional" ? computePeriodReport(tenantId, range) : null,
+    view === "operacional" ? computePeriodReport(tenantId, range, units?.ids ? { units } : {}) : null,
     view === "financeiro" ? computeFinancialSummary(tenantId, range) : null,
     // "Agendou" segue a regra e as premissas do mensal (competência inteira herda a revisão).
     view === "leads" ? periodAssumptions(tenantId, range.from, new Date(range.to.getTime() + 1))
@@ -179,7 +191,14 @@ export default async function RelatoriosPage({
     if (!de) qs.set("periodo", period);
     qs.set("visao", key);
     if (month) qs.set("mes", month);
+    if (unitParam) qs.set("unidade", unitParam);
     return qs;
+  };
+  const unitHref = (key: string) => {
+    const qs = viewQuery("operacional");
+    if (key === ALL_UNITS) qs.delete("unidade");
+    else qs.set("unidade", key);
+    return `/relatorios?${qs}`;
   };
   const viewHref = (key: string) => `/relatorios?${viewQuery(key)}`;
 
@@ -207,6 +226,7 @@ export default async function RelatoriosPage({
   if (de) exportQs.set("de", de);
   if (ate) exportQs.set("ate", ate);
   if (!de) exportQs.set("periodo", period);
+  if (unitParam) exportQs.set("unidade", unitParam);
 
   return (
     <div className="w-full space-y-6">
@@ -240,11 +260,13 @@ export default async function RelatoriosPage({
               label="Visão dos relatórios"
               options={[
                 { key: "operacional", label: "Operacional" },
-                { key: "financeiro", label: "Financeiro" },
-                { key: "leads", label: "Qualidade dos leads" },
-                { key: "campanhas", label: "Campanhas" },
-                { key: "satisfacao", label: "Satisfação" },
-                ...(publishedMonths.length ? [{ key: "mensal", label: "Relatório mensal" }] : []),
+                ...(units?.restricted ? [] : [
+                  { key: "financeiro", label: "Financeiro" },
+                  { key: "leads", label: "Qualidade dos leads" },
+                  { key: "campanhas", label: "Campanhas" },
+                  { key: "satisfacao", label: "Satisfação" },
+                  ...(publishedMonths.length ? [{ key: "mensal", label: "Relatório mensal" }] : []),
+                ]),
                 ...(affiliate ? [{ key: "afiliados", label: "Afiliados" }] : []),
               ]}
               active={view}
@@ -256,7 +278,18 @@ export default async function RelatoriosPage({
               gráfico não faz. */}
           {view !== "afiliados" && view !== "mensal" && (
             <RangePicker active={de ? "custom" : period} de={de} ate={ate} visao={view}
-              secao={view === "campanhas" ? campaignSection : undefined} />
+              secao={view === "campanhas" ? campaignSection : undefined} unidade={unitParam ?? undefined} />
+          )}
+          {view === "operacional" && units && units.units.length > 1 && (
+            <FilterTabs
+              label="Unidade"
+              options={[
+                { key: ALL_UNITS, label: units.restricted ? "Minhas unidades" : "Todas as unidades" },
+                ...units.units.map((unit) => ({ key: unit.id, label: unit.name })),
+              ]}
+              active={unitParam ?? ALL_UNITS}
+              href={unitHref}
+            />
           )}
         </div>
         {view === "operacional" && (

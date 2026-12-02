@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BitrixCard } from "./BitrixCard";
 import { getBitrixStatus } from "@/modules/bitrix/integration";
 import { AtSign, Globe, MessageCircle, ShieldCheck } from "lucide-react";
-import { requireSession, requireTenant } from "@/lib/session";
+import { requireSession, requirePagePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { metaWebhookUrl, readMetaWebhookSecrets } from "@/modules/whatsapp/meta-config";
@@ -34,6 +34,7 @@ import { AttendanceControls } from "./WhatsappControls";
 import { SnippetBox } from "./SnippetBox";
 import { WhatsappHistoryRecovery } from "./WhatsappHistoryRecovery";
 import { readHistoryRecovery } from "@/modules/whatsapp/history-recovery";
+import { listUnits } from "@/modules/units/units";
 
 export const metadata: Metadata = { title: "Integrações" };
 
@@ -53,16 +54,16 @@ const TABS = [
 export default async function IntegracoesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ aba?: string }>;
+  searchParams: Promise<{ aba?: string; unidade?: string }>;
 }) {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePagePermission("integracoes:gerenciar");
   const actualSession = await requireSession();
-  const { aba } = await searchParams;
+  const { aba, unidade } = await searchParams;
   // Parâmetro de URL é editável: qualquer coisa fora da lista cai em "canais".
   const tab = TABS.some((t) => t.key === aba) ? (aba as (typeof TABS)[number]["key"]) : "canais";
 
   const since = new Date(new Date().getTime() - 7 * 86_400_000);
-  const [instances, inboundLast7, tenant, agent] = await Promise.all([
+  const [allInstances, inboundLast7, tenant, agent, units] = await Promise.all([
     prisma.whatsappInstance.findMany({ where: { tenantId } }),
     prisma.message.count({
       where: { role: "user", createdAt: { gte: since }, conversation: { tenantId } },
@@ -88,7 +89,14 @@ export default async function IntegracoesPage({
       orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
       select: { name: true, enabled: true },
     }),
+    // SEG-07: cada unidade tem os próprios números. A principal vem primeiro.
+    listUnits(tenantId),
   ]);
+  const unit = units.find((u) => u.id === unidade) ?? units[0];
+  // Linha sem unidade (de antes das unidades) é da principal.
+  const instances = allInstances.filter((i) => (i.unitId ?? units[0]?.id) === unit?.id);
+  const unitId = unit?.id;
+  const unitHref = (id: string) => (id === units[0]?.id ? "/integracoes" : `/integracoes?unidade=${id}`);
 
   // Publica o widget.js do tenant na CDN na primeira visita — sem comando
   // manual. No-op se já foi publicado (ver ensureTenantWidgetDeployed).
@@ -312,6 +320,16 @@ export default async function IntegracoesPage({
 
       {tab === "canais" && (
         <>
+      {units.length > 1 && unit && (
+        // SEG-07: cada unidade conecta os próprios números. Quem tem uma só
+        // unidade não vê esta escolha.
+        <FilterTabs
+          options={units.map((u) => ({ key: u.id, label: u.name }))}
+          active={unit.id}
+          href={unitHref}
+          label="Unidade"
+        />
+      )}
       {actualSession.user.role === "SUPERADMIN" && evolutionEnabled && evolutionRow?.externalId && (
         <WhatsappHistoryRecovery initial={await readHistoryRecovery(tenantId)} />
       )}
@@ -364,6 +382,7 @@ export default async function IntegracoesPage({
               {/* key={status}: quando desconecta, o componente remonta no estado
                   novo (o status é estado local dele e não se atualizaria sozinho). */}
               <WhatsappConnect
+                unitId={unitId}
                 key={evolutionStatus}
                 layout="channel"
                 initialStatus={evolutionStatus}
@@ -398,6 +417,7 @@ export default async function IntegracoesPage({
             </CardTitle>
 
             <MetaWhatsappConnect
+              unitId={unitId}
               embeddedSignup={embeddedSignupPublicConfig()}
               usesEmbeddedSignup={Boolean(metaRow?.metaCoexistenceSync)}
               key={metaStatus}
@@ -465,6 +485,7 @@ export default async function IntegracoesPage({
           {/* key={status}: quando desconecta, o WhatsappConnect remonta no estado
               novo (o status é estado local dele e não se atualizaria sozinho). */}
           <WhatsappConnect
+            unitId={unitId}
             key={evolutionStatus}
             initialStatus={evolutionStatus}
             configured={evolutionConfigured}

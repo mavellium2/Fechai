@@ -8,12 +8,14 @@ const db = vi.hoisted(() => ({
   appointmentReschedule: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn() },
   tenantAction: { findFirst: vi.fn(), findUnique: vi.fn() },
   appointment: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), create: vi.fn(), update: vi.fn() },
-  conversation: { update: vi.fn(), updateMany: vi.fn() },
+  conversation: { findFirst: async () => null, update: vi.fn(), updateMany: vi.fn() },
   lead: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
 }));
 const mirrors = vi.hoisted(() => ({ googlePush: vi.fn(), googleDelete: vi.fn(), clinicorpPush: vi.fn(), clinicorpCancel: vi.fn(), clinicorpConflict: vi.fn(), clinicorpBusy: vi.fn(), clinicorpPending: vi.fn() }));
 const icloud = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), remove: vi.fn(), busy: vi.fn(), conflict: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: db }));
+vi.mock("@/lib/prisma", async () => ({
+  prisma: { ...db, ...(await import("./helpers/units-mock")).primaryUnitPrisma() },
+}));
 vi.mock("@/modules/scheduling/icloud", () => ({
   pushEventToIcloud: icloud.push, updateIcloudEvent: icloud.update, deleteIcloudEvent: icloud.remove,
   listIcloudBusyBlocks: icloud.busy, hasIcloudConflict: icloud.conflict,
@@ -334,7 +336,10 @@ describe("reagendamento", () => {
       where: expect.objectContaining({ id: appointment.id, tenantId: ctx.tenantId, leadId: ctx.leadId }),
       data: expect.objectContaining({ startsAt: new Date("2026-09-18T17:00:00Z"), endsAt: new Date("2026-09-18T17:30:00Z") }),
     }));
-    expect(mirrors.clinicorpConflict).toHaveBeenCalledWith(ctx.tenantId, new Date("2026-09-18T17:00:00Z"), new Date("2026-09-18T17:30:00Z"), cfg.timezone, "123");
+    expect(mirrors.clinicorpConflict).toHaveBeenCalledWith(
+      ctx.tenantId, new Date("2026-09-18T17:00:00Z"), new Date("2026-09-18T17:30:00Z"), cfg.timezone, "123",
+      { businessId: undefined },
+    );
     expect(mirrors.clinicorpCancel).toHaveBeenCalledWith(ctx.tenantId, "123");
     expect(mirrors.clinicorpPush).toHaveBeenCalledOnce();
   });
@@ -639,7 +644,7 @@ describe("horários livres antes de sugerir", () => {
     const free = result.split("horários livres: ")[1];
     expect(free).toBe("09:00, 10:30, 11:00, 13:00, 15:30, 16:00, 17:00");
     expect(free).not.toMatch(/10:00|12:00|14:00|15:00,/);
-    expect(mirrors.clinicorpBusy).toHaveBeenCalledWith(ctx.tenantId, "2026-09-17", cfg.timezone);
+    expect(mirrors.clinicorpBusy).toHaveBeenCalledWith(ctx.tenantId, "2026-09-17", cfg.timezone, { businessId: undefined });
   });
   it("respeita a antecedência mínima e o limite exato aceito pela gravação", async () => {
     db.appointment.findMany.mockResolvedValue([]);
@@ -653,8 +658,8 @@ describe("horários livres antes de sugerir", () => {
   });
   it("consulta duas semanas por padrão e limita a busca a 14 dias", async () => {
     await slots({ date: "2026-09-17", days: 30 });
-    expect(mirrors.clinicorpBusy).toHaveBeenCalledWith(ctx.tenantId, "2026-09-30", cfg.timezone);
-    expect(mirrors.clinicorpBusy).not.toHaveBeenCalledWith(ctx.tenantId, "2026-10-01", cfg.timezone);
+    expect(mirrors.clinicorpBusy).toHaveBeenCalledWith(ctx.tenantId, "2026-09-30", cfg.timezone, { businessId: undefined });
+    expect(mirrors.clinicorpBusy.mock.calls.map(([, date]) => date)).not.toContain("2026-10-01");
   });
   it("mostra expediente e horários reais de cada alternativa", async () => {
     db.appointment.findMany.mockResolvedValue([]);

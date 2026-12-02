@@ -326,11 +326,11 @@ describe("retomar quem ficou sem resposta", () => {
     const r = await resumeGapContacts(TENANT, "gap-1", "Olá! Aceitamos Unimed.", now);
     expect(r).toEqual({ sent: 1, skipped: 3, failed: 0 });
     expect(provider.sendMessage).toHaveBeenCalledTimes(1);
-    expect(convo.appendMessage).toHaveBeenCalledWith("c-a", "assistant", "Olá! Aceitamos Unimed.", "human", "wa-1");
+    expect(convo.appendMessage).toHaveBeenCalledWith("c-a", "assistant", "Olá! Aceitamos Unimed.", "human", "wa-1", undefined, undefined, undefined, { via: "resume", userId: null });
     // Não pausa o agente: quem responder depois continua com ele.
     expect(db.conversation.updateMany).not.toHaveBeenCalled();
     // Cada contato é reivindicado antes do envio.
-    expect(db.knowledgeGapOccurrence.updateMany).toHaveBeenCalledWith({ where: { id: "a", resumeStatus: null }, data: { resumeStatus: "sending" } });
+    expect(db.knowledgeGapOccurrence.updateMany).toHaveBeenCalledWith({ where: { id: "a", tenantId: expect.any(String), resumeStatus: null }, data: { resumeStatus: "sending" } });
   });
 
   it("na Meta respeita a janela de 24h", async () => {

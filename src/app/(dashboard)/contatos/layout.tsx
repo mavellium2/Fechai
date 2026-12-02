@@ -1,4 +1,5 @@
 import { requireProductAccess } from "@/lib/require-product";
+import { requirePagePermission } from "@/lib/session";
 
 /**
  * Porteira do produto: quem entrou só como afiliado não tem essas telas e é
@@ -7,5 +8,7 @@ import { requireProductAccess } from "@/lib/require-product";
  */
 export default async function Layout({ children }: { children: React.ReactNode }) {
   await requireProductAccess();
+  // Papel na equipe (SEG-05): sem a permissão, a área não existe para a pessoa.
+  await requirePagePermission("conversas:ver");
   return <>{children}</>;
 }

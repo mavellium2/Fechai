@@ -7,7 +7,7 @@ import { FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { formatBlockedPhone } from "@/modules/whatsapp/blocklist";
+import { formatBlockedPhone } from "@/modules/whatsapp/blocklist-input";
 import { formatBlockedPhoneInput } from "@/modules/whatsapp/blocklist-input";
 import { blockWhatsappNumber, unblockWhatsappNumber } from "../integracoes/actions";
 

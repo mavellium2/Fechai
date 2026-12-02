@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ save: vi.fn(), owned: vi.fn(), saved: vi.fn(), audit: vi.fn(), categories: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/session", () => ({ requireTenant: vi.fn(async () => ({ tenantId: "conta-logada", session: { user: { id: "usuario-logado" } } })) }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "conta-logada", session: { user: { id: "usuario-logado" } } })) }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     tenantAction: { findUnique: mocks.saved },

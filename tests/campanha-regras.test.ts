@@ -19,7 +19,7 @@ const db = vi.hoisted(() => ({
   appointmentReschedule: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn() },
   tenantAction: { findFirst: vi.fn(), findUnique: vi.fn() },
   appointment: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn() },
-  conversation: { update: vi.fn(), updateMany: vi.fn() },
+  conversation: { findFirst: async () => null, update: vi.fn(), updateMany: vi.fn() },
   lead: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
   agent: { findFirst: vi.fn() },
 }));
@@ -30,7 +30,9 @@ const mirrors = vi.hoisted(() => ({
   clinicorpBusy: vi.fn(),
   clinicorpPending: vi.fn(),
 }));
-vi.mock("@/lib/prisma", () => ({ prisma: db }));
+vi.mock("@/lib/prisma", async () => ({
+  prisma: { ...db, ...(await import("./helpers/units-mock")).primaryUnitPrisma() },
+}));
 vi.mock("@/modules/scheduling/icloud", () => ({
   pushEventToIcloud: async () => ({ status: "skipped" }),
   updateIcloudEvent: async () => ({ status: "skipped" }),

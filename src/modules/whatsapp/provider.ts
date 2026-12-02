@@ -79,7 +79,11 @@ export type WhatsAppGroup = {
 export interface WhatsAppProvider {
   readonly name: string;
   isConfigured(): boolean;
-  createInstance(tenantId: string): Promise<CreateInstanceResult>;
+  /**
+   * `unitKey` (SEG-07): unidade que não é a principal ganha instância própria
+   * (`unit_<id>` na Evolution). Sem ele, o nome de sempre, derivado da conta.
+   */
+  createInstance(tenantId: string, options?: { unitKey?: string }): Promise<CreateInstanceResult>;
   getQrCode(
     externalId: string,
   ): Promise<{ status: WhatsAppStatus; qrCode?: string }>;

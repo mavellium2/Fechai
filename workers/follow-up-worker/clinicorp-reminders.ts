@@ -6,7 +6,7 @@ import { recordMessageContext } from "../../src/modules/reports/contact-context-
 import { prisma } from "../../src/lib/prisma";
 import {
   CLINICORP_UNNAMED_PATIENT,
-  listClinicorpAgenda,
+  listClinicorpAgendas,
   listClinicorpCategories,
   type ClinicorpAgendaItem,
 } from "../../src/modules/scheduling/clinicorp";
@@ -21,10 +21,13 @@ import { parseConversationVariables } from "../../src/modules/agent-engine/varia
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
 import {
+  channelProvider,
+  isReadyChannel,
   listWhatsappChannels,
   pickWhatsappChannel,
   setConversationChannel,
 } from "../../src/modules/whatsapp/instances";
+import { tenantClinicorpBusinesses } from "../../src/modules/units/units";
 import { dueReminders, isReminderSendDay, loadAccountScheduleConfigs, reminderDueAt, staleReminders } from "./reminders";
 
 /**
@@ -56,11 +59,15 @@ type MetaChannel = {
   kind: "meta";
   connection: NonNullable<Awaited<ReturnType<typeof getBroadcastConnection>>>;
   template: NonNullable<ScheduleConfig["metaReminderTemplate"]>;
+  /** A linha do número (SEG-07): a conferência depois do claim olha esta. */
+  instanceId?: string | null;
 };
 type EvolutionChannel = {
   kind: "evolution";
   externalId: string;
   provider: ReturnType<typeof getWhatsAppProviderForInstance>;
+  /** A linha do número (SEG-07): a conferência depois do claim olha esta. */
+  instanceId?: string | null;
 };
 type Channel = MetaChannel | EvolutionChannel;
 /** As conexões por onde a conta pode lembrar agora; cada uma existe só se estiver pronta. */
@@ -71,21 +78,29 @@ type Channels = { evolution?: EvolutionChannel; meta?: MetaChannel };
  * template). Com as duas conexões de pé, as duas entram e a escolha é por
  * paciente (`chooseChannel`).
  */
-async function channelsFor(tenantId: string, cfg: ScheduleConfig): Promise<Channels | null> {
+async function channelsFor(tenantId: string, cfg: ScheduleConfig, preferredInstanceId?: string | null): Promise<Channels | null> {
   const instances = await listWhatsappChannels(tenantId);
   const channels: Channels = {};
+  // SEG-07: com a linha da conversa, só ela vale para o provedor dela. O número
+  // de outra unidade seria primeiro contato para o paciente (e, pelo QR, risco
+  // de bloqueio do número da clínica): fora do ar, o provedor fica sem canal.
+  const exact = preferredInstanceId ? instances.find((row) => row.id === preferredInstanceId) : undefined;
+  const pick = (provider: "evolution" | "meta") => exact && channelProvider(exact) === provider
+    ? isReadyChannel(exact) ? exact : null
+    : pickWhatsappChannel(instances, provider);
 
-  const evolution = pickWhatsappChannel(instances, "evolution");
+  const evolution = pick("evolution");
   if (evolution?.externalId) {
     const provider = getWhatsAppProviderForInstance(evolution);
     if (provider.isConfigured()) {
-      channels.evolution = { kind: "evolution", externalId: evolution.externalId, provider };
+      channels.evolution = { kind: "evolution", externalId: evolution.externalId, provider, instanceId: evolution.id };
     }
   }
 
-  if (cfg.metaReminderTemplate && pickWhatsappChannel(instances, "meta")) {
-    const connection = await getBroadcastConnection(tenantId);
-    if (connection) channels.meta = { kind: "meta", connection, template: cfg.metaReminderTemplate };
+  const meta = cfg.metaReminderTemplate ? pick("meta") : null;
+  if (cfg.metaReminderTemplate && meta) {
+    const connection = await getBroadcastConnection(tenantId, meta.metaPhoneNumberId ?? meta.externalId);
+    if (connection) channels.meta = { kind: "meta", connection, template: cfg.metaReminderTemplate, instanceId: connection.instanceId ?? meta.id };
   }
 
   return channels;
@@ -142,8 +157,10 @@ async function remindTenant(tenantId: string, cfg: ScheduleConfig, channels: Cha
   const pauses = (await loadReminderPauses([tenantId], now)).get(tenantId) ?? [];
   if (activePause(pauses, now)) return counts;
   const maxLead = Math.max(...cfg.reminders.map((r) => r.minutesBefore + (r.sendTime ? 1440 : 0)));
-  const agenda = await listClinicorpAgenda(tenantId, dayKeyInZone(now, cfg.timezone),
-    dayKeyInZone(new Date(now.getTime() + (maxLead + 1440) * 60_000), cfg.timezone), cfg.timezone, { fresh: true });
+  // SEG-07: a clínica da integração e a de cada unidade que tem a sua.
+  const agenda = await listClinicorpAgendas(tenantId, dayKeyInZone(now, cfg.timezone),
+    dayKeyInZone(new Date(now.getTime() + (maxLead + 1440) * 60_000), cfg.timezone), cfg.timezone,
+    await tenantClinicorpBusinesses(tenantId), { fresh: true });
   if (agenda.status !== "ok") return counts;
   const upcoming = agenda.items.filter((item) => !item.canceled && item.startsAt > now);
   counts.scanned = upcoming.length;
@@ -213,7 +230,7 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   if (await reminderAlreadyHandled(key)) return { sent: false, reason: "handled" };
   if (!phone || await isPhoneBlocked(tenantId, phone)) { await blockReminder(key, "Telefone inválido ou contato bloqueado."); return { sent: false, reason: "phone" }; }
   const known = await prisma.lead.findFirst({ where: { tenantId, phone: { in: phones } },
-    select: { id: true, phone: true, isTest: true, conversation: { select: { id: true, lastInboundAt: true, followUpReason: true, variables: true, whatsappProvider: true } } } });
+    select: { id: true, phone: true, isTest: true, conversation: { select: { id: true, lastInboundAt: true, followUpReason: true, variables: true, whatsappProvider: true, whatsappInstanceId: true } } } });
   if (known?.isTest || known?.conversation?.followUpReason === "stop") {
     await blockReminder(key, "Conversa de teste ou contato que pediu para parar."); return { sent: false, reason: "stop" };
   }
@@ -232,7 +249,9 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
     await markSent(tenantId, item, already, closing, null, moved);
     return { sent: false, reason: "manual" };
   }
-  const channels = options.channels ?? await channelsFor(tenantId, cfg);
+  // Paciente que já conversa por um número: os canais são os daquela linha (SEG-07).
+  const instanceId = known?.conversation?.whatsappInstanceId ?? null;
+  const channels = instanceId ? await channelsFor(tenantId, cfg, instanceId) : options.channels ?? await channelsFor(tenantId, cfg);
   const channel = channels && chooseClinicorpReminderChannel(channels, known?.conversation, cfg.clinicorpQrEnabled);
   if (!channel) { await blockReminder(key, "Conecte o canal do paciente ou habilite as confirmações do Clinicorp pelo QR."); return { sent: false, reason: "channel" }; }
   const name = item.patientName === CLINICORP_UNNAMED_PATIENT ? "" : item.patientName;
@@ -245,10 +264,10 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   if (!claim) return { sent: false, reason: "busy" };
   // Check connection again after claim; never switch provider while an intent is owned.
   const current = await listWhatsappChannels(tenantId);
-  if (!pickWhatsappChannel(current, channel.kind)) { await finishReminder(claim, "blocked", { reason: "O canal do paciente está desconectado." }); return { sent: false, reason: "channel" }; }
+  if (!pickWhatsappChannel(current, channel.kind, channel.instanceId)) { await finishReminder(claim, "blocked", { reason: "O canal do paciente está desconectado." }); return { sent: false, reason: "channel" }; }
   const latestConfig = (await loadAccountScheduleConfigs()).get(tenantId);
   const day = dayKeyInZone(item.startsAt, cfg.timezone);
-  const freshAgenda = await listClinicorpAgenda(tenantId, day, day, cfg.timezone, { fresh: true });
+  const freshAgenda = await listClinicorpAgendas(tenantId, day, day, cfg.timezone, await tenantClinicorpBusinesses(tenantId), { fresh: true });
   const freshItem = freshAgenda.status === "ok" ? freshAgenda.items.find((a) => a.id === item.id) : null;
   if (!latestConfig || JSON.stringify(latestConfig) !== JSON.stringify(cfg) || !freshItem || freshItem.canceled ||
       freshItem.startsAt.getTime() !== item.startsAt.getTime() || freshItem.categoryId !== item.categoryId ||
@@ -289,7 +308,7 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   await finishReminder(claim, "sent", { provider: channel.kind, messageId, acceptedAt: now });
   try {
     const conversation = known?.conversation ?? (await getOrCreateConversation(tenantId, phone, name || undefined)).conversation;
-    await setConversationChannel(conversation, channel.kind, { onlyIfUnset: true });
+    await setConversationChannel(tenantId, conversation, channel.kind, { onlyIfUnset: true, instanceId: channel.instanceId });
     const saved = await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: text, whatsappMessageId: messageId ?? undefined } });
     await prisma.reminderDispatch.updateMany({ where: { id: claim.id, tenantId }, data: { conversationId: conversation.id } });
     await recordMessageContext(tenantId, saved?.id, "contact_reminder");

@@ -15,7 +15,7 @@ const db = vi.hoisted(() => ({
 const guards = vi.hoisted(() => ({ superadmin: vi.fn(), product: vi.fn(), tenant: vi.fn() }));
 const integration = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/lib/session", () => ({ requireSuperadmin: guards.superadmin, requireTenant: guards.tenant }));
+vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireSuperadmin: guards.superadmin, requireTenant: guards.tenant }));
 vi.mock("@/lib/require-product", () => ({ requireProductAccess: guards.product }));
 vi.mock("@/lib/rate-limit", () => ({ payloadTooLarge: () => null }));
 vi.mock("@/modules/scheduling/clinicorp", () => ({ readClinicorpReport: integration }));

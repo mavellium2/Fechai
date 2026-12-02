@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { planOf } from "@/modules/billing/plans";
+import { parseFollowUpConfig, type FollowUpConfig } from "@/modules/follow-up/config";
 import { DEFAULT_ACTION_KEYS } from "@/modules/tenants/provision";
 
 /**
@@ -80,4 +81,26 @@ export function agentSteps(agent: {
     { key: "conhecimento", label: "Conhecimento", done: agent._count.knowledgeDocs > 0 },
     { key: "acoes", label: "Ações", done: agent.actions.length > 0 },
   ];
+}
+
+/** Config de follow-up do agente (ou o padrão, se a ação nunca foi tocada). */
+export async function getFollowUpConfig(agentId: string, tenantId: string): Promise<FollowUpConfig> {
+  const action = await prisma.tenantAction.findUnique({
+    where: { tenantId, agentId_key: { agentId, key: "follow_up" } },
+    select: { config: true },
+  });
+  return parseFollowUpConfig(action?.config);
+}
+
+export async function saveFollowUpConfig(
+  tenantId: string,
+  agentId: string,
+  config: FollowUpConfig,
+): Promise<void> {
+  await prisma.tenantAction.upsert({
+    where: { tenantId, agentId_key: { agentId, key: "follow_up" } },
+    // Salvar a esteira não liga a ação sozinha — quem liga é o toggle.
+    create: { tenantId, agentId, key: "follow_up", enabled: false, config },
+    update: { config },
+  });
 }

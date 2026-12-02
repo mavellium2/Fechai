@@ -10,7 +10,7 @@ lista e histórico alternam; Sobre o contato abre como painel sobreposto.
   que espelhos externos foram consultados.
 - `ConversationsWorkspace.tsx`: visibilidade do contato, busca no histórico visível
   (local, sem enviar texto para outra API) e foco no resultado.
-- `ConversationFilters`, `ConversationSearch`, `ConversationList`: filtros na URL,
+- `ConversationFilters`, `ContactSearchForm` e `ConversationList`: filtros na URL,
   urgentes primeiro, avatar, prévia e agente atribuído; exclusão de teste preservada.
 - `ConversationThread`: contato à esquerda, agente/equipe à direita; áudio e texto
   na mesma mensagem; autoria recuperada, datas e cartão de satisfação preservados.

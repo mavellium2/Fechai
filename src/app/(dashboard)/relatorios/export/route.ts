@@ -1,6 +1,7 @@
 import { LEAD_STATUS } from "../../conversas/leadStatus";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { computePeriodReport, resolveRange, type PeriodKey } from "@/modules/reports/service";
+import { resolveUnitScope } from "@/modules/units/units";
 
 /**
  * Exporta o relatório atual como CSV (separador `;` + BOM, para abrir direto no
@@ -8,8 +9,11 @@ import { computePeriodReport, resolveRange, type PeriodKey } from "@/modules/rep
  * `?de=&ate=` se comportam igual.
  */
 export async function GET(request: Request) {
-  const { tenantId } = await requireTenant();
+  const { tenantId, member } = await requirePermission("relatorios:ver");
   const url = new URL(request.url);
+  // SEG-07: o mesmo recorte de unidade da tela; quem atua só em algumas unidades
+  // nunca exporta os números das outras.
+  const units = await resolveUnitScope(tenantId, member, url.searchParams.get("unidade"));
   const periodo = url.searchParams.get("periodo") ?? "30";
   const de = url.searchParams.get("de") ?? undefined;
   const ate = url.searchParams.get("ate") ?? undefined;
@@ -17,7 +21,7 @@ export async function GET(request: Request) {
   const key = (valid as string[]).includes(periodo) ? (periodo as PeriodKey) : "30";
 
   const range = resolveRange(key, de, ate);
-  const r = await computePeriodReport(tenantId, range);
+  const r = await computePeriodReport(tenantId, range, units.ids ? { units } : {});
   const prev = r.kpis.prev;
 
   const cell = (v: string | number) => {

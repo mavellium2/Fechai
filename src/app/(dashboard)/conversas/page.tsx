@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MessagesSquare, Inbox } from "lucide-react";
 import type { Prisma } from "@prisma/client";
-import { requireTenant } from "@/lib/session";
+import { requirePagePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ConversationsWorkspace } from "./ConversationsWorkspace";
 import { ContactPanel } from "./ContactPanel";
@@ -10,7 +10,7 @@ import { contactProfileData } from "@/modules/crm/contact-profile";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { ConversationList } from "./ConversationList";
-import { ConversationSearch } from "./ConversationSearch";
+import { ContactSearchForm } from "@/components/ui/contact-search-form";
 import { ConversationFilters } from "./ConversationFilters";
 import { isFishAudioConfigured } from "@/modules/voice/fish";
 import { ConversationThread } from "./ConversationThread";
@@ -18,6 +18,9 @@ import { ConversationThread } from "./ConversationThread";
 
 import { SandboxDialog } from "./SandboxDialog";
 import { parseConversationVariables, parseVariableDefinitions, withContactDefaults } from "@/modules/agent-engine/variables";
+import { listTeamMembers, memberLabel } from "@/modules/team/members";
+import { conversationWhereForUnits, resolveUnitScope } from "@/modules/units/units";
+import { hasPermission, teamRolesWith } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Conversas" };
 
@@ -27,10 +30,15 @@ const PAGE_SIZE = 30;
 export default async function ConversasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; id?: string; q?: string; agent?: string; take?: string }>;
+  searchParams: Promise<{ status?: string; id?: string; q?: string; agent?: string; take?: string; responsavel?: string; unidade?: string }>;
 }) {
-  const { tenantId } = await requireTenant();
-  const { status = "all", id, q = "", agent: agentId = "", take: takeParam } = await searchParams;
+  const { tenantId, member } = await requirePagePermission("conversas:ver");
+  const { status = "all", id, q = "", agent: agentId = "", take: takeParam, responsavel = "", unidade } = await searchParams;
+  // SEG-07: quem atua em unidades específicas só vê as conversas dos números
+  // delas; Dono e Admin podem escolher uma unidade ou ver todas.
+  const units = await resolveUnitScope(tenantId, member, unidade);
+  const unitId = units.selected ?? "";
+  const unitScope = conversationWhereForUnits(units);
 
   const search = q.trim();
   // Teto no `take`: a URL é editável, e um `take=100000` viraria uma consulta
@@ -51,8 +59,11 @@ export default async function ConversasPage({
     ];
   }
 
-  const where: Prisma.ConversationWhereInput = { tenantId, isTest: isTestTab };
+  const where: Prisma.ConversationWhereInput = { tenantId, isTest: isTestTab, AND: [unitScope] };
   if (status === "needs_human") where.needsHuman = true;
+  // SEG-11: "Minhas" e "Sem responsável" (aguardando a equipe, sem ninguém com ela).
+  if (responsavel === "eu") where.assignedUserId = member.userId;
+  if (responsavel === "sem") { where.assignedUserId = null; where.needsHuman = true; }
   if (agentId) where.agentId = agentId;
   if (Object.keys(leadWhere).length > 0) where.lead = leadWhere;
 
@@ -63,18 +74,19 @@ export default async function ConversasPage({
       // +1 revela se ainda há próxima página sem uma segunda contagem
       take: take + 1,
       include: {
-        lead: true,
+        lead: { select: { name: true, phone: true } },
         agent: { select: { name: true } },
         messages: { orderBy: { createdAt: "desc" }, take: 1 },
       },
     }),
     prisma.conversation.count({ where }),
-    prisma.conversation.count({ where: { tenantId, isTest: false } }),
-    prisma.conversation.count({ where: { tenantId, isTest: false, needsHuman: true } }),
-    prisma.conversation.count({ where: { tenantId, isTest: true } }),
+    // Contagens das abas no mesmo recorte de unidade da lista.
+    prisma.conversation.count({ where: { tenantId, isTest: false, AND: [unitScope] } }),
+    prisma.conversation.count({ where: { tenantId, isTest: false, needsHuman: true, AND: [unitScope] } }),
+    prisma.conversation.count({ where: { tenantId, isTest: true, AND: [unitScope] } }),
     id
       ? prisma.conversation.findFirst({
-          where: { id, tenantId },
+          where: { id, tenantId, AND: [unitScope] },
           include: {
             lead: true,
             // `voiceId` vem junto do nome (mesma query) para o composer saber se
@@ -103,6 +115,8 @@ export default async function ConversasPage({
     if (search) p.set("q", search);
     if (agentId) p.set("agent", agentId);
     if (take !== PAGE_SIZE) p.set("take", String(take));
+    if (responsavel) p.set("responsavel", responsavel);
+    if (unitId) p.set("unidade", unitId);
     for (const [k, v] of Object.entries(extra)) {
       if (v === undefined) p.delete(k);
       else p.set(k, v);
@@ -161,14 +175,25 @@ export default async function ConversasPage({
       }
     : null;
 
-  // Quem atende (CRM-07) e para quem dá para transferir: a equipe com login de dono.
+  // Quem atende (CRM-07) e para quem dá para transferir: a equipe ativa cujo
+  // papel atende conversas (SEG-05).
   const team = selected && !selected.isTest
-    ? (await prisma.user.findMany({ where: { tenantId, role: "OWNER", usesProduct: true }, orderBy: { email: "asc" }, select: { id: true, name: true, email: true } }))
-        .map(({ id: userId, name, email }) => ({ id: userId, name: name?.trim() || email }))
+    ? (await listTeamMembers(tenantId, { teamRoles: teamRolesWith("conversas:atender") }))
+        .map((member) => ({ id: member.id, name: memberLabel(member) }))
     : [];
+  // SEG-08: o nome de quem escreveu cada mensagem, inclusive quem já foi
+  // desativado — o histórico não perde o autor.
+  const authorIds = [...new Set((selected?.messages ?? []).map((m) => m.sentByUserId).filter((v): v is string => Boolean(v)))];
+  const authorRows = authorIds.length
+    ? await prisma.user.findMany({ where: { tenantId, id: { in: authorIds } }, select: { id: true, name: true, email: true } })
+    : [];
+  const authors = Object.fromEntries(authorRows.map((row) => [row.id, memberLabel(row)]));
   const assignee = selected?.assignedUserId
-    ? team.find(({ id: userId }) => userId === selected.assignedUserId) ?? { id: selected.assignedUserId, name: "Pessoa da equipe" }
+    ? team.find(({ id: userId }) => userId === selected.assignedUserId)
+      ?? { id: selected.assignedUserId, name: authors[selected.assignedUserId] ?? "Pessoa da equipe" }
     : null;
+  const canAttend = hasPermission(member.teamRole, "conversas:atender");
+  const canConfigure = hasPermission(member.teamRole, "agentes:configurar");
 
   // Campanhas do lead (card do CRM): só conversa real; teste não entra em campanha pela tela.
   const campaigns = selected && !selected.isTest ? await Promise.all([
@@ -177,9 +202,17 @@ export default async function ConversasPage({
   ]).then(([joined, available]) => ({ leadId: selected.leadId, joined: joined.map((j) => ({ ...j.campaign, source: j.source })), available })) : null;
   const appointment = selected && !selected.isTest ? await prisma.appointment.findFirst({ where: { tenantId, leadId: selected.leadId, status: "scheduled", startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, select: { title: true, startsAt: true } }) : null;
   return <ConversationsWorkspace selected={Boolean(id)} sidebar={<>
-    <header className="conversation-list-heading"><h1>Conversas</h1><SandboxDialog /></header>
-    <div className="conversation-list-controls"><ConversationSearch status={status} q={search} agentId={agentId} /><ConversationFilters status={status} search={search} agentId={agentId} agents={agents} counts={{ all: totalAll, needsHuman: needsHumanCount, test: testCount }} /></div>
+    <header className="conversation-list-heading"><h1>Conversas</h1>{canConfigure && <SandboxDialog />}</header>
+    <div className="conversation-list-controls">
+      <ContactSearchForm path="/conversas" label="Buscar conversa por nome ou telefone" query={{
+        status,
+        q: search,
+        ...(agentId ? { agent: agentId } : {}),
+        ...(unitId ? { unidade: unitId } : {}),
+      }} />
+      <ConversationFilters status={status} search={search} agentId={agentId} agents={agents} responsavel={responsavel} units={units.units.map((u) => ({ id: u.id, name: u.name }))} unitId={unitId} allUnitsLabel={units.restricted ? "Minhas unidades" : "Todas as unidades"} counts={{ all: totalAll, needsHuman: needsHumanCount, test: testCount }} />
+    </div>
     <div className="conversation-list-scroll">{page.length ? <ConversationList items={page.map(c => ({ id: c.id, needsHuman: c.needsHuman, agentPaused: c.agentPaused, isTest: c.isTest, updatedAt: c.updatedAt, lead: c.lead, agentName: c.agent?.name, preview: c.messages[0]?.content ?? null }))} selectedId={id} hrefFor={cid => params({ id: cid })} moreHref={hasMore ? params({ take: String(take + PAGE_SIZE) }) : null} /> : <EmptyState icon={MessagesSquare} title={emptyAccount ? "Nenhuma conversa ainda" : "Nenhuma conversa com este filtro"} description={emptyAccount ? "Quando um contato escrever, a conversa aparecerá aqui." : "Ajuste a busca ou veja todas as conversas."} action={<Link href="/conversas?status=all">Ver todas</Link>} />}</div>
     <footer className="conversation-list-footer">{status === "needs_human" ? `${matching} conversas aguardando a equipe` : `${Math.min(page.length, matching)} de ${matching} conversas`}</footer>
-  </>} thread={detail ? <ConversationThread conversation={detail.data} messages={detail.messages} survey={detail.survey} backHref={params({ id: undefined })} voiceReady={voiceReady} assignee={assignee} team={team} /> : <div className="conversation-empty"><EmptyState icon={Inbox} title={id ? "Conversa não encontrada" : "Escolha uma conversa"} description="Selecione um contato na lista para ler o histórico e continuar o atendimento." /></div>} contact={detail ? <ContactPanel conversation={detail.data} appointment={appointment} campaigns={campaigns} /> : <p className="agent-help">Ao abrir uma conversa, os dados do contato aparecem aqui.</p>} />;
+  </>} thread={detail ? <ConversationThread conversation={detail.data} messages={detail.messages} survey={detail.survey} backHref={params({ id: undefined })} voiceReady={voiceReady} assignee={assignee} team={team} authors={authors} canAttend={canAttend} canConfigure={canConfigure} /> : <div className="conversation-empty"><EmptyState icon={Inbox} title={id ? "Conversa não encontrada" : "Escolha uma conversa"} description="Selecione um contato na lista para ler o histórico e continuar o atendimento." /></div>} contact={detail ? <ContactPanel conversation={detail.data} appointment={appointment} campaigns={campaigns} /> : <p className="agent-help">Ao abrir uma conversa, os dados do contato aparecem aqui.</p>} />;
 }

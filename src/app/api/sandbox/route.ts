@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { sandboxDraftSchema } from "@/modules/agent-engine/sandbox-draft";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import {
   getOrCreateConversation,
@@ -44,7 +44,7 @@ async function ownedAgentId(tenantId: string, agentId?: string) {
 // Contatos nem nos relatórios (antes o teste virava lead de verdade) — mas
 // ficam visíveis em Conversas, na aba "Testes".
 export async function POST(req: Request) {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Mensagem vazia" }, { status: 400 });
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
  * próxima mensagem — a IA não recomeça vendo o histórico do teste anterior.
  */
 export async function DELETE(req: Request) {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   const agentId = await ownedAgentId(
     tenantId,
     new URL(req.url).searchParams.get("agentId") ?? undefined,

@@ -300,7 +300,7 @@ describe("envio da pergunta", () => {
     expect(provider.sendRatingPrompt).toHaveBeenCalledWith("meta-1", "5511999999999", expect.objectContaining({ rows: RATING_ROWS }));
     expect(provider.sendMessage).not.toHaveBeenCalled();
     expect(db.satisfactionSurvey.update).toHaveBeenCalledWith({
-      where: { id: "survey-1" },
+      where: { id: "survey-1", tenantId: expect.any(String) },
       data: { status: "awaiting_rating", ratingMsgId: "wa-list" },
     });
   });
@@ -317,7 +317,7 @@ describe("envio da pergunta", () => {
     const res = await sendSurvey({ tenantId: TENANT, conversationId: "conv-1", settings: SETTINGS });
     expect(res).toEqual({ status: "unknown", surveyId: "survey-1" });
     expect(provider.sendRatingPrompt).toHaveBeenCalledTimes(1);
-    expect(db.satisfactionSurvey.update).toHaveBeenCalledWith({ where: { id: "survey-1" }, data: { status: "unknown" } });
+    expect(db.satisfactionSurvey.update).toHaveBeenCalledWith({ where: { id: "survey-1", tenantId: expect.any(String) }, data: { status: "unknown" } });
   });
 
   it("o número do contato fora do ar espera, nunca troca para o outro", async () => {

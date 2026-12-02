@@ -11,7 +11,7 @@ export async function resolveScriptActor(
   actorId: string,
   tenantId: string,
 ): Promise<{ ok: true; actor: ScriptActor } | { ok: false; message: string }> {
-  const user = await prisma.user.findUnique({ where: { id: actorId }, select: { id: true, email: true, role: true, tenantId: true } });
+  const user = await prisma.user.findUnique({ where: { tenantId, id: actorId }, select: { id: true, email: true, role: true, tenantId: true } });
   if (!user) return { ok: false, message: "--actor: usuário não encontrado." };
   if (user.role !== "SUPERADMIN" && user.tenantId !== tenantId) {
     return { ok: false, message: "--actor: o usuário precisa ser superadmin ou pertencer à conta informada em --tenant." };

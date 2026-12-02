@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireProductAccess } from "@/lib/require-product";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { BitrixFailure } from "@/modules/bitrix/client";
@@ -10,7 +10,7 @@ import { disconnectBitrix, retryBitrix, resolveUncertainBitrix, saveBitrix, setB
 
 async function guard() {
   await requireProductAccess();
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
   return { tenantId, active: tenant?.status === "active" };
 }

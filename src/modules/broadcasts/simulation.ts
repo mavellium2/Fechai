@@ -179,5 +179,6 @@ export function simulatedBroadcastConnection() {
     provider: fake as unknown as MetaCloudProvider,
     phoneNumberId: "simulado",
     displayPhone: "+55 11 90000-0000 (simulado)",
+    instanceId: null,
   };
 }

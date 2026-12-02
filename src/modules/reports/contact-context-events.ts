@@ -15,7 +15,7 @@ export async function recordMessageContext(tenantId: string, messageId: string |
       conversation: { tenantId, isTest: false, lead: { isTest: false } } }, select: { id: true, conversationId: true, createdAt: true } });
     if (!message) return;
     const dedupKey = `contact-context:${tenantId}:${message.conversationId}:${kind}:${message.id}`;
-    await prisma.reportEvent.upsert({ where: { dedupKey }, update: {}, create: {
+    await prisma.reportEvent.upsert({ where: { tenantId, dedupKey }, update: {}, create: {
       tenantId, conversationId: message.conversationId, kind, dedupKey, createdAt: message.createdAt,
     } });
   } catch { console.error("[reports] contexto do envio não registrado"); }

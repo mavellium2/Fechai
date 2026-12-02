@@ -10,6 +10,7 @@ import { dateLabel } from "@/lib/format";
 import { planOf } from "@/modules/billing/plans";
 import { partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
 import { attendanceOf } from "@/modules/scheduling/dimensions";
+import { appointmentWhereForUnits, conversationWhereForUnits, leadWhereForUnits, type UnitScope } from "@/modules/units/units";
 import {
   costPerLeadCents as costPerLeadManual,
   reasonLabel,
@@ -455,20 +456,28 @@ async function classifyWindow(tenantId: string, from: Date | null, toExcl: Date,
  * configurável e agregação por bucket em memória (mesmo custo da sparkline,
  * ainda barato na escala de uma conta).
  */
-export async function computePeriodReport(tenantId: string, range: ReportRange, options: { assumptions?: MonthlyAssumptions; agentIds?: string[] } = {}): Promise<PeriodReport> {
+export async function computePeriodReport(tenantId: string, range: ReportRange, options: {
+  assumptions?: MonthlyAssumptions;
+  agentIds?: string[];
+  /** SEG-07: só as unidades do recorte (conversas pelo número, consultas pela unidade). */
+  units?: Pick<UnitScope, "ids" | "primaryId">;
+} = {}): Promise<PeriodReport> {
   const { from, to, bucket, prevFrom, prevTo } = range;
   const toExcl = new Date(to.getTime() + 1);
   const prevLt = prevTo ? new Date(prevTo.getTime() + 1) : undefined;
   const agentScope = options.agentIds?.length ? { agentId: { in: options.agentIds } } : {};
-  const leadScope = { tenantId, isTest: false, ...(options.agentIds?.length ? { conversation: { ...agentScope, isTest: false } } : {}) };
-  const conversationScope = { tenantId, isTest: false, lead: { isTest: false }, ...agentScope };
+  const unitLeads = options.units ? leadWhereForUnits(options.units) : {};
+  const unitConversations = options.units ? conversationWhereForUnits(options.units) : {};
+  const unitAppointments = options.units ? appointmentWhereForUnits(options.units) : {};
+  const leadScope = { tenantId, isTest: false, ...(options.agentIds?.length ? { conversation: { ...agentScope, isTest: false } } : {}), AND: [unitLeads] };
+  const conversationScope = { tenantId, isTest: false, lead: { isTest: false }, ...agentScope, AND: [unitConversations] };
   // Competência inteira: as premissas do mensal, inclusive as herdadas do último mês revisado.
   const config = options.assumptions ?? await periodAssumptions(tenantId, from, toExcl);
   const isEvaluation = (a: { source: string; agentId: string | null; kind: string | null; serviceType: string | null }) => isAgentEvaluation(a, config);
   // Mesmo recorte de agendamentos do mensal: não cancelado, lead real e conversa
   // real quando existe (a consulta sem conversa se liga ao contato pelo lead).
   const appointmentScope = { tenantId, ...agentScope, status: { not: "canceled" },
-    lead: { isTest: false }, OR: [{ conversationId: null }, { conversation: { isTest: false } }] };
+    lead: { isTest: false }, OR: [{ conversationId: null }, { conversation: { isTest: false } }], AND: [unitAppointments] };
 
   const [
     leadRows,
@@ -1023,7 +1032,7 @@ export async function computeFinancialSummary(
     }
     const agentIds = [...countByAgent.keys()].filter((id): id is string => id !== null);
     const agentRows = agentIds.length
-      ? await prisma.agent.findMany({ where: { id: { in: agentIds } }, select: { id: true, name: true } })
+      ? await prisma.agent.findMany({ where: { tenantId, id: { in: agentIds } }, select: { id: true, name: true } })
       : [];
     const agentNameById = new Map(agentRows.map((a) => [a.id, a.name]));
     byAgent = [...countByAgent.entries()]

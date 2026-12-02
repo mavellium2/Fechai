@@ -252,7 +252,7 @@ export async function uploadCampaignAsset(formData: FormData): Promise<Result> {
   const instruction = String(formData.get("instruction") ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 500) || null;
   const usage = parseUsage(formData.get("usage"));
 
-  const count = await prisma.campaignAsset.count({ where: { campaignId: campaign.id } });
+  const count = await prisma.campaignAsset.count({ where: { campaignId: campaign.id, tenantId: actor.tenantId } });
   if (count >= 30) return { ok: false, code: "validation", error: "A campanha pode ter até 30 mídias." };
 
   const stored = await storeCampaignAsset(actor.tenantId, file);

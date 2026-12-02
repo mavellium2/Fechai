@@ -3,7 +3,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/modules/scheduling/clinicorp", () => ({ readClinicorpReport: vi.fn() }));
 import { evaluateMonthlyMetrics, type MonthlyAppointment, type MonthlyConversation, type MonthlyInput } from "@/modules/reports/monthly";
 import { monthlyWindow } from "@/modules/reports/monthly-config";
-import { cohortStatusOf, median, monthlyComparison, type Split } from "@/modules/reports/monthly-data";
+import { cohortStatusOf, monthlyComparison, type Split } from "@/modules/reports/monthly-data";
+import { median } from "@/modules/reports/monthly-operations";
 import { local, v2Config, v2Input } from "./fixtures/monthly-report-v2";
 
 const data = (input: MonthlyInput = v2Input()) => evaluateMonthlyMetrics(input).data;

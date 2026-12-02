@@ -35,6 +35,50 @@ jobs:
       - run: npm run lint
       - run: npm test
 
+  # Isolamento entre contas no banco de verdade (SEG-02): duas contas, e a conta
+  # A tenta ler e alterar ids da conta B em cada área. A extensão de escopo
+  # roda em modo `throw`, então consulta sem `tenantId` também reprova aqui.
+  # Sem banco, `npm test` pula estas suítes; por isso o job próprio com Postgres.
+  integracao:
+    name: Integracao (banco)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # O schema usa a extensão `vector`: a imagem padrão do Postgres não serve.
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fechai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fechai_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    env:
+      CRM_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fechai_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      TENANT_SCOPE_GUARD: throw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      # DATABASE_URL só neste passo: os testes recusam rodar quando ela aponta
+      # para a mesma base de teste (proteção para o computador de quem roda).
+      - run: npx prisma db push --skip-generate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fechai_test?schema=public
+      - run: npx vitest run tests/*.integration.test.ts
+
   # O build roda aqui, no runner do GitHub, e não na VPS: `next build` consumia
   # a máquina de produção por 30+ minutos e derrubava o que estava no ar. A VPS
   # só baixa a imagem pronta (e só as camadas que mudaram).
@@ -84,7 +128,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=fechai-prod
 
   deploy:
-    needs: [verificacoes, imagem]
+    needs: [verificacoes, integracao, imagem]
     runs-on: ubuntu-latest
     permissions:
       contents: read

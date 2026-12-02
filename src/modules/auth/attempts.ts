@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 
 /**
  * Contexto da requisição de login e a trilha de auditoria de tentativas.
@@ -36,7 +37,9 @@ export type AttemptReason =
   | "ip_blocked"
   | "google_unverified"
   | "google_no_account"
-  | "google_no_password_account";
+  | "google_no_password_account"
+  /** Senha certa (ou Google válido), acesso desativado pela clínica (SEG-06). */
+  | "inactive";
 
 /**
  * Best-effort: uma falha ao gravar a auditoria não pode impedir alguém de
@@ -100,11 +103,14 @@ async function echoToAuditLog(input: {
     // milhares de eventos de bot tentando e-mails aleatórios, afogando o que
     // interessa. Isso continua em `LoginAttempt`, que é onde se investiga
     // ataque — a trilha do admin é sobre contas reais.
+    // A tentativa de login ainda não tem conta: é o e-mail que diz de quem é.
     const user = email
-      ? await prisma.user.findUnique({
-          where: { email },
-          select: { id: true, email: true, role: true, tenantId: true },
-        })
+      ? await systemScope("login: usuário pelo e-mail", () =>
+          prisma.user.findUnique({
+            where: { email },
+            select: { id: true, email: true, role: true, tenantId: true },
+          }),
+        )
       : null;
     if (!user) return;
 

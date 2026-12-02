@@ -2,7 +2,7 @@
 
 ## `/conversas`
 
-- `ConversationList` mostra contato, última mensagem, agente atribuído e prioridade. `ConversationFilters` e `ConversationSearch` mantêm filtros na URL.
+- `ConversationList` mostra contato, última mensagem, agente atribuído e prioridade. `ConversationFilters` e `ContactSearchForm` mantêm filtros na URL.
 - `ConversationThread` mostra histórico, autoria, áudio, datas e cartão de satisfação. A resposta da equipe pelo celular da clínica aparece como "Fulana · pelo celular da clínica" ou "Não identificado · pelo celular da clínica" (CRM-09). A busca no histórico é local ao conteúdo carregado.
 - `SendMessageForm` oferece texto, voz sintetizada quando disponível e áudio gravado. Na aba Testes, também é possível escrever como se fosse o contato.
 - `ContactPanel` abre resumo, dados, variáveis, campanhas e próximo agendamento. Campos ausentes aparecem como **Não informado**.

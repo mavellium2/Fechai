@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
+import { ensurePrimaryUnit, resolveUnitId } from "@/modules/units/units";
+import { teamLimitProblem } from "@/modules/billing/team-limits";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { randomBytes } from "node:crypto";
@@ -88,8 +90,10 @@ const EVOLUTION_WHATSAPP_NOT_ENABLED =
  * (`@@unique([tenantId, provider])`): a Evolution e a Meta ficam conectadas ao
  * mesmo tempo, e mexer numa nunca toca na outra.
  */
-const instanceKey = (tenantId: string, provider: "evolution" | "meta") => ({
-  tenantId_provider: { tenantId, provider },
+const instanceKey = (tenantId: string, provider: "evolution" | "meta", unitId: string) => ({
+  // SEG-07: uma linha por provedor POR UNIDADE. Sem unidade escolhida na tela,
+  // é a principal (`resolveUnitId`), e a conta de uma unidade segue igual.
+  tenantId_provider_unitId: { tenantId, provider, unitId },
 });
 
 /**
@@ -98,7 +102,8 @@ const instanceKey = (tenantId: string, provider: "evolution" | "meta") => ({
  * respondido pelo número em que escreveu (ver `modules/whatsapp/instances.ts`).
  */
 export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, String(formData.get("unitId") ?? "") || null);
   if (!(await tenantCanUseMetaWhatsapp(tenantId))) {
     return { ok: false, error: META_WHATSAPP_NOT_ENABLED };
   }
@@ -121,7 +126,7 @@ export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectR
 
   const { phoneNumberId, businessAccountId, accessToken, appSecret } = parsed.data;
   const current = await prisma.whatsappInstance.findUnique({
-    where: instanceKey(tenantId, "meta"),
+    where: instanceKey(tenantId, "meta", unitId),
   });
   if (hasPendingCoexistence(current?.metaCoexistenceSync, phoneNumberId)) {
     return { ok: false, error: "A conexão pelo WhatsApp Business ainda não foi concluída. Use o botão de conexão pela Meta para continuar." };
@@ -145,9 +150,10 @@ export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectR
     // dizem por onde falaram, e a linha que já existe é a resposta certa.
     if (!previous) await stampLegacyConversations(tenantId);
     const row = await prisma.whatsappInstance.upsert({
-      where: instanceKey(tenantId, "meta"),
+      where: instanceKey(tenantId, "meta", unitId),
       create: {
         tenantId,
+        unitId,
         provider: "meta",
         status: "connected",
         externalId: phoneNumberId,
@@ -198,13 +204,14 @@ export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectR
 }
 
 /** Revalida credenciais Meta preservadas depois de um disconnect local. */
-export async function reconnectMetaWhatsapp(): Promise<MetaConnectResult> {
-  const { tenantId } = await requireTenant();
+export async function reconnectMetaWhatsapp(requestedUnit?: string): Promise<MetaConnectResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
   if (!(await tenantCanUseMetaWhatsapp(tenantId))) {
     return { ok: false, error: META_WHATSAPP_NOT_ENABLED };
   }
   const instance = await prisma.whatsappInstance.findUnique({
-    where: instanceKey(tenantId, "meta"),
+    where: instanceKey(tenantId, "meta", unitId),
     select: { id: true, status: true, metaDisplayPhone: true, metaCoexistenceSync: true, ...WHATSAPP_PROVIDER_SELECT },
   });
   if (!instance) {
@@ -224,7 +231,7 @@ export async function reconnectMetaWhatsapp(): Promise<MetaConnectResult> {
       console.error("[whatsapp meta] falha ao reinscrever WABA", err);
     });
     await prisma.whatsappInstance.update({
-      where: instanceKey(tenantId, "meta"),
+      where: instanceKey(tenantId, "meta", unitId),
       data: { status: "connected", externalId: instance.metaPhoneNumberId },
     });
     revalidatePath("/integracoes");
@@ -243,8 +250,10 @@ export async function reconnectMetaWhatsapp(): Promise<MetaConnectResult> {
   }
 }
 
-export async function connectWhatsapp(): Promise<ConnectResult> {
-  const { tenantId } = await requireTenant();
+export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
+  const primary = await ensurePrimaryUnit(tenantId);
   if (!(await isEvolutionEnabled(tenantId))) {
     return { ok: false, error: EVOLUTION_WHATSAPP_NOT_ENABLED };
   }
@@ -256,7 +265,7 @@ export async function connectWhatsapp(): Promise<ConnectResult> {
 
   try {
     const existing = await prisma.whatsappInstance.findUnique({
-      where: instanceKey(tenantId, "evolution"),
+      where: instanceKey(tenantId, "evolution", unitId),
     });
 
     // Instância que existe mas NÃO está conectada: desloga antes de pedir o QR.
@@ -319,9 +328,14 @@ export async function connectWhatsapp(): Promise<ConnectResult> {
 
     // Instância já criada: só atualiza o QR. Recriar com o mesmo nome devolve
     // 403 da Evolution (instância em uso) e quebrava a tela na 2ª visita.
+    // SEG-22: número novo conta no limite do plano.
+    if (!existing?.externalId) {
+      const limit = await teamLimitProblem(tenantId, "whatsappNumbers");
+      if (limit) return { ok: false, error: limit };
+    }
     const res = externalId
       ? { externalId, ...(await provider.getQrCode(externalId)) }
-      : await provider.createInstance(tenantId);
+      : await provider.createInstance(tenantId, unitId === primary.id ? {} : { unitKey: unitId });
 
     // Reaponta o webhook a cada conexão, não só ao criar: instâncias criadas
     // antes desta correção ficaram penduradas no webhook global (sem o header
@@ -339,8 +353,8 @@ export async function connectWhatsapp(): Promise<ConnectResult> {
     // antes ainda não dizem por onde falaram (ver `stampLegacyConversations`).
     if (!existing) await stampLegacyConversations(tenantId);
     await prisma.whatsappInstance.upsert({
-      where: instanceKey(tenantId, "evolution"),
-      create: { tenantId, provider: "evolution", externalId: res.externalId, status: res.status },
+      where: instanceKey(tenantId, "evolution", unitId),
+      create: { tenantId, unitId, provider: "evolution", externalId: res.externalId, status: res.status },
       update: { externalId: res.externalId, status: res.status },
     });
     revalidatePath("/integracoes");
@@ -351,8 +365,9 @@ export async function connectWhatsapp(): Promise<ConnectResult> {
   }
 }
 
-export async function refreshWhatsappStatus(): Promise<ConnectResult> {
-  const { tenantId } = await requireTenant();
+export async function refreshWhatsappStatus(requestedUnit?: string): Promise<ConnectResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
   // Pedir o QR gasta o `QRCODE_LIMIT` da Evolution: com o QR desligado pelo
   // admin nem pergunta ao provedor.
   if (!(await isEvolutionEnabled(tenantId))) {
@@ -360,7 +375,7 @@ export async function refreshWhatsappStatus(): Promise<ConnectResult> {
   }
   // Só a linha da Evolution: a Meta não usa código QR e tem a sua própria.
   const instance = await prisma.whatsappInstance.findUnique({
-    where: instanceKey(tenantId, "evolution"),
+    where: instanceKey(tenantId, "evolution", unitId),
   });
   if (!instance?.externalId) return { ok: false, error: "Nenhuma instância criada ainda." };
   const provider = getWhatsAppProvider("evolution");
@@ -369,7 +384,7 @@ export async function refreshWhatsappStatus(): Promise<ConnectResult> {
   try {
     const res = await provider.getQrCode(instance.externalId);
     await prisma.whatsappInstance.update({
-      where: instanceKey(tenantId, "evolution"),
+      where: instanceKey(tenantId, "evolution", unitId),
       data: { status: res.status },
     });
 
@@ -405,13 +420,14 @@ type WhatsappControlResult = { ok: boolean; error?: string; info?: string };
  * O provedor vem da tela e é validado aqui: Server Action é um endpoint
  * público, e "qualquer string" cairia na conexão errada.
  */
-export async function disconnectWhatsapp(requested: string): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+export async function disconnectWhatsapp(requested: string, requestedUnit?: string): Promise<WhatsappControlResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
   if (!isWhatsappProviderName(requested)) {
     return { ok: false, error: "Conexão de WhatsApp inválida." };
   }
   const instance = await prisma.whatsappInstance.findUnique({
-    where: instanceKey(tenantId, requested),
+    where: instanceKey(tenantId, requested, unitId),
   });
   if (!instance?.externalId) return { ok: false, error: "Nenhum número conectado." };
   const provider = getWhatsAppProviderForInstance(instance);
@@ -442,7 +458,7 @@ export async function disconnectWhatsapp(requested: string): Promise<WhatsappCon
   }
 
   await prisma.whatsappInstance.update({
-    where: instanceKey(tenantId, requested),
+    where: instanceKey(tenantId, requested, unitId),
     data: { status: "disconnected" },
   });
   // Desligado pelo painel é decisão, não falha: uma queda em aberto termina aqui.
@@ -479,7 +495,7 @@ export async function disconnectWhatsapp(requested: string): Promise<WhatsappCon
  * agentes — o mesmo campo que o `runAgentTurn` respeita para calar o bot.
  */
 export async function setWhatsappAgentEnabled(enabled: boolean): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const agent = await prisma.agent.findFirst({
     where: { tenantId, archived: false },
     orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
@@ -487,7 +503,7 @@ export async function setWhatsappAgentEnabled(enabled: boolean): Promise<Whatsap
   });
   if (!agent) return { ok: false, error: "Nenhum agente nesta conta." };
 
-  await prisma.agent.update({ where: { id: agent.id }, data: { enabled } });
+  await prisma.agent.update({ where: { tenantId, id: agent.id }, data: { enabled } });
   revalidatePath("/integracoes");
   revalidatePath("/agentes");
   revalidatePath(`/agentes/${agent.id}`);
@@ -503,8 +519,9 @@ export async function setWhatsappAgentEnabled(enabled: boolean): Promise<Whatsap
 export async function setWhatsappAgentReplies(
   requested: string,
   enabled: boolean,
+  requestedUnit?: string,
 ): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   if (!isWhatsappProviderName(requested) || typeof enabled !== "boolean") {
     return { ok: false, error: "Conexão de WhatsApp inválida." };
   }
@@ -514,8 +531,10 @@ export async function setWhatsappAgentReplies(
   if (requested === "evolution" && !(await isEvolutionEnabled(tenantId))) {
     return { ok: false, error: EVOLUTION_WHATSAPP_NOT_ENABLED };
   }
+  // SEG-07: só o número desta unidade; os das outras unidades não mudam.
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
   const updated = await prisma.whatsappInstance.updateMany({
-    where: { tenantId, provider: requested },
+    where: { tenantId, provider: requested, unitId },
     data: { agentReplies: enabled },
   });
   if (updated.count === 0) return { ok: false, error: "Esta conexão ainda não foi configurada." };
@@ -531,7 +550,7 @@ export async function setWhatsappAgentReplies(
 
 /** Configura se o agente ignora mensagens de grupos do WhatsApp. */
 export async function setWhatsappIgnoreGroups(ignore: boolean): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   await prisma.tenant.update({ where: { id: tenantId }, data: { whatsappIgnoreGroups: ignore } });
   revalidatePath("/integracoes");
   return {
@@ -552,7 +571,7 @@ export async function blockWhatsappNumber(
   phone: string,
   label: string,
 ): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
 
   if (!isBlockablePhone(phone)) {
     return { ok: false, error: "Número incompleto — informe DDD e o número." };
@@ -590,7 +609,7 @@ export async function blockWhatsappNumber(
 /** Desbloqueia (remove da lista). O histórico anterior ao bloqueio continua
  *  em Conversas — bloquear nunca apagou nada. */
 export async function unblockWhatsappNumber(id: string): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
 
   const row = await prisma.whatsappBlockedNumber.findFirst({
     where: { id, tenantId },
@@ -649,7 +668,7 @@ export async function updateWidgetConfig(
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
 
   const currentTenant = await prisma.tenant.findUnique({
     where: { id: tenantId },
@@ -735,7 +754,7 @@ export async function updateWidgetConfig(
  * embutida, sem mudar nada no site do cliente.
  */
 export async function setWidgetEnabled(enabled: boolean): Promise<WidgetConfigResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: tenantId },
@@ -777,7 +796,7 @@ export async function setCalendarFeatureAction(
   key: CalendarFeatureKey,
   enabled: boolean,
 ): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
 
   const before = await prisma.calendarFeatures.findUnique({
     where: { tenantId },
@@ -812,7 +831,7 @@ export async function setCalendarFeatureAction(
 
 /** Desliga o espelhamento sem desfazer a autorização do Google. */
 export async function setGoogleSyncEnabled(enabled: boolean): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const { count } = await prisma.calendarIntegration.updateMany({
     where: { tenantId },
     data: { syncEnabled: enabled },
@@ -824,7 +843,7 @@ export async function setGoogleSyncEnabled(enabled: boolean): Promise<WhatsappCo
 }
 
 export async function disconnectGoogleAction(): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   await disconnectGoogleCalendar(tenantId);
 
   // Desconectar apaga os tokens do OAuth: reconectar exige o consentimento do
@@ -863,7 +882,7 @@ export async function connectClinicorpAction(
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const parsed = clinicorpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
@@ -914,7 +933,7 @@ export async function saveClinicorpSettingsAction(
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const parsed = clinicorpSettingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
@@ -948,7 +967,7 @@ export async function setClinicorpToggle(
   field: "syncEnabled" | "checkAvailability",
   enabled: boolean,
 ): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const { count } = await prisma.clinicorpIntegration.updateMany({
     where: { tenantId },
     data: { [field]: enabled },
@@ -960,7 +979,7 @@ export async function setClinicorpToggle(
 }
 
 export async function disconnectClinicorpAction(): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   await disconnectClinicorp(tenantId);
 
   await recordAudit({
@@ -975,17 +994,17 @@ export async function disconnectClinicorpAction(): Promise<WhatsappControlResult
 
 /** Profissionais para o seletor — buscado sob demanda, não a cada render. */
 export async function loadClinicorpProfessionalsAction() {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   return listClinicorpProfessionals(tenantId);
 }
 
 export async function loadClinicorpCategoriesAction() {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   return listClinicorpCategories(tenantId);
 }
 
 export async function testClinicorpConnectionAction(): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const result = await testClinicorpConnection(tenantId);
   revalidatePath("/integracoes");
   revalidatePath("/agenda");
@@ -1017,7 +1036,7 @@ export async function connectIcloudAction(
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const parsed = icloudSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
@@ -1065,7 +1084,7 @@ export async function saveIcloudSettingsAction(
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const calendarUrl = String(formData.get("calendarUrl") ?? "").trim();
   if (!calendarUrl) return { ok: false, error: "Escolha o calendário que recebe os horários." };
   const busy = formData.getAll("busyCalendarUrls").map(String);
@@ -1105,7 +1124,7 @@ export async function setIcloudToggle(
   enabled: boolean,
 ): Promise<WhatsappControlResult> {
   if (field !== "syncEnabled" && field !== "checkAvailability") return { ok: false, error: "Opção inválida." };
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const { count } = await prisma.icloudCalendarIntegration.updateMany({
     where: { tenantId },
     data: { [field]: enabled },
@@ -1118,7 +1137,7 @@ export async function setIcloudToggle(
 }
 
 export async function testIcloudConnectionAction(): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   const result = await testIcloudConnection(tenantId);
   revalidatePath("/integracoes");
   revalidatePath("/agenda");
@@ -1126,7 +1145,7 @@ export async function testIcloudConnectionAction(): Promise<WhatsappControlResul
 }
 
 export async function disconnectIcloudAction(): Promise<WhatsappControlResult> {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
   await disconnectIcloud(tenantId);
 
   await recordAudit({

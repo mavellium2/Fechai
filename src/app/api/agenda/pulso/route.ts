@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { requireProductAccess } from "@/lib/require-product";
-import { readAgendaPulse } from "@/modules/scheduling/agenda-pulse";
+import { agendaUnitScope, readAgendaPulse } from "@/modules/scheduling/agenda-pulse";
 
 /**
  * Versão da agenda do mês, para a `/agenda` ao vivo (`AgendaLiveRefresh`).
@@ -12,7 +12,7 @@ import { readAgendaPulse } from "@/modules/scheduling/agenda-pulse";
  */
 export async function GET(request: Request) {
   await requireProductAccess();
-  const { tenantId } = await requireTenant();
+  const { tenantId, member } = await requirePermission("agenda:operar");
 
   const params = new URL(request.url).searchParams;
   const year = Number(params.get("ano"));
@@ -21,6 +21,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Mês inválido." }, { status: 400 });
   }
 
-  const pulse = await readAgendaPulse(tenantId, year, month);
+  // SEG-07: o mesmo recorte por unidade da página (senão a versão nunca bate).
+  const scope = await agendaUnitScope(tenantId, member, params.get("unidade"));
+  const pulse = await readAgendaPulse(tenantId, year, month, scope);
   return NextResponse.json(pulse, { headers: { "Cache-Control": "private, no-store" } });
 }

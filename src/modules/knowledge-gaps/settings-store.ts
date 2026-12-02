@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { normalizeGroupId } from "@/modules/agent-engine/handoff";
+import { normalizeGroupId } from "@/modules/agent-engine/handoff-config";
 import { TIMEZONES } from "@/modules/scheduling/time";
 import { parseGapSettings, type GapResponders, type GapSettings } from "./settings";
 

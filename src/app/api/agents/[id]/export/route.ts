@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireTenant } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { buildAgentPackage } from "@/modules/agent-engine/transfer";
 import { safeAgentFilename } from "@/modules/agent-engine/agent-package";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { tenantId } = await requireTenant();
+  const { tenantId } = await requirePermission("agentes:configurar");
   const { id } = await params;
   const portable = await buildAgentPackage(id, tenantId);
   if (!portable) {

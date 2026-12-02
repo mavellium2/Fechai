@@ -84,15 +84,15 @@ export async function registerKnowledgeGap(input: {
 
     if (match) {
       const existing = await prisma.knowledgeGapOccurrence.findUnique({
-        where: { gapId_conversationId: { gapId: match, conversationId: input.conversationId } },
+        where: { gapId_conversationId: { gapId: match, conversationId: input.conversationId }, tenantId: input.tenantId },
         select: { id: true },
       });
       if (existing) {
         await prisma.knowledgeGapOccurrence.update({
-          where: { id: existing.id },
+          where: { id: existing.id, tenantId: input.tenantId },
           data: { askedAt: now, messageId: lastUser?.id ?? null, question },
         });
-        await prisma.knowledgeGap.update({ where: { id: match }, data: { lastAskedAt: now } });
+        await prisma.knowledgeGap.update({ where: { id: match, tenantId: input.tenantId }, data: { lastAskedAt: now } });
         return { status: "repeated", gapId: match, mode };
       }
       try {
@@ -108,7 +108,7 @@ export async function registerKnowledgeGap(input: {
             },
           }),
           prisma.knowledgeGap.update({
-            where: { id: match },
+            where: { id: match, tenantId: input.tenantId },
             data: { askedCount: { increment: 1 }, lastAskedAt: now },
           }),
         ]);
