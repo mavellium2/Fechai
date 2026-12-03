@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { allVariableDefinitions } from "@/modules/agent-engine/variable-definitions";
 import { parseConversationVariables, parseVariableDefinitions } from "@/modules/agent-engine/variables";
+import { leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 import { lockCrmAdmission } from "./admission";
 import { realBoardLeads } from "./lead-scope";
 import { recordCrmTrail } from "./trail";
@@ -80,12 +81,15 @@ export async function editContactProfile(input: {
   profile: ContactProfileInput;
   via: ContactProfileVia;
   actorUserId?: string;
+  contactScope?: UnitScopeIds | null;
 }): Promise<ContactProfileResult> {
-  const { tenantId, leadId, profile, via } = input;
+  const { tenantId, leadId, profile, via, contactScope } = input;
   const result = await prisma.$transaction(async (db): Promise<ContactProfileResult> => {
     if (via === "crm") await lockCrmAdmission(db, tenantId, "shared");
     const lead = await db.lead.findFirst({
-      where: via === "crm" ? { ...realBoardLeads(tenantId), id: leadId } : { tenantId, id: leadId, isTest: false },
+      where: via === "crm"
+        ? { ...realBoardLeads(tenantId), id: leadId }
+        : { tenantId, id: leadId, isTest: false, ...(contactScope && leadWhereForUnits(contactScope)) },
       select: {
         id: true, name: true, whatsappName: true, nameEditedAt: true,
         conversation: { select: {

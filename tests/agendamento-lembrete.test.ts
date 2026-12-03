@@ -40,11 +40,12 @@ const metaTemplateSend = vi.hoisted(() => vi.fn(async (...args: unknown[]) => {
   void args;
   return "wamid-template";
 }));
+const getMetaConnection = vi.hoisted(() => vi.fn(async () => ({ provider: { sendBroadcastTemplate: metaTemplateSend } })));
 
 vi.mock("../src/lib/prisma", () => ({ prisma: db }));
 vi.mock("../src/modules/whatsapp", () => ({ getWhatsAppProvider: () => provider }));
 vi.mock("../src/modules/broadcasts/connection", () => ({
-  getBroadcastConnection: async () => ({ provider: { sendBroadcastTemplate: metaTemplateSend } }),
+  getBroadcastConnection: getMetaConnection,
 }));
 
 vi.mock("@/modules/scheduling/reminder-dispatch", () => ({
@@ -499,6 +500,10 @@ describe("Varredura (scanAndSendReminders)", () => {
     lead: { phone: "5511999990000", name: "Maria", isTest: false },
   });
 
+  const confirmationTarget = (startsAt = consultaAmanha().startsAt, operation: "send" | "manual" = "send") => ({
+    tenantId: CONTA, id: "appt-1", startsAt, appointmentWhere: { unitId: { in: ["unit-1"] } }, operation, userId: "u",
+  });
+
   const campaignLink = {
     tenantId: CONTA, leadId: "lead-campanha", assignedAt: new Date("2026-09-15"),
     campaign: { id: "campanha", startsAt: new Date("2026-09-15"), endsAt: new Date("2026-09-18"), rules: { reminders: "off" } },
@@ -572,7 +577,7 @@ describe("Varredura (scanAndSendReminders)", () => {
     it("o envio manual da equipe passa durante a pausa", async () => {
       acaoConfigurada();
       consultas([consultaAmanha()]);
-      expect(await scanAndSendReminders(AGORA, { tenantId: CONTA, id: "appt-1", operation: "send", userId: "u" }))
+      expect(await scanAndSendReminders(AGORA, confirmationTarget()))
         .toMatchObject({ sent: 1 });
       expect(provider.sendMessage).toHaveBeenCalledTimes(1);
     });
@@ -650,14 +655,14 @@ describe("Varredura (scanAndSendReminders)", () => {
     expect(provider.sendMessage).not.toHaveBeenCalled();
     expect(db.message.create).not.toHaveBeenCalled();
     expect(db.appointment.update).toHaveBeenCalledWith({
-      where: { id: "appt-1" }, data: { remindersSent: { set: [UM_DIA] } },
+      where: { id: "appt-1", tenantId: CONTA }, data: { remindersSent: { set: [UM_DIA] } },
     });
   });
 
   it("envio manual não recupera o modelo da véspera no dia da consulta", async () => {
     acaoConfigurada({ reminders: [{ minutesBefore: UM_DIA, template: "É amanhã." }] });
     consultas([{ ...consultaAmanha(), startsAt: new Date("2026-09-16T18:00:00Z") }]);
-    expect(await scanAndSendReminders(AGORA, { tenantId: CONTA, id: "appt-1", operation: "send", userId: "u" }))
+    expect(await scanAndSendReminders(AGORA, confirmationTarget(new Date("2026-09-16T18:00:00Z"))))
       .toMatchObject({ sent: 0, reason: "outside_window" });
     expect(provider.sendMessage).not.toHaveBeenCalled();
   });
@@ -665,18 +670,18 @@ describe("Varredura (scanAndSendReminders)", () => {
   it("a equipe ainda pode registrar uma confirmação feita por fora no próprio dia", async () => {
     acaoConfigurada({ reminders: [{ minutesBefore: UM_DIA, template: "É amanhã." }] });
     consultas([{ ...consultaAmanha(), startsAt: new Date("2026-09-16T18:00:00Z") }]);
-    expect(await scanAndSendReminders(AGORA, { tenantId: CONTA, id: "appt-1", operation: "manual", userId: "u" }))
+    expect(await scanAndSendReminders(AGORA, confirmationTarget(new Date("2026-09-16T18:00:00Z"), "manual")))
       .toMatchObject({ sent: 0 });
     expect(provider.sendMessage).not.toHaveBeenCalled();
     expect(db.appointment.update).toHaveBeenCalledWith({
-      where: { id: "appt-1" }, data: { remindersSent: { set: [UM_DIA] } },
+      where: { id: "appt-1", tenantId: CONTA }, data: { remindersSent: { set: [UM_DIA] } },
     });
   });
 
   it("envio manual não antecipa um modelo de amanhã para dois dias antes", async () => {
     acaoConfigurada({ reminders: [{ minutesBefore: UM_DIA, template: "É amanhã." }] });
     consultas([{ ...consultaAmanha(), startsAt: new Date("2026-09-18T18:00:00Z") }]);
-    expect(await scanAndSendReminders(AGORA, { tenantId: CONTA, id: "appt-1", operation: "send", userId: "u" }))
+    expect(await scanAndSendReminders(AGORA, confirmationTarget(new Date("2026-09-18T18:00:00Z"))))
       .toMatchObject({ sent: 0, reason: "outside_window" });
     expect(provider.sendMessage).not.toHaveBeenCalled();
   });
@@ -684,9 +689,21 @@ describe("Varredura (scanAndSendReminders)", () => {
   it("envio manual pode antecipar o horário dentro da própria véspera", async () => {
     acaoConfigurada({ reminders: [{ minutesBefore: UM_DIA, sendTime: "16:00", template: "É amanhã." }] });
     consultas([consultaAmanha()]);
-    expect(await scanAndSendReminders(AGORA, { tenantId: CONTA, id: "appt-1", operation: "send", userId: "u" }))
+    const target = confirmationTarget();
+    expect(await scanAndSendReminders(AGORA, target))
       .toMatchObject({ sent: 1 });
     expect(provider.sendMessage).toHaveBeenCalledOnce();
+    for (const query of [db.tenantAction.findMany, db.agent.findMany]) {
+      expect(query).toHaveBeenCalledTimes(2);
+      for (const [args] of query.mock.calls) expect(args.where.tenantId).toBe(CONTA);
+    }
+    const targetFilters = expect.arrayContaining([{ id: target.id, startsAt: target.startsAt }, target.appointmentWhere]);
+    expect(db.appointment.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      where: expect.objectContaining({ tenantId: CONTA, AND: targetFilters }),
+    }));
+    expect(db.appointment.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ tenantId: CONTA, AND: targetFilters }),
+    }));
   });
 
   it("lembrete próprio de duas horas continua saindo hoje sem enviar o da véspera", async () => {
@@ -700,7 +717,7 @@ describe("Varredura (scanAndSendReminders)", () => {
     expect(await scanAndSendReminders(AGORA)).toMatchObject({ sent: 1 });
     expect(provider.sendMessage).toHaveBeenCalledWith("inst-1", "5511999990000", "Sua consulta é hoje às 11:00.");
     expect(db.appointment.update).toHaveBeenCalledWith({
-      where: { id: "appt-1" }, data: { remindersSent: { set: [UM_DIA, 120] }, reminderSentAt: AGORA },
+      where: { id: "appt-1", tenantId: CONTA }, data: { remindersSent: { set: [UM_DIA, 120] }, reminderSentAt: AGORA },
     });
   });
 
@@ -766,7 +783,7 @@ describe("Varredura (scanAndSendReminders)", () => {
     expect(provider.sendMessage).not.toHaveBeenCalled();
     expect(db.message.create).not.toHaveBeenCalled();
     expect(db.appointment.update).toHaveBeenCalledWith({
-      where: { id: "appt-1" },
+      where: { id: "appt-1", tenantId: CONTA },
       data: { remindersSent: { set: [UMA_SEMANA, UM_DIA] } },
     });
   });
@@ -1033,15 +1050,16 @@ describe("Lembretes com as duas conexões (QR e Meta)", () => {
       }]);
     }
 
-    it("manda o template aprovado, nunca texto livre", async () => {
+    it("envia o template aprovado pelo número Meta da conversa", async () => {
       comTemplate(TEMPLATE);
-      consulta(foraDaJanela);
-      db.whatsappInstance.findMany.mockResolvedValue([META]);
+      consulta({ ...foraDaJanela, whatsappInstanceId: "meta-filial" });
+      db.whatsappInstance.findMany.mockResolvedValue([META, { ...META, id: "meta-filial", externalId: "phone-meta-filial" }]);
 
       const r = await scanAndSendReminders(AGORA);
 
       expect(r.sent).toBe(1);
       expect(provider.sendMessage).not.toHaveBeenCalled();
+      expect(getMetaConnection).toHaveBeenCalledExactlyOnceWith(CONTA, "phone-meta-filial");
       expect(metaTemplateSend).toHaveBeenCalledWith("5511999990000", expect.objectContaining({ name: "lembrete_consulta" }), ["Maria", "05:00"]);
       expect(db.message.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ content: expect.stringContaining("Olá Maria") }),

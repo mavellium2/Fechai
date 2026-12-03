@@ -1,5 +1,9 @@
 # Conversas — Histórico
 
+### 2026-12-02 — Canal do envio manual por unidade
+
+O envio de texto ou áudio pelo painel valida a unidade da conversa e limita a seleção do número ao recorte do membro.
+
 ### 2026-11-25 — Responsável, transferência e aviso no grupo
 
 - **Arquivos** `actions.ts`, `ConversationThread.tsx`, `ConversationTransfer.tsx`, `page.tsx`, `crm/assignments.ts`, `crm/handoff-panel.ts`, `agent-engine/conversation.ts`.

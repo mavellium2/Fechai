@@ -38,6 +38,7 @@ export function unitsMock() {
     listUnits: vi.fn(async () => [PRIMARY_UNIT]),
     unitAgentId: vi.fn(async () => null),
     unitsOfMember: vi.fn(async () => null),
+    memberUnitScope: vi.fn(async () => null),
     conversationUnitWhere: vi.fn(async () => ({})),
     appointmentUnitWhere: vi.fn(async () => ({})),
     resolveUnitScope: vi.fn(async () => ({ units: [PRIMARY_UNIT], selected: null, ids: null, primaryId: PRIMARY_UNIT_ID, restricted: false })),

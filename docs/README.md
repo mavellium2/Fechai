@@ -18,7 +18,7 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 | Campanhas | `/campanhas` | [Campanhas e atribuição de tráfego](resultados/campanhas/_index.md) |
 | Relatórios | `/relatorios` | [Operacional e financeiro](resultados/relatorios/_index.md) · [Relatório mensal](resultados/relatorio-mensal/_index.md) · [Qualidade dos leads](resultados/qualidade-dos-leads/_index.md) · [Satisfação](atendimento/satisfacao/_index.md) |
 | Integrações | `/integracoes` | [WhatsApp](operacao/whatsapp/_index.md) · [Calendários](operacao/calendarios/_index.md) · [Bitrix24](operacao/bitrix24/_index.md) · [Widget](operacao/widget/_index.md) |
-| Configurações | `/configuracoes` | [Perfil, papéis, senha e área de atendimento](plataforma/configuracoes/_index.md) |
+| Configurações | `/configuracoes` | [Perfil, papéis, senha e área de atendimento](plataforma/configuracoes/_index.md) · [Equipe, permissões e unidades](plataforma/configuracoes/equipe-e-unidades.md) |
 
 ## Administração
 

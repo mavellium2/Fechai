@@ -181,7 +181,7 @@ async function remindTenant(tenantId: string, cfg: ScheduleConfig, channels: Cha
 /** Same path for the worker and the explicit per-appointment manual action. */
 export async function sendClinicorpConfirmation(tenantId: string, item: ClinicorpAgendaItem, cfg: ScheduleConfig,
   options: { now?: Date; channels?: Channels; category?: string | null; operation?: "send" | "manual"; userId?: string;
-    pauses?: readonly ReminderPause[] } = {}) {
+    pauses?: readonly ReminderPause[]; businessIds?: (string | null)[] } = {}) {
   const now = options.now ?? new Date();
   if (item.canceled || item.startsAt <= now || !cfg.reminderEnabled || !cfg.reminders.length) return { sent: false, reason: "inactive" };
   const legacy = await prisma.clinicorpReminder.findUnique({ where: { tenantId_clinicorpAppointmentId: { tenantId, clinicorpAppointmentId: item.id } } });
@@ -265,9 +265,10 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   // Check connection again after claim; never switch provider while an intent is owned.
   const current = await listWhatsappChannels(tenantId);
   if (!pickWhatsappChannel(current, channel.kind, channel.instanceId)) { await finishReminder(claim, "blocked", { reason: "O canal do paciente está desconectado." }); return { sent: false, reason: "channel" }; }
-  const latestConfig = (await loadAccountScheduleConfigs()).get(tenantId);
+  const latestConfig = (await loadAccountScheduleConfigs(tenantId)).get(tenantId);
   const day = dayKeyInZone(item.startsAt, cfg.timezone);
-  const freshAgenda = await listClinicorpAgendas(tenantId, day, day, cfg.timezone, await tenantClinicorpBusinesses(tenantId), { fresh: true });
+  const businessIds = options.businessIds ?? await tenantClinicorpBusinesses(tenantId);
+  const freshAgenda = await listClinicorpAgendas(tenantId, day, day, cfg.timezone, businessIds, { fresh: true });
   const freshItem = freshAgenda.status === "ok" ? freshAgenda.items.find((a) => a.id === item.id) : null;
   if (!latestConfig || JSON.stringify(latestConfig) !== JSON.stringify(cfg) || !freshItem || freshItem.canceled ||
       freshItem.startsAt.getTime() !== item.startsAt.getTime() || freshItem.categoryId !== item.categoryId ||

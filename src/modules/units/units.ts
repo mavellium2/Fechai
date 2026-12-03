@@ -161,7 +161,18 @@ export type UnitScope = {
   restricted: boolean;
 };
 
-type ScopeIds = Pick<UnitScope, "ids" | "primaryId">;
+export type UnitScopeIds = Pick<UnitScope, "ids" | "primaryId">;
+
+/** Recorte das ações, independente do filtro escolhido na tela. */
+export async function memberUnitScope(
+  tenantId: string,
+  member: { userId: string; teamRole: string },
+): Promise<UnitScopeIds | null> {
+  const ids = await unitsOfMember(tenantId, member.userId, member.teamRole);
+  if (!ids) return null;
+  const primary = await ensurePrimaryUnit(tenantId);
+  return { ids, primaryId: primary.id };
+}
 
 export async function resolveUnitScope(
   tenantId: string,
@@ -182,7 +193,7 @@ export async function resolveUnitScope(
  * Conversas das unidades do recorte. Conversa sem número registrado (de antes
  * das unidades, do site ou de teste) conta como da unidade principal.
  */
-export function conversationWhereForUnits(scope: ScopeIds): Prisma.ConversationWhereInput {
+export function conversationWhereForUnits(scope: UnitScopeIds): Prisma.ConversationWhereInput {
   if (!scope.ids) return {};
   const primary = scope.ids.includes(scope.primaryId);
   return {
@@ -194,7 +205,7 @@ export function conversationWhereForUnits(scope: ScopeIds): Prisma.ConversationW
 }
 
 /** Consultas das unidades do recorte. Consulta sem unidade é da principal. */
-export function appointmentWhereForUnits(scope: ScopeIds): Prisma.AppointmentWhereInput {
+export function appointmentWhereForUnits(scope: UnitScopeIds): Prisma.AppointmentWhereInput {
   if (!scope.ids) return {};
   return scope.ids.includes(scope.primaryId)
     ? { OR: [{ unitId: { in: scope.ids } }, { unitId: null }] }
@@ -202,7 +213,7 @@ export function appointmentWhereForUnits(scope: ScopeIds): Prisma.AppointmentWhe
 }
 
 /** Contatos das unidades do recorte, pela conversa. Contato sem conversa é da principal. */
-export function leadWhereForUnits(scope: ScopeIds): Prisma.LeadWhereInput {
+export function leadWhereForUnits(scope: UnitScopeIds): Prisma.LeadWhereInput {
   if (!scope.ids) return {};
   const conversation = { is: conversationWhereForUnits(scope) };
   return scope.ids.includes(scope.primaryId)
@@ -218,10 +229,8 @@ export async function conversationUnitWhere(
   tenantId: string,
   member: { userId: string; teamRole: string },
 ): Promise<Prisma.ConversationWhereInput> {
-  const units = await unitsOfMember(tenantId, member.userId, member.teamRole);
-  if (!units) return {};
-  const primary = await ensurePrimaryUnit(tenantId);
-  return conversationWhereForUnits({ ids: units, primaryId: primary.id });
+  const scope = await memberUnitScope(tenantId, member);
+  return scope ? conversationWhereForUnits(scope) : {};
 }
 
 /** O mesmo para consultas da agenda (trava das actions de `/agenda`). */
@@ -229,10 +238,8 @@ export async function appointmentUnitWhere(
   tenantId: string,
   member: { userId: string; teamRole: string },
 ): Promise<Prisma.AppointmentWhereInput> {
-  const units = await unitsOfMember(tenantId, member.userId, member.teamRole);
-  if (!units) return {};
-  const primary = await ensurePrimaryUnit(tenantId);
-  return appointmentWhereForUnits({ ids: units, primaryId: primary.id });
+  const scope = await memberUnitScope(tenantId, member);
+  return scope ? appointmentWhereForUnits(scope) : {};
 }
 
 /**

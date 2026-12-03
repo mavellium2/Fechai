@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { WhatsAppProviderName } from "./index";
 import { WHATSAPP_PROVIDER_SELECT, type WhatsappProviderInstance } from "./meta-config";
@@ -167,12 +168,14 @@ export async function setConversationChannel(
   const sameInstance = !options.instanceId || conversation.whatsappInstanceId === options.instanceId;
   if (conversation.whatsappProvider === provider && sameInstance) return;
   if (options.onlyIfUnset && conversation.whatsappProvider) return;
+  const setExactIfUnset = options.onlyIfUnset && Boolean(options.instanceId);
   try {
     await prisma.conversation.update({
-      where: { id: conversation.id, tenantId },
+      where: { id: conversation.id, tenantId, ...(setExactIfUnset && { whatsappProvider: null }) },
       data: { whatsappProvider: provider, ...(options.instanceId ? { whatsappInstanceId: options.instanceId } : {}) },
     });
   } catch (err) {
+    if (setExactIfUnset && err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") return;
     console.error("[whatsapp] não foi possível registrar o canal da conversa", conversation.id, err);
   }
 }

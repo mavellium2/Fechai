@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { memberOf, requirePermission } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { getOrCreateConversation, messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
+import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
 import { recordAudit } from "@/modules/audit/log";
 import { editContactProfile, readContactProfileForm } from "@/modules/crm/contact-profile";
+import { leadWhereForUnits, memberUnitScope } from "@/modules/units/units";
 
 type Result = { ok: boolean; error?: string; info?: string };
 
@@ -46,11 +47,15 @@ function revalidateContatos() {
  * pausa o agente nesta conversa, para ele não responder por cima depois.
  */
 export async function sendMessageToContact(leadId: string, text: string): Promise<Result> {
-  const { tenantId, session } = await requirePermission("conversas:atender");
+  const { tenantId, session, member } = await requirePermission("conversas:atender");
   const parsed = messageSchema.safeParse(text);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
 
-  const lead = await prisma.lead.findFirst({ where: { id: leadId, tenantId } });
+  const scope = await memberUnitScope(tenantId, member);
+  const lead = await prisma.lead.findFirst({
+    where: { id: leadId, tenantId, ...(scope && leadWhereForUnits(scope)) },
+    select: { phone: true, isTest: true },
+  });
   if (!lead) return { ok: false, error: "Contato não encontrado." };
   // `isTest` em vez do telefone literal: o sandbox agora tem um por agente.
   // Aqui (diferente de /conversas) recusa de propósito: quem manda mensagem
@@ -59,10 +64,13 @@ export async function sendMessageToContact(leadId: string, text: string): Promis
     return { ok: false, error: "Este contato é do chat de teste — envie para um WhatsApp real." };
   }
 
-  const { conversation } = await getOrCreateConversation(tenantId, lead.phone, lead.name ?? undefined);
-  const res = await sendManualReply(tenantId, conversation.id, parsed.data, {
+  const contact = await getOrCreatePanelContactConversation({ tenantId, phone: lead.phone, scope, leadId });
+  if (!contact) return { ok: false, error: "Contato não encontrado." };
+
+  const res = await sendManualReply(tenantId, contact.conversation.id, parsed.data, {
     actorUserId: session?.user.id,
-    author: messageAuthorOf(memberOf(session)),
+    author: messageAuthorOf(member),
+    contactScope: scope ?? undefined,
   });
   if (!res.ok) return res;
 
@@ -78,7 +86,7 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const { tenantId } = await requirePermission("conversas:atender");
+  const { tenantId, member } = await requirePermission("conversas:atender");
 
   const rawPhone = phoneSchema.safeParse(formData.get("phone"));
   if (!rawPhone.success) return { ok: false, error: rawPhone.error.issues[0]?.message };
@@ -91,8 +99,13 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
   const name = nameSchema.safeParse(String(formData.get("name") ?? "").trim());
   if (!name.success) return { ok: false, error: name.error.issues[0]?.message };
 
-  const existed = await prisma.lead.findFirst({ where: { tenantId, phone } });
-  const { lead } = await getOrCreateConversation(tenantId, phone, name.data || undefined, { originChannel: "manual" });
+  const scope = await memberUnitScope(tenantId, member);
+  if (scope?.ids && !scope.ids.includes(scope.primaryId)) {
+    return { ok: false, error: "O cadastro manual de contatos está disponível para a unidade principal." };
+  }
+  const contact = await getOrCreatePanelContactConversation({ tenantId, phone, name: name.data || undefined, scope });
+  if (!contact) return { ok: false, error: "Não foi possível adicionar este contato." };
+  const { lead, existed } = contact;
 
   // Só o cadastro novo vira evento: reabrir a conversa de um contato que já
   // existia não é uma alteração, e registrá-la encheria a trilha de linhas
@@ -117,12 +130,13 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
 export async function saveContactProfile(_prev: Result | null, formData: FormData): Promise<Result> {
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
-  const { tenantId, session } = await requirePermission("conversas:atender");
+  const { tenantId, session, member } = await requirePermission("conversas:atender");
   const leadId = formData.get("leadId");
   if (typeof leadId !== "string" || !leadId) return { ok: false, error: "Contato não encontrado." };
   const profile = readContactProfileForm(formData);
   if ("error" in profile) return { ok: false, error: profile.error };
-  const result = await editContactProfile({ tenantId, leadId, profile, via: "contatos", actorUserId: session?.user.id });
+  const scope = await memberUnitScope(tenantId, member);
+  const result = await editContactProfile({ tenantId, leadId, profile, via: "contatos", actorUserId: session?.user.id, contactScope: scope });
   if (result.status === "unavailable") return { ok: false, error: "Contato não encontrado." };
   revalidateContatos();
   revalidatePath("/crm");

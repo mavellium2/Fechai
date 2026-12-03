@@ -16,6 +16,7 @@ Reúne a navegação, aparência e feedback de salvamento que as telas do client
 - A barra lateral no desktop e a gaveta no celular usam a navegação do painel. Tema e preferências têm contexto próprio no admin e no tenant.
 - O `ToastProvider` de `PanelShell` exibe feedback de salvamento. Use `useActionToast` com `useActionState` e `useSaveFeedback` com `requestSave` nos envios por fetch.
 - Em `<dialog>` modal, mantenha `FormFeedback` inline. O diálogo torna o toast externo inalcançável. [Contrato dos toasts](../../../src/components/ui/toast/TOASTS.md)
+- Use [`SelectMenu`](../../../src/components/ui/select-menu.tsx) no painel escuro e no cadastro para aplicar os tokens da marca. Se a seleção vazia for válida, inclua uma opção vazia, pois um valor fora da lista exibe a primeira opção. Valide campos obrigatórios no servidor. O componente não oferece `onFocus` ou `onMouseDown` para busca sob demanda.
 - O laranja (`signal`/`signal-ink`) indica ações, com até um CTA preenchido por seção. No menu principal, a cor aparece nos ícones e na barra da página ativa. [Cor de ação](cores-acao.md)
 - Respeite a preferência por movimento reduzido. [Animações e bibliotecas](animations.md)
 

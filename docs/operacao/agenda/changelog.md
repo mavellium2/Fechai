@@ -1,5 +1,9 @@
 # Agenda — Histórico
 
+### 2026-12-02 — Escopo da confirmação manual
+
+- A confirmação lê os lembretes da conta da sessão e mantém o horário e o recorte de unidades até a conferência que precede o envio. Templates da Meta saem pelo número da conversa.
+
 ### 2026-11-23 — Guia por funcionalidade
 
 - Organizada a referência da agenda local, das telas e dos lembretes por consulta.

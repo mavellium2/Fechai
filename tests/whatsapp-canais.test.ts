@@ -270,6 +270,53 @@ describe("Resposta manual com as duas conexões (sendManualReply)", () => {
     });
   });
 
+  it("contato da principal sem instância aguarda o canal da principal mesmo com a filial conectada", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([
+      { ...QR, id: "qr-principal", unitId: "principal", status: "disconnected" },
+      { ...QR, id: "qr-filial", unitId: "filial", externalId: "inst-filial" },
+    ]);
+    conversa(null, { whatsappInstanceId: null });
+
+    const result = await sendManualReply("tenant-1", "conv-1", "Olá!", {
+      contactScope: { ids: ["principal"], primaryId: "principal" },
+    });
+
+    expect(result).toMatchObject({ ok: false });
+    expect(qr.sendMessage).not.toHaveBeenCalled();
+    expect(meta.sendMessage).not.toHaveBeenCalled();
+    expect(db.message.create).not.toHaveBeenCalled();
+  });
+
+  it("envia pelo número vinculado ao contato da filial autorizada", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([
+      { ...QR, id: "qr-principal", unitId: "principal" },
+      { ...QR, id: "qr-filial", unitId: "filial", externalId: "inst-filial" },
+    ]);
+    conversa("evolution", { whatsappInstanceId: "qr-filial" });
+
+    await expect(sendManualReply("tenant-1", "conv-1", "Olá!", {
+      contactScope: { ids: ["filial"], primaryId: "principal" },
+    })).resolves.toEqual({ ok: true });
+
+    expect(qr.sendMessage).toHaveBeenCalledOnce();
+    expect(qr.sendMessage).toHaveBeenCalledWith("inst-filial", "5514991406457", "Olá!");
+  });
+
+  it("primeiro envio autorizado registra a linha exata apenas se o canal seguir vazio", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([{ ...QR, id: "qr-principal", unitId: "principal" }]);
+    conversa(null, { whatsappInstanceId: null });
+
+    await expect(sendManualReply("tenant-1", "conv-1", "Olá!", {
+      contactScope: { ids: ["principal"], primaryId: "principal" },
+    })).resolves.toEqual({ ok: true });
+
+    expect(qr.sendMessage).toHaveBeenCalledWith("inst-qr", "5514991406457", "Olá!");
+    expect(db.conversation.update).toHaveBeenCalledWith({
+      where: { id: "conv-1", tenantId: "tenant-1", whatsappProvider: null },
+      data: { whatsappProvider: "evolution", whatsappInstanceId: "qr-principal" },
+    });
+  });
+
   it("conversa que já tem canal não é reclassificada por uma resposta manual", async () => {
     db.whatsappInstance.findMany.mockResolvedValue([QR, META]);
     conversa("meta");

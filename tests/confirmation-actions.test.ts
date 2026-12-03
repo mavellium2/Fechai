@@ -26,7 +26,11 @@ beforeEach(() => {
   mocks.appointment.findFirst.mockResolvedValue(null);
   mocks.send.mockResolvedValue({ sent: true, reason: "sent" });
 });
-it("usa tenant da sessão, não o do formulário", async () => { expect((await appointmentConfirmationAction(null, form())).ok).toBe(true); expect(mocks.send.mock.calls[0][0]).toBe("owner"); });
+it("consulta a configuração da conta da sessão e confirma nas clínicas do recorte", async () => {
+  expect((await appointmentConfirmationAction(null, form())).ok).toBe(true);
+  expect(mocks.cfg).toHaveBeenCalledExactlyOnceWith("owner");
+  expect(mocks.send).toHaveBeenCalledWith("owner", expect.anything(), expect.anything(), expect.objectContaining({ businessIds: [null] }));
+});
 it("conta suspensa não lê agenda nem envia", async () => { mocks.tenant.findUnique.mockResolvedValue({ status: "suspended" }); expect((await appointmentConfirmationAction(null, form())).ok).toBe(false); expect(mocks.agenda).not.toHaveBeenCalled(); });
 it("produto recusado não chega ao envio", async () => { mocks.product.mockRejectedValue(new Error("denied")); await expect(appointmentConfirmationAction(null, form())).rejects.toThrow(); expect(mocks.send).not.toHaveBeenCalled(); });
 it("consulta fora do tenant não envia", async () => { mocks.agenda.mockResolvedValue({ status: "ok", items: [] }); expect((await appointmentConfirmationAction(null, form())).ok).toBe(false); expect(mocks.send).not.toHaveBeenCalled(); });
@@ -42,4 +46,7 @@ it("explica a dispensa local antes de consultar um status antigo de envio", asyn
   mocks.appointment.findFirst.mockResolvedValue({ id: "123", remindersSent: [] });
   mocks.local.mockResolvedValue({ scanned: 1, sent: 0, reason: "outside_window" });
   expect(await appointmentConfirmationAction(null, f)).toMatchObject({ ok: false, code: "validation", error: expect.stringContaining("véspera") });
+  expect(mocks.local).toHaveBeenCalledWith(expect.any(Date), {
+    tenantId: "owner", id: "123", startsAt: new Date("2030-01-01T15:00:00.000Z"), appointmentWhere: {}, operation: "send", userId: "u",
+  });
 });

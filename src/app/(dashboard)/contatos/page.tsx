@@ -18,6 +18,7 @@ import { AddContactDialog } from "./AddContactDialog";
 import { SendMessageDialog, type ContactRef } from "./SendMessageDialog";
 import { EditContactDialog } from "./EditContactDialog";
 import { contactProfileData } from "@/modules/crm/contact-profile";
+import { conversationWhereForUnits, leadWhereForUnits, memberUnitScope } from "@/modules/units/units";
 
 export const metadata: Metadata = { title: "Contatos" };
 
@@ -51,17 +52,21 @@ export default async function ContatosPage({
   const { tenantId, member } = await requirePagePermission("conversas:ver");
   // SEG-05: quem só vê (Visualizador) não adiciona, não escreve e não edita contato.
   const canAttend = hasPermission(member.teamRole, "conversas:atender");
+  const scope = await memberUnitScope(tenantId, member);
+  const canAdd = canAttend && (!scope?.ids || scope.ids.includes(scope.primaryId));
   const { q = "" } = await searchParams;
   const search = q.trim();
 
   // O contato "Sandbox" aparecia na lista como se fosse cliente — e podia até
   // receber mensagem. Contatos de teste ficam de fora daqui.
-  const where: Prisma.LeadWhereInput = { tenantId, isTest: false };
+  const where: Prisma.LeadWhereInput = { tenantId, isTest: false, ...(scope && leadWhereForUnits(scope)) };
   if (search) {
-    where.OR = [
-      { name: { contains: search, mode: "insensitive" } },
-      { phone: { contains: search } },
-    ];
+    where.AND = {
+      OR: [
+        { name: { contains: search, mode: "insensitive" } },
+        { phone: { contains: search } },
+      ],
+    };
   }
 
   const [leads, channels, recentConvs] = await Promise.all([
@@ -80,7 +85,7 @@ export default async function ContatosPage({
     listWhatsappChannels(tenantId),
     // Sugestões: as 3 conversas mais recentes (com número real) para continuar.
     prisma.conversation.findMany({
-      where: { tenantId, isTest: false },
+      where: { tenantId, isTest: false, ...(scope && conversationWhereForUnits(scope)) },
       orderBy: { updatedAt: "desc" },
       take: 3,
       include: {
@@ -90,10 +95,10 @@ export default async function ContatosPage({
     }),
   ]);
 
-  // Qualquer conexão de pé serve para a tela liberar o envio: por qual delas a
-  // mensagem sai é decidido por contato, em `sendManualReply`.
+  // A tela mostra conexões do recorte. O canal efetivo depende do contato.
   const connected = channels.some(
-    (c) => isReadyChannel(c) && getWhatsAppProviderForInstance(c).isConfigured(),
+    (c) => (!scope?.ids || scope.ids.includes(c.unitId ?? scope.primaryId))
+      && isReadyChannel(c) && getWhatsAppProviderForInstance(c).isConfigured(),
   );
 
   return (
@@ -101,8 +106,10 @@ export default async function ContatosPage({
       <PageHeader
         eyebrow="contatos"
         title="Contatos"
-        hint="Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
-        actions={canAttend ? <AddContactDialog /> : undefined}
+        hint={canAdd
+          ? "Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
+          : "Contatos das unidades que você pode consultar."}
+        actions={canAdd ? <AddContactDialog /> : undefined}
       />
 
       {!connected && (
@@ -184,11 +191,10 @@ export default async function ContatosPage({
               icon={search ? UsersRound : UserPlus}
               title={search ? "Ninguém com esse nome ou número" : "Nenhum contato ainda"}
               description={
-                search
-                  ? "Ajuste a busca para achar o contato, ou adicione um número novo."
-                  : "Quando um cliente falar com seu agente, ele aparece aqui. Você também pode adicionar um número para mandar a primeira mensagem."
+                (search ? "Ajuste a busca para achar o contato." : "Quando um cliente falar com seu agente, ele aparece aqui.")
+                  + (canAdd ? " Você também pode adicionar um número para mandar a primeira mensagem." : "")
               }
-              action={search || !canAttend ? undefined : <AddContactDialog label="Adicionar o primeiro contato" />}
+              action={search || !canAdd ? undefined : <AddContactDialog label="Adicionar o primeiro contato" />}
               className="py-10"
             />
           ) : (

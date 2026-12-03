@@ -5,7 +5,7 @@ import { memberOf, requirePermission, type Member } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { assumeConversation, releaseConversation } from "@/modules/crm/assignments";
-import { conversationUnitWhere } from "@/modules/units/units";
+import { conversationUnitWhere, conversationWhereForUnits, memberUnitScope } from "@/modules/units/units";
 import {
   currentAssigneeName,
   handoffGroupText,
@@ -119,10 +119,10 @@ export async function reopenConversation(id: string): Promise<Result> {
  * usado por `sendMessageToContact` (`contatos/actions.ts`), a partir de um lead.
  */
 export async function sendManualMessage(conversationId: string, text: string): Promise<Result> {
-  const access = await requirePermission("conversas:atender");
-  const { tenantId, session } = access;
-  if (await outsideUnits(access, conversationId)) return { ok: false, error: "Conversa não encontrada." };
+  const { tenantId, session, member } = await requirePermission("conversas:atender");
+  const scope = await memberUnitScope(tenantId, member);
   const res = await sendManualReply(tenantId, conversationId, text, {
+    contactScope: scope ?? undefined,
     actorUserId: session?.user.id,
     author: messageAuthorOf(memberOf(session)),
   });
@@ -148,9 +148,8 @@ export async function sendManualAudioMessage(
   conversationId: string,
   text: string,
 ): Promise<Result> {
-  const access = await requirePermission("conversas:atender");
-  const { tenantId, session } = access;
-  if (await outsideUnits(access, conversationId)) return { ok: false, error: "Conversa não encontrada." };
+  const { tenantId, session, member } = await requirePermission("conversas:atender");
+  const scope = await memberUnitScope(tenantId, member);
 
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Escreva algo antes de enviar." };
@@ -168,7 +167,7 @@ export async function sendManualAudioMessage(
   // A voz é a do agente que atende esta conversa; sem agente definido, a do
   // principal da conta (mesma regra do webhook).
   const conversation = await prisma.conversation.findFirst({
-    where: { id: conversationId, tenantId },
+    where: { id: conversationId, tenantId, ...(scope ? conversationWhereForUnits(scope) : {}) },
     select: { agentId: true, isTest: true },
   });
   if (!conversation) return { ok: false, error: "Conversa não encontrada." };
@@ -213,6 +212,7 @@ export async function sendManualAudioMessage(
 
   const res = await sendManualReply(tenantId, conversationId, trimmed, {
     audio: { buffer: audio.audio, mime: audio.mime },
+    contactScope: scope ?? undefined,
     actorUserId: session?.user.id,
     author: messageAuthorOf(memberOf(session)),
   });
@@ -242,10 +242,8 @@ export async function sendRecordedAudioMessage(
   const tooLarge = payloadTooLarge(formData, MAX_VOICE_MESSAGE_BYTES);
   if (tooLarge) return { ok: false, error: tooLarge };
 
-  const access = await requirePermission("conversas:atender");
-  const { tenantId, session } = access;
+  const { tenantId, session, member } = await requirePermission("conversas:atender");
   const conversationId = String(formData.get("conversationId") ?? "");
-  if (await outsideUnits(access, conversationId)) return { ok: false, error: "Conversa não encontrada." };
 
   const file = formData.get("audio");
   if (!(file instanceof File) || file.size === 0) {
@@ -259,6 +257,12 @@ export async function sendRecordedAudioMessage(
   if (!mime.startsWith("audio/")) {
     return { ok: false, error: "Formato de áudio não suportado." };
   }
+
+  const scope = await memberUnitScope(tenantId, member);
+  const reachable = await prisma.conversation.count({
+    where: { id: conversationId, tenantId, ...(scope ? conversationWhereForUnits(scope) : {}) },
+  });
+  if (!reachable) return { ok: false, error: "Conversa não encontrada." };
 
   // Sem bloqueio de sandbox aqui, ao contrário do texto→voz: gravar a própria
   // voz não custa síntese paga, e `sendManualReply` já sabe que numa conversa
@@ -277,6 +281,7 @@ export async function sendRecordedAudioMessage(
 
   const res = await sendManualReply(tenantId, conversationId, text ?? "🎙️ Áudio enviado", {
     audio: { buffer, mime },
+    contactScope: scope ?? undefined,
     actorUserId: session?.user.id,
     author: messageAuthorOf(memberOf(session)),
   });

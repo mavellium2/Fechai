@@ -1109,6 +1109,11 @@ se deduz confirmação por texto. Consulta direta continua sem edição clínica
 Fechai. Categoria não identificada, cancelamento, mudança de configuração,
 telefone inválido, pedido para parar, teste ou canal desconectado impedem envio.
 
+A confirmação manual consulta a configuração da conta da sessão. A fila local
+confere de novo o horário e as unidades permitidas ao buscar a consulta alvo.
+No Clinicorp, a leitura após o claim usa as mesmas clínicas autorizadas na
+primeira leitura. A varredura do worker continua atendendo todas as contas.
+
 **Teste:** “Adicionar confirmação à conversa de teste” usa o texto salvo,
 `isTest` e telefone `sandbox:<agentId>`; sem WhatsApp nem consulta real. Workflow
 manual `verify-clinicorp-confirmations.yml` verifica SQL com chaves sintéticas,

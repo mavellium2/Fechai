@@ -123,19 +123,19 @@ export function staleReminders(
  * deixa `agentId` null) seguia uma config sem lembrete, e só disparava depois
  * que alguém salvava lembretes próprios nela.
  */
-export async function loadAccountScheduleConfigs(): Promise<Map<string, ScheduleConfig>> {
+export async function loadAccountScheduleConfigs(tenantId?: string): Promise<Map<string, ScheduleConfig>> {
   // A configuração dos lembretes mora na ação `schedule_meeting` (não numa
   // ação própria), e só age com a ação LIGADA — mesma regra de
   // `getActiveHandoffConfig`: config salva com a ação desligada não atua.
   const enabled = await prisma.tenantAction.findMany({
-    where: { key: "schedule_meeting", enabled: true, tenant: { status: "active" } },
+    where: { ...(tenantId === undefined ? {} : { tenantId }), key: "schedule_meeting", enabled: true, tenant: { status: "active" } },
     select: { tenantId: true, agentId: true, config: true },
   });
   if (enabled.length === 0) return new Map();
 
   // Mesma ordem de `resolveAgent`: é o agente que atende o WhatsApp.
   const agents = await prisma.agent.findMany({
-    where: { tenantId: { in: [...new Set(enabled.map((a) => a.tenantId))] }, archived: false },
+    where: { tenantId: tenantId ?? { in: [...new Set(enabled.map((a) => a.tenantId))] }, archived: false },
     orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
     select: { id: true, tenantId: true },
   });
@@ -173,9 +173,21 @@ export function remindersFor(
   return cfg.reminderEnabled ? cfg.reminders : [];
 }
 
-export async function scanAndSendReminders(now: Date = new Date(), target?: { tenantId: string; id: string; operation: "send" | "manual"; userId: string }) {
-  const loaded = await loadAccountScheduleConfigs();
-  const configByTenant = target ? new Map([...loaded].filter(([id]) => id === target.tenantId)) : loaded;
+type ReminderTarget = {
+  tenantId: string;
+  id: string;
+  startsAt: Date;
+  appointmentWhere: Prisma.AppointmentWhereInput;
+  operation: "send" | "manual";
+  userId: string;
+};
+
+const syncedOrLocal = {
+  OR: [{ clinicorpSync: null }, { clinicorpSync: { state: "synced" }, clinicorpAppointmentId: { not: null } }],
+} satisfies Prisma.AppointmentWhereInput;
+
+export async function scanAndSendReminders(now: Date = new Date(), target?: ReminderTarget) {
+  const configByTenant = await loadAccountScheduleConfigs(target?.tenantId);
   if (configByTenant.size === 0) return { scanned: 0, sent: 0 };
 
   // Teto da busca: a maior antecedência configurada. Sem ele, a varredura
@@ -219,15 +231,16 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
     }
   }
 
+  const tenantFilter = target?.tenantId ?? { in: [...configByTenant.keys()] };
+  const targetFilters = target ? [{ id: target.id, startsAt: target.startsAt }, target.appointmentWhere] : [];
   const appointments = await prisma.appointment.findMany({
     where: {
       // Pela conta, não pelo `agentId`: ver `loadAccountScheduleConfigs`.
-      tenantId: { in: [...configByTenant.keys()] },
-      ...(target ? { id: target.id } : {}),
+      tenantId: tenantFilter,
       status: "scheduled",
       // Não envie uma confirmação por WhatsApp enquanto a criação externa
       // ainda estiver sendo concluída ou tiver sido recusada.
-      AND: [{ OR: [{ clinicorpSync: null }, { clinicorpSync: { state: "synced" }, clinicorpAppointmentId: { not: null } }] }],
+      AND: [syncedOrLocal, ...targetFilters],
       startsAt: { gte: now },
       // Conversa de teste não recebe lembrete: o sandbox usa telefone
       // sintético, mesma regra do follow-up e do grupo de handoff.
@@ -253,8 +266,8 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
   // Fechar (em vez de ignorar) é o que impede reavaliá-las em todo ciclo.
   const overdue = await prisma.appointment.findMany({
     where: {
-      ...(target ? { id: target.id } : {}),
-      tenantId: { in: [...configByTenant.keys()] },
+      tenantId: tenantFilter,
+      ...(target ? { AND: targetFilters } : {}),
       status: "scheduled",
       startsAt: { lt: now },
     },
@@ -267,7 +280,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
     const campaign = appt.leadId ? campaignRules?.get(appt.leadId) : undefined;
     const pending = staleReminders(appt, remindersFor(appt, cfg, campaign), now, cfg.timezone);
     if (pending.length === 0) continue;
-    await markSent(appt.id, appt.remindersSent, pending.map((r) => r.minutesBefore), null);
+    await markSent(appt, pending.map((r) => r.minutesBefore), null);
   }
 
   let sent = 0;
@@ -299,7 +312,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
       ? rules.filter((r) => isReminderSendDay(appt.startsAt, r, now, cfg.timezone)) : rules;
     const due = target && !dueNow.length ? available : dueNow;
     if (due.length === 0) {
-      if (expired.length) await markSent(appt.id, appt.remindersSent, expired, null);
+      if (expired.length) await markSent(appt, expired, null);
       if (target?.operation === "send") return { scanned: appointments.length, sent, reason: "outside_window" as const };
       continue;
     }
@@ -324,16 +337,16 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
       if (verdict === "missing") { await blockReminder(dispatchKey, MISSING_IN_CLINICORP_REASON); continue; }
     }
     const handled = await reminderAlreadyHandled(dispatchKey);
-    if (handled) { await markSent(appt.id, appt.remindersSent, closing, handled.acceptedAt); continue; }
+    if (handled) { await markSent(appt, closing, handled.acceptedAt); continue; }
     if (target?.operation === "manual") {
-      if (await markReminderManual(dispatchKey, target.userId)) await markSent(appt.id, appt.remindersSent, closing, null);
+      if (await markReminderManual(dispatchKey, target.userId)) await markSent(appt, closing, null);
       continue;
     }
 
 
 
     if (!appt.lead?.phone) {
-      await markSent(appt.id, appt.remindersSent, closing, null);
+      await markSent(appt, closing, null);
       continue;
     }
 
@@ -341,7 +354,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
     // Fecha os disparos sem envio para não surgir lembrete atrasado depois de
     // desbloquear, preservando reminderSentAt como registro de envio real.
     if (await isPhoneBlocked(appt.tenantId, appt.lead.phone)) {
-      await markSent(appt.id, appt.remindersSent, closing, null);
+      await markSent(appt, closing, null);
       continue;
     }
 
@@ -355,16 +368,16 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
       extras: parseConversationVariables(appt.conversation?.variables),
     });
     if (!text) {
-      await markSent(appt.id, appt.remindersSent, closing, null);
+      await markSent(appt, closing, null);
       continue;
     }
 
     const claim = await claimReminder(dispatchKey);
     if (!claim) continue;
-    const currentConfig = (await loadAccountScheduleConfigs()).get(appt.tenantId);
+    const currentConfig = (await loadAccountScheduleConfigs(appt.tenantId)).get(appt.tenantId);
     const currentAppointment = await prisma.appointment.findFirst({
       where: { id: appt.id, tenantId: appt.tenantId, status: "scheduled", startsAt: appt.startsAt,
-        lead: { isTest: false }, AND: [{ OR: [{ clinicorpSync: null }, { clinicorpSync: { state: "synced" }, clinicorpAppointmentId: { not: null } }] }] },
+        lead: { isTest: false }, AND: [syncedOrLocal, ...targetFilters] },
       include: { lead: true },
     });
     if (!currentConfig || JSON.stringify(currentConfig) !== JSON.stringify(cfg) || !currentAppointment ||
@@ -426,7 +439,9 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
                 hora: timeInZone(appt.startsAt, cfg.timezone),
                 local: cfg.location,
               }) : null;
-              const connection = template && parameters ? await getBroadcastConnection(appt.tenantId) : null;
+              const connection = template && parameters
+                ? await getBroadcastConnection(appt.tenantId, instance.metaPhoneNumberId ?? instance.externalId)
+                : null;
               if (template && parameters && connection) {
                 keyId = await connection.provider.sendBroadcastTemplate(appt.lead.phone, template, parameters);
                 sentText = renderBroadcast(template, parameters);
@@ -474,7 +489,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
       });
       await recordMessageContext(appt.tenantId, savedMessage?.id, "contact_reminder");
     }
-    await markSent(appt.id, appt.remindersSent, closing, now);
+    await markSent(appt, closing, now);
     sent++;
   }
 
@@ -489,15 +504,14 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: { te
  * (consulta já passada, contato sem telefone) faria essa frase mentir.
  */
 async function markSent(
-  id: string,
-  already: number[],
+  appt: { id: string; tenantId: string; remindersSent: number[] },
   closing: number[],
   sentAt: Date | null,
 ) {
   await prisma.appointment.update({
-    where: { id },
+    where: { id: appt.id, tenantId: appt.tenantId },
     data: {
-      remindersSent: { set: [...new Set([...already, ...closing])] },
+      remindersSent: { set: [...new Set([...appt.remindersSent, ...closing])] },
       ...(sentAt ? { reminderSentAt: sentAt } : {}),
     },
   });

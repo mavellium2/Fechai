@@ -1,6 +1,6 @@
 # Conversas — Server Actions
 
-`src/app/(dashboard)/conversas/actions.ts` deriva o tenant da sessão com `requireTenant`. Mutação e envio trabalham na conversa da conta.
+`src/app/(dashboard)/conversas/actions.ts` deriva o tenant e o membro da sessão com `requirePermission`. Texto e áudio checam as unidades do membro antes do envio. Para um membro com recorte, conversa sem número associado usa o canal da principal se essa unidade estiver no recorte.
 
 | Função | Efeito |
 |---|---|

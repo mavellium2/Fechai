@@ -159,6 +159,34 @@ describe.skipIf(!testUrl)("unidades: números, agenda, recortes e fila (SEG-07/1
     }
   });
 
+  it("a caixa de entrada usa a principal para a conversa sem número vinculado", async () => {
+    const { setMemberUnits } = await import("@/modules/units/units");
+    const { sendManualMessage } = await import("@/app/(dashboard)/conversas/actions");
+    const attendant = await prisma.user.create({ data: {
+      tenantId, email: `atendente-principal-${randomUUID()}@fechai.test`, role: "OWNER", teamRole: "AGENT",
+    } });
+    await setMemberUnits(tenantId, attendant.id, [primaryId]);
+    const contactPhone = phone();
+    const lead = await prisma.lead.create({ data: { tenantId, phone: contactPhone } });
+    const conversation = await prisma.conversation.create({ data: { tenantId, leadId: lead.id } });
+    const previousActor = { ...actor };
+    Object.assign(actor, { userId: attendant.id, email: attendant.email, teamRole: "AGENT" });
+    sends.length = 0;
+    try {
+      await prisma.whatsappInstance.updateMany({ where: { tenantId, externalId: qrPrimary }, data: { status: "disconnected" } });
+      expect(await sendManualMessage(conversation.id, "Resposta manual")).toMatchObject({ ok: false });
+      expect(sends).toEqual([]);
+
+      await prisma.whatsappInstance.updateMany({ where: { tenantId, externalId: qrPrimary }, data: { status: "connected" } });
+      expect(await sendManualMessage(conversation.id, "Resposta manual")).toMatchObject({ ok: true });
+      expect(sends).toEqual([{ externalId: qrPrimary, phone: contactPhone, text: "Resposta manual" }]);
+      expect((await conversationOf(contactPhone))?.whatsappInstance?.unitId).toBe(primaryId);
+    } finally {
+      Object.assign(actor, previousActor);
+      await prisma.whatsappInstance.updateMany({ where: { tenantId, externalId: qrPrimary }, data: { status: "connected" } });
+    }
+  });
+
   it("a agenda de uma unidade não bloqueia o horário da outra", async () => {
     const { agendaUnit } = await import("@/modules/units/units");
     const { hasConflictAnywhere } = await import("@/modules/scheduling/repository");

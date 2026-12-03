@@ -1,11 +1,11 @@
 # Contatos
 
-Lista os leads da conta, permite cadastrar um telefone e iniciar ou continuar conversas pelo WhatsApp.
+Lista os leads das unidades que a pessoa pode atender ou consultar e permite iniciar ou continuar conversas pelo WhatsApp.
 
 | Aspecto | Onde |
 | --- | --- |
 | Entrada | `/contatos` |
-| Acesso | Conta com o papel de cliente do produto. As ações obtêm a conta da sessão. |
+| Acesso | `conversas:ver` para consultar e `conversas:atender` para escrever. As permissões e as unidades vêm da sessão. |
 | Código | [Página e ações](../../../src/app/\(dashboard\)/contatos) |
 
 ## Arquivos desta pasta
@@ -20,6 +20,7 @@ Lista os leads da conta, permite cadastrar um telefone e iniciar ou continuar co
 ## Para mexer neste módulo, saiba que
 
 - Nome e telefone pertencem ao `Lead`. O mesmo telefone pode existir em contas diferentes.
+- Contatos e conversas sem um número de WhatsApp vinculado pertencem à unidade principal. O cadastro manual exige acesso a essa unidade.
 - O envio manual usa o canal atribuído à conversa e pausa a IA naquela conversa.
 
 ## Referências

@@ -25,6 +25,7 @@ import { storeVoiceMessage } from "@/modules/voice/storage";
 import { withConversationContactLock } from "./conversation-lock";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
+import { conversationWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 
 /**
  * Encontra (ou cria) o lead + conversa de um telefone, dentro do tenant.
@@ -51,25 +52,64 @@ export async function getOrCreateConversation(
   name?: string,
   options: ConversationCreation = {},
 ) {
-  return withConversationContactLock(tenantId, phone, (db) => getOrCreateLockedConversation(db, tenantId, phone, name, options));
+  return withConversationContactLock(tenantId, phone, async (db) => {
+    const lead = await findConversationLead(db, tenantId, phone, options.isTest ?? false);
+    return saveConversationLead(db, tenantId, phone, name, options, lead);
+  });
 }
 
-async function getOrCreateLockedConversation(db: Prisma.TransactionClient, tenantId: string, phone: string, name: string | undefined, options: ConversationCreation) {
-  const isTest = options.isTest ?? false;
-  const profileName = options.whatsappName?.trim().slice(0, 120) || null;
-  let lead = await db.lead.findFirst({
+async function findConversationLead(db: Prisma.TransactionClient, tenantId: string, phone: string, isTest: boolean) {
+  const lead = await db.lead.findFirst({
     where: { tenantId, phone },
     include: { conversation: true },
   });
 
-  if (!lead && !isTest) {
-    const aliases = contactPhoneAliases(phone).filter((alias) => alias !== phone);
-    if (aliases.length) {
-      const matches = await db.lead.findMany({ where: { tenantId, phone: { in: aliases } }, include: { conversation: true }, take: 2 });
-      if (matches.length > 1) throw new Error("Mais de um contato corresponde a este telefone.");
-      lead = matches[0] ?? null;
+  if (lead || isTest) return lead;
+  const aliases = contactPhoneAliases(phone).filter((alias) => alias !== phone);
+  if (!aliases.length) return null;
+  const matches = await db.lead.findMany({ where: { tenantId, phone: { in: aliases } }, include: { conversation: true }, take: 2 });
+  if (matches.length > 1) throw new Error("Mais de um contato corresponde a este telefone.");
+  return matches[0] ?? null;
+}
+
+/** Resolve o telefone e seu alias sob a mesma trava usada para criar ou completar o contato. */
+export async function getOrCreatePanelContactConversation(input: {
+  tenantId: string;
+  phone: string;
+  name?: string;
+  scope: UnitScopeIds | null;
+  leadId?: string;
+}) {
+  const { tenantId, phone, name, scope, leadId } = input;
+  return withConversationContactLock(tenantId, phone, async (db) => {
+    const lead = await findConversationLead(db, tenantId, phone, false);
+    if (leadId && lead?.id !== leadId) return null;
+    if (lead) {
+      if (lead.isTest) return null;
+      if (scope?.ids && !await db.lead.findFirst({
+        where: { tenantId, id: lead.id, ...leadWhereForUnits(scope) },
+        select: { id: true },
+      })) return null;
+    } else if (scope?.ids && !scope.ids.includes(scope.primaryId)) {
+      // Sem número de WhatsApp vinculado, o cadastro novo pertence à principal.
+      return null;
     }
-  }
+    const contact = await saveConversationLead(db, tenantId, phone, name, { originChannel: "manual" }, lead);
+    return { ...contact, existed: Boolean(lead) };
+  });
+}
+
+async function saveConversationLead(
+  db: Prisma.TransactionClient,
+  tenantId: string,
+  phone: string,
+  name: string | undefined,
+  options: ConversationCreation,
+  existingLead: Awaited<ReturnType<typeof findConversationLead>>,
+) {
+  const isTest = options.isTest ?? false;
+  const profileName = options.whatsappName?.trim().slice(0, 120) || null;
+  let lead = existingLead;
 
   if (!lead) {
     lead = await db.lead.create({
@@ -199,6 +239,7 @@ type ManualReplyOptions = {
   actorUserId?: string;
   /** Na personificação, registra o administrador como autor de suporte. */
   author?: MessageAuthor;
+  contactScope?: UnitScopeIds;
 };
 
 /**
@@ -240,7 +281,7 @@ export async function sendManualReply(
   tenantId: string,
   conversationId: string,
   text: string,
-  { audio, crm, actorUserId, author }: ManualReplyOptions = {},
+  { audio, crm, actorUserId, author, contactScope }: ManualReplyOptions = {},
 ): Promise<SendManualReplyResult> {
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Escreva algo antes de enviar." };
@@ -257,7 +298,7 @@ export async function sendManualReply(
   }
 
   const conversation = target?.conversation ?? await prisma.conversation.findFirst({
-    where: { id: conversationId, tenantId },
+    where: { id: conversationId, tenantId, ...(contactScope && conversationWhereForUnits(contactScope)) },
     select: { id: true, isTest: true, whatsappProvider: true, whatsappInstanceId: true, lead: { select: { phone: true } } },
   });
   if (!conversation) return { ok: false, error: "Conversa não encontrada." };
@@ -265,7 +306,15 @@ export async function sendManualReply(
   let externalId: string | null = null;
   if (!conversation.isTest) {
     // Sai pelo número em que o contato escreveu (ver `pickWhatsappChannel`).
-    const channels = target ? [] : await listWhatsappChannels(tenantId);
+    let channels = target ? [] : await listWhatsappChannels(tenantId);
+    if (contactScope?.ids) {
+      const { ids, primaryId } = contactScope;
+      channels = channels.filter((channel) => {
+        const unitId = channel.unitId ?? primaryId;
+        if (!ids.includes(unitId)) return false;
+        return conversation.whatsappInstanceId ? channel.id === conversation.whatsappInstanceId : unitId === primaryId;
+      });
+    }
     const instance = target?.channel ?? pickWhatsappChannel(channels, conversation.whatsappProvider, conversation.whatsappInstanceId);
     if (!instance?.externalId) {
       // "Reconecte em Integrações" seria enganoso: o QR foi desligado pelo admin
@@ -312,7 +361,10 @@ export async function sendManualReply(
     }
     // Contato sem canal registrado (cadastrado à mão): o número por onde a
     // primeira mensagem saiu passa a ser o dele, e o follow-up segue por ali.
-    await setConversationChannel(tenantId, conversation, channelProvider(instance), { onlyIfUnset: true });
+    await setConversationChannel(tenantId, conversation, channelProvider(instance), {
+      onlyIfUnset: true,
+      ...(contactScope && { instanceId: instance.id }),
+    });
   }
 
   // Só guarda na CDN DEPOIS do envio: se o WhatsApp recusar, não sobra arquivo

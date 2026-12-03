@@ -108,7 +108,7 @@ export async function listRescheduleCandidates(
   let campaigns: Map<string, CampaignRules> | null = null;
   let readable = true;
   try {
-    cfg = (await loadAccountScheduleConfigs()).get(tenantId);
+    cfg = (await loadAccountScheduleConfigs(tenantId)).get(tenantId);
     campaigns = await loadReminderOverrides([tenantId], now);
   } catch (err) {
     readable = false;

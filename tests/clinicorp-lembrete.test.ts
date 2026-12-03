@@ -24,7 +24,15 @@ const db = vi.hoisted(() => ({
   message: { create: vi.fn() },
   conversation: { update: vi.fn() },
 }));
-const clinicorp = vi.hoisted(() => ({ listClinicorpAgenda: vi.fn(), listClinicorpCategories: vi.fn() }));
+const clinicorp = vi.hoisted(() => {
+  const listClinicorpAgenda = vi.fn();
+  return {
+    listClinicorpAgenda,
+    listClinicorpCategories: vi.fn(),
+    listClinicorpAgendas: vi.fn((tenantId: string, from: string, to: string, tz: string, _businesses: unknown, options?: unknown) =>
+      listClinicorpAgenda(tenantId, from, to, tz, options)),
+  };
+});
 const meta = vi.hoisted(() => ({ getBroadcastConnection: vi.fn(), sendBroadcastTemplate: vi.fn() }));
 const evolution = vi.hoisted(() => ({ isConfigured: vi.fn(() => true), sendMessage: vi.fn() }));
 const blocklist = vi.hoisted(() => ({ isPhoneBlocked: vi.fn() }));
@@ -33,9 +41,6 @@ const conversations = vi.hoisted(() => ({ getOrCreateConversation: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/scheduling/clinicorp", () => ({
   ...clinicorp,
-  // SEG-07: a conta tem uma clínica só (a da integração); a leitura é a de sempre.
-  listClinicorpAgendas: (tenantId: string, from: string, to: string, tz: string, _businesses: unknown, options?: unknown) =>
-    clinicorp.listClinicorpAgenda(tenantId, from, to, tz, options),
   CLINICORP_UNNAMED_PATIENT: "Paciente sem nome",
 }));
 vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());
@@ -293,8 +298,12 @@ describe("regras de envio", () => {
 
   it("envio manual pode antecipar a hora na própria véspera", async () => {
     config.reminders = [{ minutesBefore: UM_DIA, sendTime: "16:00", template: "É amanhã." }];
-    expect(await sendClinicorpConfirmation(CONTA, consulta(), parseScheduleConfig(config), { now: AGORA, operation: "send", userId: "u" }))
+    const businessIds = ["clinica-da-filial"];
+    expect(await sendClinicorpConfirmation(CONTA, consulta(), parseScheduleConfig(config), { now: AGORA, operation: "send", userId: "u", businessIds }))
       .toMatchObject({ sent: true });
+    expect(db.tenantAction.findMany).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: expect.objectContaining({ tenantId: CONTA }) }));
+    expect(db.agent.findMany).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: expect.objectContaining({ tenantId: CONTA }) }));
+    expect(clinicorp.listClinicorpAgendas).toHaveBeenCalledExactlyOnceWith(CONTA, expect.any(String), expect.any(String), "America/Sao_Paulo", businessIds, { fresh: true });
     expect(meta.sendBroadcastTemplate).toHaveBeenCalledOnce();
   });
 
@@ -445,11 +454,12 @@ describe("com as duas conexões (QR e Meta) de pé", () => {
   });
 
   it("a conversa criada pelo template nasce da Meta: a resposta manual não sai pelo QR", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([QR, { ...META, id: "meta-principal" }]);
     await scanAndSendClinicorpReminders(AGORA);
 
     expect(db.conversation.update).toHaveBeenCalledWith({
-      where: { id: "conversa-nova", tenantId: expect.any(String) },
-      data: { whatsappProvider: "meta" },
+      where: { id: "conversa-nova", tenantId: CONTA, whatsappProvider: null },
+      data: { whatsappProvider: "meta", whatsappInstanceId: "meta-principal" },
     });
   });
 

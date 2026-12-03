@@ -1,5 +1,9 @@
 # Configurações — Histórico
 
+## 2026-12-02 — Guia de equipe e unidades
+
+Regras de membros, permissões, sessão, convites, isolamento e unidades passaram do `AGENTS.md` para o [guia da área](equipe-e-unidades.md).
+
 ## 2026-11-25 — Números bloqueados em Configurações
 
 A lista de números bloqueados saiu de `/integracoes` e foi para `/configuracoes` (`WhatsappBlocklist`). A regra não mudou: `WhatsappBlockedNumber` é da conta, então vale para todos os agentes e para os dois números (QR e Meta). As actions continuam em `integracoes/actions.ts` e revalidam as duas páginas.

@@ -1,6 +1,6 @@
 # Configurações
 
-Gerencia os dados da conta, senha, papéis, uso do plano, cidades da área de atendimento e o WhatsApp pessoal de quem atende pelo grupo de transbordo.
+Gerencia dados da conta, senha, papéis, equipe, unidades, uso do plano, área de atendimento e o WhatsApp pessoal de quem atende pelo grupo de transbordo.
 
 | Aspecto | Onde |
 | --- | --- |
@@ -15,6 +15,7 @@ Gerencia os dados da conta, senha, papéis, uso do plano, cidades da área de at
 - [Leituras e filtros](queries.md)
 - [Escritas e validação](actions.md)
 - [Padrões de implementação](patterns.md)
+- [Equipe, permissões e unidades](equipe-e-unidades.md)
 - [Mudanças documentadas](changelog.md)
 
 ## Para mexer neste módulo, saiba que

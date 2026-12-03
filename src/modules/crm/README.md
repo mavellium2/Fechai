@@ -49,7 +49,7 @@ Criação e movimentação de leads usam a trava compartilhada da conta. O arqui
 
 ## Dados do contato editáveis
 
-`contact-profile.ts` é a única porta de edição de nome e variáveis pela equipe (CRM e Contatos). O original fica em `Lead.whatsappName` (gravado só pelo webhook, via `getOrCreateConversation(..., { whatsappName })`) e `Lead.phone`. O editado trava (`Lead.nameEditedAt`, `Conversation.editedVariables`) e todo caminho automático que grava nome ou variável respeita a trava: `register_lead`, `rememberConversationVariables`, a extração do resumo e o preenchimento de nome no webhook. Caminho novo que escreve `Lead.name` precisa filtrar `nameEditedAt: null`. Constantes e tipos usados pela tela ficam em `contact-profile-shape.ts`, sem banco.
+`editContactProfile`, em `contact-profile.ts`, é a única porta de edição de nome e variáveis pela equipe (CRM e Contatos). O original fica em `Lead.whatsappName` (gravado só pelo webhook, via `getOrCreateConversation(..., { whatsappName })`) e `Lead.phone` (identidade do destinatário). A equipe escreve em `Lead.name` e `Conversation.variables`, bloqueando a escrita automática por `Lead.nameEditedAt` e `Conversation.editedVariables`. Agente, resumo e webhook respeitam a trava. Caminho automático novo que escreve `Lead.name` filtra `nameEditedAt: null`. Limpar o campo remove a trava. A trilha `crm.contact_edited` registra as chaves alteradas, sem os valores. Constantes e tipos usados pela tela ficam em `contact-profile-shape.ts`, sem banco.
 
 ## Cadastro e exclusão pelo quadro
 

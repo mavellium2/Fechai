@@ -21,11 +21,11 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
   if (tenant?.status !== "active") return { ok: false, error: "Esta conta precisa estar ativa.", code: "forbidden" };
   const parsed = schema.safeParse(Object.fromEntries(data));
   if (!parsed.success) return { ok: false, error: "Escolha uma consulta válida.", code: "validation" };
-  const cfg = (await loadAccountScheduleConfigs()).get(tenantId);
-  if (!cfg?.reminderEnabled || !cfg.reminders.length) return { ok: false, error: "Configure os lembretes do agente principal antes de confirmar.", code: "validation" };
   const input = parsed.data, startsAt = new Date(input.startsAt);
-  if (startsAt <= new Date()) return { ok: false, error: "A consulta já passou. Nenhuma confirmação foi enviada.", code: "validation" };
   try {
+    const cfg = (await loadAccountScheduleConfigs(tenantId)).get(tenantId);
+    if (!cfg?.reminderEnabled || !cfg.reminders.length) return { ok: false, error: "Configure os lembretes do agente principal antes de confirmar.", code: "validation" };
+    if (startsAt <= new Date()) return { ok: false, error: "A consulta já passou. Nenhuma confirmação foi enviada.", code: "validation" };
     let localId = input.source === "appointment" ? input.id : null;
     if (input.source === "clinicorp") {
       const day = dayKeyInZone(startsAt, cfg.timezone);
@@ -37,7 +37,7 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
       const mirrored = await prisma.appointment.findFirst({ where: { tenantId, clinicorpAppointmentId: input.id }, select: { id: true } });
       if (mirrored) localId = mirrored.id;
       else {
-        const result = await sendClinicorpConfirmation(tenantId, item, cfg, { operation: input.operation, userId: session.user.id });
+        const result = await sendClinicorpConfirmation(tenantId, item, cfg, { operation: input.operation, userId: session.user.id, businessIds });
         revalidatePath("/agenda");
         if (result.sent) return { ok: true, info: "Envio aceito pelo WhatsApp. Acompanhe a entrega na agenda." };
         if (result.reason === "manual") return { ok: true, info: "Confirmação registrada. O automático deste momento foi dispensado." };
@@ -49,9 +49,10 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
         return { ok: false, error: messages[result.reason] ?? "Não foi possível enviar esta confirmação. Confira o status na agenda.", code: "validation" };
       }
     }
-    const appt = await prisma.appointment.findFirst({ where: { id: localId!, tenantId, AND: [await appointmentUnitWhere(tenantId, member)], startsAt, status: "scheduled", lead: { isTest: false } }, select: { id: true, clinicorpAppointmentId: true, remindersSent: true, reminderSentAt: true } });
+    const appointmentWhere = await appointmentUnitWhere(tenantId, member);
+    const appt = await prisma.appointment.findFirst({ where: { id: localId!, tenantId, AND: [appointmentWhere], startsAt, status: "scheduled", lead: { isTest: false } }, select: { id: true, clinicorpAppointmentId: true, remindersSent: true, reminderSentAt: true } });
     if (!appt) return { ok: false, error: "A consulta foi alterada ou não pode receber confirmação.", code: "validation" };
-    const result = await scanAndSendReminders(new Date(), { tenantId, id: appt.id, operation: input.operation, userId: session.user.id });
+    const result = await scanAndSendReminders(new Date(), { tenantId, id: appt.id, startsAt, appointmentWhere, operation: input.operation, userId: session.user.id });
     revalidatePath("/agenda");
     if (result.reason === "outside_window") return { ok: false, error: "Esta confirmação só pode ser enviada no dia previsto. A confirmação da véspera não é enviada no dia da consulta.", code: "validation" };
     const sourceKey = appt.clinicorpAppointmentId ? `clinicorp:${appt.clinicorpAppointmentId}` : `appointment:${appt.id}`;

@@ -14,7 +14,7 @@ Duas ideias sustentam o módulo:
 - `events.ts` — catálogo de eventos (`AUDIT_EVENTS`): a chave `dominio.acao`, o rótulo em português, o `kind` e se é revertível. Fonte única: a tela não escreve texto de evento à mão, e `revertAuditLog` consulta daqui se o evento aceita undo. Os eventos `crm.*` e `handoff.*` (grupo "CRM e transbordo") são gravados por `crm/trail.ts`, direto pelo Prisma e com ator explícito (`OWNER`, `GROUP`, `PHONE` ou `SYSTEM`), porque nascem também no webhook e no worker; ver `docs/painel/crm/domain.md#trilha-do-crm-e-do-transbordo`.
 - `log.ts` — escrita. `recordAudit()` (evento avulso) e `recordChange()` (calcula o diff entre dois objetos e só grava se algo mudou). Resolve ator, tenant e IP sozinho a partir da sessão/headers.
 - `diff.ts` — `diffFields(before, after)`: reduz dois objetos aos campos que realmente mudaram. Comparação por valor (datas por timestamp, JSON por conteúdo), não por referência.
-- `query.ts` — leitura para o painel: `listAuditLogs(filters)` com paginação por cursor, `getAuditLog(id)` e `auditFilterOptions()`.
+- `query.ts` — leitura para o painel: `listAuditLogs(filters)` com paginação por cursor, `getAuditLog(id)` e `auditFilterOptions()`. A poda depende de uma chamada explícita a `pruneAuditLogs()`, que usa 180 dias por padrão e preserva eventos de exclusão e registros revertidos.
 - `revert.ts` — `revertAuditLog(logId, actor)`: desfaz uma alteração (regrava `before`) ou uma exclusão (recria a linha com o **mesmo id**). Whitelist de modelos e campos.
 - `redact.ts` — tira do snapshot o que não pode ser guardado em claro (`passwordHash`, tokens, credenciais cifradas) antes de qualquer gravação.
 
@@ -48,7 +48,6 @@ Escrita: qualquer caminho autenticado (o próprio cliente gera logs ao mexer na 
 
 - Não é backup. Guarda o diff de uma ação, não o banco.
 - Não substitui `LoginAttempt`: tentativa de login continua lá (caminho anônimo, volume e retenção próprios); o log só registra o **sucesso**, para a linha do tempo do admin ficar completa.
-- Não retém para sempre — ver `pruneAuditLogs()` em `query.ts`, chamado pelo daemon de manutenção.
 - Não faz o bloqueio/rate-limit de nada; só registra.
 
 ## Aceite dos riscos de confirmações QR

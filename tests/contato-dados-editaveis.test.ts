@@ -81,6 +81,25 @@ describe("dados do contato editados pela equipe", () => {
     expect(tx.lead.findFirst.mock.calls[0][0].where).toEqual({ tenantId: "tenant-1", id: "lead-1", isTest: false });
   });
 
+  it("confere a unidade na própria transação antes de editar em Contatos", async () => {
+    tx.lead.findFirst.mockResolvedValue(null);
+
+    const result = await editContactProfile({
+      tenantId: "tenant-1", leadId: "lead-1", via: "contatos", actorUserId: "user-1",
+      profile: { name: "Ana Paula", variables: { convenio: "Plano Azul" } },
+      contactScope: { ids: ["filial"], primaryId: "principal" },
+    });
+
+    expect(result).toEqual({ status: "unavailable" });
+    expect(tx.lead.findFirst.mock.calls[0][0].where).toEqual({
+      tenantId: "tenant-1", id: "lead-1", isTest: false,
+      conversation: { is: { OR: [{ whatsappInstance: { unitId: { in: ["filial"] } } }] } },
+    });
+    expect(tx.lead.update).not.toHaveBeenCalled();
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(trail).not.toHaveBeenCalled();
+  });
+
   it("o formulário recusa token de variável e ignora {{numero}}", () => {
     const form = new FormData();
     form.set("name", "  Ana   Paula ");
