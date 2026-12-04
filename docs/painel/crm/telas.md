@@ -8,6 +8,19 @@
 
 Cada coluna oferece **Adicionar lead** (menos Perdido) e cada card tem **Mover** e **Excluir**. Adicionar abre um cadastro com nome opcional, telefone e etapa de entrada: o lead nasce na etapa escolhida, como cadastro manual, sem iniciar conversa e sem consumir cota. Número que já existe na conta não é duplicado nem movido — a tela avisa que o contato já está na lista. Excluir pede confirmação e só funciona para lead **sem conversa e sem agendamento**, o que cobre o cadastro feito à mão e o teste; atendimento real é recusado com explicação na tela. A exclusão leva junto conversa, mensagens, etiquetas, tarefas e histórico do lead.
 
+**Desfazer e refazer uma movimentação.** Depois de mover um card (arraste ou **Mover**), uma faixa acima do quadro diz quem foi movido, de qual etapa para qual, com o nome levando à ficha. **Desfazer** devolve o lead à etapa anterior e **Refazer** repete a movimentação desfeita, uma por vez, até as 20 últimas; um movimento novo encerra o que havia para refazer. Entrar em Perdido por qualquer um dos dois abre o diálogo de motivo e justificativa. Se o lead mudou de etapa nesse meio tempo, nada é sobrescrito: o aviso explica e o passo sai da lista. Ela vale só para a tela aberta (sair do CRM ou recarregar a zera). Cadastro e exclusão de lead não entram.
+
+**Atalhos do teclado.** A lista aparece pelo botão de teclado no cabeçalho ou pela tecla `?` (o botão não aparece no celular). O mapa e o texto da ajuda ficam em [`shortcuts.ts`](../../../src/modules/crm/shortcuts.ts).
+
+| Onde | Teclas |
+| --- | --- |
+| Quadro | `/` busca geral · `F` filtros · `N` adicionar lead · `?` ajuda |
+| Movimentações | `Ctrl+Z` desfazer · `Ctrl+Shift+Z` ou `Ctrl+Y` refazer (⌘ no Mac) |
+| Card selecionado | setas andam entre cards e colunas (`↓` entra no primeiro) · `Enter` ficha · `M` mover · `Delete` excluir, com confirmação |
+| Campos e janelas | `Esc` fecha janela e filtros ou limpa a busca · `Ctrl+Enter` confirma a movimentação |
+
+Dentro de um campo de texto ou com um diálogo aberto, os atalhos do quadro ficam quietos e o Ctrl+Z é o do navegador. Nenhuma tecla move ou exclui sem passar pelo diálogo, exceto desfazer e refazer. Quem só visualiza o CRM tem apenas busca, filtros, navegação e ajuda.
+
 O layout e a consulta verificam o acesso. Sem liberação, a rota apresenta o estado de página inexistente do Next.js. O botão **Mover** atende teclado e toque. Levar o card para Perdido carrega um diálogo com motivo do catálogo e justificativa obrigatórios.
 
 Os filtros combinam etapa, responsável, etiqueta, origem e período por entrada ou última atividade. A busca geral (`Buscar lead em todas as etapas`) fica na linha do título **CRM**, à esquerda dos botões de filtro e navegação; cada coluna tem a sua (`Buscar nesta etapa`). As duas filtram **enquanto se digita**, depois de 350 ms sem tecla, e procuram nome ou telefone no servidor — não só nos cards já carregados. O único **×** dentro do campo limpa a busca — o campo não é `type="search"` justamente para o navegador não desenhar um segundo x; o texto continua na URL (`q` e `q_<etapa>`) e sobrevive à ficha e ao voltar. Ao chegar ao fim da lista, o próximo lote entra sozinho; há também **Carregar mais leads** para teclado e uma opção de tentar de novo se a leitura falhar. Os cards mostram até quatro etiquetas.

@@ -22,7 +22,9 @@ Uma nova tentativa substitui a anterior. Desativar retira o acesso e cancela um 
 
 ## Movimentação no Kanban
 
-[`moveCrmCard`](../../../src/app/\(dashboard\)/crm/actions.ts) obtém conta e usuário da sessão e valida a etapa de origem e o destino. `setLeadStage` confere a flag e o pipeline padrão na transação e recusa uma etapa que mudou desde a leitura do quadro. Uma tentativa repetida para o mesmo destino mantém um único evento. Mover para Perdido exige um motivo disponível na conta e uma justificativa de até 500 caracteres. O histórico recebe `source: user`, o ator, a chave do motivo, o rótulo e a justificativa. `Lead.status` permanece com o valor do fluxo operacional. O quadro é revalidado após a gravação.
+[`moveCrmCard`](../../../src/app/\(dashboard\)/crm/actions.ts) obtém conta e usuário da sessão e valida a etapa de origem e o destino. `setLeadStage` confere a flag e o pipeline padrão na transação e recusa uma etapa que mudou desde a leitura do quadro. Uma tentativa repetida para o mesmo destino mantém um único evento. Mover para Perdido exige um motivo disponível na conta e uma justificativa de até 500 caracteres. O histórico recebe `source: user`, o ator, a chave do motivo, o rótulo e a justificativa. `Lead.status` permanece com o valor do fluxo operacional. O quadro é revalidado após a gravação. O retorno traz `moved` (a etapa mudou agora) e `stale` (a tela estava desatualizada).
+
+**Desfazer** e **Refazer** não têm action própria: enviam `moveCrmCard` no sentido contrário ou no original, com as mesmas permissões, regras e proteção contra conflito. As pilhas ficam em [`move-history.ts`](../../../src/modules/crm/move-history.ts), só na memória da tela. O histórico do lead guarda todas as movimentações, e o tempo na etapa (inclusive o selo de espera) recomeça na volta. Os avisos de prazo do worker partem do transbordo e não mudam.
 
 ## Cadastrar e excluir lead pelo quadro
 

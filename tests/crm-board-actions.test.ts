@@ -42,6 +42,13 @@ describe("ação de movimentar card no CRM", () => {
     expect(mocks.move).not.toHaveBeenCalled();
   });
 
+  it("diz ao quadro se houve movimento e se a tela estava desatualizada", async () => {
+    mocks.move.mockResolvedValueOnce("moved").mockResolvedValueOnce("unchanged").mockResolvedValueOnce("conflict");
+    expect(await moveCrmCard(null, cardForm())).toMatchObject({ ok: true, moved: true });
+    expect(await moveCrmCard(null, cardForm())).toMatchObject({ ok: true, moved: false });
+    expect(await moveCrmCard(null, cardForm())).toMatchObject({ ok: false, stale: true });
+  });
+
   it("mostra a recusa da regra de justificativa ao mover para Perdido", async () => {
     mocks.move.mockResolvedValue("loss_note_required");
     expect(await moveCrmCard(null, cardForm("preco"))).toMatchObject({

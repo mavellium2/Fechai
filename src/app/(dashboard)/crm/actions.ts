@@ -19,7 +19,10 @@ import {
 } from "@/modules/crm/manual-leads";
 import { recordAudit, recordDeletion } from "@/modules/audit/log";
 
-export async function moveCrmCard(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
+/** `moved`: a etapa mudou agora. `stale`: a tela estava desatualizada, repetir o mesmo movimento não adianta. */
+export type CrmMoveResult = ActionResult & { moved?: boolean; stale?: boolean };
+
+export async function moveCrmCard(_previous: ActionResult | null, form: FormData): Promise<CrmMoveResult> {
   try {
     if (!(await auth())?.user) return { ok: false, code: "auth", error: "Sua sessão expirou." };
     const session = await requireCrmSession("crm:operar");
@@ -41,10 +44,10 @@ export async function moveCrmCard(_previous: ActionResult | null, form: FormData
       return { ok: false, code: "validation", error: "Escolha um motivo de perda disponível para esta conta." };
     }
     if (result === "loss_note_required") return { ok: false, code: "validation", error: "Informe uma justificativa de até 500 caracteres." };
-    if (result === "not_found") return { ok: false, code: "forbidden", error: "O lead ou a etapa não está disponível." };
+    if (result === "not_found") return { ok: false, code: "forbidden", error: "O lead ou a etapa não está disponível.", stale: true };
     revalidatePath("/crm");
-    if (result === "conflict") return { ok: false, code: "validation", error: "O lead mudou de etapa. Confira o quadro e tente novamente." };
-    return { ok: true, info: result === "moved" ? "Lead movido." : "O lead já está nessa etapa." };
+    if (result === "conflict") return { ok: false, code: "validation", error: "O lead mudou de etapa. Confira o quadro e tente novamente.", stale: true };
+    return { ok: true, moved: result === "moved", info: result === "moved" ? "Lead movido." : "O lead já está nessa etapa." };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
     console.error("[crm] falha ao mover card", error);

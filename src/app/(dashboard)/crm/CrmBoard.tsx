@@ -13,16 +13,26 @@ import type { ActionResult } from "@/components/ui/toast/types";
 import type { CrmBoardCard, getCrmBoard } from "@/modules/crm/board";
 import { crmBoardHref, type CrmSearchParams } from "@/modules/crm/board-filters";
 import { CRM_LOSS_NOTE_LIMIT } from "@/modules/crm/limits";
+import {
+  EMPTY_CRM_HISTORY, crmReplayRoute, recordCrmMove, settleCrmReplay,
+  type CrmMoveDirection, type CrmMoveHistory, type CrmMoveStep,
+} from "@/modules/crm/move-history";
 import { crmSlaLabel, crmSlaLevel, crmWaitMinutes, type CrmSlaLevel, type CrmSlaLimits } from "@/modules/crm/sla";
 import { loadMoreCrmCards, moveCrmCard } from "./actions";
+import { focusCrmCard } from "./card-focus";
 import { CrmLiveSearch } from "./CrmLiveSearch";
 import { CrmLeadCreateDialog } from "./CrmLeadCreateDialog";
 import { CrmLeadDeleteDialog } from "./CrmLeadDeleteDialog";
+import { CrmUndoBar } from "./CrmUndoBar";
 import { useCrmLiveRefresh } from "./useCrmLiveRefresh";
+import { useCrmShortcuts } from "./useCrmShortcuts";
 
 type Board = Awaited<ReturnType<typeof getCrmBoard>>;
 type Stage = Board["pipeline"]["stages"][number];
-type Move = { card: CrmBoardCard; to?: string };
+type Replay = { step: CrmMoveStep<CrmBoardCard>; direction: CrmMoveDirection };
+/** `follow`: o diálogo foi aberto pelo teclado, e o foco acompanha o card até a etapa nova. */
+type Move = { card: CrmBoardCard; to?: string; replay?: Replay; follow?: boolean };
+type MoveSubmit = { data: FormData; card: CrmBoardCard; replay?: Replay; follow?: boolean };
 type LossReason = { key: string; label: string };
 
 function timeInStage(value: string | null, now: number) {
@@ -140,11 +150,37 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
   const pan = useRef<{ pointerId: number; x: number; left: number } | null>(null);
   const [panning, setPanning] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [state, submit, pending] = useActionState(async (previous: ActionResult | null, data: FormData) => {
+  const [history, setHistory] = useState<CrmMoveHistory<CrmBoardCard>>(EMPTY_CRM_HISTORY);
+  const follow = useRef<{ cardId: string; stageId: string } | null>(null);
+  const [state, submit, pending] = useActionState(async (previous: ActionResult | null, request: MoveSubmit): Promise<ActionResult | null> => {
+    const { data, card, replay: replayed } = request;
     const result = await moveCrmCard(previous, data);
+    const to = String(data.get("stageId"));
     if (result.ok) setMove(null);
+    if (result.moved && request.follow) follow.current = { cardId: card.id, stageId: to };
+    if (replayed) {
+      // Falha de rede ou de sessão mantém o passo disponível.
+      if (result.ok || result.stale) setHistory((current) => settleCrmReplay(current, replayed.step, replayed.direction, Boolean(result.moved)));
+      return result.moved ? { ...result, info: replayed.direction === "undo" ? "Movimentação desfeita." : "Movimentação refeita." } : result;
+    }
+    if (result.moved && card.stageId) {
+      const step = { card, from: card.stageId, to };
+      setHistory((current) => recordCrmMove(current, step));
+    }
     return result;
   }, null);
+  const undoable = history.done.at(-1);
+  const redoable = history.undone.at(-1);
+  const reverted = Boolean(redoable) && (history.reverted || !undoable);
+  const latest = reverted ? redoable : undoable;
+  const stageName = (id: string) => stages.find((stage) => stage.id === id)?.name ?? "outra etapa";
+  // Depois de mover pelo teclado, o foco volta para o card na coluna de destino.
+  useEffect(() => {
+    const target = follow.current;
+    if (!target || pending) return;
+    follow.current = null;
+    board.current?.querySelector<HTMLElement>(`[data-crm-column="${target.stageId}"] [data-crm-card="${target.cardId}"] a`)?.focus();
+  });
   useActionToast(state, pending, { entity: "lead", action: "update" });
   useCrmLiveRefresh(version, Boolean(params.lead || move || dragging || pending || createAt || deleting || loadingMore));
   useEffect(() => {
@@ -198,22 +234,74 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
       setMove({ card, to: stage.id });
       return;
     }
+    send(card, stage.id);
+  }
+
+  function send(card: CrmBoardCard, to: string, replayed?: Replay) {
     const data = new FormData();
     data.set("leadId", card.id);
-    data.set("fromStageId", card.stageId);
-    data.set("stageId", stage.id);
-    startTransition(() => submit(data));
+    data.set("fromStageId", card.stageId ?? "");
+    data.set("stageId", to);
+    startTransition(() => submit({ data, card, replay: replayed }));
   }
+
+  function replay(direction: CrmMoveDirection) {
+    const step = direction === "undo" ? undoable : redoable;
+    if (readOnly || !step || pending) return;
+    const route = crmReplayRoute(step, direction);
+    const card = { ...step.card, stageId: route.from };
+    // Entrar em Perdido exige motivo e justificativa de novo: abre o diálogo já com o destino.
+    if (stages.some(({ id, kind }) => id === route.to && kind === "lost")) {
+      setMove({ card, to: route.to, replay: { step, direction } });
+      return;
+    }
+    send(card, route.to, { step, direction });
+  }
+
+  useCrmShortcuts((shortcut, event) => {
+    const card = event.target instanceof Element ? event.target.closest("[data-crm-card]") : null;
+    if (shortcut === "up" || shortcut === "down" || shortcut === "left" || shortcut === "right") {
+      // Fora de um card, as setas só servem para entrar no quadro; o resto continua rolando a tela.
+      if ((card || event.target === document.body) && focusCrmCard(board.current, card, shortcut)) event.preventDefault();
+      return;
+    }
+    if (readOnly) return;
+    if (shortcut === "undo" || shortcut === "redo") {
+      if (!(shortcut === "undo" ? undoable : redoable)) return;
+      event.preventDefault();
+      // Tecla segurada não desfaz em série.
+      if (!event.repeat) replay(shortcut);
+    } else if (shortcut === "move" || shortcut === "remove") {
+      // Os botões do próprio card, para valer o mesmo bloqueio e a mesma confirmação.
+      const button = card?.querySelector<HTMLButtonElement>(`[data-crm-action="${shortcut}"]`);
+      if (!button || event.repeat) return;
+      event.preventDefault();
+      button.click();
+    } else if (shortcut === "create") {
+      const stageId = card?.closest<HTMLElement>("[data-crm-column]")?.dataset.crmColumn;
+      const creatable = columns.filter(({ kind }) => kind !== "lost");
+      const target = creatable.find(({ id }) => id === stageId) ?? creatable[0];
+      if (!target || pending || event.repeat) return;
+      event.preventDefault();
+      setCreateAt(target.id);
+    }
+  });
 
   return (
     <>
+      {!readOnly && latest && (
+        <CrmUndoBar name={latest.card.name} href={crmBoardHref(params, { lead: latest.card.id })}
+          from={stageName(latest.from)} to={stageName(latest.to)} reverted={reverted}
+          undoName={undoable?.card.name} redoName={redoable?.card.name} pending={pending}
+          onUndo={() => replay("undo")} onRedo={() => replay("redo")} onDismiss={() => setHistory(EMPTY_CRM_HISTORY)} />
+      )}
       <div ref={board} data-crm-board aria-label="Quadro de leads"
         onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan}
         className={`w-full min-w-0 max-w-full rounded-surface md:flex md:flex-1 md:min-h-0 md:items-stretch md:gap-3 md:overflow-x-auto md:overflow-y-hidden md:pb-2 ${
           panning ? "cursor-grabbing select-none" : "md:cursor-grab"
         }`}>
         {columns.map((column, index) => (
-          <section key={column.id} className={`${index ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-col rounded-surface border px-3 py-3 md:h-full md:w-[clamp(15rem,21vw,19rem)] md:shrink-0 ${
+          <section key={column.id} data-crm-column={column.id} className={`${index ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-col rounded-surface border px-3 py-3 md:h-full md:w-[clamp(15rem,21vw,19rem)] md:shrink-0 ${
             hover === column.id ? "border-signal bg-signal/10" : "border-ink/10 bg-ink/[0.03] panel:border-white/10 panel:bg-white/[0.04]"
           }`} aria-labelledby={`crm-column-${column.id}`} onDragOver={(event) => {
             if (!dragged.current || dragged.current.stageId === column.id || pending) return;
@@ -239,7 +327,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
               {(cards) => cards.length === 0 ? (
                 <li className="py-4 text-sm text-neutral panel:text-white/55">Nenhum lead nesta etapa.</li>
               ) : cards.map((card) => (
-                <li key={card.id} data-crm-card={card.id} draggable={!pending && !readOnly} className={`min-w-0 shrink-0 rounded-control border border-ink/10 bg-white p-3 transition-colors hover:border-signal/60 panel:border-white/10 panel:bg-ink panel:hover:border-signal/60 ${dragging === card.id ? "opacity-45" : ""}`}
+                <li key={card.id} data-crm-card={card.id} draggable={!pending && !readOnly} className={`min-w-0 shrink-0 rounded-control border border-ink/10 bg-white p-3 transition-colors hover:border-signal/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-signal panel:border-white/10 panel:bg-ink panel:hover:border-signal/60 ${dragging === card.id ? "opacity-45" : ""}`}
                   onDragStart={(event) => {
                     dragged.current = card;
                     setDragging(card.id);
@@ -255,10 +343,13 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
                     </div>
                     {!readOnly && (
                       <div className="flex shrink-0 items-start">
-                        <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Mover ${card.name}`} title="Mover lead" onClick={() => setMove({ card })}>
+                        {/* `detail === 0`: acionado pelo teclado (Enter, Espaço ou a tecla M). */}
+                        <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Mover ${card.name}`} title="Mover lead (M)" aria-keyshortcuts="M"
+                          data-crm-action="move" onClick={(event) => setMove({ card, follow: event.detail === 0 })}>
                           <ArrowLeftRight size={15} aria-hidden />
                         </Button>
-                        <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Excluir ${card.name}`} title="Excluir lead" onClick={() => setDeleting(card)}>
+                        <Button type="button" variant="action" size="icon" disabled={pending} aria-label={`Excluir ${card.name}`} title="Excluir lead (Delete)" aria-keyshortcuts="Delete"
+                          data-crm-action="remove" onClick={() => setDeleting(card)}>
                           <Trash2 size={15} aria-hidden />
                         </Button>
                       </div>
@@ -287,7 +378,9 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
         ))}
       </div>
       {move && <MoveCardDialog key={`${move.card.id}:${move.to ?? ""}`} move={move} stages={stages} lossReasons={lossReasons}
-        close={() => setMove(null)} action={submit} pending={pending} state={state} />}
+        close={() => setMove(null)} pending={pending} state={state}
+        // Trocar o destino no diálogo de um desfazer/refazer vira uma movimentação nova.
+        action={(data) => submit({ data, card: move.card, follow: move.follow, replay: data.get("stageId") === move.to ? move.replay : undefined })} />}
       {createAt && <CrmLeadCreateDialog stages={stages} defaultStageId={createAt} close={() => setCreateAt(null)} />}
       {deleting && <CrmLeadDeleteDialog lead={deleting} close={() => setDeleting(null)} />}
     </>
@@ -305,13 +398,20 @@ function MoveCardDialog({ move, stages, lossReasons, close, action, pending, sta
   const [note, setNote] = useState("");
   const lost = stages.find(({ id }) => id === to)?.kind === "lost";
   const selectedReason = lossReasons.some(({ key }) => key === reason) ? reason : "";
+  const ready = Boolean(to) && (!lost || Boolean(selectedReason && note.trim()));
   useEffect(() => { ref.current?.showModal(); }, []);
 
   return (
     <dialog ref={ref} onClose={close} aria-labelledby={title} onCancel={(event) => { if (pending) event.preventDefault(); }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-ink/10 bg-white p-5 text-ink backdrop:bg-ink/70 panel:border-white/15 panel:bg-ink panel:text-white">
       <h2 className="font-display break-words text-lg font-semibold" id={title}>Mover {move.card.name}</h2>
-      <form action={action} className="mt-4 space-y-4">
+      <form action={action} className="mt-4 space-y-4" onKeyDownCapture={(event) => {
+        if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+        // Na captura, antes do `SelectMenu`, que abriria a lista com o Enter.
+        event.preventDefault();
+        event.stopPropagation();
+        if (ready && !pending) event.currentTarget.requestSubmit();
+      }}>
         <input type="hidden" name="leadId" value={move.card.id} />
         <input type="hidden" name="fromStageId" value={move.card.stageId ?? ""} />
         <SelectMenu name="stageId" accent="signal" label="Etapa de destino" value={to} onChange={setTo} disabled={pending}
@@ -330,7 +430,8 @@ function MoveCardDialog({ move, stages, lossReasons, close, action, pending, sta
         {state !== oldState && <FormFeedback error={state?.error} info={state?.info} />}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="action" onClick={() => ref.current?.close()} disabled={pending}>Cancelar</Button>
-          <Button type="submit" variant={lost ? "destructive" : "cta"} loading={pending} disabled={!to || (lost && (!selectedReason || !note.trim()))}>
+          <Button type="submit" variant={lost ? "destructive" : "cta"} loading={pending} disabled={!ready}
+            aria-keyshortcuts="Control+Enter Meta+Enter" title="Ctrl+Enter">
             {lost ? "Confirmar perda" : "Mover lead"}
           </Button>
         </div>

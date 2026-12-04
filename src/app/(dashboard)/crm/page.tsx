@@ -21,6 +21,7 @@ import { CrmEscalationAlert } from "./CrmEscalationAlert";
 import { CrmFiltersButton, CrmFiltersPanel, CrmFiltersProvider } from "./CrmFilters";
 import { CrmGlobalSearch } from "./CrmGlobalSearch";
 import { CrmLeadDetail } from "./CrmLeadDetail";
+import { CrmShortcutsHelp } from "./CrmShortcutsHelp";
 
 export const metadata: Metadata = { title: "CRM" };
 
@@ -56,6 +57,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
           <ButtonLink href="/crm/indicadores" variant="action" size="icon" aria-label="Indicadores do transbordo" title="Indicadores do transbordo" className="size-10 xl:h-10 xl:w-auto xl:px-4"><ChartNoAxesColumn size={16} aria-hidden /><span className="hidden xl:inline">Indicadores do transbordo</span></ButtonLink>
           {canConfigure && <ButtonLink href="/crm/transbordo" variant="action" size="icon" aria-label="Prazos do transbordo" title="Prazos do transbordo" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Timer size={16} aria-hidden /><span className="hidden xl:inline">Prazos do transbordo</span></ButtonLink>}
           {canConfigure && <ButtonLink href="/crm/etapas" variant="action" size="icon" aria-label="Configurar etapas" title="Configurar etapas" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Settings2 size={16} aria-hidden /><span className="hidden xl:inline">Configurar etapas</span></ButtonLink>}
+          <CrmShortcutsHelp readOnly={readOnly} />
         </div>}
       />
       {/* Escalonamento no painel (CRM-10): esperas que passaram do 2º prazo e seguem sem ninguém. */}

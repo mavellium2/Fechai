@@ -9,13 +9,14 @@ import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { CRM_ASSIGNEE_NONE, CRM_ASSIGNEE_UNIDENTIFIED, crmBoardHref, type readCrmFilters } from "@/modules/crm/board-filters";
 import { CRM_ORIGIN_OPTIONS } from "@/modules/crm/lead-origin";
+import { useCrmShortcuts } from "./useCrmShortcuts";
 
 /**
  * Filtros do quadro: o botão fica no cabeçalho, junto das outras ações, e abre
  * uma faixa larga com os campos lado a lado logo acima do quadro. A faixa
- * acompanha a rolagem (sticky) e só fecha no X — aplicar não fecha, para dar
- * para ajustar e ver o quadro mudar. Os valores continuam na URL (`etapa`,
- * `responsavel`, `origem`, `etiqueta`, `periodo`, `de`, `ate`).
+ * acompanha a rolagem (sticky) e fecha no X, no Esc ou pela tecla F — aplicar
+ * não fecha, para dar para ajustar e ver o quadro mudar. Os valores continuam
+ * na URL (`etapa`, `responsavel`, `origem`, `etiqueta`, `periodo`, `de`, `ate`).
  */
 type Filters = ReturnType<typeof readCrmFilters>;
 const PanelContext = createContext<{ open: boolean; setOpen: (open: boolean) => void; panelId: string } | null>(null);
@@ -38,8 +39,15 @@ const activeCount = (filters: Filters) =>
 export function CrmFiltersButton({ filters }: { filters: Filters }) {
   const { open, setOpen, panelId } = usePanel();
   const active = activeCount(filters);
+  useCrmShortcuts((shortcut, event) => {
+    if (shortcut !== "filters" || event.repeat) return;
+    event.preventDefault();
+    setOpen(!open);
+    // Aberto pelo teclado, o foco já entra no primeiro campo (de onde o Esc fecha).
+    if (!open) requestAnimationFrame(() => document.getElementById(panelId)?.querySelector("button")?.focus());
+  });
   return (
-    <Button variant="action" size="icon" aria-label="Filtros" title="Filtros" aria-expanded={open} aria-controls={panelId}
+    <Button variant="action" size="icon" aria-label="Filtros" title="Filtros (F)" aria-keyshortcuts="F" aria-expanded={open} aria-controls={panelId}
       onClick={() => setOpen(!open)} className="relative size-10 shrink-0 sm:w-auto sm:px-4">
       <Filter size={16} aria-hidden />
       <span className="hidden sm:inline">Filtros</span>
@@ -72,7 +80,13 @@ export function CrmFiltersPanel({ filters, stages, tags, users }: {
 
   const go = (values: Record<string, string>) => startTransition(() => router.push(crmBoardHref({}, values)));
   return (
-    <form id={panelId} aria-label="Filtrar leads" action="/crm" method="get" onSubmit={(event) => {
+    <form id={panelId} aria-label="Filtrar leads" action="/crm" method="get" onKeyDown={(event) => {
+      // Esc com uma lista aberta fecha só a lista: o `SelectMenu` já tratou a tecla.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setOpen(false);
+      document.querySelector<HTMLElement>(`[aria-controls="${panelId}"]`)?.focus();
+    }} onSubmit={(event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       go({ etapa: stage.join(","), responsavel: assignee.join(","), origem: origin.join(","), etiqueta: tag.join(","),

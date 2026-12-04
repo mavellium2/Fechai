@@ -1,5 +1,13 @@
 # CRM nativo — Histórico
 
+## 2026-12-03 — Atalhos do teclado no quadro
+
+Além do desfazer, o quadro ganhou refazer e atalhos para buscar, filtrar, adicionar lead e andar, mover ou excluir pelo card selecionado, com uma ajuda na tecla `?`. Mover e excluir pelo teclado passam pelos mesmos diálogos do mouse, para não criar movimento sem querer ([telas](telas.md#painel-da-conta)).
+
+## 2026-12-03 — Desfazer movimentação no quadro
+
+Pedido de uso: um card foi movido sem querer e não dava para saber qual. O quadro ordena por data de cadastro, então o card movido se perde na coluna de destino. Agora uma faixa nomeia o lead e as duas etapas, e o botão **Desfazer** ou Ctrl+Z devolve a movimentação ([telas](telas.md), [escritas](actions.md#movimentação-no-kanban)).
+
 ## 2026-11-25 — Laranja como cor de ação
 
 O laranja (`signal`) passou a marcar a ação no CRM: ícones de botão, lupa e limpar da busca, abas, filtros, menus e interruptores ligados. A ação principal de cada seção é a única preenchida (`variant="cta"`, texto `ink`); os botões secundários mantêm texto e borda brancos no painel escuro/`ink` no fundo claro, com laranja **só no ícone** e no foco (`variant="action"`). O nome do lead no card e nas tarefas continua branco/preto, nunca laranja. Foco, `disabled`, `loading` e contraste AA foram preservados nos dois fundos. A regra saiu do CRM e virou padrão do produto em [docs/plataforma/interface/cores-acao.md](../../plataforma/interface/cores-acao.md), com os primitivos `action.ts`, `Button`, `FilterTabs`, `Switch` e `SelectMenu` prontos para as próximas páginas.

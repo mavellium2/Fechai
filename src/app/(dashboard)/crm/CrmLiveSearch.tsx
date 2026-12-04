@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type Ref } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { actionFocus, actionText } from "@/components/ui/action";
@@ -26,7 +26,7 @@ const DEBOUNCE_MS = 350;
  * a última navegação evita que a resposta da minha própria busca apague letras
  * digitadas enquanto ela vinha.
  */
-export function CrmLiveSearch({ params, term, name, label, placeholder, className, inputClassName }: {
+export function CrmLiveSearch({ params, term, name, label, placeholder, className, inputClassName, inputRef, hotkey }: {
   params: CrmSearchParams;
   /** Valor já lido e higienizado no servidor. */
   term: string;
@@ -36,6 +36,9 @@ export function CrmLiveSearch({ params, term, name, label, placeholder, classNam
   placeholder: string;
   className?: string;
   inputClassName?: string;
+  inputRef?: Ref<HTMLInputElement>;
+  /** Tecla que traz o foco para cá; aparece no campo vazio (quem a escuta é o dono do `inputRef`). */
+  hotkey?: string;
 }) {
   const router = useRouter();
   const id = useId();
@@ -77,9 +80,19 @@ export function CrmLiveSearch({ params, term, name, label, placeholder, classNam
        * O wrapper já tem `role="search"` e o rótulo, então a semântica fica; o
        * teclado continua oferecendo a tecla de busca (`inputMode`/`enterKeyHint`).
        */}
-      <Input id={id} type="text" inputMode="search" enterKeyHint="search" value={text}
+      <Input ref={inputRef} id={id} type="text" inputMode="search" enterKeyHint="search" value={text} aria-keyshortcuts={hotkey}
         onChange={(event) => setText(event.target.value)} placeholder={placeholder}
-        className={`pl-9 focus-visible:border-signal-ink panel:focus-visible:border-signal ${actionFocus} ${text ? "pr-9" : ""} ${inputClassName ?? ""}`} />
+        // Esc limpa o que foi digitado; com o campo vazio, devolve o foco à tela.
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          if (text) clear();
+          else event.currentTarget.blur();
+        }}
+        className={`pl-9 focus-visible:border-signal-ink panel:focus-visible:border-signal ${actionFocus} ${text || hotkey ? "pr-9" : ""} ${inputClassName ?? ""}`} />
+      {!text && hotkey && (
+        <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 font-mono text-xs text-neutral md:block panel:text-white/45">{hotkey}</kbd>
+      )}
       {text && (
         <button type="button" aria-label={`Limpar: ${label.toLowerCase()}`} title="Limpar busca"
           onClick={clear} className={`absolute right-1 top-1/2 -translate-y-1/2 rounded-control p-1.5 focus-visible:outline-none focus-visible:ring-2 ${actionText} ${actionFocus}`}>
