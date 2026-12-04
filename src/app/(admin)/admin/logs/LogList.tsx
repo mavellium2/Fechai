@@ -29,6 +29,8 @@ export type LogRow = {
   targetType: string | null;
   targetId: string | null;
   targetLabel: string | null;
+  /** Quem é o lead, quando o evento só gravou o id (ver `audit/query.ts`). */
+  leadLabel: string | null;
   before: unknown;
   after: unknown;
   meta: unknown;
@@ -153,9 +155,9 @@ export function LogList({
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-white">{row.label}</span>
 
-                        {row.targetLabel && (
+                        {(row.targetLabel || row.leadLabel) && (
                           <span className="truncate font-mono text-micro text-white/55">
-                            {row.targetLabel}
+                            {row.targetLabel || row.leadLabel}
                           </span>
                         )}
 

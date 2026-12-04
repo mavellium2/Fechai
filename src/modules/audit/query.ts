@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { maskPhone } from "@/modules/crm/trail";
 import { AUDIT_GROUPS, AUDIT_EVENTS, eventLabel, type AuditGroup } from "./events";
 
 /**
@@ -83,11 +84,50 @@ export async function listAuditLogs(filters: AuditFilters = {}) {
 
   const hasMore = rows.length > take;
   const page = hasMore ? rows.slice(0, take) : rows;
+  const labeled = await withLeadLabels(page);
 
   return {
-    rows: page.map((row) => ({ ...row, label: eventLabel(row.event) })),
+    rows: labeled.map((row) => ({ ...row, label: eventLabel(row.event) })),
     nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
   };
+}
+
+export const LEAD_NOT_FOUND = "Lead não encontrado (pode ter sido excluído)";
+
+type TargetRow = { tenantId: string | null; targetType: string | null; targetId: string | null; targetLabel: string | null };
+
+/** Evento sobre um lead que não gravou rótulo: só o id diz quem é. */
+function unlabeledLead({ tenantId, targetType, targetId, targetLabel }: TargetRow) {
+  return targetType === "Lead" && !targetLabel && tenantId && targetId ? { tenantId, leadId: targetId } : null;
+}
+
+/**
+ * Diz quem é o lead dos eventos que só guardam o id (a trilha do CRM e do
+ * transbordo, `crm/trail.ts`). O nome é lido na hora e nunca gravado no log:
+ * vale o cadastro de agora e some junto com o lead. O telefone sai mascarado, e
+ * cada ramo da busca fica preso à conta do próprio evento.
+ */
+async function withLeadLabels<Row extends TargetRow>(rows: Row[]) {
+  const wanted = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const ref = unlabeledLead(row);
+    if (ref) wanted.set(ref.tenantId, (wanted.get(ref.tenantId) ?? new Set()).add(ref.leadId));
+  }
+  const leads = wanted.size
+    ? await prisma.lead.findMany({
+        where: { OR: [...wanted].map(([tenantId, ids]) => ({ tenantId, id: { in: [...ids] } })) },
+        select: { id: true, tenantId: true, name: true, phone: true },
+      })
+    : [];
+  const labels = new Map(leads.map((lead) => [
+    `${lead.tenantId}:${lead.id}`,
+    [lead.name?.trim() || "Contato sem nome", maskPhone(lead.phone)].filter(Boolean).join(" · "),
+  ]));
+
+  return rows.map((row) => {
+    const ref = unlabeledLead(row);
+    return { ...row, leadLabel: ref ? (labels.get(`${ref.tenantId}:${ref.leadId}`) ?? LEAD_NOT_FOUND) : null };
+  });
 }
 
 export async function getAuditLog(id: string) {

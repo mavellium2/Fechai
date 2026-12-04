@@ -61,6 +61,7 @@ export function LogDetail({ row }: { row: LogRow }) {
           </Row>
           <Row label="Conta">{row.tenantName ?? "—"}</Row>
           {row.targetLabel && <Row label="Alvo">{row.targetLabel}</Row>}
+          {row.leadLabel && <Row label="Lead">{row.leadLabel}</Row>}
           {row.targetType && (
             <Row label="Registro">
               <span className="font-mono text-micro text-white/60">

@@ -1,5 +1,9 @@
 # Logs de auditoria — Histórico
 
+## 2026-12-03 — Lead identificado nos eventos do CRM
+
+Eventos como **Moveu um lead de etapa** mostravam só o identificador do registro, sem dizer quem era. A lista e o detalhe passam a mostrar o nome atual e o final do telefone, inclusive nos eventos antigos. A leitura é feita na hora, na tela restrita ao superadmin, e nada novo é gravado na trilha.
+
 ## 2026-12-02 — Retenção documentada
 
 O guia técnico descreve a chamada explícita de `pruneAuditLogs()`, o prazo padrão e os registros preservados pela poda.
