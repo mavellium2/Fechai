@@ -47,6 +47,33 @@
   --tenant-button-text: #221940;
   color-scheme: dark;
 }
+/* Teste de cores do tema claro: fundo com a marca bem diluída (iris em cima,
+   signal embaixo) para os cartões brancos se destacarem. Para voltar ao fundo
+   branco, apague este bloco. */
+.tenant-theme[data-surface="light"] {
+  --tenant-line: #e1dff0;
+  --tenant-muted: #5f6a7e;
+  --tenant-soft: #f5f4fd;
+  --tenant-canvas: #e9e7f5;
+}
+.tenant-theme[data-surface="light"] .tenant-main {
+  background:
+    radial-gradient(120% 70% at 20% 0%, color-mix(in srgb, var(--color-iris) 11%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%, color-mix(in srgb, var(--color-signal) 12%, transparent), transparent 70%),
+    #f6f5fc;
+}
+/* Configurações: superfícies suaves, rótulos discretos e campos arredondados,
+   para o conteúdo (e não a moldura) ter o peso. */
+.tenant-theme .settings-surface { border-radius: 20px; }
+.tenant-theme[data-surface="light"] .settings-surface {
+  border-color: #fff;
+  background: color-mix(in srgb, #fff 68%, transparent);
+  box-shadow: 0 12px 32px -18px color-mix(in srgb, var(--color-iris) 28%, transparent);
+}
+.tenant-theme .settings-surface label[for] { font-size: 12px; font-weight: 500; color: var(--tenant-muted); }
+.tenant-theme .settings-surface :is(input:not([type="checkbox"]), textarea) { border-radius: 12px; font-size: 14px; }
+.tenant-theme[data-surface="light"] .settings-surface :is(input:not([type="checkbox"]), textarea) { border-color: var(--tenant-line); background-color: color-mix(in srgb, #fff 55%, transparent); }
+.tenant-theme .settings-surface button[type="submit"] { border-radius: 12px; }
 .tenant-theme :where(button, a, input, textarea, summary):focus-visible { outline: 2px solid var(--tenant-accent); outline-offset: 3px; }
 .tenant-theme .impersonation-banner button:focus-visible { outline-color: var(--tenant-nav-accent); }
 .tenant-frame { display: flex; gap: 12px; height: 100dvh; padding: 12px; overflow: hidden; }

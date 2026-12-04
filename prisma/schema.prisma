@@ -911,11 +911,17 @@ model User {
   email        String   @unique
   name         String?
   passwordHash String?
+  /// Senha temporária, definida por quem criou o usuário na tela Equipe: o
+  /// painel só abre depois da troca (`/trocar-senha`).
+  mustChangePassword Boolean @default(false)
   role         UserRole @default(OWNER)
   /// Papel na equipe (SEG-03). O padrão Dono faz toda conta anterior virar
   /// Dono sem script; em troca, todo `user.create` informa o papel (teste em
   /// tests/membros.test.ts).
   teamRole     TeamRole @default(OWNER)
+  /// Permissões dadas a esta pessoa além das do papel (`lib/permissions.ts`).
+  /// Só somam, nunca tiram; trocar o papel zera a lista.
+  extraPermissions String[] @default([])
   /// Desativar não apaga: mensagens, trilha e atribuições continuam apontando
   /// para a pessoa. Inativo não entra e perde as sessões abertas (SEG-04).
   active             Boolean   @default(true)
@@ -939,6 +945,8 @@ model User {
   document       String? // CNPJ (14 dígitos), sem máscara — só empresas se cadastram
   phone          String? // telefone principal, sem máscara
   phoneSecondary String? // telefone secundário (opcional mesmo no cadastro novo)
+  /// Foto de perfil, trocada em /configuracoes (`modules/account`). null = iniciais.
+  avatarUrl      String?
 
   /// Dados pessoais que o /cadastro pedia quando aceitava pessoa física.
   /// O formulário não os coleta mais (só empresas entram, e nem nascimento nem

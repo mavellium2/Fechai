@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { dateTimeLabel } from "@/lib/format";
 import { requireCrmAccess, requireCrmSession } from "@/modules/crm/access";
-import { hasPermission, sessionTeamRole } from "@/lib/permissions";
+import { sessionCan } from "@/lib/permissions";
 import { getCrmBoard } from "@/modules/crm/board";
 import { crmBoardHref, validCrmId, type CrmSearchParams } from "@/modules/crm/board-filters";
 import { crmBoardVersion } from "@/modules/crm/board-version";
@@ -29,9 +29,9 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
   const params = await searchParams;
   const tenantId = await requireCrmAccess();
   // SEG-05: quem só vê o CRM (Visualizador) tem o quadro e a ficha sem controles de escrita.
-  const teamRole = sessionTeamRole((await requireCrmSession()).user.teamRole);
-  const readOnly = !hasPermission(teamRole, "crm:operar");
-  const canConfigure = hasPermission(teamRole, "crm:configurar");
+  const { user } = await requireCrmSession();
+  const readOnly = !sessionCan(user, "crm:operar");
+  const canConfigure = sessionCan(user, "crm:configurar");
   if (params.lead !== undefined && !validCrmId(params.lead)) notFound();
   if (params.antes !== undefined && (!params.lead || !validCrmId(params.antes))) notFound();
   const now = new Date();

@@ -6,6 +6,7 @@ declare module "next-auth" {
     tenantId?: string;
     /** Papel na equipe da clínica (SEG-03). */
     teamRole?: string;
+    extraPermissions?: string[];
     /** Versão das sessões no momento do login (SEG-04). */
     sessionVersion?: number;
   }
@@ -16,6 +17,8 @@ declare module "next-auth" {
       tenantId: string;
       /** Papel na equipe da clínica (SEG-03): OWNER, ADMIN, AGENT ou VIEWER. */
       teamRole: string;
+      /** Permissões da pessoa além das do papel. */
+      extraPermissions?: string[];
       /** true quando o superadmin está vendo o painel de outro usuário. */
       impersonating?: boolean;
       /**
@@ -32,6 +35,7 @@ declare module "next-auth/jwt" {
     role?: string;
     tenantId?: string;
     teamRole?: string;
+    extraPermissions?: string[];
     /** SEG-04: comparada com `User.sessionVersion` a cada renovação. */
     sessionVersion?: number;
     /** Instante do login (ms): a sessão cai depois de 7 dias mesmo em uso. */

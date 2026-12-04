@@ -64,7 +64,7 @@ export async function acceptInviteAction(_prev: AcceptInviteState, formData: For
     tenantId: accepted.tenantId,
     actor: { id: accepted.userId, email: accepted.email, role: "OWNER" },
     target: { type: "User", id: accepted.userId, label: parsed.data.name },
-    after: { papel: TEAM_ROLE_LABELS[accepted.teamRole] },
+    after: { cargo: TEAM_ROLE_LABELS[accepted.teamRole] },
   });
   return { ok: true };
 }

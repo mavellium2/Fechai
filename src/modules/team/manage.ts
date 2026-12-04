@@ -1,7 +1,12 @@
 import type { TeamRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { revokeSessions } from "@/modules/auth/session-state";
+import { extrasFor, hasPermission, whereCan, type Permission } from "@/lib/permissions";
+import { discardAvatar } from "@/modules/account/avatar-store";
+import { forgetSessionState, revokeSessions } from "@/modules/auth/session-state";
 import { releaseConversationsOf } from "@/modules/crm/assignments";
+import { transferCrmConversation } from "@/modules/crm/handoff-panel";
+import { emailHasLogin, normalizeEmail } from "./invitations";
+import { memberCrmWork, memberLinks } from "./links";
 import { teamMemberWhere, teamWhere } from "./members";
 
 /**
@@ -9,9 +14,10 @@ import { teamMemberWhere, teamWhere } from "./members";
  * - ninguém muda o próprio papel nem desativa a si mesmo;
  * - Admin não mexe em Dono e não promove ninguém a Dono;
  * - a conta nunca fica sem Dono ativo.
- * Mudar o papel ou desativar sobe a versão das sessões da pessoa (SEG-04), e
- * desativar devolve as conversas dela para a fila (SEG-11). Nada é apagado:
- * mensagens, trilha e atribuições continuam apontando para a pessoa.
+ * Mudar o papel, o e-mail ou desativar sobe a versão das sessões da pessoa
+ * (SEG-04). Quem tem atendimento ou tarefa aberta no CRM só é desativado com
+ * alguém assumindo (SEG-11), e nada é apagado: mensagens, trilha e atribuições
+ * continuam apontando para a pessoa. Excluir só quem não tem vínculo nenhum.
  */
 
 export type TeamActor = { userId: string; teamRole: string };
@@ -21,14 +27,28 @@ export type TeamProblem =
   | "self"
   | "admin_vs_owner"
   | "last_owner"
-  | "already";
+  | "already"
+  | "owner_has_all"
+  | "beyond_actor"
+  | "needs_successor"
+  | "bad_successor"
+  | "linked"
+  | "email_taken"
+  | "affiliate_email";
 
 export const TEAM_PROBLEM_MESSAGES: Record<TeamProblem, string> = {
   not_found: "Pessoa não encontrada nesta conta.",
-  self: "Você não pode mudar o próprio papel nem desativar o próprio acesso.",
-  admin_vs_owner: "Só um Dono pode mudar o papel ou o acesso de um Dono, ou tornar alguém Dono.",
+  self: "Você não pode mudar o próprio cargo nem desativar o próprio acesso.",
+  admin_vs_owner: "Só um Dono pode mudar o cargo ou o acesso de um Dono, ou tornar alguém Dono.",
   last_owner: "A conta precisa de pelo menos um Dono ativo.",
   already: "Nada mudou.",
+  owner_has_all: "O Dono já pode tudo.",
+  beyond_actor: "Você só pode dar permissões que você mesmo tem.",
+  needs_successor: "Essa pessoa tem atendimentos ou tarefas abertas no CRM. Escolha quem vai assumir.",
+  bad_successor: "Quem assume precisa ser outra pessoa ativa da equipe, com permissão para atender.",
+  linked: "Essa pessoa tem histórico na conta e não pode ser excluída. Desative o acesso.",
+  email_taken: "Este e-mail já tem login no fechai. Use outro.",
+  affiliate_email: "Essa pessoa é afiliada: só ela pode mudar o próprio e-mail de acesso.",
 };
 
 /** A equipe inteira da conta, inclusive quem foi desativado (a tela Equipe). */
@@ -37,7 +57,7 @@ export async function listTeam(tenantId: string) {
     where: teamWhere(tenantId),
     orderBy: [{ active: "desc" }, { createdAt: "asc" }],
     select: {
-      id: true, name: true, email: true, teamRole: true, active: true, lastSeenAt: true,
+      id: true, name: true, email: true, avatarUrl: true, teamRole: true, extraPermissions: true, active: true, lastSeenAt: true,
       deactivatedAt: true, deactivationReason: true, createdAt: true,
     },
   });
@@ -46,7 +66,7 @@ export async function listTeam(tenantId: string) {
 async function findMember(tenantId: string, userId: string) {
   return prisma.user.findFirst({
     where: { id: userId, ...teamWhere(tenantId) },
-    select: { id: true, name: true, email: true, teamRole: true, active: true },
+    select: { id: true, name: true, email: true, teamRole: true, extraPermissions: true, active: true },
   });
 }
 
@@ -78,9 +98,83 @@ export async function changeMemberRole(input: {
   if (member.teamRole === "OWNER" && member.active && (await otherActiveOwners(input.tenantId, member.id)) === 0) {
     return { ok: false, problem: "last_owner" };
   }
-  await prisma.user.updateMany({ where: { id: member.id, tenantId: input.tenantId }, data: { teamRole: input.teamRole } });
+  // Papel novo começa sem extras: rebaixar alguém não pode deixar acesso sobrando.
+  await prisma.user.updateMany({ where: { id: member.id, tenantId: input.tenantId }, data: { teamRole: input.teamRole, extraPermissions: [] } });
   await revokeSessions(input.tenantId, member.id);
   return { ok: true, before: member.teamRole, label: member.email };
+}
+
+/**
+ * Permissões extras da pessoa, além do papel. Mesmas travas do papel (ninguém
+ * mexe em si; Admin não mexe em Dono) e ninguém dá o que não tem.
+ */
+export async function setMemberPermissions(input: {
+  tenantId: string;
+  actor: TeamActor & { extraPermissions?: string[] };
+  userId: string;
+  permissions: readonly string[];
+}): Promise<{ ok: true; before: Permission[]; after: Permission[]; label: string } | { ok: false; problem: TeamProblem }> {
+  if (input.userId === input.actor.userId) return { ok: false, problem: "self" };
+  const member = await findMember(input.tenantId, input.userId);
+  if (!member) return { ok: false, problem: "not_found" };
+  const owner = guardOwner(input.actor, member.teamRole);
+  if (owner) return { ok: false, problem: owner };
+  if (member.teamRole === "OWNER") return { ok: false, problem: "owner_has_all" };
+  const before = extrasFor(member.teamRole, member.extraPermissions ?? []);
+  const after = extrasFor(member.teamRole, input.permissions);
+  if (before.join() === after.join()) return { ok: false, problem: "already" };
+  if (after.some((permission) => !before.includes(permission) && !hasPermission(input.actor, permission))) {
+    return { ok: false, problem: "beyond_actor" };
+  }
+  await prisma.user.updateMany({ where: { id: member.id, tenantId: input.tenantId }, data: { extraPermissions: after } });
+  await revokeSessions(input.tenantId, member.id);
+  return { ok: true, before, after, label: member.email };
+}
+
+/**
+ * Nome e e-mail de outra pessoa da equipe (o próprio perfil é em Configurações).
+ * E-mail é o login: trocar derruba as sessões, invalida links de redefinição
+ * pendentes e desfaz o vínculo com o Google, que eram do e-mail antigo.
+ */
+export async function updateMemberProfile(input: {
+  tenantId: string;
+  actor: TeamActor;
+  userId: string;
+  name: string;
+  email: string;
+}): Promise<{ ok: true; changed: boolean; before: { nome: string | null; email: string }; after: { nome: string; email: string } } | { ok: false; problem: TeamProblem }> {
+  if (input.userId === input.actor.userId) return { ok: false, problem: "self" };
+  const member = await findMember(input.tenantId, input.userId);
+  if (!member) return { ok: false, problem: "not_found" };
+  const owner = guardOwner(input.actor, member.teamRole);
+  if (owner) return { ok: false, problem: owner };
+
+  const name = input.name.trim().slice(0, 120);
+  const email = normalizeEmail(input.email);
+  const emailChanged = email !== member.email;
+  const before = { nome: member.name, email: member.email };
+  const after = { nome: name, email };
+  if (!emailChanged && name === (member.name ?? "")) return { ok: true, changed: false, before, after };
+
+  if (emailChanged) {
+    const affiliate = await prisma.user.findFirst({ where: { id: member.id, tenantId: input.tenantId }, select: { affiliate: { select: { id: true } } } });
+    if (affiliate?.affiliate) return { ok: false, problem: "affiliate_email" };
+    if (await emailHasLogin(email)) return { ok: false, problem: "email_taken" };
+  }
+  try {
+    await prisma.user.updateMany({
+      where: { id: member.id, tenantId: input.tenantId },
+      data: { name, ...(emailChanged ? { email, googleId: null, googleLinkedAt: null } : {}) },
+    });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") return { ok: false, problem: "email_taken" };
+    throw error;
+  }
+  if (emailChanged) {
+    await prisma.passwordResetToken.deleteMany({ where: { userId: member.id } });
+    await revokeSessions(input.tenantId, member.id);
+  }
+  return { ok: true, changed: true, before, after };
 }
 
 export async function deactivateMember(input: {
@@ -88,8 +182,10 @@ export async function deactivateMember(input: {
   actor: TeamActor;
   userId: string;
   reason: string;
+  /** Quem assume os atendimentos e as tarefas abertas; obrigatório se houver. */
+  successorId?: string | null;
   now?: Date;
-}): Promise<{ ok: true; label: string; released: number } | { ok: false; problem: TeamProblem }> {
+}): Promise<{ ok: true; label: string; transferred: number; tasks: number; released: number; successor: string | null } | { ok: false; problem: TeamProblem }> {
   if (input.userId === input.actor.userId) return { ok: false, problem: "self" };
   const member = await findMember(input.tenantId, input.userId);
   if (!member) return { ok: false, problem: "not_found" };
@@ -99,6 +195,20 @@ export async function deactivateMember(input: {
   if (member.teamRole === "OWNER" && (await otherActiveOwners(input.tenantId, member.id)) === 0) {
     return { ok: false, problem: "last_owner" };
   }
+
+  const work = await memberCrmWork(input.tenantId, member.id);
+  const hasWork = work.conversationIds.length > 0 || work.tasks > 0;
+  let successor: { id: string; email: string } | null = null;
+  if (hasWork) {
+    if (!input.successorId) return { ok: false, problem: "needs_successor" };
+    successor = input.successorId === member.id ? null : await prisma.user.findFirst({
+      where: { id: input.successorId, ...teamMemberWhere(input.tenantId), ...whereCan("conversas:atender") },
+      select: { id: true, email: true },
+    });
+    if (!successor) return { ok: false, problem: "bad_successor" };
+  }
+
+  // Desativa antes de passar adiante: inativo não recebe atendimento novo.
   await prisma.user.updateMany({
     where: { id: member.id, tenantId: input.tenantId, active: true },
     data: {
@@ -109,8 +219,47 @@ export async function deactivateMember(input: {
     },
   });
   await revokeSessions(input.tenantId, member.id);
+
+  let transferred = 0;
+  let tasks = 0;
+  if (successor) {
+    for (const conversationId of work.conversationIds) {
+      const result = await transferCrmConversation({
+        tenantId: input.tenantId, conversationId, actorUserId: input.actor.userId,
+        toUserId: successor.id, expectedUserId: member.id, via: "deactivation",
+      });
+      if (result.status === "transferred") transferred++;
+    }
+    tasks = (await prisma.leadTask.updateMany({
+      where: { tenantId: input.tenantId, assignedUserId: member.id, completedAt: null },
+      data: { assignedUserId: successor.id },
+    })).count;
+  }
+  // Rede de segurança: o que não deu para passar adiante volta para a fila.
   const released = await releaseConversationsOf(input.tenantId, member.id, input.actor.userId);
-  return { ok: true, label: member.email, released };
+  return { ok: true, label: member.email, transferred, tasks, released, successor: successor?.email ?? null };
+}
+
+/** Exclusão definitiva, só de quem não deixou nada para trás (ver `links.ts`). */
+export async function deleteMember(input: {
+  tenantId: string;
+  actor: TeamActor;
+  userId: string;
+}): Promise<{ ok: true; label: string } | { ok: false; problem: TeamProblem }> {
+  if (input.userId === input.actor.userId) return { ok: false, problem: "self" };
+  const member = await findMember(input.tenantId, input.userId);
+  if (!member) return { ok: false, problem: "not_found" };
+  const owner = guardOwner(input.actor, member.teamRole);
+  if (owner) return { ok: false, problem: owner };
+  if (member.teamRole === "OWNER" && member.active && (await otherActiveOwners(input.tenantId, member.id)) === 0) {
+    return { ok: false, problem: "last_owner" };
+  }
+  if ((await memberLinks(input.tenantId, member.id)).length > 0) return { ok: false, problem: "linked" };
+  const photo = await prisma.user.findFirst({ where: { id: member.id, tenantId: input.tenantId }, select: { avatarUrl: true } });
+  await prisma.user.deleteMany({ where: { id: member.id, tenantId: input.tenantId } });
+  await forgetSessionState(member.id);
+  await discardAvatar(photo?.avatarUrl);
+  return { ok: true, label: member.email };
 }
 
 export async function reactivateMember(input: {

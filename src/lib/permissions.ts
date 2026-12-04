@@ -68,14 +68,52 @@ export function sessionTeamRole(teamRole: unknown): TeamRoleKey | "NONE" {
   return isTeamRoleKey(teamRole) ? teamRole : "NONE";
 }
 
-/** Atalho para quem tem a sessão: `can(session.user, "crm:ver")`. */
-export function sessionCan(user: { teamRole?: unknown }, permission: Permission): boolean {
-  return hasPermission(sessionTeamRole(user.teamRole), permission);
+/**
+ * Permissões que podem ser dadas a uma pessoa além do papel. Ficam de fora a
+ * conta (plano, cobrança, excluir) e a gestão da equipe: quem pudesse gerir a
+ * equipe sem ser Dono ou Admin poderia se promover.
+ */
+export const GRANTABLE_PERMISSIONS: readonly Permission[] = ALL.filter(
+  (permission) => permission !== "conta:gerenciar" && permission !== "usuarios:gerenciar",
+);
+
+/** O que cada permissão precisa ter junto para fazer sentido. */
+const REQUIRES: Partial<Record<Permission, Permission>> = {
+  "conversas:atender": "conversas:ver",
+  "relatorios:editar": "relatorios:ver",
+  "crm:operar": "crm:ver",
+  "crm:configurar": "crm:ver",
+};
+
+/** Quem é conferido: o papel sozinho, ou o papel com as permissões extras da pessoa. */
+export type Grantee = { teamRole?: unknown; extraPermissions?: unknown };
+
+/** As extras válidas de uma lista qualquer (banco, token): o que não é concedível some. */
+export function grantedPermissions(extra: unknown): Permission[] {
+  if (!Array.isArray(extra)) return [];
+  return GRANTABLE_PERMISSIONS.filter((permission) => extra.includes(permission));
 }
 
-export function hasPermission(teamRole: string | null | undefined, permission: Permission): boolean {
+/** O que guardar como extra: só o concedível, com as dependências, e sem repetir o que o papel já dá. */
+export function extrasFor(teamRole: TeamRoleKey, wanted: readonly unknown[]): Permission[] {
+  const chosen = new Set(grantedPermissions(wanted));
+  for (const permission of [...chosen]) {
+    const needed = REQUIRES[permission];
+    if (needed) chosen.add(needed);
+  }
+  return GRANTABLE_PERMISSIONS.filter((permission) => chosen.has(permission) && !MATRIX[teamRole].includes(permission));
+}
+
+/** Atalho para quem tem a sessão: `can(session.user, "crm:ver")`. */
+export function sessionCan(user: Grantee, permission: Permission): boolean {
+  return hasPermission({ teamRole: sessionTeamRole(user.teamRole), extraPermissions: user.extraPermissions }, permission);
+}
+
+export function hasPermission(who: string | Grantee | null | undefined, permission: Permission): boolean {
+  const { teamRole, extraPermissions } = typeof who === "object" && who ? who : { teamRole: who, extraPermissions: undefined };
+  // Papel desconhecido nega tudo, com ou sem extra.
   if (!isTeamRoleKey(teamRole)) return false;
-  return MATRIX[teamRole].includes(permission);
+  return MATRIX[teamRole].includes(permission) || grantedPermissions(extraPermissions).includes(permission);
 }
 
 /** Tudo o que o papel pode, para o menu e os botões. */
@@ -86,4 +124,10 @@ export function permissionsOf(teamRole: string | null | undefined): Permission[]
 /** Papéis que têm a permissão (ex.: para quem transferir uma conversa). */
 export function teamRolesWith(permission: Permission): TeamRoleKey[] {
   return (Object.keys(MATRIX) as TeamRoleKey[]).filter((role) => MATRIX[role].includes(permission));
+}
+
+/** Filtro de banco para "quem pode isto": pelo papel ou por permissão extra. */
+export function whereCan(permission: Permission) {
+  const byRole = { teamRole: { in: teamRolesWith(permission) } };
+  return GRANTABLE_PERMISSIONS.includes(permission) ? { OR: [byRole, { extraPermissions: { has: permission } }] } : byRole;
 }

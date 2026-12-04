@@ -63,7 +63,7 @@ export async function resetPassword(
   await systemScope("redefinição de senha: usuário do token", () => prisma.$transaction([
     prisma.user.update({
       where: { id: resolved.userId },
-      data: { passwordHash, sessionVersion: { increment: 1 } },
+      data: { passwordHash, mustChangePassword: false, sessionVersion: { increment: 1 } },
     }),
     prisma.passwordResetToken.update({
       where: { tokenHash: hashResetToken(parsed.data.token) },

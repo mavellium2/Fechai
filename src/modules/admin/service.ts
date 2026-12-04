@@ -6,6 +6,7 @@ import { generateStrongPassword, BCRYPT_COST } from "@/lib/password";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
 import { forgetSessionState } from "@/modules/auth/session-state";
 import { deleteFromBunny } from "@/lib/bunny";
+import { discardAvatar } from "@/modules/account/avatar-store";
 import {
   getWhatsAppProviderForInstance,
   WHATSAPP_PROVIDER_SELECT,
@@ -339,6 +340,7 @@ export async function deleteTenant(tenantId: string): Promise<void> {
       whatsappInstances: { select: WHATSAPP_PROVIDER_SELECT },
       agents: { select: { voiceId: true, voiceSource: true } },
       knowledgeDocs: { select: { fileUrl: true } },
+      users: { select: { avatarUrl: true } },
     },
   });
   if (!tenant) return;
@@ -357,6 +359,7 @@ async function releaseExternalResources(tenant: {
   whatsappInstances: WhatsappProviderInstance[];
   agents: { voiceId: string | null; voiceSource: string | null }[];
   knowledgeDocs: { fileUrl: string | null }[];
+  users?: { avatarUrl: string | null }[];
 }): Promise<void> {
   // Uma conexão por provedor: a conta pode ter o QR e a API oficial de pé, e
   // deixar uma delas para trás seria um número atendendo uma conta que sumiu.
@@ -384,6 +387,7 @@ async function releaseExternalResources(tenant: {
   }
 
   // Arquivos da CDN. `deleteFromBunny` já é silencioso por dentro.
+  for (const user of tenant.users ?? []) await discardAvatar(user.avatarUrl);
   await deleteFromBunny(`widget/${tenant.id}/widget.js`);
   for (const doc of tenant.knowledgeDocs) {
     const path = bunnyPathFromUrl(doc.fileUrl);

@@ -18,6 +18,7 @@ export type SessionState = {
   active: boolean;
   sessionVersion: number;
   teamRole: TeamRole;
+  extraPermissions?: string[];
   role: UserRole;
   tenantId: string;
 };
@@ -97,7 +98,7 @@ export async function readSessionState(userId: string): Promise<SessionState | n
   const user = await systemScope("sessão: estado do usuário do token", () =>
     prisma.user.findUnique({
       where: { id: userId },
-      select: { active: true, sessionVersion: true, teamRole: true, role: true, tenantId: true },
+      select: { active: true, sessionVersion: true, teamRole: true, extraPermissions: true, role: true, tenantId: true },
     }),
   );
   // Sem cache, a próxima leitura volta ao banco.
@@ -129,6 +130,7 @@ type RenewableToken = SessionTokenFacts & {
   sub?: string;
   role?: string;
   teamRole?: string;
+  extraPermissions?: string[];
   seenAt?: number;
 };
 
@@ -143,6 +145,7 @@ export async function renewSessionToken<T extends RenewableToken>(token: T, now 
   if (!state || sessionProblem(token, state, now)) return null;
   token.role = state.role;
   token.teamRole = state.teamRole;
+  token.extraPermissions = state.extraPermissions;
   token.tenantId = state.tenantId;
   if (!token.seenAt || now - token.seenAt > LAST_SEEN_EVERY_MS) {
     token.seenAt = now;

@@ -2,25 +2,22 @@
 
 import { useActionState, useId, useState } from "react";
 import { useActionToast } from "@/components/ui/toast";
-import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { changePassword } from "./actions";
+import { RevealInput } from "./RevealInput";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 
-export function PasswordForm() {
+export function PasswordForm({ currentLabel = "Senha atual" }: { currentLabel?: string }) {
   const [state, formAction, pending] = useActionState(changePassword, null);
   useActionToast(state, pending, { entity: "senha", gender: "f", action: "update" });
-  const [show, setShow] = useState(false);
   // Só para alimentar a checklist de força — o valor enviado sai do FormData.
   const [newPassword, setNewPassword] = useState("");
   const currentId = useId();
   const newId = useId();
   const confirmId = useId();
-  const type = show ? "text" : "password";
 
   /*
    * Sucesso limpa o formulário: senha antiga e nova não podem continuar
@@ -39,10 +36,9 @@ export function PasswordForm() {
 
   return (
     <UnsavedForm key={clearCount} action={formAction} result={state} label="Senha" className="space-y-5">
-      <Field label="Senha atual" htmlFor={currentId}>
-        <Input
+      <Field label={currentLabel} htmlFor={currentId}>
+        <RevealInput
           {...fieldProps(currentId)}
-          type={type}
           name="currentPassword"
           autoComplete="current-password"
           required
@@ -51,9 +47,8 @@ export function PasswordForm() {
 
       <div>
         <Field label="Nova senha" htmlFor={newId}>
-          <Input
+          <RevealInput
             {...fieldProps(newId)}
-            type={type}
             name="newPassword"
             autoComplete="new-password"
             minLength={MIN_PASSWORD_LENGTH}
@@ -66,9 +61,8 @@ export function PasswordForm() {
       </div>
 
       <Field label="Confirmar nova senha" htmlFor={confirmId}>
-        <Input
+        <RevealInput
           {...fieldProps(confirmId)}
-          type={type}
           name="confirmPassword"
           autoComplete="new-password"
           minLength={MIN_PASSWORD_LENGTH}
@@ -76,21 +70,11 @@ export function PasswordForm() {
         />
       </Field>
 
-      <label className="inline-flex w-fit cursor-pointer items-center gap-2 font-mono text-micro uppercase tracking-wide text-white/55 transition-colors hover:text-white/80">
-        <input
-          type="checkbox"
-          checked={show}
-          onChange={(e) => setShow(e.target.checked)}
-          className="peer sr-only"
-        />
-        {show ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
-        {show ? "Ocultar senhas" : "Mostrar senhas"}
-      </label>
-
-
-      <Button type="submit" loading={pending} loadingLabel="Alterando senha">
-        Alterar senha
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" variant="soft" loading={pending} loadingLabel="Alterando senha">
+          Alterar senha
+        </Button>
+      </div>
     </UnsavedForm>
   );
 }

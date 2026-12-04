@@ -51,7 +51,7 @@ export default async function ContatosPage({
 }) {
   const { tenantId, member } = await requirePagePermission("conversas:ver");
   // SEG-05: quem só vê (Visualizador) não adiciona, não escreve e não edita contato.
-  const canAttend = hasPermission(member.teamRole, "conversas:atender");
+  const canAttend = hasPermission(member, "conversas:atender");
   const scope = await memberUnitScope(tenantId, member);
   const canAdd = canAttend && (!scope?.ids || scope.ids.includes(scope.primaryId));
   const { q = "" } = await searchParams;

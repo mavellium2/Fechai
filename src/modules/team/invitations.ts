@@ -40,7 +40,7 @@ export const INVITE_PROBLEM_MESSAGES: Record<InviteProblem, string> = {
 };
 
 /** E-mail com login no fechai, em qualquer conta (o e-mail é único no sistema). */
-async function emailHasLogin(email: string): Promise<boolean> {
+export async function emailHasLogin(email: string): Promise<boolean> {
   const user = await systemScope("convite: e-mail já usado em qualquer conta", () =>
     prisma.user.findUnique({ where: { email }, select: { id: true } }),
   );

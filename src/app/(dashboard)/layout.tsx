@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/session";
-import { hasPermission, sessionTeamRole, type Permission } from "@/lib/permissions";
+import { hasPermission, sessionCan, sessionTeamRole, type Grantee, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { signOut } from "@/auth";
 import { clearImpersonation } from "@/lib/impersonation";
@@ -52,9 +52,9 @@ const NAV_CONFIG: NavItem = { href: "/configuracoes", label: "Configurações", 
 function navFor(
   roles: { usesProduct: boolean; isAffiliate: boolean },
   features: { metaEnabled: boolean; crmEnabled: boolean },
-  teamRole: string,
+  user: Grantee,
 ): NavItem[] {
-  const can = (permission: Permission) => hasPermission(teamRole, permission);
+  const can = (permission: Permission) => sessionCan(user, permission);
   const items: NavItem[] = [];
   if (roles.usesProduct) {
     for (const { permission, ...item } of NAV_PRODUTO) {
@@ -121,6 +121,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     );
   }
 
+  const me = await prisma.user.findUnique({ where: { id: session.user.id, tenantId }, select: { avatarUrl: true, mustChangePassword: true } });
+  // Senha temporária (usuário criado na tela Equipe): troca antes de usar o
+  // painel. Na personificação quem está olhando é o suporte, não a pessoa.
+  if (me?.mustChangePassword && !impersonating) redirect("/trocar-senha");
+
   const roles = await getAccountRoles(session.user.id);
   const affiliateOnly = isAffiliateOnly(roles);
 
@@ -146,7 +151,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const navItems = navFor(roles, {
     metaEnabled: tenant?.metaWhatsappEnabled ?? false,
     crmEnabled: tenant?.status === "active" && tenant.crmEnabled,
-  }, teamRole);
+  }, session.user);
 
   return (
     <PanelShell
@@ -162,6 +167,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       userLabel={session.user.email ?? ""}
       userId={session.user.id}
       userEmail={session.user.email}
+      avatarUrl={me?.avatarUrl ?? null}
       userRole={session.user.role}
       signOutAction={signOutAction}
       usage={usage}

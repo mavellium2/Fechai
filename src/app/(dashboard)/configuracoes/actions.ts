@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
 import { revokeSessions } from "@/modules/auth/session-state";
 import { z } from "zod";
+import { MAX_AVATAR_BYTES, sniffAvatar } from "@/modules/account/avatar-file";
+import { discardAvatar, storeAvatar } from "@/modules/account/avatar-store";
 import { requirePermission, requireTenant } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge, rateLimit } from "@/lib/rate-limit";
@@ -17,6 +19,42 @@ import { getAccountRoles } from "@/modules/affiliates/roles";
 import { recordAudit, recordChange } from "@/modules/audit/log";
 import { getServiceArea, saveServiceArea } from "@/modules/lead-insights/service-area-store";
 import { cancelTeamWhatsappLink, removeTeamWhatsapp, startTeamWhatsappLink } from "@/modules/crm/team-whatsapp";
+
+/** Foto de perfil da própria pessoa. A imagem já chega recortada do navegador; aqui vale o conteúdo. */
+export async function updateAvatar(formData: FormData): Promise<Result> {
+  const tooLarge = payloadTooLarge(formData, MAX_AVATAR_BYTES);
+  if (tooLarge) return { ok: false, code: "validation", error: "A foto ficou grande demais. Escolha outra imagem." };
+
+  const { session, tenantId } = await requireTenant();
+  const userId = session.user.id;
+  if (!(await rateLimit("account:avatar", `${tenantId}:${userId}`, 20, 3_600)).allowed) {
+    return { ok: false, code: "validation", error: "Muitas trocas de foto em pouco tempo. Tente de novo em uma hora." };
+  }
+
+  const file = formData.get("photo");
+  const bytes = file instanceof File ? Buffer.from(await file.arrayBuffer()) : null;
+  const mime = bytes && sniffAvatar(bytes);
+  if (!bytes || !mime) return { ok: false, code: "validation", error: "Use uma imagem JPG, PNG ou WebP." };
+
+  const stored = await storeAvatar(tenantId, userId, bytes, mime);
+  if (!stored.ok) return { ok: false, code: "server", error: "Não foi possível guardar a foto. Tente de novo." };
+  return saveAvatar(tenantId, userId, session.user.email, stored.url);
+}
+
+export async function removeAvatar(): Promise<Result> {
+  const { session, tenantId } = await requireTenant();
+  return saveAvatar(tenantId, session.user.id, session.user.email, null);
+}
+
+async function saveAvatar(tenantId: string, userId: string, email: string | null | undefined, url: string | null): Promise<Result> {
+  const before = await prisma.user.findUnique({ where: { id: userId, tenantId }, select: { avatarUrl: true } });
+  await prisma.user.update({ where: { id: userId, tenantId }, data: { avatarUrl: url } });
+  await discardAvatar(before?.avatarUrl);
+  await recordAudit({ event: "account.avatar_updated", target: { type: "User", id: userId, label: email ?? userId } });
+  // A foto também aparece no menu, que vive no layout do painel.
+  revalidatePath("/", "layout");
+  return { ok: true, info: url ? "Foto atualizada." : "Foto removida." };
+}
 
 type Result = { ok: boolean; error?: string; info?: string; code?: "validation" | "auth" | "forbidden" | "network" | "server" };
 
@@ -92,8 +130,13 @@ export async function changePassword(_prev: Result | null, formData: FormData): 
   const matches = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
   if (!matches) return { ok: false, error: "Senha atual incorreta." };
 
+  // Senha temporária não pode virar a definitiva.
+  if (user.mustChangePassword && parsed.data.newPassword === parsed.data.currentPassword) {
+    return { ok: false, error: "Escolha uma senha diferente da temporária." };
+  }
+
   const passwordHash = await bcrypt.hash(parsed.data.newPassword, BCRYPT_COST);
-  await prisma.user.update({ where: { id: user.id, tenantId: user.tenantId }, data: { passwordHash } });
+  await prisma.user.update({ where: { id: user.id, tenantId: user.tenantId }, data: { passwordHash, mustChangePassword: false } });
   // SEG-04: senha nova derruba todas as sessões abertas com a senha antiga.
   await revokeSessions(user.tenantId, user.id);
 

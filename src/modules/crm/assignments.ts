@@ -7,7 +7,7 @@ import { closeHandoffNoticesTimed } from "@/modules/agent-engine/handoff-notice"
 import { handoffGroupText, reflectHandoffInGroup, reopenHandoffAfterRelease, teamMemberName } from "./handoff-panel";
 import { recordCrmTrail, secondsBetween } from "./trail";
 import { teamMemberWhere } from "@/modules/team/members";
-import { teamRolesWith } from "@/lib/permissions";
+import { whereCan } from "@/lib/permissions";
 
 export type CrmAssignee = { tenantId: string; leadId: string; conversationId: string; userId: string };
 export type AssumeResult = "claimed" | "owned" | "assigned_elsewhere" | "unavailable";
@@ -24,7 +24,7 @@ async function assignIfFree(
 ) {
   const [conversation, actor] = await Promise.all([
     db.conversation.findFirst({ where: scope, select: { assignedUserId: true } }),
-    db.user.findFirst({ where: { id: userId, ...teamMemberWhere(tenantId), teamRole: { in: teamRolesWith("conversas:atender") } }, select: { id: true } }),
+    db.user.findFirst({ where: { id: userId, ...teamMemberWhere(tenantId), ...whereCan("conversas:atender") }, select: { id: true } }),
   ]);
   if (!conversation || !actor) return "unavailable" as const;
   if (conversation.assignedUserId === userId) return "owned" as const;
