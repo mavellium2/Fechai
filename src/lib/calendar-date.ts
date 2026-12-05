@@ -2,10 +2,15 @@ import { z } from "zod";
 
 /** Datas de calendário ("AAAA-MM-DD"), como nascimento e abertura: sem hora nem fuso. */
 
-export function isPastDate(value: string, now = new Date()) {
+/** Dia que existe no calendário, de 1900 em diante. */
+export function isCalendarDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) && value >= "1900-01-01" && date <= now;
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) && value >= "1900-01-01";
+}
+
+export function isPastDate(value: string, now = new Date()) {
+  return isCalendarDate(value) && new Date(`${value}T00:00:00Z`) <= now;
 }
 
 export const optionalPastDate = (message: string) =>

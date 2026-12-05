@@ -406,7 +406,7 @@ export function evaluateMonthlyMetrics(input: MonthlyInput): { metrics: MonthlyM
 
 export async function computeMonthlyReport(tenantId: string, month: string, useSnapshot = true, previewAssumptions?: MonthlyAssumptions): Promise<MonthlyReport> {
   const [tenant, saved] = await Promise.all([
-    prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { name: true, createdAt: true, reportTrackingStartedAt: true, planKey: true, priceCentsOverride: true, uptimeTrackedSince: true } }),
+    prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { name: true, createdAt: true, reportTrackingStartedAt: true, planKey: true, priceCentsOverride: true, prices: { select: { priceCents: true, startsOn: true } }, uptimeTrackedSince: true } }),
     prisma.monthlyRoiReport.findUnique({ where: { tenantId_month: { tenantId, month } } }),
   ]);
   if (useSnapshot && !previewAssumptions && saved?.status === "ready" && saved.snapshot) {
@@ -418,7 +418,7 @@ export async function computeMonthlyReport(tenantId: string, month: string, useS
   // A mesma herança do painel (`periodAssumptions`): o mês sem revisão usa a do último mês revisado.
   const inherited = saved ? null : await latestRevisionBefore(tenantId, month);
   const assumptions = { ...(previewAssumptions ?? parseMonthlyAssumptions(saved?.assumptions ?? inherited?.assumptions ?? EMPTY_ASSUMPTIONS)) };
-  const accountPrice = monthlyAccountPrice(tenant);
+  const accountPrice = monthlyAccountPrice(tenant, month);
   const investmentSource = assumptions.investmentCents === null ? accountPrice.priceLabel : undefined;
   assumptions.investmentCents ??= accountPrice.priceCents;
   const window = monthlyWindow(month, assumptions.timezone);

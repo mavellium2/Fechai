@@ -7,6 +7,7 @@ import type { NavItem } from "@/components/shell/ShellNav";
 const NAV: NavItem[] = [
   { href: "/admin/clientes", label: "Clientes", icon: "Building2" },
   { href: "/admin/usuarios", label: "Usuários", icon: "Users" },
+  { href: "/admin/empresas", label: "Empresas", icon: "Handshake" },
   { href: "/admin/funcoes", label: "Funções", icon: "Tags" },
   { href: "/admin/relatorios", label: "Relatórios", icon: "BarChart3" },
   { href: "/admin/perguntas", label: "Perguntas", icon: "CircleHelp" },

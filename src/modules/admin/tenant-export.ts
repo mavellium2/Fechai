@@ -59,6 +59,8 @@ export async function prepareTenantExport(tenantId: string) {
       const roles = ids.length ? await prisma.jobRole.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : [];
       return people.map((person) => ({ ...person, jobRoles: roles.filter((role) => person.jobRoleIds?.includes(role.id)).map((role) => role.name) }));
     } },
+    { name: "suppliers", read: (cursor) => prisma.clientSupplier.findMany({ where: { tenantId }, include: { company: { select: { name: true } } }, ...page(cursor) }) },
+    { name: "prices", read: (cursor) => prisma.tenantPrice.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "clientEvents", read: (cursor) => prisma.clientEvent.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "clientMedia", read: (cursor) => prisma.clientMedia.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "usageHits", read: (cursor) => prisma.usageHit.findMany({ where: { tenantId }, ...page(cursor) }) },

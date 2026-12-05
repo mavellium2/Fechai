@@ -12,6 +12,6 @@
 ## Financeiro
 
 - `TenantLeadValue` e `TenantAttendanceCost` guardam premissas com vigência. A primeira estima valor por lead. A segunda usa minutos por contato e custo por hora para estimar economia da triagem.
-- `FinancialSummary` estima retorno e custo por lead. O valor investido usa o plano atual ou `Tenant.priceCentsOverride`. Ausência de uma premissa deixa a métrica derivada indisponível.
+- `FinancialSummary` estima retorno e custo por lead. O valor investido usa, em cada mês, o valor combinado em vigor (`TenantPrice`) e, antes dele, `Tenant.priceCentsOverride` ou o preço do plano. Ausência de uma premissa deixa a métrica derivada indisponível.
 
 [Contratos do módulo](../../../src/modules/reports/README.md)

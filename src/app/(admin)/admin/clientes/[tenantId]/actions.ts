@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { linkSchema, type LinkInput } from "@/modules/client-profile/suppliers";
+import { removeLink, saveLink } from "@/modules/client-profile/suppliers-service";
 import { z } from "zod";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { MAX_AVATAR_BYTES, sniffAvatar } from "@/modules/account/avatar-file";
@@ -8,7 +10,9 @@ import { storeAvatar } from "@/modules/account/avatar-store";
 import { BRAND_FIELDS, PARTNER_FIELDS, brandSchema, partnersSchema, type BrandInput, type ContextField, type PartnersInput } from "@/modules/client-profile/context";
 import { eventSchema, type EventInput } from "@/modules/client-profile/timeline";
 import { removeEvent, saveEvent } from "@/modules/client-profile/timeline-service";
+import { listPrices, priceSchema, priceText, removePrice, savePrice, type PriceInput } from "@/modules/billing/price-service";
 import { saveContext } from "@/modules/client-profile/context-service";
+import { saveOwner } from "@/modules/client-profile/summary-service";
 import { INSIGHT_KEYS, insightFields, insightSchema, type InsightKey } from "@/modules/client-profile/insights";
 import { MAX_MEDIA_BYTES, isMediaKind } from "@/modules/client-profile/media-file";
 import { addMedia, removeMedia } from "@/modules/client-profile/media-service";
@@ -230,3 +234,65 @@ async function applyPhoto(tenantId: string, person: { id: string | null; userId:
   return { ok: true, info: url ? "Foto atualizada." : "Foto removida." };
 }
 
+export async function saveOwnerAction(tenantId: string, ownerId: string): Promise<Result> {
+  const session = await requireSuperadmin();
+  if (typeof tenantId !== "string" || !tenantId || typeof ownerId !== "string") return { ok: false, error: "Dados inválidos." };
+  const result = await saveOwner({ tenantId, ownerId: ownerId || null, actor: actorOf(session.user) });
+  if (result === "unknown") return { ok: false, error: "Essa pessoa não está na equipe da Mavellium." };
+  if (result === "unchanged") return { ok: true, info: "Nada mudou." };
+  await recordAudit({ event: "admin.client_profile_changed", tenantId, target: { type: "Tenant", id: tenantId }, meta: { section: "owner" } });
+  revalidatePath(`/admin/clientes/${tenantId}`);
+  revalidatePath("/admin/clientes");
+  return { ok: true };
+}
+
+async function recordPrice(tenantId: string, text: string): Promise<Result> {
+  await recordAudit({ event: "admin.price_agreement_changed", tenantId, target: { type: "Tenant", id: tenantId, label: text } });
+  revalidatePath(`/admin/clientes/${tenantId}`);
+  revalidatePath("/admin/clientes");
+  revalidatePath("/relatorios");
+  return { ok: true };
+}
+
+/** `id`: o registro em edição; se a data mudou, ele dá lugar ao novo. */
+export async function savePriceAction(tenantId: string, input: PriceInput, id: string | null): Promise<Result> {
+  const session = await requireSuperadmin();
+  const parsed = priceSchema.safeParse(input);
+  if (typeof tenantId !== "string" || !tenantId || !parsed.success) return { ok: false, error: parsed.error?.issues[0]?.message ?? "Dados inválidos." };
+  const existing = await listPrices(tenantId);
+  const editing = id ? existing.find((entry) => entry.id === id) : null;
+  if (id && !editing) return { ok: false, error: "Registro não encontrado." };
+  if (existing.some((entry) => entry.startsOn === parsed.data.startsOn && entry.id !== id)) return { ok: false, error: "Já existe um valor nessa data. Edite aquele registro." };
+  await savePrice(tenantId, parsed.data, actorOf(session.user).label);
+  if (editing && editing.startsOn !== parsed.data.startsOn) await removePrice(tenantId, editing.id);
+  return recordPrice(tenantId, priceText(parsed.data));
+}
+
+export async function removePriceAction(tenantId: string, id: string): Promise<Result> {
+  await requireSuperadmin();
+  if (typeof tenantId !== "string" || !tenantId || typeof id !== "string" || !id) return { ok: false, error: "Dados inválidos." };
+  const removed = await removePrice(tenantId, id);
+  if (!removed) return { ok: false, error: "Registro não encontrado." };
+  return recordPrice(tenantId, `removido ${priceText(removed)}`);
+}
+
+function suppliersSaved(tenantId: string): Result {
+  revalidatePath(`/admin/clientes/${tenantId}`);
+  revalidatePath("/admin/clientes");
+  revalidatePath("/admin/empresas");
+  return { ok: true };
+}
+
+export async function saveSupplierAction(tenantId: string, input: LinkInput): Promise<Result> {
+  const session = await requireSuperadmin();
+  const parsed = linkSchema.safeParse(input);
+  if (typeof tenantId !== "string" || !tenantId || !parsed.success) return { ok: false, error: parsed.error?.issues[0]?.message ?? "Dados inválidos." };
+  if ((await saveLink({ tenantId, data: parsed.data, actorLabel: actorOf(session.user).label })) === null) return { ok: false, error: "Registro não encontrado." };
+  return suppliersSaved(tenantId);
+}
+
+export async function removeSupplierAction(tenantId: string, id: string): Promise<Result> {
+  await requireSuperadmin();
+  if (typeof tenantId !== "string" || !tenantId || typeof id !== "string" || !id || !(await removeLink(tenantId, id))) return { ok: false, error: "Registro não encontrado." };
+  return suppliersSaved(tenantId);
+}

@@ -167,6 +167,7 @@ export async function listTenants(filters: TenantFilters = {}) {
     include: {
       whatsappInstances: { select: { status: true } },
       users: { select: { id: true, email: true, role: true } },
+      prices: { select: { priceCents: true, startsOn: true } },
       // `isTest: false` aqui pelo mesmo motivo do resto do produto: o sandbox
       // não é negócio. Sem o filtro, o admin mostrava um total de leads maior
       // que o de /relatorios para a mesma conta e não havia como saber qual
@@ -187,7 +188,7 @@ export async function getTenantAccount(tenantId: string) {
   return prisma.tenant.findUnique({
     where: { id: tenantId },
     select: {
-      id: true, name: true, planKey: true, status: true, trialEndsAt: true,
+      id: true, name: true, planKey: true, status: true, trialEndsAt: true, createdAt: true,
       messageLimitOverride: true, userLimitOverride: true, unitLimitOverride: true, whatsappNumberLimitOverride: true,
       priceCentsOverride: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true, crmEnabled: true,
       whatsappInstances: { select: { status: true } },
@@ -251,24 +252,6 @@ export type TeamLimitOverrides = {
  */
 export async function adminSetTeamLimits(tenantId: string, limits: TeamLimitOverrides) {
   await prisma.tenant.update({ where: { id: tenantId }, data: limits });
-}
-
-/**
- * Fixa (ou remove, com `null`) o preço realmente cobrado desta conta.
- *
- * Existe porque o preço de tabela nem sempre é o preço da fatura: desconto
- * negociado, cortesia, contrato antigo mantido. Sem isto, a visão Financeira
- * de /relatorios mostrava um "Investido" que o cliente sabia estar errado, e
- * a saída seria trocar o plano — o que mexeria na cota junto.
- *
- * Mesmo desenho de `messageLimitOverride`: é override do VALOR, não do plano.
- * Cota, limite de agentes e ações continuam vindo de `planKey`.
- */
-export async function adminSetPriceOverride(tenantId: string, priceCents: number | null) {
-  await prisma.tenant.update({
-    where: { id: tenantId },
-    data: { priceCentsOverride: priceCents },
-  });
 }
 
 /**

@@ -42,8 +42,8 @@ describe("parceiros, marca e arquivos", () => {
     expect(brandSchema.safeParse({ brandColors: "", brandFonts: "", mediaFolder: "javascript:alert(1)", brandNotes: "" }).success).toBe(false);
   });
 
-  it("guarda só o preenchido e apaga o nome do sistema quando não é outro", () => {
-    const empty = { marketingCompany: "", marketingContact: "", trafficCompany: "", trafficContact: "", adBudget: "", managementSystem: "", managementSystemOther: "x", startedOn: "", origin: "", goals: "", difficulties: "", results: "" };
+  it("guarda só o preenchido", () => {
+    const empty = { adBudget: "", startedOn: "", origin: "", goals: "", difficulties: "", results: "" };
     expect(parseContext(partnersSchema.parse({ ...empty, adBudget: "150000" }))).toEqual({ adBudget: "150000" });
   });
 

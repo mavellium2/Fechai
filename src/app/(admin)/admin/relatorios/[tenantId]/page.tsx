@@ -24,7 +24,7 @@ export default async function MonthlyRoiPage({ params, searchParams }: {
   const { tenantId } = await params;
   const requested = (await searchParams).mes;
   const latest = requested ? null : await prisma.monthlyRoiReport.findFirst({ where: { tenantId }, orderBy: { month: "desc" }, select: { month: true } });
-  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { createdAt: true, planKey: true, priceCentsOverride: true, ownerNames: true } });
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { createdAt: true, planKey: true, priceCentsOverride: true, prices: { select: { priceCents: true, startsOn: true } }, ownerNames: true } });
   if (!tenant) notFound();
   const month = monthlyInitialMonth(tenant.createdAt, requested, latest?.month);
   const [report, agents] = await Promise.all([
@@ -39,7 +39,7 @@ export default async function MonthlyRoiPage({ params, searchParams }: {
     prisma.monthlyRoiPendency.findMany({ where: { tenantId, month } }),
     prisma.user.findFirst({ where: { tenantId, role: "OWNER" }, orderBy: { createdAt: "asc" }, select: { name: true, email: true, phone: true } }),
   ]) : [[], [], null];
-  const sources = { ...monthlyAccountPrice(tenant), agents: agents.map(monthlyAgentSource) };
+  const sources = { ...monthlyAccountPrice(tenant, month), agents: agents.map(monthlyAgentSource) };
   return <div className="space-y-6">
     <PageHeader eyebrow="Relatórios" title={report.tenantName} description="Feche o mês em cinco etapas: conferir os dados, resolver pendências, validar o retorno, escrever a análise e entregar ao decisor." />
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-3"><MonthPicker value={month} href={`/admin/relatorios/${tenantId}`} /><ButtonLink href={`/admin/relatorios/${tenantId}/pdf?mes=${month}`} size="sm" variant="outline" target="_blank" rel="noopener noreferrer"><Download size={14} aria-hidden />Exportar PDF{open ? " (rascunho salvo)" : ""}</ButtonLink></div><ButtonLink href={`/admin/relatorios?mes=${month}`} size="sm" variant="ghost"><ArrowLeft size={14} aria-hidden />Todos os clientes</ButtonLink></div>

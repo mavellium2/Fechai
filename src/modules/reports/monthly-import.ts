@@ -1,5 +1,5 @@
-import type { PlanKey } from "@prisma/client";
 import { planOf } from "@/modules/billing/plans";
+import { monthEnd, priceOn, type PriceSource } from "@/modules/billing/price";
 import { isScheduleTime, parseScheduleConfig } from "@/modules/scheduling/config";
 import { TIMEZONES, partsInZone } from "@/modules/scheduling/time";
 import { getWeeklyAvailability, mergeRanges, validateWeeklyAvailability, type WeeklyAvailability } from "@/modules/scheduling/weekly-availability";
@@ -13,10 +13,10 @@ export type MonthlyImportSources = {
   priceCents: number; priceLabel: string; agents: MonthlyAgentSource[];
 };
 
-export function monthlyAccountPrice(tenant: { planKey?: PlanKey; priceCentsOverride?: number | null }) {
-  const plan = planOf(tenant.planKey);
-  return { priceCents: tenant.priceCentsOverride ?? plan.priceCents,
-    priceLabel: tenant.priceCentsOverride != null ? "Preço negociado da conta" : `Plano ${plan.name} atual` };
+/** O valor da conta no mês do relatório. */
+export function monthlyAccountPrice(tenant: PriceSource, month: string) {
+  const { priceCents, negotiated } = priceOn(tenant, monthEnd(month));
+  return { priceCents, priceLabel: negotiated ? "Preço negociado da conta" : `Plano ${planOf(tenant.planKey).name} atual` };
 }
 
 /** Importa somente uma grade cadastrada, nunca os horários padrão do parser. */

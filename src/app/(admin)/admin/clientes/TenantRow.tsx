@@ -4,13 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PlanKey } from "@prisma/client";
 import { planOf } from "@/modules/billing/plans";
+import type { PriceEntry } from "@/modules/billing/price";
+import { calendarDateLabel } from "@/lib/calendar-date";
+import { formatBRL } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
+import type { ClientSummary } from "@/modules/client-profile/summary-service";
+import { ProfileProgress } from "./[tenantId]/ProfileProgress";
 import { ImpersonateButton } from "./ImpersonateButton";
 import { WHATSAPP_DOT, WHATSAPP_PT } from "./whatsapp-status";
 
 type Props = {
   id: string;
   name: string;
+  summary: ClientSummary;
   planKey: PlanKey;
   status: string;
   whatsappStatus: string;
@@ -18,7 +24,9 @@ type Props = {
   evolutionWhatsappEnabled: boolean;
   /** Cota de mensagens/mês fixada fora do padrão do plano (null = usa o plano). */
   messageLimitOverride: number | null;
-  priceCentsOverride: number | null;
+  /** Quanto paga hoje; `negotiated` = diferente da tabela por combinação. */
+  price: { priceCents: number; negotiated: boolean };
+  next: PriceEntry | null;
   /** Fim do período de teste (ISO); null = sem teste em andamento. */
   trialEndsAt: string | null;
   /** O plano da conta é de teste por tempo (hoje só o grátis). */
@@ -77,11 +85,12 @@ export function TenantRow(t: Props) {
           relatório dela parece errado sem explicação. */}
       <td className="px-4 py-2.5 text-white/80">
         {planOf(t.planKey).name}
-        {t.priceCentsOverride != null && (
+        {t.price.negotiated && (
           <span className="mt-0.5 block font-mono text-micro uppercase tracking-wide text-signal">
-            R$ {centsToInput(t.priceCentsOverride)}/mês
+            {formatBRL(t.price.priceCents)}/mês
           </span>
         )}
+        {t.next && <span className="mt-0.5 block text-xs text-white/55">{formatBRL(t.next.priceCents)} em {calendarDateLabel(t.next.startsOn)}</span>}
       </td>
 
       {/* Cota em texto: o override é a exceção, e só ele merece destaque. */}
@@ -118,14 +127,14 @@ export function TenantRow(t: Props) {
         <Badge tone={suspended ? "danger" : "success"}>{suspended ? "Suspenso" : "Ativo"}</Badge>
       </td>
 
+      <td className="min-w-40 px-4 py-2.5">
+        <ProfileProgress percent={t.summary.completeness.percent} />
+        <span className="mt-1 block text-xs text-white/55">{t.summary.ownerName ?? "Sem responsável"}</span>
+      </td>
+
       <td className="px-4 py-2.5 text-right">
         <ImpersonateButton iconOnly tenantName={t.name} userId={t.ownerUserId} isAdminAccount={Boolean(t.isAdminAccount)} suspended={suspended} />
       </td>
     </tr>
   );
-}
-
-/** Centavos → "199,00". */
-function centsToInput(cents: number): string {
-  return (cents / 100).toFixed(2).replace(".", ",");
 }

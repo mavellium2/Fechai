@@ -1,5 +1,17 @@
 # Gestão de contas — Histórico
 
+## 2026-12-05 — Empresas e softwares dos clientes
+
+Em **Parceiros e momento**, marketing, tráfego pago, sistema de gestão e atendimento/CRM viram registros com período; trocar guarda o anterior e o motivo da saída, e as trocas entram no Histórico. Menu **Empresas**: cada agência ou software cadastrado uma vez, com contatos, quem usa e quem saiu. O texto livre anotado antes continua aparecendo até a empresa ser cadastrada. Tabelas `SupplierCompany` e `ClientSupplier`: `db push` + `generate`.
+
+## 2026-12-05 — Plano e limites com valores datados
+
+A tela mostra o plano, o valor de hoje, o próximo reajuste e o consumo. **Registrar valor** guarda quanto o cliente paga a partir de uma data; o futuro entra em vigor sozinho, e os relatórios usam o valor de cada mês. Substitui o campo "Preço cobrado" (o que já estava nele segue valendo antes do primeiro registro). É registro: não emite cobrança nem marca pagamento. Tabela `TenantPrice`: `db push` + `generate`.
+
+## 2026-12-05 — Perfil preenchido e responsável
+
+Menu **Preenchimento** na ficha: responsável na Mavellium e o que falta saber, por seção. A lista de clientes mostra a porcentagem e o responsável. Banco: coluna `TenantProfile.mavelliumOwnerId` (`db push` + `generate`).
+
 ## 2026-12-05 — CNAEs e negócio detalhado
 
 A Identificação traz os CNAEs, porte, natureza jurídica, capital social e Simples pela consulta do CNPJ. O menu **Negócio** da ficha tem Estrutura, Oferta e público, Atendimento e Ponto de partida, e o preenchido aparece no Perfil. Colunas novas `TenantProfile.cnaes` e `companyData`: `db push` + `generate`.

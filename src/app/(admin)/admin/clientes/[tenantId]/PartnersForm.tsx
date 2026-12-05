@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBRL } from "@/lib/format";
-import { CONTEXT_LABELS, MANAGEMENT_SYSTEMS, ORIGINS, PARTNER_FIELDS, type ClientContext, type PartnersInput } from "@/modules/client-profile/context";
+import { CONTEXT_LABELS, ORIGINS, PARTNER_FIELDS, type ClientContext, type PartnersInput } from "@/modules/client-profile/context";
 import { savePartnersAction } from "./actions";
 import { SectionForm, type HistoryEntry } from "./SectionForm";
 
@@ -20,7 +20,7 @@ export function PartnersForm({ tenantId, initial, history }: { tenantId: string;
       <Input {...fieldProps(`${id}-${key}`)} maxLength={max} autoComplete="off" value={values[key]} onChange={(e) => set(key, e.target.value)} {...props} />
     </Field>
   );
-  const menu = (key: "managementSystem" | "origin", options: readonly { value: string; label: string }[]) => (
+  const menu = (key: "origin", options: readonly { value: string; label: string }[]) => (
     <Field label={CONTEXT_LABELS[key]} htmlFor={`${id}-${key}-menu`} labelId={`${id}-${key}`}>
       <SelectMenu label={CONTEXT_LABELS[key]} labelledBy={`${id}-${key}`} value={values[key]}
         options={[{ value: "", label: "Não informado" }, ...options]} onChange={(next) => set(key, next)} className="w-full" />
@@ -34,25 +34,15 @@ export function PartnersForm({ tenantId, initial, history }: { tenantId: string;
 
   return (
     <SectionForm title="Parceiros e momento" values={values} history={history} save={() => savePartnersAction(tenantId, values)}>
-      <Group title="Quem cuida do marketing">
+      <Group title="Como é com a Mavellium">
         <div className="grid gap-4 sm:grid-cols-2">
-          {input("marketingCompany", 120, { placeholder: "Nome da agência, ou “não tem”" })}
-          {input("marketingContact", 120, { placeholder: "Nome e telefone" })}
-          {input("trafficCompany", 120, { placeholder: "Nome da empresa, ou “não faz”" })}
-          {input("trafficContact", 120, { placeholder: "Nome e telefone" })}
+          {input("startedOn", 10, { type: "date", min: "1900-01-01" })}
+          {menu("origin", ORIGINS)}
           {input("adBudget", 20, {
             inputMode: "numeric", placeholder: "R$ 0,00",
             value: values.adBudget ? formatBRL(Number(values.adBudget)) : "",
             onChange: (e) => set("adBudget", e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 10)),
           })}
-        </div>
-      </Group>
-      <Group title="Como é com a Mavellium">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {input("startedOn", 10, { type: "date", min: "1900-01-01" })}
-          {menu("origin", ORIGINS)}
-          {menu("managementSystem", MANAGEMENT_SYSTEMS)}
-          {values.managementSystem === "outro" && input("managementSystemOther", 80)}
         </div>
       </Group>
       <Group title="Momento">

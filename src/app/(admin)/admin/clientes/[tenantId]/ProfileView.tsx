@@ -8,6 +8,8 @@ import type { FechaiUsage } from "@/modules/product-usage/service";
 import type { MediaItem } from "./MediaPanel";
 import type { TimelineItem } from "@/modules/client-profile/timeline";
 import { TimelineList } from "./TimelineList";
+import type { ClientSummary } from "@/modules/client-profile/summary-service";
+import { ProfileProgress } from "./ProfileProgress";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -20,18 +22,22 @@ import { durationLabel, initialsOf, isOwnerOrPartner, todayInBrazil, upcomingDat
 import { displayName, rolesOf, type JobRole } from "@/modules/client-profile/roles";
 import type { getClientProfile } from "@/modules/client-profile/service";
 import { SENTIMENT_TONES } from "./PersonView";
+import { byService, periodLabel, supplierName, type ClientSupplierRow, type Service } from "@/modules/client-profile/suppliers";
+import { SupplierContacts } from "./SupplierContacts";
 import { Avatar, Block, ContactLinks, Info, Missing, personHref, personKey } from "./profile-parts";
 
 type Data = NonNullable<Awaited<ReturnType<typeof getClientProfile>>>;
 
 /** Perfil do cliente: só leitura, para quem é da Mavellium saber quem é. */
-export function ProfileView({ data, people, roles, planName, base, media, usage, timeline }: { data: Data; people: Person[]; roles: JobRole[]; planName: string; base: string; media: MediaItem[]; usage: FechaiUsage; timeline: TimelineItem[] }) {
+export function ProfileView({ data, people, roles, planName, base, media, usage, timeline, summary, suppliers, legacy }: { suppliers: ClientSupplierRow[]; legacy: Partial<Record<Service, { name: string; contact: string | null }>>; summary: ClientSummary; data: Data; people: Person[]; roles: JobRole[]; planName: string; base: string; media: MediaItem[]; usage: FechaiUsage; timeline: TimelineItem[] }) {
   const names = Object.fromEntries(people.map((person) => [personKey(person), displayName(person, roles)]));
   const context = parseContext(data.tenant.profile?.context);
   const logo = media.find((item) => item.kind === "logo" && item.mime.startsWith("image/"));
   const photos = media.filter((item) => item.kind === "foto" && item.mime.startsWith("image/")).slice(0, 8);
   const colors = context.brandColors?.split(", ") ?? [];
-  const partners = (["marketingCompany", "marketingContact", "trafficCompany", "trafficContact", "adBudget", "managementSystem", "origin"] as const).filter((field) => context[field]);
+  const partners = (["adBudget", "origin"] as const).filter((field) => context[field]);
+  const services = byService(suppliers).map((service) => ({ ...service, old: !service.current && !service.past.length ? legacy[service.value] : undefined }))
+    .filter((service) => service.current || service.past.length || service.old);
   const moment = (["goals", "difficulties", "results"] as const).filter((field) => context[field]);
   const { tenant, values: { identification: id, business } } = data;
   const today = todayInBrazil();
@@ -121,6 +127,14 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
         </div>
       </Card>
 
+      <Block title="Na Mavellium">
+        <dl className="grid gap-4 text-sm sm:grid-cols-2">
+          <Info label="Responsável">{summary.ownerName ?? <Missing href={edit("preenchimento")} action="Definir">Ninguém.</Missing>}</Info>
+          <Info label="Perfil preenchido"><ProfileProgress percent={summary.completeness.percent} /></Info>
+        </dl>
+        <p className="mt-4 text-sm"><Link href={edit("preenchimento")} className="text-white/70 underline">Ver o que falta saber</Link></p>
+      </Block>
+
       {usage.attention.length > 0 && (
         <Block title="Pontos de atenção">
           <ul className="space-y-2">
@@ -145,10 +159,21 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
       </Block>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Block title="Parceiros">
-          {partners.length ? (
-            <dl className="space-y-4 text-sm">{partners.map((field) => <Info key={field} label={CONTEXT_LABELS[field]}>{contextText(field, field === "managementSystem" && context.managementSystem === "outro" ? undefined : context[field]) ?? context.managementSystemOther ?? "Outro"}</Info>)}</dl>
-          ) : <Missing href={edit("parceiros")} action="Preencher em Parceiros e momento">Marketing e tráfego não informados.</Missing>}
+        <Block title="Parceiros e softwares">
+          {services.length || partners.length ? (
+            <dl className="space-y-4 text-sm">
+              {services.map((service) => (
+                <Info key={service.value} label={service.label}>
+                  {service.current ? <>{supplierName(service.current)} <span className="text-xs text-white/55">{periodLabel(service.current)}</span></> : service.old?.name ?? "Sem atual"}
+                  {service.past.filter((row) => row.company).slice(0, 2).map((row) => (
+                    <span key={row.id} className="block text-xs text-white/60">Antes: {supplierName(row)} {periodLabel(row)}{row.endReason ? ` · ${row.endReason}` : ""}</span>
+                  ))}
+                  {service.current?.company && service.current.company.contacts.length > 0 && <div className="mt-2"><SupplierContacts contacts={service.current.company.contacts} /></div>}
+                </Info>
+              ))}
+              {partners.map((field) => <Info key={field} label={CONTEXT_LABELS[field]}>{contextText(field, context[field])}</Info>)}
+            </dl>
+          ) : <Missing href={edit("parceiros")} action="Preencher em Parceiros e momento">Marketing, tráfego e softwares não informados.</Missing>}
         </Block>
         <Block title="Momento">
           {moment.length ? (

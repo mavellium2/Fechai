@@ -9,10 +9,13 @@ import {
   TENANT_PAGE_SIZES,
 } from "@/modules/admin/service";
 import { planOf } from "@/modules/billing/plans";
+import { nextPrice, priceOn } from "@/modules/billing/price";
+import { todayInBrazil } from "@/modules/client-profile/profile-view";
 import { summarizeWhatsappStatus } from "@/modules/whatsapp/instances";
 import type { PlanKey } from "@prisma/client";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { loadClientSummaries } from "@/modules/client-profile/summary-service";
 import { TenantRow } from "./TenantRow";
 import { AccountsToolbar } from "./AccountsToolbar";
 
@@ -23,6 +26,7 @@ const COLUMNS = [
   { key: "cota", label: "Cota" },
   { key: "whatsapp", label: "WhatsApp" },
   { key: "status", label: "Status" },
+  { key: "perfil", label: "Perfil" },
   { key: "acoes", label: "Ações", hideLabel: true, alignEnd: true },
 ];
 
@@ -70,6 +74,10 @@ export default async function ContasPage({
     sort: filters.sort,
     take: filters.limite,
   });
+
+  const summaries = await loadClientSummaries(tenants.map((t) => t.id));
+
+  const today = todayInBrazil();
 
   // Lista cheia até o teto escolhido: provavelmente há mais contas depois dele.
   const atLimit = tenants.length === filters.limite;
@@ -170,13 +178,15 @@ export default async function ContasPage({
                 <TenantRow
                   key={t.id}
                   id={t.id}
+                  summary={summaries.get(t.id)!}
                   name={t.name}
                   planKey={t.planKey}
                   status={t.status}
                   whatsappStatus={t.whatsappInstances.length ? summarizeWhatsappStatus(t.whatsappInstances) : "—"}
                   evolutionWhatsappEnabled={t.evolutionWhatsappEnabled}
                   messageLimitOverride={t.messageLimitOverride}
-                  priceCentsOverride={t.priceCentsOverride}
+                  price={priceOn(t, today)}
+                  next={nextPrice(t, today)}
                   trialEndsAt={t.trialEndsAt ? t.trialEndsAt.toISOString() : null}
                   planIsTrial={planOf(t.planKey).trialDays != null}
                   isAdminAccount={t.users.some((u) => u.role === "SUPERADMIN")}
