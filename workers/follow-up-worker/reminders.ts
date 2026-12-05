@@ -5,6 +5,8 @@ import { prisma } from "../../src/lib/prisma";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
 import { findWhatsappChannel } from "../../src/modules/whatsapp/instances";
 import {
+  clinicorpReminderFor,
+  DEFAULT_REMINDER_MINUTES,
   parseScheduleConfig,
   isReminderTypeAllowed,
   renderReminder,
@@ -12,6 +14,8 @@ import {
   type ScheduleConfig,
 } from "../../src/modules/scheduling/config";
 import { parseReminderOverride } from "../../src/modules/scheduling/reminder-override";
+import { listClinicorpAgendas, listClinicorpCategories, type ClinicorpAgendaItem } from "../../src/modules/scheduling/clinicorp";
+import { tenantClinicorpBusinesses } from "../../src/modules/units/units";
 import {
   MISSING_IN_CLINICORP_REASON,
   reconcileMirroredAppointments,
@@ -186,6 +190,23 @@ const syncedOrLocal = {
   OR: [{ clinicorpSync: null }, { clinicorpSync: { state: "synced" }, clinicorpAppointmentId: { not: null } }],
 } satisfies Prisma.AppointmentWhereInput;
 
+async function readClinicorpReminderDay(tenantId: string, day: string, timezone: string, fresh = false) {
+  const businesses = await tenantClinicorpBusinesses(tenantId);
+  const [agenda, categories] = await Promise.all([
+    listClinicorpAgendas(tenantId, day, day, timezone, businesses, { fresh }),
+    listClinicorpCategories(tenantId),
+  ]);
+  if (agenda.status !== "ok") return null;
+  return {
+    items: new Map(agenda.items.map((item) => [item.id, item])),
+    categories: new Map(categories.ok ? categories.data.map((category) => [category.id, category.name]) : []),
+  };
+}
+
+function clinicorpCategory(item: ClinicorpAgendaItem, categories: Map<string, string>) {
+  return item.categoryId ? categories.get(item.categoryId) : item.category;
+}
+
 export async function scanAndSendReminders(now: Date = new Date(), target?: ReminderTarget) {
   const configByTenant = await loadAccountScheduleConfigs(target?.tenantId);
   if (configByTenant.size === 0) return { scanned: 0, sent: 0 };
@@ -218,7 +239,8 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
   // "24 horas antes"; inclua essa margem na busca sem carregar o ano inteiro.
   const maxLeadMinutes = Math.max(0, ...configuredRules.map((r) =>
     r.minutesBefore + (r.sendTime ? 1440 : 0),
-  ));
+  ), [...configByTenant.values()].some((cfg) => cfg.reminderEnabled && cfg.clinicorpReminderRule?.enabled)
+    ? 2 * DEFAULT_REMINDER_MINUTES : 0);
 
   // O Clinicorp pode ter remarcado ou cancelado o que o fechai espelhou lá. Isso
   // é conferido ANTES de ler as consultas, para o lembrete sair com o horário
@@ -284,13 +306,11 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
   }
 
   let sent = 0;
+  const clinicorpDays = new Map<string, ReturnType<typeof readClinicorpReminderDay>>();
 
   for (const appt of appointments) {
     const cfg = configByTenant.get(appt.tenantId);
     if (!cfg) continue;
-
-    // O público da conta vale também para lembretes próprios da consulta.
-    if (!isReminderTypeAllowed(cfg, appt.serviceType)) continue;
 
     // Sem conseguir ler as campanhas, não arrisca mandar lembrete que a
     // campanha desligou: espera a próxima volta (o envio explícito passa).
@@ -301,7 +321,33 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
     const tenantPauses = pauses.get(appt.tenantId) ?? [];
     if (activePause(tenantPauses, now)) continue;
     const campaign = !target && appt.leadId ? campaignRules?.get(appt.leadId) : undefined;
-    const rules = remindersFor(appt, cfg, campaign);
+    const generalRules = remindersFor(appt, cfg, campaign);
+    const specialConfig = cfg.reminderEnabled ? cfg.clinicorpReminderRule : undefined;
+    let remote: ClinicorpAgendaItem | undefined;
+    let special: ReturnType<typeof clinicorpReminderFor> = null;
+    if (appt.clinicorpAppointmentId && specialConfig?.enabled && parseReminderOverride(appt.reminderOverride) === null &&
+        campaign?.reminders !== "off" && campaign?.reminders !== "custom" &&
+        partsInZone(appt.startsAt, cfg.timezone).weekday === specialConfig.weekday &&
+        (target || isReminderSendDay(appt.startsAt, {
+          minutesBefore: DEFAULT_REMINDER_MINUTES, sendTime: specialConfig.sendTime, template: specialConfig.template,
+        }, now, cfg.timezone))) {
+      const day = dayKeyInZone(appt.startsAt, cfg.timezone);
+      const cacheKey = `${appt.tenantId}:${day}`;
+      let reading = clinicorpDays.get(cacheKey);
+      if (!reading) {
+        reading = readClinicorpReminderDay(appt.tenantId, day, cfg.timezone).catch(() => null);
+        clinicorpDays.set(cacheKey, reading);
+      }
+      const clinicorpDay = await reading;
+      remote = clinicorpDay?.items.get(appt.clinicorpAppointmentId);
+      if (!clinicorpDay || !remote || remote.canceled || remote.startsAt.getTime() !== appt.startsAt.getTime()) continue;
+      special = clinicorpReminderFor(cfg, remote, clinicorpCategory(remote, clinicorpDay.categories));
+    }
+    // A regra do Clinicorp tem público próprio e ocupa o mesmo disparo da véspera.
+    const generalAllowed = isReminderTypeAllowed(cfg, appt.serviceType);
+    if (!special && !generalAllowed) continue;
+    const rules = special ? [special.reminder, ...(generalAllowed
+      ? generalRules.filter((rule) => rule.minutesBefore !== DEFAULT_REMINDER_MINUTES) : [])] : generalRules;
     if (rules.length === 0) continue;
 
     const expired = staleReminders(appt, rules, now, cfg.timezone).map((r) => r.minutesBefore);
@@ -322,6 +368,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
     // Três mensagens seguidas dizendo "é daqui a uma semana / é amanhã / é em
     // duas horas" chegariam juntas, todas desatualizadas menos a última.
     const [toSend] = [...due].sort((a, b) => target && !dueNow.length ? b.minutesBefore - a.minutesBefore : a.minutesBefore - b.minutesBefore);
+    const selectedSpecial = toSend === special?.reminder ? special : null;
     if (target && appt.remindersSent.includes(toSend.minutesBefore)) continue;
     const closing = [...new Set([
       ...expired,
@@ -365,7 +412,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
       data: dateInZone(appt.startsAt, cfg.timezone),
       hora: timeInZone(appt.startsAt, cfg.timezone),
       local: cfg.location,
-      extras: parseConversationVariables(appt.conversation?.variables),
+      extras: { ...parseConversationVariables(appt.conversation?.variables), ...(selectedSpecial ? { profissional: selectedSpecial.professional } : {}) },
     });
     if (!text) {
       await markSent(appt, closing, null);
@@ -388,12 +435,26 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
       await finishReminder(claim, "blocked", { reason: "A configuração ou a consulta mudou. Confira os dados antes do envio." });
       continue;
     }
+    if (remote) {
+      const day = dayKeyInZone(appt.startsAt, cfg.timezone);
+      const verifiedDay = await readClinicorpReminderDay(appt.tenantId, day, cfg.timezone, true).catch(() => null);
+      const verified = verifiedDay?.items.get(remote.id);
+      if (!verifiedDay || !verified || verified.canceled || verified.startsAt.getTime() !== remote.startsAt.getTime() ||
+          verified.professionalId !== remote.professionalId || verified.categoryId !== remote.categoryId ||
+          verified.category !== remote.category ||
+          JSON.stringify(clinicorpReminderFor(cfg, verified, clinicorpCategory(verified, verifiedDay.categories))) !== JSON.stringify(special)) {
+        await finishReminder(claim, "blocked", { reason: "A consulta mudou ou não pôde ser conferida no Clinicorp." });
+        continue;
+      }
+    }
     if (!target && appt.leadId && parseReminderOverride(appt.reminderOverride) === null) {
       // A conta e a consulta podem estar intactas mesmo se a regra da campanha
       // mudou depois que a varredura começou. Releia antes de enviar.
       const latest = await loadCampaignReminderOverrides([appt.tenantId], now, { leadId: appt.leadId })
         .catch(() => null);
-      if (!latest || JSON.stringify(remindersFor(appt, cfg, latest.get(appt.leadId))) !== JSON.stringify(rules)) {
+      const currentCampaign = latest?.get(appt.leadId);
+      if (!latest || (special && (currentCampaign?.reminders === "off" || currentCampaign?.reminders === "custom")) ||
+          JSON.stringify(remindersFor(appt, cfg, currentCampaign)) !== JSON.stringify(generalRules)) {
         await finishReminder(claim, "blocked", { reason: "A regra de lembretes da campanha mudou ou não pôde ser conferida." });
         continue;
       }
@@ -432,12 +493,13 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
             if (instance.provider === "meta" && outsideMetaWindow(lastInboundAt, now)) {
               // Fora das 24h a Meta só aceita template aprovado; texto livre
               // seria recusado. Sem template (ou com dado faltando) não envia.
-              const template = cfg.metaReminderTemplate;
+              const template = selectedSpecial ? selectedSpecial.metaTemplate : cfg.metaReminderTemplate;
               const parameters = template ? metaReminderParameters(template, {
                 nome: appt.lead.name?.trim() ?? "",
                 data: dateInZone(appt.startsAt, cfg.timezone),
                 hora: timeInZone(appt.startsAt, cfg.timezone),
                 local: cfg.location,
+                profissional: selectedSpecial?.professional,
               }) : null;
               const connection = template && parameters
                 ? await getBroadcastConnection(appt.tenantId, instance.metaPhoneNumberId ?? instance.externalId)

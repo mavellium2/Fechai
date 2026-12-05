@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Download } from "lucide-react";
 import { renderBroadcast, type BroadcastTemplate } from "@/modules/broadcasts/template";
 import {
@@ -29,17 +29,21 @@ export function MetaReminderTemplatePicker({
   value,
   onChange,
   location,
+  professionalExample,
   disabled = false,
 }: {
   value: MetaReminderTemplate | null;
   onChange: (value: MetaReminderTemplate | null) => void;
   /** "Local ou formato" salvo — alimenta `{{local}}` na prévia. */
   location: string;
+  professionalExample?: string;
   disabled?: boolean;
 }) {
   const [templates, setTemplates] = useState<BroadcastTemplate[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const id = useId();
+  const options = META_REMINDER_VARIABLES.filter((option) => professionalExample !== undefined || option.value !== "profissional");
 
   async function load() {
     setLoading(true);
@@ -60,15 +64,16 @@ export function MetaReminderTemplatePicker({
     if (!template) return;
     // Palpite pela ordem mais comum ("Olá {{1}}, sua consulta é {{2}} às
     // {{3}}"); cada variável pode ser trocada logo abaixo, com a prévia.
-    const variables = Array.from({ length: template.parameterCount }, (_, i): MetaReminderVariable =>
-      META_REMINDER_VARIABLES[i]?.value ?? "nome");
+    const variables: MetaReminderVariable[] = professionalExample !== undefined && template.parameterCount === 2
+      ? ["profissional", "hora"]
+      : Array.from({ length: template.parameterCount }, (_, i) => options[i]?.value ?? "nome");
     onChange({ ...template, variables });
     setTemplates(null);
   }
 
   const preview = value
     ? (() => {
-        const params = metaReminderParameters(value, { ...SAMPLE, local: location });
+        const params = metaReminderParameters(value, { ...SAMPLE, local: location, profissional: professionalExample });
         return params ? renderBroadcast(value, params) : null;
       })()
     : null;
@@ -77,7 +82,7 @@ export function MetaReminderTemplatePicker({
     <div className="space-y-3 rounded-control border border-white/10 p-4">
       <div>
         <p className="text-sm font-medium text-white/85">
-          Contatos fora da janela de 24h da Meta
+          {professionalExample === undefined ? "Contatos fora da janela de 24h da Meta" : "Modelo Meta desta regra"}
         </p>
         <p className="mt-1 text-sm text-white/60">
           Para quem não falou com seu número nas últimas 24h (inclusive pacientes marcados direto
@@ -93,13 +98,13 @@ export function MetaReminderTemplatePicker({
           </p>
           {value.variables.map((variable, index) => (
             <div key={index} className="grid items-center gap-2 sm:grid-cols-[4rem_1fr]">
-              <p id={`meta-reminder-var-${index}`} className="font-mono text-xs text-white/70">
+              <p id={`${id}-var-${index}`} className="font-mono text-xs text-white/70">
                 {`{{${index + 1}}}`}
               </p>
               <SelectMenu
                 label={`O que vai em {{${index + 1}}}`}
-                labelledBy={`meta-reminder-var-${index}`}
-                options={META_REMINDER_VARIABLES.map((o) => ({ value: o.value, label: o.label }))}
+                labelledBy={`${id}-var-${index}`}
+                options={options}
                 value={variable}
                 disabled={disabled}
                 onChange={(next) =>
@@ -125,10 +130,10 @@ export function MetaReminderTemplatePicker({
 
       {templates && (
         <div className="space-y-2">
-          <p id="meta-reminder-choose" className="text-sm text-white/70">Escolha o template</p>
+          <p id={`${id}-choose`} className="text-sm text-white/70">Escolha o template</p>
           <SelectMenu
             label="Escolha o template"
-            labelledBy="meta-reminder-choose"
+            labelledBy={`${id}-choose`}
             options={[
               { value: "", label: "Escolha um template" },
               ...templates.map((t) => ({ value: t.id, label: `${t.name} · ${t.language}` })),

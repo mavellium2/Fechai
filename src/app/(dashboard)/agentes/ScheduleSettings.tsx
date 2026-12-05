@@ -16,6 +16,7 @@ import {
 } from "@/modules/scheduling/config";
 import { ReminderList, fromDrafts, toDrafts, type ReminderDraft } from "./ReminderList";
 import { MetaReminderTemplatePicker } from "./MetaReminderTemplatePicker";
+import { ClinicorpReminderSettings } from "./ClinicorpReminderSettings";
 import { ReminderAudienceSettings } from "./ReminderAudienceSettings";
 import type { MetaReminderTemplate } from "@/modules/scheduling/meta-reminder";
 import { TIMEZONES } from "@/modules/scheduling/time";
@@ -123,6 +124,7 @@ export function ScheduleSettings({
   const [reminderTypes, setReminderTypes] = useState(config.reminderTypes);
   const [reminders, setReminders] = useState<ReminderDraft[]>(() => toDrafts(config.reminders));
   const [metaTemplate, setMetaTemplate] = useState<MetaReminderTemplate | null>(config.metaReminderTemplate ?? null);
+  const [clinicorpReminderRule, setClinicorpReminderRule] = useState(config.clinicorpReminderRule ?? null);
   const [blockedDates, setBlockedDates] = useState(() => config.blockedDates);
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -428,6 +430,9 @@ export function ScheduleSettings({
             </p>}
           </div>}
           {metaReminders && <div className="mt-4"><MetaReminderTemplatePicker value={metaTemplate} onChange={setMetaTemplate} location={config.location} disabled={pending} /></div>}
+          {(clinicorpConnected || clinicorpReminderRule) && <div className="mt-4"><ClinicorpReminderSettings
+            value={clinicorpReminderRule} onChange={setClinicorpReminderRule} connected={clinicorpConnected}
+            metaReminders={metaReminders} location={config.location} disabled={pending} /> </div>}
 
         </div>
       </fieldset>
@@ -440,6 +445,7 @@ export function ScheduleSettings({
       <input type="hidden" name="clinicorpQrEnabled" value={String(clinicorpQrEnabled)} />
       <input type="hidden" name="clinicorpQrConsent" value={String(clinicorpQrConsent)} />
       <input type="hidden" name="metaReminderTemplate" value={metaTemplate ? JSON.stringify(metaTemplate) : ""} />
+      <input type="hidden" name="clinicorpReminderRule" value={clinicorpReminderRule ? JSON.stringify(clinicorpReminderRule) : ""} />
 
 
       <FormSaveBar result={state} pending={pending} />

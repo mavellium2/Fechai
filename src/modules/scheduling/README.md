@@ -975,6 +975,16 @@ No Clinicorp, usamos somente os metadados explícitos da consulta:
 a consulta fica **fora do envio**, sem consumir o disparo. Nunca classificar
 por nome do paciente, `Notes`, procedimentos ou histórico da conversa.
 
+Em **Agentes › Agendar horário › Lembretes**, a regra opcional **Lembrete por
+profissional no Clinicorp** envia na véspera, no horário escolhido, para um dia
+da semana, tipos incluídos ou excluídos e profissionais selecionados. Ela usa
+`Dentist_PersonId` da consulta, inclusive quando a consulta foi espelhada pelo
+Fechai, e preenche `{{profissional}}` ou a variável **Profissional da consulta**
+do modelo Meta da regra. O dia e a hora seguem o fuso do agente. Consultas
+sem categoria resolvida ou profissional selecionado seguem o público geral.
+A regra ocupa o mesmo disparo da véspera e respeita o canal do paciente e os
+limites de autorização do QR.
+
 O exemplo público de `/appointment/list` não garante metadados de categoria.
 Antes de reativar lembretes restritos em produção, conferir se a resposta real
 da clínica identifica os tipos. Os contadores `tipo_excluido` e

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ save: vi.fn(), owned: vi.fn(), saved: vi.fn(), audit: vi.fn(), categories: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  save: vi.fn(), owned: vi.fn(), saved: vi.fn(), audit: vi.fn(), categories: vi.fn(), professionals: vi.fn(), templates: vi.fn(),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "conta-logada", session: { user: { id: "usuario-logado" } } })) }));
 vi.mock("@/lib/prisma", () => ({
@@ -16,7 +18,10 @@ vi.mock("@/modules/whatsapp", () => ({}));
 vi.mock("@/lib/widget/deploy", () => ({}));
 vi.mock("@/lib/bunny", () => ({}));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: mocks.audit }));
-vi.mock("@/modules/scheduling/clinicorp", () => ({ listClinicorpCategories: mocks.categories }));
+vi.mock("@/modules/scheduling/clinicorp", () => ({ listClinicorpCategories: mocks.categories, listClinicorpProfessionals: mocks.professionals }));
+vi.mock("@/modules/broadcasts/connection", () => ({
+  getBroadcastConnection: async () => ({ provider: { listBroadcastTemplates: mocks.templates } }),
+}));
 import { saveScheduleConfigAction } from "@/app/(dashboard)/agentes/actions";
 import { QR_RISK_TERMS_VERSION, QR_RISK_TERMS_TEXT, createQrRiskAcceptance } from "@/modules/scheduling/qr-risk-terms";
 import { emptyWeek } from "@/modules/scheduling/weekly-availability";
@@ -97,6 +102,50 @@ describe("salvamento do público dos lembretes", () => {
   });
 });
 
+describe("salvamento do lembrete por profissional", () => {
+  const metaTemplate = { id: "t1", name: "por_profissional", language: "pt_BR", body: "Sua consulta é com {{1}} às {{2}}.",
+    header: "", footer: "", parameterCount: 2, variables: ["profissional", "hora"] };
+  const rule = { enabled: true, weekday: 1, sendTime: "10:00", categoryMode: "exclude", categories: ["Avaliação"],
+    professionals: [{ id: "200", label: "Dra. B" }], template: "Consulta com {{profissional}} às {{hora}}.", metaTemplate };
+
+  function reminderForm() {
+    const data = form();
+    data.set("reminderEnabled", "true");
+    data.set("reminderAudience", "selected_types");
+    data.set("reminderTypes", '["Avaliação"]');
+    data.set("clinicorpReminderRule", JSON.stringify(rule));
+    return data;
+  }
+
+  beforeEach(() => {
+    mocks.professionals.mockResolvedValue({ ok: true, data: [{ id: "200", name: "Beatriz" }] });
+    mocks.templates.mockResolvedValue([metaTemplate]);
+  });
+
+  it("salva a regra e o modelo aprovado na conta da sessão, com público próprio", async () => {
+    expect(await saveScheduleConfigAction(null, reminderForm())).toMatchObject({ ok: true });
+    expect(mocks.professionals).toHaveBeenCalledWith("conta-logada");
+    expect(mocks.save).toHaveBeenCalledWith("conta-logada", "agente", expect.objectContaining({
+      reminderTypes: ["Avaliação"], clinicorpReminderRule: rule,
+    }));
+  });
+
+  it("recusa a ativação com um modelo que ainda não aparece entre os aprovados", async () => {
+    mocks.saved.mockResolvedValue({ config: { clinicorpReminderRule: { ...rule, enabled: false } } });
+    mocks.templates.mockResolvedValue([]);
+    expect(await saveScheduleConfigAction(null, reminderForm())).toMatchObject({ ok: false, error: expect.stringContaining("aprovado") });
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it("recusa profissional fora da conta e preserva a regra quando um formulário antigo a omite", async () => {
+    mocks.professionals.mockResolvedValue({ ok: true, data: [] });
+    expect(await saveScheduleConfigAction(null, reminderForm())).toMatchObject({ ok: false });
+    expect(mocks.save).not.toHaveBeenCalled();
+    mocks.saved.mockResolvedValue({ config: { clinicorpReminderRule: rule } });
+    expect(await saveScheduleConfigAction(null, form())).toMatchObject({ ok: true });
+    expect(mocks.save.mock.calls[0][2]).toMatchObject({ clinicorpReminderRule: rule });
+  });
+});
 
 describe("aceite obrigatório dos riscos da Evolution", () => {
   function activating() {

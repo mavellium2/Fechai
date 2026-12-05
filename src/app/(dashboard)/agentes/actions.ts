@@ -30,7 +30,8 @@ import {
   validateReminders,
   validateScheduleBreaks,
 } from "@/modules/scheduling/config";
-import { listClinicorpCategories } from "@/modules/scheduling/clinicorp";
+import { listClinicorpCategories, listClinicorpProfessionals } from "@/modules/scheduling/clinicorp";
+import { parseClinicorpReminderRule, type ClinicorpReminderRule } from "@/modules/scheduling/clinicorp-reminder-rule";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import {
   parseMetaReminderTemplate,
@@ -1027,13 +1028,14 @@ export async function saveScheduleConfigAction(
   const durationError = validateDurations(filledDurations);
   if (durationError) return { ok: false, error: durationError };
 
-  const metaTemplate = await readMetaReminderTemplate(formData, tenantId, agent.id, parsed.data.location);
-  if (!metaTemplate.ok) return { ok: false, error: metaTemplate.error };
-
   const existingReminderSettings = await prisma.tenantAction.findUnique({
     where: { tenantId, agentId_key: { agentId: agent.id, key: "schedule_meeting" } }, select: { config: true },
   });
   const previousReminderSettings = parseScheduleConfig(existingReminderSettings?.config);
+  const metaTemplate = await readMetaReminderTemplate(formData, tenantId, previousReminderSettings.metaReminderTemplate, parsed.data.location);
+  if (!metaTemplate.ok) return { ok: false, error: metaTemplate.error };
+  const clinicorpRule = await readClinicorpReminderRule(formData, tenantId, previousReminderSettings.clinicorpReminderRule, parsed.data.location);
+  if (!clinicorpRule.ok) return { ok: false, error: clinicorpRule.error };
   const qrEnabled = formData.has("clinicorpQrEnabled") ? formData.get("clinicorpQrEnabled") === "true" : previousReminderSettings.clinicorpQrEnabled;
   let qrCategoryIds = previousReminderSettings.clinicorpReminderCategoryIds;
   let qrRiskAcceptance = previousReminderSettings.clinicorpQrRiskAcceptance;
@@ -1076,6 +1078,7 @@ export async function saveScheduleConfigAction(
     durations: filledDurations,
     workdays,
     ...(metaTemplate.template ? { metaReminderTemplate: metaTemplate.template } : {}),
+    ...(clinicorpRule.rule ? { clinicorpReminderRule: clinicorpRule.rule } : {}),
   });
   if (newQrRiskAcceptance) {
     await recordAudit({ event: "scheduling.qr_risk_accepted", tenantId,
@@ -1101,7 +1104,7 @@ export async function saveScheduleConfigAction(
 async function readMetaReminderTemplate(
   formData: FormData,
   tenantId: string,
-  agentId: string,
+  current: MetaReminderTemplate | undefined,
   location: string,
 ): Promise<{ ok: true; template: MetaReminderTemplate | null } | { ok: false; error: string }> {
   const raw = String(formData.get("metaReminderTemplate") ?? "");
@@ -1114,14 +1117,17 @@ async function readMetaReminderTemplate(
     }
   })();
   if (!template) return { ok: false, error: "Template da Meta inválido. Carregue os templates e escolha de novo." };
+  return confirmMetaReminderTemplate(tenantId, template, current, location);
+}
+
+async function confirmMetaReminderTemplate(
+  tenantId: string,
+  template: MetaReminderTemplate,
+  current: MetaReminderTemplate | undefined,
+  location: string,
+): Promise<{ ok: true; template: MetaReminderTemplate } | { ok: false; error: string }> {
   const error = validateMetaReminderTemplate(template, { location });
   if (error) return { ok: false, error };
-
-  const saved = await prisma.tenantAction.findUnique({
-    where: { tenantId, agentId_key: { agentId, key: "schedule_meeting" } },
-    select: { config: true },
-  });
-  const current = parseScheduleConfig(saved?.config).metaReminderTemplate;
   if (current && sameBroadcastTemplate(current, template)) return { ok: true, template };
 
   const connection = await getBroadcastConnection(tenantId);
@@ -1138,6 +1144,38 @@ async function readMetaReminderTemplate(
     return { ok: false, error: "Esse template não está mais aprovado na Meta, ou foi alterado. Carregue os templates e escolha de novo." };
   }
   return { ok: true, template };
+}
+
+async function readClinicorpReminderRule(
+  formData: FormData,
+  tenantId: string,
+  current: ClinicorpReminderRule | undefined,
+  location: string,
+): Promise<{ ok: true; rule?: ClinicorpReminderRule } | { ok: false; error: string }> {
+  const raw = formData.get("clinicorpReminderRule");
+  if (raw === null) return { ok: true, rule: current };
+  if (raw === "") return { ok: true };
+  let rule: ClinicorpReminderRule | undefined;
+  try { rule = parseClinicorpReminderRule(JSON.parse(String(raw))); } catch { /* invalid form */ }
+  if (!rule) return { ok: false, error: "Confira o dia, o horário, os tipos, os profissionais e a mensagem do lembrete do Clinicorp." };
+  const currentIds = current?.professionals.map((p) => p.id);
+  const ids = rule.professionals.map((p) => p.id);
+  if (!current || (rule.enabled && !current.enabled) || JSON.stringify(currentIds) !== JSON.stringify(ids) ||
+      JSON.stringify(current.categories) !== JSON.stringify(rule.categories)) {
+    const [categories, professionals] = await Promise.all([listClinicorpCategories(tenantId), listClinicorpProfessionals(tenantId)]);
+    if (!categories.ok || !professionals.ok) return { ok: false, error: "Não foi possível conferir os tipos e profissionais no Clinicorp." };
+    const names = new Set(categories.data.map((c) => normalizeDurationLabel(c.name.slice(0, 60))));
+    const availableIds = new Set(professionals.data.map((p) => p.id));
+    if (!rule.categories.every((name) => names.has(normalizeDurationLabel(name))) || !ids.every((id) => availableIds.has(id))) {
+      return { ok: false, error: "Selecione tipos e profissionais cadastrados no Clinicorp desta conta." };
+    }
+  }
+  if (rule.metaTemplate) {
+    const previousTemplate = rule.enabled && !current?.enabled ? undefined : current?.metaTemplate;
+    const result = await confirmMetaReminderTemplate(tenantId, rule.metaTemplate, previousTemplate, location);
+    if (!result.ok) return result;
+  }
+  return { ok: true, rule };
 }
 
 /**
@@ -1190,6 +1228,11 @@ export async function loadClinicorpReminderTypesAction(): Promise<
   { ok: true; names: string[] } | { ok: false; error: string }
 > {
   return loadClinicorpAppointmentTypeNames();
+}
+
+export async function loadClinicorpReminderProfessionalsAction() {
+  const { tenantId } = await requirePermission("agentes:configurar");
+  return listClinicorpProfessionals(tenantId);
 }
 
 async function loadClinicorpAppointmentTypeNames(): Promise<

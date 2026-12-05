@@ -186,6 +186,67 @@ describe("template da Meta na config", () => {
   });
 });
 
+describe("lembrete por profissional na véspera", () => {
+  const sunday = new Date("2026-12-06T13:00:00.000Z");
+  const monday = new Date("2026-12-07T17:30:00.000Z");
+  const model = { ...TEMPLATE, id: "tpl-professional", name: "confirmacao_consulta_profissional",
+    body: "Sua consulta é amanhã com {{1}} às {{2}}.", parameterCount: 2, variables: ["profissional", "hora"] };
+
+  beforeEach(() => {
+    config.reminderAudience = "selected_types";
+    config.reminderTypes = ["Avaliação"];
+    config.reminders = [{ minutesBefore: UM_DIA, sendTime: "08:30", template: "Lembrete de avaliação." }];
+    config.clinicorpReminderRule = {
+      enabled: true, weekday: 1, sendTime: "10:00", categoryMode: "exclude", categories: ["Avaliação"],
+      professionals: [{ id: "100", label: "Dr. A" }, { id: "200", label: "Dra. B" }],
+      template: "Sua consulta é amanhã com {{profissional}} às {{hora}}.", metaTemplate: model,
+    };
+  });
+
+  it("envia as duas variantes e usa o modelo geral na avaliação", async () => {
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ id: "110", startsAt: monday, categoryId: "2", professionalId: "100" }),
+      consulta({ id: "111", startsAt: monday, categoryId: "2", professionalId: "200" }),
+      consulta({ id: "112", startsAt: monday, categoryId: "1", professionalId: "200" }),
+      consulta({ id: "113", startsAt: monday, categoryId: "2" }),
+      consulta({ id: "114", startsAt: monday, categoryId: "2", professionalId: "300" }),
+      consulta({ id: "115", startsAt: monday, categoryId: "3", professionalId: "200" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 3 });
+    expect(meta.sendBroadcastTemplate.mock.calls.map(([, template, params]) => [template.name, params])).toEqual([
+      [model.name, ["Dr. A", "14:30"]],
+      [model.name, ["Dra. B", "14:30"]],
+      [TEMPLATE.name, ["Maria Souza", expect.any(String), "14:30"]],
+    ]);
+  });
+
+  it.each(["2026-12-06T12:59:00Z", "2026-12-07T13:00:00Z"])("não envia fora da janela de domingo às 10h (%s)", async (now) => {
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ startsAt: monday, categoryId: "2", professionalId: "200" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(new Date(now))).toMatchObject({ sent: 0 });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+
+  it("não envia na véspera de consultas de outro dia da semana", async () => {
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ startsAt: new Date("2026-12-08T17:30:00Z"), categoryId: "2", professionalId: "200" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(new Date("2026-12-07T13:00:00Z"))).toMatchObject({ sent: 0 });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+
+  it("reconfere o profissional quando a recepção altera a consulta antes do envio", async () => {
+    const item = consulta({ startsAt: monday, categoryId: "2", professionalId: "200" });
+    clinicorp.listClinicorpAgenda
+      .mockResolvedValueOnce({ status: "ok", skipped: 0, items: [item] })
+      .mockResolvedValueOnce({ status: "ok", skipped: 0, items: [{ ...item, professionalId: "100" }] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 0 });
+    expect(finishReminder).toHaveBeenCalledWith(expect.anything(), "blocked", expect.anything());
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+});
+
 describe("telefone do Clinicorp", () => {
   it.each([
     ["14991406457", "5514991406457"],

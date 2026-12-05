@@ -41,11 +41,18 @@ const metaTemplateSend = vi.hoisted(() => vi.fn(async (...args: unknown[]) => {
   return "wamid-template";
 }));
 const getMetaConnection = vi.hoisted(() => vi.fn(async () => ({ provider: { sendBroadcastTemplate: metaTemplateSend } })));
+const clinicorp = vi.hoisted(() => ({ listClinicorpAgendas: vi.fn(), listClinicorpCategories: vi.fn() }));
 
 vi.mock("../src/lib/prisma", () => ({ prisma: db }));
 vi.mock("../src/modules/whatsapp", () => ({ getWhatsAppProvider: () => provider }));
 vi.mock("../src/modules/broadcasts/connection", () => ({
   getBroadcastConnection: getMetaConnection,
+}));
+vi.mock("@/modules/scheduling/clinicorp", async (load) => ({
+  ...await load<typeof import("@/modules/scheduling/clinicorp")>(), ...clinicorp,
+}));
+vi.mock("@/modules/units/units", async (load) => ({
+  ...await load<typeof import("@/modules/units/units")>(), tenantClinicorpBusinesses: async () => [null],
 }));
 
 vi.mock("@/modules/scheduling/reminder-dispatch", () => ({
@@ -498,6 +505,30 @@ describe("Varredura (scanAndSendReminders)", () => {
     remindersSent: over.remindersSent ?? [],
     reminderOverride: over.reminderOverride ?? null,
     lead: { phone: "5511999990000", name: "Maria", isTest: false },
+  });
+
+  it("usa o profissional do Clinicorp também no envio de uma consulta espelhada", async () => {
+    const now = new Date("2026-12-06T13:00:00Z");
+    const startsAt = new Date("2026-12-07T17:30:00Z");
+    const model = { id: "by-professional", name: "por_profissional", body: "Consulta com {{1}} às {{2}}.",
+      language: "pt_BR", header: "", footer: "", parameterCount: 2, variables: ["profissional", "hora"] };
+    acaoConfigurada();
+    db.tenantAction.findMany.mockResolvedValue([{ tenantId: CONTA, agentId: AGENTE, config: {
+      reminderEnabled: true, reminderAudience: "selected_types", reminderTypes: ["Avaliação"],
+      clinicorpReminderRule: { enabled: true, weekday: 1, sendTime: "10:00", categoryMode: "exclude", categories: ["Avaliação"],
+        professionals: [{ id: "200", label: "Dra. B" }], template: "Consulta com {{profissional}} às {{hora}}.", metaTemplate: model },
+    } }]);
+    consultas([{ ...consultaAmanha(), startsAt, clinicorpAppointmentId: "999", serviceType: "Ortodontia",
+      conversation: { variables: {}, whatsappProvider: "meta", whatsappInstanceId: "meta-1", lastInboundAt: null } }]);
+    db.whatsappInstance.findMany.mockResolvedValue([{ id: "meta-1", externalId: "phone-meta", status: "connected", provider: "meta" }]);
+    clinicorp.listClinicorpAgendas.mockResolvedValue({ status: "ok", items: [{ id: "999", startsAt, professionalId: "200", categoryId: "2" }] });
+    clinicorp.listClinicorpCategories.mockResolvedValue({ ok: true, data: [{ id: "2", name: "Ortodontia" }] });
+
+    expect(await scanAndSendReminders(now, { tenantId: CONTA, id: "appt-1", startsAt, appointmentWhere: {}, operation: "send", userId: "operador" }))
+      .toMatchObject({ sent: 1 });
+    expect(metaTemplateSend).toHaveBeenCalledOnce();
+    expect(metaTemplateSend).toHaveBeenCalledWith("5511999990000", expect.objectContaining({ id: model.id }), ["Dra. B", "14:30"]);
+    expect(claimReminder).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: "clinicorp:999", minutesBefore: UM_DIA }));
   });
 
   const confirmationTarget = (startsAt = consultaAmanha().startsAt, operation: "send" | "manual" = "send") => ({
