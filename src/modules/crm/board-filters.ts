@@ -71,13 +71,12 @@ function searchText(value: string | string[] | undefined) {
 }
 
 export function readCrmSearches(params: CrmSearchParams): CrmSearches {
-  const columns: Record<string, string> = {};
-  for (const [key, value] of Object.entries(params)) {
+  // `fromEntries` cria só propriedades próprias: nome vindo da URL (`__proto__`) não alcança o protótipo.
+  const columns: Record<string, string> = Object.fromEntries(Object.entries(params).flatMap(([key, value]) => {
     const stage = /^q_([a-zA-Z0-9_-]{1,100})$/.exec(key);
-    if (!stage) continue;
-    const text = searchText(value);
-    if (text) columns[stage[1]] = text;
-  }
+    const text = stage ? searchText(value) : "";
+    return text ? [[stage![1], text] as const] : [];
+  }));
   return { global: searchText(params.q), columns };
 }
 
