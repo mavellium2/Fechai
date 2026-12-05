@@ -26,6 +26,7 @@ export async function memberLinks(tenantId: string, userId: string): Promise<Mem
       prisma.handoffNotice.count({ where: { tenantId, assignedUserId: userId } }),
     ]],
     ["Movimentações no CRM", [prisma.leadTransition.count({ where: { tenantId, userId } })]],
+    ["Oportunidades", [prisma.opportunity.count({ where: { tenantId, ownerUserId: userId } })]],
     ["Mensagens enviadas", [prisma.message.count({ where: { conversation: { tenantId }, sentByUserId: userId } })]],
     ["Campanhas e disparos", [
       prisma.campaign.count({ where: { tenantId, OR: [{ createdById: userId }, { updatedById: userId }] } }),

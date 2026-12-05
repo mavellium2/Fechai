@@ -25,7 +25,7 @@ Use [docs/README.md](docs/README.md) para localizar a área e abra o `_index.md`
 | --- | --- |
 | Equipe, sessão, convites, unidades e limites | [Equipe e unidades](docs/plataforma/configuracoes/equipe-e-unidades.md) |
 | Interface, formulários e toasts | [Interface](docs/plataforma/interface/_index.md) · [Notificações de salvamento](src/components/ui/toast/TOASTS.md) |
-| CRM, Contatos e dados editáveis | [CRM e travas de nome/variáveis](src/modules/crm/README.md#dados-do-contato-editáveis) |
+| CRM, Contatos e dados editáveis | [CRM e travas de nome/variáveis](src/modules/crm/README.md#dados-do-contato-editáveis) · [Oportunidades e funis](src/modules/opportunities/README.md) |
 | WhatsApp, Meta e Evolution | [Números por unidade e duas conexões](src/modules/whatsapp/README.md#números-por-unidade-seg-07-01122026). Envie pelo número exato da conversa e aguarde se estiver indisponível. |
 | Disparos e modelos Meta | [Disparos](src/modules/broadcasts/README.md). Mantenha revisão e confirmação antes do envio. Resultado `unknown` nunca reentra automaticamente na fila. |
 | Agenda, lembretes e calendários | [Agenda](src/modules/scheduling/README.md) · [Confirmações do Clinicorp pelo QR](src/modules/scheduling/README.md#confirmações-do-clinicorp-pelo-qr--09102026). Use `time.ts` para datas e `hasConflictAnywhere()` para conflitos. |

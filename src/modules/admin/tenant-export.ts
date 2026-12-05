@@ -38,6 +38,7 @@ export async function prepareTenantExport(tenantId: string) {
     { name: "tags", read: (cursor) => prisma.tag.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "leadTags", read: (cursor) => prisma.leadTag.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "leadTasks", read: (cursor) => prisma.leadTask.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "opportunities", read: (cursor) => prisma.opportunity.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "leadNotes", read: (cursor) => prisma.leadNote.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "conversations", read: (cursor) => prisma.conversation.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "conversationAssignments", read: (cursor) => prisma.conversationAssignment.findMany({ where: { tenantId }, ...page(cursor) }) },

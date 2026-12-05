@@ -17,6 +17,10 @@ Um `Pipeline` padrão de chave `default` pertence à conta. `PipelineStage.kind`
 
 **Original do WhatsApp x o que vale.** `Lead.whatsappName` guarda o nome do perfil como o webhook mandou (só de contato, nunca de grupo nem do eco da clínica) e `Lead.phone` é a identidade no WhatsApp; nenhum dos dois é editado pela equipe. O que vale nas telas, nos avisos e para o agente é `Lead.name` e `Conversation.variables`. Editar pelo CRM ou por Contatos ([`editContactProfile`](../../../src/modules/crm/contact-profile.ts)) **trava** o valor: `Lead.nameEditedAt` para o nome e `Conversation.editedVariables` para cada variável. Travado, `register_lead`, `remember_variables`, o resumo e o webhook não sobrescrevem, e o prompt diz ao agente que o valor foi confirmado pela equipe. Só trava o que mudou. Em branco destrava: o nome volta ao do WhatsApp e a variável volta a ser preenchida pelo agente. O nome e o `{{nome}}` andam juntos; `{{numero}}` vem do telefone e não é editável. Contas antigas têm `whatsappName` nulo até o contato escrever de novo.
 
+## Funis de oportunidades
+
+Há um segundo modelo, ainda sem tela: `Opportunity` em funis com `Pipeline.kind` preenchido, ao lado do pipeline `default`. `Lead.stageId` só aceita etapa do `default`. Colunas, invariantes e estado de entrega no [módulo de oportunidades](../../../src/modules/opportunities/README.md).
+
 ## Estados de acesso
 
 - Desligado. `crmEnabled` nasce `false`. Um lead pode existir com `stageId` vazio.

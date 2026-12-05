@@ -70,7 +70,8 @@ function moveLeadInTransaction(change: StageChange, onMoved: (info: Moved) => vo
     if (!lead) return "not_found";
 
     const stage = await db.pipelineStage.findFirst({
-      where: { id: stageId, tenantId, archivedAt: null, ...(expectedStageId ? { pipeline: { key: DEFAULT_PIPELINE_KEY } } : {}) },
+      // Etapa de funil de oportunidade nunca vira etapa do lead.
+      where: { id: stageId, tenantId, archivedAt: null, pipeline: { key: DEFAULT_PIPELINE_KEY } },
       select: { id: true, kind: true },
     });
     if (!stage) return "not_found";

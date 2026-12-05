@@ -1,5 +1,9 @@
 # CRM nativo — Histórico
 
+## 2026-12-05 — Base dos funis de oportunidades
+
+Primeira etapa da [spec de contatos e oportunidades](../../SDD/contatos-oportunidades.md): um contato passa a poder ter vários negócios, em funis com nomes de clínica. Entraram o modelo `Opportunity`, o tipo do funil, o resultado e a identidade das etapas, `Conversation.closedAt` e a criação dos funis padrão ([módulo](../../../src/modules/opportunities/README.md)). Nenhuma tela mudou e nenhuma conta recebeu funil. `setLeadStage` passou a aceitar só etapa do pipeline `default`. Schema novo, apenas com acréscimos: `db push` + `generate` nos dois processos (web e worker).
+
 ## 2026-12-03 — Atalhos do teclado no quadro
 
 Além do desfazer, o quadro ganhou refazer e atalhos para buscar, filtrar, adicionar lead e andar, mover ou excluir pelo card selecionado, com uma ajuda na tecla `?`. Mover e excluir pelo teclado passam pelos mesmos diálogos do mouse, para não criar movimento sem querer ([telas](telas.md#painel-da-conta)).
