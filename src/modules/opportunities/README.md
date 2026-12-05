@@ -11,7 +11,7 @@ Etapa 1 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plan
 | `PipelineStage.outcome` | `open`, `won` ou `lost`. Nas telas da clínica esses termos não aparecem. |
 | `PipelineStage.systemKey` | Identidade da etapa padrão, que continua valendo se o nome mudar. |
 | `PipelineStage.deadlineDays` | Prazo na etapa. Sem valor padrão. |
-| `Conversation.closedAt` | Atendimento encerrado. Passa a ser usado na Fila de atendimento (etapa 2). |
+| `Conversation.closedAt` | Atendimento encerrado, usado pela [Fila de atendimento](../../../docs/atendimento/conversas/telas.md). |
 
 ## Funis padrão
 

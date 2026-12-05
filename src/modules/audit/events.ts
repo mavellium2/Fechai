@@ -131,6 +131,7 @@ export const AUDIT_EVENTS = {
   "handoff.transferred": { label: "Transferiu um atendimento", kind: "update", group: "crm" },
   "handoff.released": { label: "Liberou um atendimento para a fila", kind: "update", group: "crm" },
   "handoff.returned_to_ai": { label: "Devolveu um atendimento para a IA", kind: "update", group: "crm" },
+  "handoff.closed": { label: "Encerrou um atendimento", kind: "update", group: "crm" },
   "handoff.sla_alerted": { label: "Alerta de prazo do transbordo", kind: "update", group: "crm" },
 
   // ── agente ────────────────────────────────────────────────────────────

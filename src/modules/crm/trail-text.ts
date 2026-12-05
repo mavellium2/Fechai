@@ -28,6 +28,8 @@ export function trailEntry(event: TrailRow, names: Map<string, string>): { title
       return { title: `Transferido para ${person(text("toUserId")) ?? "outra pessoa da equipe"}`, details: `por ${actor}` };
     case "handoff.returned_to_ai":
       return { title: "Devolvido para a IA", details: text("via") === "auto" ? viaNames.auto : line(`por ${actor}`, viaNames[text("via") ?? ""] ?? null) };
+    case "handoff.closed":
+      return { title: "Atendimento encerrado", details: `por ${actor}` };
     case "handoff.sla_alerted":
       return { title: text("level") === "escalated" ? "Escalonado aos donos" : "Alerta de prazo no grupo",
         details: num("waitedMinutes") === null ? null : `aguardando há ${crmDurationLabel(num("waitedMinutes") ?? 0)}` };

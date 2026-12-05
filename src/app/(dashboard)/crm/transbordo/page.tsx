@@ -39,10 +39,10 @@ export default async function HandoffDeadlinesPage() {
   return (
     <div className="w-full min-w-0 space-y-5">
       <PageHeader
-        eyebrow="CRM"
+        eyebrow="Conversas"
         title="Prazos do transbordo"
         hint="Quanto tempo um lead pode esperar alguém da equipe antes de o Fechai avisar de novo ou devolver para a IA."
-        actions={<ButtonLink href="/crm" variant="action"><ArrowLeft size={16} aria-hidden />Voltar ao CRM</ButtonLink>}
+        actions={<ButtonLink href="/conversas/fila" variant="action"><ArrowLeft size={16} aria-hidden />Voltar à fila</ButtonLink>}
       />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card className="p-4 sm:p-6">

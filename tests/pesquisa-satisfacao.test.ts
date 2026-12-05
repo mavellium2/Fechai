@@ -476,7 +476,7 @@ describe("webhook", () => {
     db.satisfactionSurvey.findFirst.mockResolvedValue(null);
     const res = await processIncomingWhatsapp({ ...BASE, isFromMe: true, messageKeyId: "wa-humano", text: "Oi, é a Ana da clínica" }, fakeProvider("evolution"));
     expect(res.body.silent).toBe("manual pelo whatsapp");
-    expect(db.conversation.update).toHaveBeenCalledWith(expect.objectContaining({ data: { needsHuman: false, agentPaused: true } }));
+    expect(db.conversation.update).toHaveBeenCalledWith(expect.objectContaining({ data: { needsHuman: false, agentPaused: true, closedAt: null } }));
   });
 
   it("a nota do contato não chama o agente, não cria Message e responde pelo próprio provedor", async () => {

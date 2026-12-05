@@ -124,7 +124,7 @@ it("preserva o webhook do atendente mesmo se a transação do CRM falhar", async
   expect(result.status ?? 200).toBe(200);
   expect(result.body).toMatchObject({ ok: true, silent: "manual pelo whatsapp" });
   expect(mocks.crmTransaction).toHaveBeenCalledOnce();
-  expect(mocks.conversationUpdate).toHaveBeenCalledWith(expect.objectContaining({ data: { needsHuman: false, agentPaused: true } }));
+  expect(mocks.conversationUpdate).toHaveBeenCalledWith(expect.objectContaining({ data: { needsHuman: false, agentPaused: true, closedAt: null } }));
 });
 
 describe("Meta somente para Disparos", () => {

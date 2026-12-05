@@ -1,5 +1,11 @@
 # Conversas — Histórico
 
+### 2026-12-05 — Fila de atendimento
+
+- **Arquivos** `conversas/fila/`, `conversas/ViewSwitch.tsx`, `conversas/actions.ts`, `modules/service-queue/`, `agent-engine/conversation.ts`, `crm/assignments.ts`, `crm/handoff-panel.ts`, `workers/follow-up-worker/scan.ts`.
+- **Razão** Etapa 2 da [spec de contatos e oportunidades](../../SDD/contatos-oportunidades.md): quem atende é assunto da conversa, separado das etapas do CRM, e a equipe troca entre IA e pessoa em um clique.
+- **Impacto** Nova visão **Fila** em Conversas, com **Assumir**, **Devolver para a IA** e **Encerrar** no card. Os botões de indicadores e prazos do transbordo saíram do topo do CRM e foram para a fila. `Conversation.closedAt` passa a ser usado; o evento `handoff.closed` entra na trilha. O worker precisa ser publicado junto.
+
 ### 2026-12-02 — Canal do envio manual por unidade
 
 O envio de texto ou áudio pelo painel valida a unidade da conversa e limita a seleção do número ao recorte do membro.

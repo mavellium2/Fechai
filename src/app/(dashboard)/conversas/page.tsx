@@ -17,6 +17,7 @@ import { ConversationThread } from "./ConversationThread";
 
 
 import { SandboxDialog } from "./SandboxDialog";
+import { ViewSwitch } from "./ViewSwitch";
 import { parseConversationVariables, parseVariableDefinitions, withContactDefaults } from "@/modules/agent-engine/variables";
 import { listTeamMembers, memberLabel } from "@/modules/team/members";
 import { conversationWhereForUnits, resolveUnitScope } from "@/modules/units/units";
@@ -204,6 +205,7 @@ export default async function ConversasPage({
   return <ConversationsWorkspace selected={Boolean(id)} sidebar={<>
     <header className="conversation-list-heading"><h1>Conversas</h1>{canConfigure && <SandboxDialog />}</header>
     <div className="conversation-list-controls">
+      <div className="mb-3"><ViewSwitch active="lista" /></div>
       <ContactSearchForm path="/conversas" label="Buscar conversa por nome ou telefone" query={{
         status,
         q: search,
