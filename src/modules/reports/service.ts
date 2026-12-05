@@ -7,6 +7,7 @@ import { type MonthlyAssumptions } from "./monthly-config";
 import { isAgentEvaluation, periodAssumptions } from "./monthly-assumptions";
 import { prisma } from "@/lib/prisma";
 import { dateLabel } from "@/lib/format";
+import { monthEnd, priceOn, priceOverMonths } from "@/modules/billing/price";
 import { planOf } from "@/modules/billing/plans";
 import { partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
 import { attendanceOf } from "@/modules/scheduling/dimensions";
@@ -902,7 +903,7 @@ export async function computeFinancialSummary(
     }),
     prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { planKey: true, createdAt: true, priceCentsOverride: true },
+      select: { planKey: true, createdAt: true, priceCentsOverride: true, prices: { select: { priceCents: true, startsOn: true } } },
     }),
     prisma.tenantLeadValue.findMany({
       where: { tenantId },
@@ -946,10 +947,6 @@ export async function computeFinancialSummary(
   const closedLeads = closedAppts.length;
 
   const plan = planOf(tenant?.planKey);
-  // Preço realmente cobrado: o override do admin (valor negociado) vence o
-  // preço de tabela. Só o dinheiro muda — cota e limites seguem no plano.
-  const priceCents = tenant?.priceCentsOverride ?? plan.priceCents;
-
   // Meses cobrados = meses de calendário tocados pela janela, MAS nunca antes
   // da conta existir. Sem esse corte, "últimos 30 dias" numa conta de 8 dias
   // criada dia 09 toca agosto e setembro e cobra 2 meses de quem pagou 1 —
@@ -962,11 +959,9 @@ export async function computeFinancialSummary(
   if (createdAt && anchor.getTime() < createdAt.getTime()) anchor = createdAt;
   const anchorParts = partsInZone(anchor, PANEL_TIME_ZONE);
   const toParts = partsInZone(range.to, PANEL_TIME_ZONE);
-  const months = Math.max(
-    1,
-    (toParts.year - anchorParts.year) * 12 + (toParts.month - anchorParts.month) + 1,
-  );
-  const investedCents = priceCents * months;
+  // Cada mês pelo valor combinado que valia nele (`billing/price.ts`). Só o
+  // dinheiro muda — cota e limites seguem no plano.
+  const { months, totalCents: investedCents } = priceOverMonths(tenant ?? {}, anchorParts, toParts);
 
   let effective: { id: string; valueCents: number; startsAt: Date } | null = null;
   if (values.length > 0) {
@@ -1054,10 +1049,11 @@ export async function computeFinancialSummary(
       const key = startOfMonth(ap.createdAt).toISOString();
       if (perMonthCount.has(key)) perMonthCount.set(key, (perMonthCount.get(key) ?? 0) + 1);
     }
-    const investedPerMonth = monthBuckets.length > 0 ? investedCents / monthBuckets.length : 0;
+    const anchorMonth = `${anchorParts.year}-${String(anchorParts.month).padStart(2, "0")}`;
+    const investedIn = (month: string) => (month < anchorMonth ? 0 : priceOn(tenant ?? {}, monthEnd(month)).priceCents);
     monthly = monthBuckets.map((b) => ({
       ...b,
-      netCents: Math.round((perMonthCount.get(b.key) ?? 0) * valueCents - investedPerMonth),
+      netCents: Math.round((perMonthCount.get(b.key) ?? 0) * valueCents - investedIn(b.key.slice(0, 7))),
     }));
   }
 

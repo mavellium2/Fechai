@@ -8,26 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { TeamLimitsSection } from "../TeamLimitsSection";
-import { setTenantPriceOverride, setTenantTrial, setTenantUsageLimit, changePlan } from "../../../actions";
+import { setTenantTrial, setTenantUsageLimit, changePlan } from "../../../actions";
 
-/** Centavos → "199,00" para o campo de edição. */
-function centsToInput(cents: number): string {
-  return (cents / 100).toFixed(2).replace(".", ",");
-}
-
-/**
- * "199", "199,90" ou "1.234,56" → centavos. `null` = inválido (o chamador
- * mostra o erro). Zero é válido: conta cortesia existe.
- */
-function inputToCents(raw: string): number | null {
-  const cleaned = raw.trim().replace(/\./g, "").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
-  const value = Number(cleaned);
-  if (!Number.isFinite(value) || value < 0) return null;
-  return Math.round(value * 100);
-}
-
-/** Plano, cota, limites, preço e teste da conta. Quem usa passa `key` com os valores gravados, para os campos voltarem a eles. */
+/** Plano, cota, limites e teste da conta. Quem usa passa `key` com os valores gravados, para os campos voltarem a eles. */
 export function AccountPlan({ account: t }: { account: TenantAccount }) {
   const [pending, start] = useTransition();
   const [plan, setPlan] = useState<PlanKey>(t.planKey);
@@ -35,12 +18,6 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
     String(t.messageLimitOverride ?? planOf(t.planKey).messagesPerMonth),
   );
   const planDirty = plan !== t.planKey;
-  // Em reais com vírgula, como o admin digita. A conversão para centavos é na
-  // hora de salvar — guardar centavos aqui obrigaria a formatar a cada tecla.
-  const [priceInput, setPriceInput] = useState<string>(() =>
-    centsToInput(t.priceCentsOverride ?? planOf(t.planKey).priceCents),
-  );
-
   const planDefault = planOf(t.planKey).messagesPerMonth;
   const limitValue = Math.trunc(Number(limitInput));
   const limitInvalid = !Number.isInteger(limitValue) || limitValue < 0;
@@ -51,18 +28,6 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
   const trialDaysLeft = trialActive
     ? Math.ceil((trialUntil!.getTime() - new Date().getTime()) / 86_400_000)
     : 0;
-
-  const planPriceCents = planOf(t.planKey).priceCents;
-  const priceCents = inputToCents(priceInput);
-  const priceInvalid = priceCents === null;
-  const priceDirty = priceInvalid || priceCents !== (t.priceCentsOverride ?? planPriceCents);
-
-  function savePrice() {
-    if (priceCents === null) return;
-    // Igual ao preço de tabela não vira override — volta a seguir o plano,
-    // e assim um reajuste futuro do plano alcança a conta sozinho.
-    start(() => setTenantPriceOverride(t.id, priceCents === planPriceCents ? null : priceCents));
-  }
 
   function saveLimits() {
     if (limitInvalid) return;
@@ -205,82 +170,6 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
           whatsappNumberLimitOverride: t.whatsappNumberLimitOverride,
         }}
       />
-
-      {/* Preço cobrado: override só do VALOR. Serve para desconto
-          negociado ou cortesia sem ter de mexer no plano (que mudaria a
-          cota junto). Só afeta o "Investido"/ROI de /relatorios. */}
-      <section className="border-t border-white/10 pt-5">
-        <label
-          htmlFor={`${t.id}-preco`}
-          className="font-mono text-micro uppercase tracking-wide text-white/55"
-        >
-          Preço cobrado
-        </label>
-        <p className="mt-1 text-sm text-white/50">
-          O que este cliente paga por mês. O padrão do plano{" "}
-          {planOf(t.planKey).name} é {planOf(t.planKey).priceLabel}. Muda só o
-          relatório financeiro do cliente — a cota continua vindo do plano.
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="font-mono text-micro uppercase tracking-wide text-white/55">
-            R$
-          </span>
-          <input
-            id={`${t.id}-preco`}
-            type="text"
-            inputMode="decimal"
-            value={priceInput}
-            disabled={pending}
-            aria-invalid={priceInvalid || undefined}
-            onChange={(e) => setPriceInput(e.target.value)}
-            className="w-28 rounded-control border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-xs text-white focus:border-iris focus:outline-none focus-visible:ring-2 focus-visible:ring-iris aria-invalid:border-danger"
-          />
-          <span className="font-mono text-micro uppercase tracking-wide text-white/55">
-            /mês
-          </span>
-
-          {priceDirty && (
-            <>
-              <Button
-                size="sm"
-                loading={pending}
-                loadingLabel="Salvando preço"
-                disabled={priceInvalid}
-                onClick={savePrice}
-              >
-                Salvar
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={pending}
-                onClick={() =>
-                  setPriceInput(centsToInput(t.priceCentsOverride ?? planPriceCents))
-                }
-              >
-                Desfazer
-              </Button>
-            </>
-          )}
-        </div>
-
-        {priceInvalid && (
-          <p role="alert" className="mt-2 text-sm text-danger">
-            Informe um valor como 199 ou 149,90.
-          </p>
-        )}
-
-        {t.priceCentsOverride != null && !priceDirty && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => start(() => setTenantPriceOverride(t.id, null))}
-            className="mt-2 font-mono text-micro uppercase tracking-wide text-white/55 underline underline-offset-2 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
-          >
-            restaurar preço do plano
-          </button>
-        )}
-      </section>
 
       {/* Período de teste: só faz sentido em plano de teste (grátis). Passada
           a data, a IA para e o cliente só volta assinando. */}

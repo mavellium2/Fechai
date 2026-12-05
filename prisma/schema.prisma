@@ -43,6 +43,8 @@ model Tenant {
   id        String   @id @default(cuid())
   media     ClientMedia[]
   clientEvents ClientEvent[]
+  prices TenantPrice[]
+  suppliers ClientSupplier[]
   usageHits UsageHit[]
   name      String
   planKey   PlanKey  @default(FREE)
@@ -2859,6 +2861,10 @@ model TenantProfile {
   /// Parceiros, momento e identidade visual (`modules/client-profile/context.ts`).
   context Json?
 
+  /// Quem da Mavellium acompanha o cliente (id de um superadmin). Sem relação:
+  /// não pode impedir a exclusão do usuário.
+  mavelliumOwnerId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -2981,4 +2987,57 @@ model ClientEvent {
   updatedAt       DateTime @updatedAt
 
   @@index([tenantId, occurredOn])
+}
+
+/// Valor combinado com a conta, a partir de uma data (`modules/billing/price.ts`).
+model TenantPrice {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Centavos por mês.
+  priceCents     Int
+  /// "AAAA-MM-DD".
+  startsOn       String
+  note           String?
+  createdByLabel String?
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, startsOn])
+}
+
+/// Agência, gestor de tráfego ou software. Vale para todos os clientes.
+model SupplierCompany {
+  id        String           @id @default(cuid())
+  name      String
+  /// Nome sem acento e em minúsculas: não cadastra duas vezes.
+  nameKey   String           @unique
+  contacts  Json?
+  website   String?
+  instagram String?
+  notes     String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  clients   ClientSupplier[]
+}
+
+/// Quem atende (ou atendeu) o cliente em cada serviço (`modules/client-profile/suppliers.ts`).
+model ClientSupplier {
+  id             String           @id @default(cuid())
+  tenantId       String
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  service        String
+  /// null: o cliente não tem ninguém nesse serviço.
+  companyId      String?
+  company        SupplierCompany? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  /// "AAAA-MM".
+  startedOn      String?
+  /// null: é o atual.
+  endedOn        String?
+  endReason      String?
+  note           String?
+  createdByLabel String?
+  createdAt      DateTime         @default(now())
+
+  @@index([tenantId])
+  @@index([companyId])
 }

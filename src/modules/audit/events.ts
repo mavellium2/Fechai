@@ -345,6 +345,12 @@ export const AUDIT_EVENTS = {
     group: "admin",
     revertible: true,
   },
+  "admin.price_agreement_changed": {
+    label: "Alterou o valor combinado com o cliente",
+    kind: "update",
+    group: "admin",
+    revertible: false,
+  },
   "admin.price_override_changed": {
     label: "Alterou o preço cobrado da conta",
     kind: "update",

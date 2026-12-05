@@ -804,7 +804,7 @@ recontados localmente.
 | `src/modules/scheduling/time.ts` | `partsInZone`, `zonedTimeToUtc` — base de todo o bucketing com fuso correto (ver regra 6). |
 | `src/modules/billing/plans.ts` | `PLANS` e `planOf(planKey)` — fonte do "investido" (preço do plano). |
 | `src/lib/format.ts` | `formatBRL(cents)` (e `dateLabel`, `relativeTime`, etc.). |
-| `prisma/schema.prisma` | Modelos `TenantLeadValue` (valor por lead) e `TenantAttendanceCost` (custo do atendimento manual), ambos com vigência. `Lead.disqualifiedAt`/`disqualifiedReason` (carimbo da triagem). `Tenant.priceCentsOverride` (preço negociado). |
+| `prisma/schema.prisma` | Modelos `TenantLeadValue` (valor por lead) e `TenantAttendanceCost` (custo do atendimento manual), ambos com vigência. `Lead.disqualifiedAt`/`disqualifiedReason` (carimbo da triagem). `TenantPrice` (valor combinado com data) e `Tenant.priceCentsOverride` (negociado antigo). |
 | `src/modules/agent-engine/disqualify.ts` | `DISQUALIFY_REASONS`, `reasonLabel`, `costPerLeadCents` e os tetos de sanidade do custo. Fonte única dos motivos de triagem. |
 | `src/app/(dashboard)/relatorios/actions.ts` | Server actions `saveLeadValue` (valor por lead) e `saveAttendanceCost` (minutos + custo/hora do atendimento). |
 
@@ -873,7 +873,7 @@ recontados localmente.
 
 - **`closedLeads`**: agendamentos **efetivados** (`status in ["scheduled","done"]`) criados no período — mesma base do gráfico `closed` do Operacional.
 - **`months`**: meses de calendário (fuso do painel) tocados pela janela, mínimo 1. "Hoje"/"7"/"30" dentro do mesmo mês → 1. Para `"tudo"`, ancora na **criação da conta** (`Tenant.createdAt`).
-- **`investedCents`**: `priceCents × months`, onde `priceCents` é `Tenant.priceCentsOverride ?? planOf(tenant.planKey).priceCents` — o admin pode fixar o preço negociado da conta sem mexer no plano (que mudaria a cota junto).
+- **`investedCents`**: soma dos meses do período, cada um pelo valor que valia no fim dele (`priceOverMonths`, em `src/modules/billing/price.ts`): valores combinados com data (`TenantPrice`), antes deles `Tenant.priceCentsOverride` ou o preço de tabela do plano. `planPriceCents` e os cálculos por mês seguem o que o motor já fazia com o total.
 - **`months` nunca começa antes da conta existir**: o início da janela é clampado em `Tenant.createdAt`. Sem esse corte, "últimos 30 dias" numa conta criada dia 09/09 tocava agosto E setembro e cobrava 2 meses de quem pagou 1 — o "Investido" ficava maior que a fatura e o ROI, menor que a realidade. Mês tocado conta **inteiro**, não proporcional aos dias: é o que a pessoa de fato pagou; ratear daria um ROI mais bonito que o extrato.
 - **Valor por lead** (`TenantLeadValue`): entradas com vigência (`startsAt`). O valor usado é o **em vigor no início da janela** (`maior startsAt ≤ from`); sem nenhum até lá, usa o mais antigo (valor definido no meio de uma janela curta). `"tudo"` usa o valor **atual** (mais recente). **Criar nova vigência não recalcula períodos que já começaram**; correção explícita da vigência é a exceção descrita abaixo.
 - **Editar × nova vigência (01/10/2026):** o modal do valor do lead abre com o
@@ -890,7 +890,7 @@ recontados localmente.
 - **`cumulative`** (`null` sem valor por lead): retorno acumulado × investido acumulado, por bucket. Investido é o total dividido em partes iguais pelos buckets — aproximação estimada (o plano é mensal, não por bucket).
 - **`byAgent`** (`null` sem valor por lead): `closedLeads` agrupado por `Appointment.agentId` × valor por lead, maiores primeiro.
 - **`breakEvenLeads`** (`null` sem valor por lead): `ceil(investedCents / valuePerLeadCents)`.
-- **`monthly`** (`null` sem valor por lead): um ponto por mês de calendário tocado pela janela, `retorno do mês − investido do mês` (investido também dividido em partes iguais pelos meses).
+- **`monthly`** (`null` sem valor por lead): um ponto por mês de calendário tocado pela janela, `retorno do mês − investido do mês` (o valor em vigor no fim daquele mês; mês anterior à conta não cobra).
 - **`costPerLeadCents`**: `investedCents / closedLeads`, `null` sem fechamento no período.
 - **`triage`** (bloco "O que o agente filtrou"): `screened` = leads com `disqualifiedAt` no período (`isTest: false`), carimbados pela tool `disqualify_lead`. `previousScreened` é a mesma contagem na janela anterior (delta). `byReason` agrupa por `disqualifiedReason`, maiores primeiro. `minutesSaved`/`savedCents` derivam de `TenantAttendanceCost` (vigência igual à do valor por lead: o custo em vigor no início da janela) e são `null` enquanto a clínica não declarar o custo — ver regra de ouro 7.
 

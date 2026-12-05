@@ -1,3 +1,4 @@
+import { calendarDateLabel } from "@/lib/calendar-date";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +44,7 @@ export function UsageView({ data, period, person, href }: { data: FechaiUsage; p
       <Block title="A conta">
         <dl className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
           <Info label="Entrou no Fechai">{dateLabel(account.since)} · {durationLabel(todayInBrazil(account.since), todayInBrazil())}</Info>
-          <Info label="Plano">{account.planName} · {account.priceCents ? `${formatBRL(account.priceCents)}/mês` : "sem cobrança"}</Info>
+          <Info label="Plano">{account.planName} · {account.priceCents ? `${formatBRL(account.priceCents)}/mês` : "sem cobrança"}{account.nextPrice && `, ${formatBRL(account.nextPrice.priceCents)} a partir de ${calendarDateLabel(account.nextPrice.startsOn)}`}</Info>
           <Info label="Situação">
             <Badge tone={account.status === "suspended" ? "danger" : "success"}>{account.status === "suspended" ? "Suspenso" : "Ativo"}</Badge>
             {account.trialEndsAt && <span className="ml-2">teste até {dateLabel(account.trialEndsAt)}</span>}

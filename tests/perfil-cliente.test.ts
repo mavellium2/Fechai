@@ -2,6 +2,7 @@ import { parseRelationship, relationshipSchema, relationshipText, socialHandle }
 import { durationLabel, initialsOf, nextAnniversary, upcomingDates } from "@/modules/client-profile/profile-view";
 import { describe, expect, it } from "vitest";
 import { parseCompany } from "@/lib/br-company";
+import { completeness } from "@/modules/client-profile/completeness";
 import { BRAND_FIELDS, PARTNER_FIELDS } from "@/modules/client-profile/context";
 import { ALL_INSIGHT_FIELDS, insightFields, insightSchema } from "@/modules/client-profile/insights";
 import { isPastDate } from "@/lib/calendar-date";
@@ -169,5 +170,29 @@ describe("relacionamento com a pessoa", () => {
     expect(relationshipSchema.safeParse({ ...empty, instagram: "javascript:alert(1)" }).success).toBe(false);
     expect(relationshipSchema.safeParse({ ...empty, linkedin: "https://exemplo.com/x" }).success).toBe(false);
     expect(relationshipSchema.safeParse({ ...empty, sentiment: "bravo" }).success).toBe(false);
+  });
+});
+
+describe("perfil preenchido", () => {
+  const empty = { address: {}, profile: null, hasPeople: false, hasMainContact: false, hasLogo: false };
+
+  it("começa em zero e só conta o que se aplica", () => {
+    const start = completeness(empty);
+    expect(start.percent).toBe(0);
+    const structure = (profile: Record<string, unknown>) => completeness({ ...empty, profile }).sections.find((item) => item.param === "negocio")!;
+    expect(structure({ niche: "odontologia" }).total).toBe(structure({ niche: "imobiliaria" }).total + 1);
+    expect(structure({ niche: "outro" }).missing).toContain("Qual nicho");
+    expect(start.sections.flatMap((item) => item.missing)).not.toContain("Complemento");
+  });
+
+  it("só chega a 100% com tudo preenchido", () => {
+    const context = Object.fromEntries([...PARTNER_FIELDS, ...ALL_INSIGHT_FIELDS.map((field) => field.key)].map((key) => [key, "x"]));
+    const filled = {
+      address: { zipCode: "1", street: "x", addressNumber: "1", neighborhood: "x", city: "x", state: "SP" },
+      profile: { tradeName: "x", legalName: "x", cnpj: "1", foundedOn: "x", cnaes: [1], niche: "imobiliaria", specialties: ["venda"], unitCount: 0, professionalCount: 1, attendantCount: 1, openingHours: {}, context, mavelliumOwnerId: "u" },
+      hasPeople: true, hasMainContact: true, hasLogo: true, services: ["marketing", "trafego", "sistema", "atendimento"],
+    };
+    expect(completeness(filled)).toMatchObject({ percent: 100, missing: 0 });
+    expect(completeness({ ...filled, hasLogo: false }).percent).toBe(98);
   });
 });

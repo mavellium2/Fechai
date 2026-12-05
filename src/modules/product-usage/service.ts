@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { AUDIT_EVENTS } from "@/modules/audit/events";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { planOf } from "@/modules/billing/plans";
+import { nextPrice, priceOn } from "@/modules/billing/price";
+import { todayInBrazil } from "@/modules/client-profile/profile-view";
 import { computePeriodReport, resolveRange } from "@/modules/reports/service";
 import { attentionPoints, byPerson, summarize, type UsageEvent } from "./summary";
 
@@ -24,7 +26,7 @@ export async function loadFechaiUsage(tenantId: string, period: UsagePeriod, now
   const range = resolveRange(period);
   const since = range.from ?? new Date(0);
   const [tenant, users, quota, whatsapps, openQuestions, report, problems] = await Promise.all([
-    prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { createdAt: true, planKey: true, status: true, trialEndsAt: true, priceCentsOverride: true } }),
+    prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { createdAt: true, planKey: true, status: true, trialEndsAt: true, priceCentsOverride: true, prices: { select: { priceCents: true, startsOn: true } } } }),
     // Superadmin é da plataforma: o que ele faz não é uso do cliente.
     prisma.user.findMany({ where: { tenantId, role: { not: "SUPERADMIN" } }, select: { id: true, name: true, email: true, active: true, lastSeenAt: true } }),
     getUsageSummary(tenantId),
@@ -67,7 +69,8 @@ export async function loadFechaiUsage(tenantId: string, period: UsagePeriod, now
     account: {
       since: tenant.createdAt,
       planName: planOf(tenant.planKey).name,
-      priceCents: tenant.priceCentsOverride ?? planOf(tenant.planKey).priceCents,
+      priceCents: priceOn(tenant, todayInBrazil(now)).priceCents,
+      nextPrice: nextPrice(tenant, todayInBrazil(now)),
       status: tenant.status,
       trialEndsAt: quota.isTrial ? tenant.trialEndsAt : null,
       messagesUsed: quota.used,

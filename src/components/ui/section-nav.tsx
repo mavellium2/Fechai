@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, BarChart3, History, Images, Megaphone, Briefcase, Building2, Flag, ShoppingBag, CreditCard, HeartHandshake, IdCard, MapPin, Plug, Settings2, ShieldCheck, User, Users } from "lucide-react";
+import { Activity, BarChart3, History, Images, ListChecks, Megaphone, Briefcase, Building2, Flag, ShoppingBag, CreditCard, HeartHandshake, IdCard, MapPin, Plug, Settings2, ShieldCheck, User, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ICONS = {
@@ -18,6 +18,7 @@ const ICONS = {
   usage: BarChart3,
   timeline: History,
   admin: Settings2,
+  completeness: ListChecks,
   market: ShoppingBag,
   baseline: Flag,
   relationship: HeartHandshake,

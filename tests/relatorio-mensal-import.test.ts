@@ -13,9 +13,9 @@ const source = (id = "a", config: unknown = { timezone: "America/Sao_Paulo", wee
 
 describe("importação do tenant e dos agentes para ROI", () => {
   it("usa preço Starter e preserva preço negociado, inclusive cortesia", () => {
-    expect(monthlyAccountPrice({ planKey: "STARTER", priceCentsOverride: null }).priceCents).toBe(19900);
-    expect(monthlyAccountPrice({ planKey: "STARTER", priceCentsOverride: 12345 }).priceCents).toBe(12345);
-    expect(monthlyAccountPrice({ planKey: "STARTER", priceCentsOverride: 0 }).priceCents).toBe(0);
+    expect(monthlyAccountPrice({ planKey: "STARTER", priceCentsOverride: null }, "2026-10").priceCents).toBe(19900);
+    expect(monthlyAccountPrice({ planKey: "STARTER", priceCentsOverride: 12345 }, "2026-10").priceCents).toBe(12345);
+    expect(monthlyAccountPrice({ planKey: "STARTER", priceCentsOverride: 0 }, "2026-10").priceCents).toBe(0);
   });
   it("não abre agosto por padrão para uma conta criada em setembro", () => {
     const created = new Date("2026-09-09T13:00:00Z"), now = new Date("2026-09-28T12:00:00Z");

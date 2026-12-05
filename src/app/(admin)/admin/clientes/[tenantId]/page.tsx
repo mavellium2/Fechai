@@ -19,6 +19,7 @@ import { USAGE_PERIODS, loadFechaiUsage, type UsagePeriod } from "@/modules/prod
 import { todayInBrazil } from "@/modules/client-profile/profile-view";
 import { lastContactWith } from "@/modules/client-profile/timeline";
 import { loadTimeline } from "@/modules/client-profile/timeline-service";
+import { listMavelliumPeople, loadClientSummaries } from "@/modules/client-profile/summary-service";
 import { listRoles } from "@/modules/client-profile/roles-service";
 import { getClientProfile } from "@/modules/client-profile/service";
 import { Badge } from "@/components/ui/badge";
@@ -29,12 +30,17 @@ import { SectionNav } from "@/components/ui/section-nav";
 import { ImpersonateButton } from "../ImpersonateButton";
 import { AccountAccess } from "./AccountAccess";
 import { AccountAdmin } from "./AccountAdmin";
-import { AccountPlan } from "./AccountPlan";
+import { PlanPanel } from "./PlanPanel";
+import { CompletenessPanel } from "./CompletenessPanel";
 import { BusinessForm } from "./BusinessForm";
 import { InsightForm } from "./InsightForm";
 import { IdentificationForm } from "./IdentificationForm";
 import { MediaPanel } from "./MediaPanel";
 import { PartnersForm } from "./PartnersForm";
+import { SuppliersPanel } from "./SuppliersPanel";
+import { LEGACY_FIELDS, type Service } from "@/modules/client-profile/suppliers";
+import { listClientSuppliers, listCompanyNames } from "@/modules/client-profile/suppliers-service";
+import { contextText } from "@/modules/client-profile/context";
 import { PersonForm } from "./PersonForm";
 import { PersonPhoto } from "./PersonPhoto";
 import { TimelinePanel } from "./TimelinePanel";
@@ -47,9 +53,9 @@ import { TeamPanel } from "./TeamPanel";
 
 export const metadata: Metadata = { title: "Perfil do cliente" };
 
-type AccountSection = "plan" | "access" | "admin";
+type AccountSection = "plan" | "access" | "admin" | "completeness";
 
-const SECTION_BY_PARAM: Record<string, ProfileSection | AccountSection | "usage" | "timeline" | undefined> = { plano: "plan", acessos: "access", administracao: "admin", historico: "timeline", identificacao: "identification", negocio: "business", oferta: "market", atendimento: "service", "ponto-de-partida": "baseline", equipe: "team", parceiros: "partners", midias: "media", fechai: "usage" };
+const SECTION_BY_PARAM: Record<string, ProfileSection | AccountSection | "usage" | "timeline" | undefined> = { plano: "plan", acessos: "access", administracao: "admin", historico: "timeline", preenchimento: "completeness", identificacao: "identification", negocio: "business", oferta: "market", atendimento: "service", "ponto-de-partida": "baseline", equipe: "team", parceiros: "partners", midias: "media", fechai: "usage" };
 
 /** Ficha do cliente, no mesmo desenho de Configurações: o Perfil (leitura) e as seções que o alimentam. */
 export default async function ClientePage({ params, searchParams }: {
@@ -81,6 +87,15 @@ export default async function ClientePage({ params, searchParams }: {
   const media = section === "profile" || section === "media" ? await listMedia(tenant.id) : [];
   const usage = section === "profile" || section === "usage" ? await loadFechaiUsage(tenant.id, section === "usage" ? period : "30") : null;
   const context = parseContext(tenant.profile?.context);
+  const suppliers = section === "profile" || section === "partners" ? await listClientSuppliers(tenant.id) : [];
+  const companyNames = section === "partners" ? await listCompanyNames() : [];
+  const legacy = Object.fromEntries(Object.entries(LEGACY_FIELDS).flatMap(([service, [nameField, contactField]]) => {
+    const stored = nameField === "managementSystem" && context.managementSystem === "outro" ? context.managementSystemOther : contextText(nameField, context[nameField]);
+    return stored ? [[service, { name: stored, contact: contactField ? context[contactField] ?? null : null }]] : [];
+  })) as Partial<Record<Service, { name: string; contact: string | null }>>;
+  const withSummary = section === "profile" || section === "completeness";
+  const mavellium = section === "completeness" ? await listMavelliumPeople() : [];
+  const summary = withSummary ? (await loadClientSummaries([tenant.id])).get(tenant.id)! : null;
   const timeline = section === "profile" || section === "timeline" || selected ? await loadTimeline(tenant.id) : [];
   // Reunião ou contato registrado com a pessoa vale como "nosso último contato", se for mais novo.
   const met = selected ? lastContactWith(timeline, personKey(selected)) : null;
@@ -88,7 +103,7 @@ export default async function ClientePage({ params, searchParams }: {
     ? { ...selected, relationship: { ...selected.relationship, lastContactOn: met.occurredOn, lastContactSubject: met.title } }
     : selected;
 
-  const historyOf = (section: ProfileSection) => data.history
+  const historyOf = (section: ProfileSection | "owner") => data.history
     .filter((row) => row.section === section)
     .map((row) => ({
       id: row.id,
@@ -123,6 +138,7 @@ export default async function ClientePage({ params, searchParams }: {
           groups={[
             { label: "Cliente", items: [
               { key: "profile", label: "Perfil", icon: "profile", href: base },
+              { key: "completeness", label: "Preenchimento", icon: "completeness", href: `${base}?secao=preenchimento` },
               { key: "timeline", label: "Histórico", icon: "timeline", href: `${base}?secao=historico` },
             ] },
             {
@@ -180,7 +196,7 @@ export default async function ClientePage({ params, searchParams }: {
         ) : selected ? (
           <PersonView tenantId={tenant.id} clientName={name} person={viewed!} people={people} roles={roles} lastSeenAt={lastSeenAt} base={base} />
         ) : section === "profile" ? (
-          <ProfileView data={data} people={people} roles={roles} planName={planOf(tenant.planKey).name} base={base} media={media} usage={usage!} timeline={timeline} />
+          <ProfileView data={data} people={people} roles={roles} planName={planOf(tenant.planKey).name} base={base} media={media} usage={usage!} timeline={timeline} summary={summary!} suppliers={suppliers} legacy={legacy} />
         ) : section === "usage" ? (
           <UsageView data={usage!} period={period} person={quem ?? null}
             href={(next, person) => `${base}?secao=fechai&periodo=${next}${person ? `&quem=${encodeURIComponent(person)}` : ""}`} />
@@ -204,8 +220,11 @@ export default async function ClientePage({ params, searchParams }: {
                 </p>
               </div>
             </header>
-            {section === "plan" ? (
-              <AccountPlan account={account} key={[account.planKey, account.messageLimitOverride, account.priceCentsOverride, account.userLimitOverride, account.unitLimitOverride, account.whatsappNumberLimitOverride].join("|")} />
+            {section === "completeness" ? (
+              <CompletenessPanel tenantId={tenant.id} base={base} ownerId={tenant.profile?.mavelliumOwnerId ?? null}
+                mavellium={mavellium} progress={summary!.completeness} history={historyOf("owner")} />
+            ) : section === "plan" ? (
+              <PlanPanel account={account} />
             ) : section === "access" ? (
               <AccountAccess key={`access-${tenant.id}`} account={account}
                 whatsappStatus={account.whatsappInstances.length ? summarizeWhatsappStatus(account.whatsappInstances) : "—"} />
@@ -217,7 +236,10 @@ export default async function ClientePage({ params, searchParams }: {
             ) : section === "market" || section === "service" || section === "baseline" ? (
               <InsightForm key={`${section}-${tenant.id}`} tenantId={tenant.id} section={section} initial={context} history={historyOf(section)} />
             ) : section === "partners" ? (
-              <PartnersForm key={`partners-${tenant.id}`} tenantId={tenant.id} initial={context} history={historyOf("partners")} />
+              <div className="space-y-6">
+                <SuppliersPanel tenantId={tenant.id} rows={suppliers} companies={companyNames} legacy={legacy} />
+                <PartnersForm key={`partners-${tenant.id}`} tenantId={tenant.id} initial={context} history={historyOf("partners")} />
+              </div>
             ) : section === "media" ? (
               <MediaPanel key={`media-${tenant.id}`} tenantId={tenant.id} media={media} initial={context} history={historyOf("media")} />
             ) : section === "team" ? (

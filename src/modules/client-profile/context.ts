@@ -46,7 +46,8 @@ export const CONTEXT_LABELS: Record<string, string> = { ...BASE_LABELS, ...Objec
 export type ContextField = string;
 export type ClientContext = Partial<Record<ContextField, string>>;
 
-export const PARTNER_FIELDS = ["marketingCompany", "marketingContact", "trafficCompany", "trafficContact", "adBudget", "managementSystem", "managementSystemOther", "startedOn", "origin", "goals", "difficulties", "results"] as const satisfies readonly ContextField[];
+// Empresas e softwares saíram daqui para `suppliers.ts`; os rótulos antigos ficam para ler o que já foi anotado.
+export const PARTNER_FIELDS = ["adBudget", "startedOn", "origin", "goals", "difficulties", "results"] as const satisfies readonly ContextField[];
 export const BRAND_FIELDS = ["brandColors", "brandFonts", "mediaFolder", "brandNotes"] as const satisfies readonly ContextField[];
 
 const text = (max: number) => z.string().trim().max(max, `No máximo ${max} caracteres`);
@@ -54,20 +55,14 @@ const choice = (options: readonly { value: string }[]) =>
   z.string().refine((value) => value === "" || options.some((item) => item.value === value), "Opção inválida");
 
 export const partnersSchema = z.object({
-  marketingCompany: text(120),
-  marketingContact: text(120),
-  trafficCompany: text(120),
-  trafficContact: text(120),
   /** Em centavos. */
   adBudget: z.string().regex(/^\d{0,10}$/, "Valor inválido").transform((value) => (Number(value) ? String(Number(value)) : "")),
-  managementSystem: choice(MANAGEMENT_SYSTEMS),
-  managementSystemOther: text(80),
   startedOn: optionalPastDate("Data inválida").transform((value) => value ?? ""),
   origin: choice(ORIGINS),
   goals: text(600),
   difficulties: text(1000),
   results: text(1000),
-}).transform((value) => ({ ...value, managementSystemOther: value.managementSystem === "outro" ? value.managementSystemOther : "" }));
+});
 
 /** "#1a2b3c, 4D5E6F" → "#1A2B3C, #4D5E6F"; null se algo não for cor. */
 export function parseColors(value: string): string | null {
