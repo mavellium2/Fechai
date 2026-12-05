@@ -142,3 +142,10 @@ export function waLink(phone: string) {
   if (digits.length < 10) return null;
   return `https://wa.me/${digits}`;
 }
+
+/** Iniciais para o avatar: primeira letra do primeiro e do último nome. */
+export function initials(name: string) {
+  const words = name.trim().split(/\s+/);
+  const last = words.length > 1 ? words[words.length - 1]![0] : "";
+  return `${words[0]?.[0] ?? ""}${last}`.toUpperCase();
+}

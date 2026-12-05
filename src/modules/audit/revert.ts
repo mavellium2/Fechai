@@ -97,7 +97,7 @@ const REVERTIBLE_MODELS: Record<string, RevertibleModel> = {
   },
   Lead: {
     delegate: "lead",
-    fields: ["name", "phone", "status"],
+    fields: ["name", "phone", "status", "lastName", "sex", "birthDate", "zipCode", "street", "addressNumber", "complement", "neighborhood", "city", "state"],
     restorable: true,
     label: "contato",
   },

@@ -12,7 +12,11 @@ function EditedMark() {
  * WhatsApp aparece em cima, só para leitura; embaixo o que vale, editável.
  * Sem hook: serve dentro de qualquer `<form>`, de diálogo ou de painel.
  */
-export function ContactProfileFields({ idPrefix, data }: { idPrefix: string; data: ContactProfileData }) {
+export function ContactProfileFields({ idPrefix, data, nameFields }: {
+  idPrefix: string; data: ContactProfileData;
+  /** Substitui o campo único de nome (a página do contato pede nome e sobrenome). */
+  nameFields?: React.ReactNode;
+}) {
   const nameId = `${idPrefix}-nome`;
   return (
     <div className="space-y-4">
@@ -26,12 +30,12 @@ export function ContactProfileFields({ idPrefix, data }: { idPrefix: string; dat
         </dl>
       </div>
 
-      <Field label="Nome" htmlFor={nameId} optional
+      {nameFields ?? <Field label="Nome" htmlFor={nameId} optional
         hint={`Vale no painel, nos avisos e no {{nome}} do agente. Em branco, volta ao nome do WhatsApp.`}
         about={data.nameEdited ? "Este nome foi definido pela equipe: o agente não troca mais." : undefined}>
         <Input {...fieldProps(nameId, { hint: true })} name="name" maxLength={CONTACT_NAME_MAX}
           defaultValue={data.name} placeholder={data.whatsappName ?? "Ex.: Ana Souza"} autoComplete="off" />
-      </Field>
+      </Field>}
 
       {data.fields === null ? (
         <p className="text-sm text-neutral panel:text-white/55">As variáveis do agente aparecem depois da primeira conversa com este contato.</p>

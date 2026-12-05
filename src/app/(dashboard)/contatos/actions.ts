@@ -7,6 +7,10 @@ import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
 import { recordAudit } from "@/modules/audit/log";
+import { addNote, removeNote } from "@/modules/contacts/notes";
+import { ADDRESS_KEYS } from "@/modules/contacts/address";
+import { readPersonalForm } from "@/modules/contacts/personal";
+import { saveContactInfo, savePersonalData } from "@/modules/contacts/personal-service";
 import { editContactProfile, readContactProfileForm } from "@/modules/crm/contact-profile";
 import { leadWhereForUnits, memberUnitScope } from "@/modules/units/units";
 
@@ -25,8 +29,6 @@ const phoneSchema = z
   .trim()
   .min(1, "Informe o telefone do contato");
 
-const nameSchema = z.string().trim().max(80, "Nome muito longo").optional();
-
 /** Normaliza para E.164 (55 + DDD + número). Aceita formato livre do Brasil. */
 function normalizePhone(raw: string): string | null {
   const digits = raw.replace(/\D/g, "");
@@ -37,6 +39,7 @@ function normalizePhone(raw: string): string | null {
 
 function revalidateContatos() {
   revalidatePath("/contatos");
+  revalidatePath("/contatos/[id]", "page");
   revalidatePath("/conversas");
   revalidatePath("/inicio");
 }
@@ -82,7 +85,7 @@ export async function sendMessageToContact(leadId: string, text: string): Promis
  * Cadastra um contato novo (nome + telefone). Se o número já existir na conta,
  * devolve o contato existente em vez de duplicar (mesma regra do webhook).
  */
-export async function addContact(_prev: Result | null, formData: FormData): Promise<Result> {
+export async function addContact(_prev: Result | null, formData: FormData): Promise<Result & { id?: string }> {
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 
@@ -96,14 +99,14 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
     return { ok: false, error: "Telefone inválido. Use DDD + número (ex.: 11 99999-9999)." };
   }
 
-  const name = nameSchema.safeParse(String(formData.get("name") ?? "").trim());
-  if (!name.success) return { ok: false, error: name.error.issues[0]?.message };
+  const personal = readPersonalForm(formData);
+  if ("error" in personal) return { ok: false, error: personal.error };
 
   const scope = await memberUnitScope(tenantId, member);
   if (scope?.ids && !scope.ids.includes(scope.primaryId)) {
     return { ok: false, error: "O cadastro manual de contatos está disponível para a unidade principal." };
   }
-  const contact = await getOrCreatePanelContactConversation({ tenantId, phone, name: name.data || undefined, scope });
+  const contact = await getOrCreatePanelContactConversation({ tenantId, phone, name: personal.name, scope });
   if (!contact) return { ok: false, error: "Não foi possível adicionar este contato." };
   const { lead, existed } = contact;
 
@@ -111,6 +114,9 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
   // existia não é uma alteração, e registrá-la encheria a trilha de linhas
   // que não dizem nada.
   if (!existed) {
+    // Nome digitado pela equipe fica travado, como na edição.
+    await prisma.lead.update({ where: { id: lead.id, tenantId }, data: { nameEditedAt: new Date() } });
+    await savePersonalData(tenantId, lead.id, personal.data, ADDRESS_KEYS.some((key) => personal.data[key]));
     await recordAudit({
       event: "lead.created",
       target: { type: "Lead", id: lead.id, label: lead.name ?? phone },
@@ -119,7 +125,23 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
   }
 
   revalidateContatos();
-  return { ok: true, info: existed ? "Este número já está na sua lista." : `Contato ${lead.name ?? ""} adicionado.` };
+  return { ok: true, id: lead.id, info: existed ? "Este número já está na sua lista." : `Contato ${lead.name ?? ""} adicionado.` };
+}
+
+/** O formulário "Informações" da página do contato: nome, sobrenome, nascimento, sexo, endereço e variáveis. */
+export async function saveContactInformation(_prev: Result | null, formData: FormData): Promise<Result> {
+  const tooLarge = payloadTooLarge(formData);
+  if (tooLarge) return { ok: false, error: tooLarge };
+  const { tenantId, session, member } = await requirePermission("conversas:atender");
+  const leadId = formData.get("leadId");
+  if (typeof leadId !== "string" || !leadId) return { ok: false, error: "Contato não encontrado." };
+  const scope = await memberUnitScope(tenantId, member);
+  const result = await saveContactInfo({ tenantId, leadId, scope, form: formData, actorUserId: session?.user.id });
+  if (result.status === "invalid") return { ok: false, error: result.error };
+  if (result.status === "unavailable") return { ok: false, error: "Contato não encontrado." };
+  revalidateContatos();
+  revalidatePath("/crm");
+  return { ok: true, info: result.changed ? "Informações do contato salvas." : "Nada mudou nas informações." };
 }
 
 /**
@@ -141,4 +163,35 @@ export async function saveContactProfile(_prev: Result | null, formData: FormDat
   revalidateContatos();
   revalidatePath("/crm");
   return { ok: true, info: result.fields.length ? "Dados do contato salvos." : "Nada mudou nos dados do contato." };
+}
+
+/** Anotação da equipe no histórico do contato. */
+export async function addContactNote(_prev: Result | null, formData: FormData): Promise<Result> {
+  const tooLarge = payloadTooLarge(formData);
+  if (tooLarge) return { ok: false, error: tooLarge };
+  const { tenantId, session, member } = await requirePermission("conversas:atender");
+  const leadId = formData.get("leadId");
+  if (typeof leadId !== "string" || !leadId) return { ok: false, error: "Contato não encontrado." };
+  const scope = await memberUnitScope(tenantId, member);
+  const user = session?.user.id
+    ? await prisma.user.findFirst({ where: { id: session.user.id, tenantId }, select: { id: true, name: true, email: true } })
+    : null;
+  const result = await addNote({
+    tenantId, leadId, scope, text: String(formData.get("text") ?? ""),
+    author: { userId: user?.id, label: user?.name?.trim() || user?.email || "Equipe" },
+  });
+  if (!result.ok) return result;
+  revalidatePath("/contatos/[id]", "page");
+  return { ok: true, info: "Anotação salva." };
+}
+
+export async function removeContactNote(leadId: string, noteId: string): Promise<Result> {
+  const { tenantId, member } = await requirePermission("conversas:atender");
+  const scope = await memberUnitScope(tenantId, member);
+  const contact = await removeNote({ tenantId, leadId, noteId, scope });
+  if (!contact) return { ok: false, error: "Anotação não encontrada." };
+  // O texto não vai para a auditoria: pode ter dado da pessoa atendida.
+  await recordAudit({ event: "lead.note_removed", target: { type: "Lead", id: contact.id, label: contact.name ?? contact.phone } });
+  revalidatePath("/contatos/[id]", "page");
+  return { ok: true, info: "Anotação apagada." };
 }

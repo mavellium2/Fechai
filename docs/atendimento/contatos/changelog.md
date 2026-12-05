@@ -1,5 +1,9 @@
 # Contatos — Histórico
 
+## 2026-12-05 — Perfil e histórico do contato
+
+Cada contato ganhou uma página própria (`/contatos/[id]`) no molde de Configurações, com **Perfil** (dados editáveis, origem, pessoas atendidas e resumo) e **Histórico** (agendamentos, atendimento, etapas do CRM e anotações da equipe). O perfil e o cadastro têm **Informações**: nome, sobrenome, nascimento, sexo e endereço pelo CEP. Modelo novo `LeadNote` e colunas novas em `Lead`: exige `prisma db push` e `prisma generate`.
+
 ## 2026-12-02 — Acesso por unidade
 
 A lista, as conversas recentes e as ações de Contatos consideram as unidades do Atendente e do Visualizador. Cadastro manual fica disponível a quem pode atender na unidade principal.

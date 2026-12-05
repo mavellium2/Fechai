@@ -143,7 +143,7 @@ export async function deleteCrmLead(_previous: ActionResult | null, form: FormDa
     const result = await deleteManualCrmLead({ tenantId: session.user.tenantId, leadId });
     if (result.status === "not_found") return { ok: false, code: "forbidden", error: "O lead não está disponível no CRM." };
     if (result.status === "has_history") {
-      return { ok: false, code: "validation", error: "Este lead tem conversa ou agendamento e não pode ser excluído pelo quadro." };
+      return { ok: false, code: "validation", error: "Este lead tem conversa, agendamento ou anotação e não pode ser excluído pelo quadro." };
     }
 
     revalidatePath("/crm");
