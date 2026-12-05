@@ -179,6 +179,7 @@ model Tenant {
   whatsappBlocked           WhatsappBlockedNumber[]
   messageTemplateLogs       MessageTemplateLog[]
   leads                     Lead[]
+  opportunities Opportunity[]
   pipelines                 Pipeline[]
   crmTags                   Tag[]
   conversations             Conversation[]
@@ -975,6 +976,7 @@ model User {
   passwordResetTokens   PasswordResetToken[]
   clientPerson          ClientPerson?
   crmTasks              LeadTask[]
+  opportunities Opportunity[]
   assignedConversations Conversation[]
   /// WhatsApp pessoal confirmado para o grupo de transbordo (CRM-05).
   teamWhatsapps         TeamMemberWhatsapp[]
@@ -1424,6 +1426,7 @@ model Lead {
   leadTags    LeadTag[]
   tasks       LeadTask[]
   notes       LeadNote[]
+  opportunities Opportunity[]
 
   conversation  Conversation?
   appointments  Appointment[]
@@ -1516,6 +1519,75 @@ enum CrmStageKind {
   lost
 }
 
+/// Um negócio com o contato (implante, clareamento, retorno). O contato é o
+/// `Lead`; ele pode ter várias, ao longo do tempo. O funil é o da etapa.
+model Opportunity {
+  id                    String           @id @default(cuid())
+  tenantId              String
+  tenant                Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leadId                String
+  lead                  Lead             @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  stageId               String
+  stage                 PipelineStage    @relation(fields: [tenantId, stageId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  title                 String
+  /// Especialidade ou interesse, conforme o nicho.
+  interest              String?
+  valueCents            Int?
+  /// Por que ficou parada. Obrigatório nas etapas com `outcome = lost`.
+  lossReason            LossReason?
+  lossNote              String?
+  ownerUserId           String?
+  owner                 User?            @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  /// Encadeia os negócios do contato: implante → clareamento.
+  previousOpportunityId String?
+  previousOpportunity   Opportunity?     @relation("OpportunityChain", fields: [previousOpportunityId], references: [id], onDelete: SetNull)
+  nextOpportunities     Opportunity[]    @relation("OpportunityChain")
+  source                OpportunitySource @default(manual)
+  /// Ponto de entrada do sistema de gestão da clínica (Clinicorp etc.).
+  externalProvider      String?
+  externalId            String?
+  openedAt              DateTime         @default(now())
+  closedAt              DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@unique([tenantId, externalProvider, externalId])
+  @@index([tenantId, leadId, openedAt])
+  @@index([tenantId, stageId, openedAt, id])
+  @@index([ownerUserId])
+  @@index([previousOpportunityId])
+}
+
+enum FunnelKind {
+  first_visit
+  treatment
+  follow_up
+  reactivation
+  custom
+}
+
+enum StageOutcome {
+  open
+  won
+  lost
+}
+
+enum LossReason {
+  price
+  fear
+  time
+  competitor
+  no_response
+  other
+}
+
+enum OpportunitySource {
+  manual
+  migration
+  rule
+  integration
+}
+
 model Pipeline {
   id        String          @id @default(cuid())
   tenantId  String
@@ -1524,6 +1596,10 @@ model Pipeline {
   key       String
   name      String
   niche     String
+  /// Tipo do funil de oportunidades. Null é o quadro atual do CRM (`default`).
+  kind      FunnelKind?
+  position  Int             @default(0)
+  active    Boolean         @default(true)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
   stages    PipelineStage[]
@@ -1543,11 +1619,19 @@ model PipelineStage {
   name       String
   position   Int
   color      String
+  /// Se a oportunidade na etapa está aberta, ganha ou parada. A clínica não vê
+  /// estes termos; servem às regras e aos relatórios.
+  outcome      StageOutcome @default(open)
+  /// Identidade da etapa padrão de um funil, mesmo que a conta mude o nome.
+  systemKey    String?
+  /// Quantos dias uma oportunidade pode ficar na etapa antes de pedir atenção.
+  deadlineDays Int?
   archivedAt DateTime?
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
   leads           Lead[]
+  opportunities   Opportunity[]
   transitionsFrom LeadTransition[] @relation("LeadTransitionFromStage")
   transitionsTo   LeadTransition[] @relation("LeadTransitionToStage")
 
@@ -1616,6 +1700,10 @@ model Conversation {
   /// `needsHuman` sozinho não bastava: é só sinalizador de fila, nada no motor
   /// olhava pra ele antes de responder.
   agentPaused       Boolean   @default(false)
+  /// Atendimento encerrado. Volta a null quando o contato escreve de novo.
+  /// Quem está atendendo continua saindo de `agentPaused`, `needsHuman` e
+  /// `assignedUserId`; ver docs/SDD/contatos-oportunidades-plano.md.
+  closedAt          DateTime?
   /// Espelha `Lead.isTest` para as consultas de conversa não precisarem de join.
   isTest            Boolean   @default(false)
   lastInboundAt     DateTime?

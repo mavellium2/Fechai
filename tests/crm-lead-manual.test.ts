@@ -107,6 +107,12 @@ describe("exclusão de lead pelo quadro", () => {
     expect(mocks.deleteLead).not.toHaveBeenCalled();
   });
 
+  it("recusa lead com oportunidade", async () => {
+    mocks.findLead.mockResolvedValue({ ...lead, conversation: null, _count: { opportunities: 1 } });
+    expect(await deleteManualCrmLead({ tenantId: "t1", leadId: "lead-1" })).toEqual({ status: "has_history" });
+    expect(mocks.deleteLead).not.toHaveBeenCalled();
+  });
+
   it("não apaga lead de outra conta nem lead de teste (fora do quadro)", async () => {
     mocks.findLead.mockResolvedValue(null);
     expect(await deleteManualCrmLead({ tenantId: "t1", leadId: "lead-x" })).toEqual({ status: "not_found" });

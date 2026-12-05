@@ -1,0 +1,25 @@
+# Oportunidades e funis
+
+Etapa 1 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plano](../../../docs/SDD/contatos-oportunidades-plano.md). Existe o modelo e os funis padrão. **Nenhuma tela usa isto ainda** e nenhuma conta recebe os funis sozinha: a migração (etapa 3) é que vai criá-los, conta por conta.
+
+## Modelo
+
+| Peça | O que guarda |
+| --- | --- |
+| `Opportunity` | Um negócio com o contato (`Lead`). Um contato pode ter várias. O funil é o da etapa. |
+| `Pipeline.kind` | `first_visit`, `treatment`, `follow_up`, `reactivation` ou `custom`. Null é o quadro atual (`default`). |
+| `PipelineStage.outcome` | `open`, `won` ou `lost`. Nas telas da clínica esses termos não aparecem. |
+| `PipelineStage.systemKey` | Identidade da etapa padrão, que continua valendo se o nome mudar. |
+| `PipelineStage.deadlineDays` | Prazo na etapa. Sem valor padrão. |
+| `Conversation.closedAt` | Atendimento encerrado. Passa a ser usado na Fila de atendimento (etapa 2). |
+
+## Funis padrão
+
+[`funnels.ts`](funnels.ts) cria os quatro funis de clínica odontológica (nicho `odontologia` ou não informado). `ensureDefaultFunnels` só cria o funil que falta: etapas renomeadas, reordenadas ou arquivadas pela conta são mantidas.
+
+## Invariantes
+
+- O quadro atual do CRM segue no pipeline `default`. Etapas de oportunidade têm `kind: null`, e `setLeadStage` recusa colocá-las em `Lead.stageId`.
+- Etapa `lost` ("Retomar depois", "Tratamento pausado") vai exigir motivo e data do próximo contato. A regra entra com o serviço que move oportunidades (etapas 3 e 4).
+- `externalProvider` + `externalId` são o ponto de entrada do sistema de gestão da clínica; não há integração gravando neles.
+- Lead com oportunidade não é excluído pelo quadro.

@@ -102,11 +102,11 @@ export async function deleteManualCrmLead(input: { tenantId: string; leadId: str
       select: {
         ...deletableSnapshot,
         conversation: { select: { _count: { select: { messages: true } } } },
-        _count: { select: { appointments: true, notes: true } },
+        _count: { select: { appointments: true, notes: true, opportunities: true } },
       },
     });
     if (!lead) return { status: "not_found" } as const;
-    if ((lead.conversation?._count.messages ?? 0) > 0 || lead._count.appointments > 0 || lead._count.notes > 0) {
+    if ((lead.conversation?._count.messages ?? 0) > 0 || lead._count.appointments > 0 || lead._count.notes > 0 || lead._count.opportunities > 0) {
       return { status: "has_history" } as const;
     }
 
