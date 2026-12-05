@@ -224,7 +224,8 @@ describe("todo caminho que tira a conversa da espera fecha o aviso", () => {
   });
 
   it.each(writers.map((file) => [file.slice(root.length + 1)]))("%s chama closeHandoffNotices", (file) => {
-    // A variante com o tempo de espera (CRM-11) fecha do mesmo jeito.
-    expect(readFileSync(join(root, file), "utf8")).toMatch(/closeHandoffNotices(Timed)?\(/);
+    // A variante com o tempo de espera (CRM-11) fecha do mesmo jeito, e a
+    // devolução também fecha quem ainda esperava.
+    expect(readFileSync(join(root, file), "utf8")).toMatch(/(closeHandoffNotices(Timed)?|returnHandoffNotices)\(/);
   });
 });

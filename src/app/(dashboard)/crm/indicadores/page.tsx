@@ -38,10 +38,10 @@ export default async function HandoffIndicatorsPage({ searchParams }: { searchPa
   return (
     <div className="w-full min-w-0 space-y-5">
       <PageHeader
-        eyebrow="CRM"
+        eyebrow="Conversas"
         title="Indicadores do transbordo"
         hint="Quem assumiu os atendimentos transferidos pela IA, quanto tempo levou e quantos voltaram para a IA."
-        actions={<ButtonLink href="/crm" variant="action"><ArrowLeft size={16} aria-hidden />Voltar ao CRM</ButtonLink>}
+        actions={<ButtonLink href="/conversas/fila" variant="action"><ArrowLeft size={16} aria-hidden />Voltar à fila</ButtonLink>}
       />
       <FilterTabs accent="signal" label="Período" active={String(days)} href={(key) => `/crm/indicadores?dias=${key}`}
         options={PERIODS.map((period) => ({ key: String(period), label: `Últimos ${period} dias` }))} />

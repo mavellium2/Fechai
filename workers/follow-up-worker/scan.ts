@@ -186,6 +186,8 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
       // reengajar (antes o filtro era pelo telefone "sandbox", mais abaixo).
       isTest: false,
       needsHuman: false,
+      // A equipe encerrou o atendimento: só volta se o contato escrever.
+      closedAt: null,
       // Humano assumiu esta conversa manualmente (`sendManualMessage`): a
       // esteira automática não pode falar por cima de quem está atendendo.
       agentPaused: false,

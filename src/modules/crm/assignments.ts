@@ -33,7 +33,7 @@ async function assignIfFree(
   const assignedAt = new Date();
   const change = await db.conversation.updateMany({
     where: { ...scope, assignedUserId: null },
-    data: { assignedUserId: userId, assignedAt, agentPaused: true, needsHuman: false },
+    data: { assignedUserId: userId, assignedAt, agentPaused: true, needsHuman: false, closedAt: null },
   });
   if (!change.count) {
     const current = await db.conversation.findFirst({ where: scope, select: { assignedUserId: true } });

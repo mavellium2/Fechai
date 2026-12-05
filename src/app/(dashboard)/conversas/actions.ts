@@ -5,6 +5,7 @@ import { memberOf, requirePermission, type Member } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { assumeConversation, releaseConversation } from "@/modules/crm/assignments";
+import { closeConversationService } from "@/modules/service-queue/close";
 import { conversationUnitWhere, conversationWhereForUnits, memberUnitScope } from "@/modules/units/units";
 import {
   currentAssigneeName,
@@ -86,6 +87,21 @@ export async function resolveConversation(id: string): Promise<Result> {
   return { ok: true };
 }
 
+/** "Encerrar" da Fila de atendimento. A conversa volta quando o contato escrever. */
+export async function closeConversation(id: string): Promise<Result> {
+  const access = await requirePermission("conversas:atender");
+  const { tenantId, session } = access;
+  const userId = session?.user.id;
+  if (!userId || await outsideUnits(access, id)) return { ok: false, error: "Conversa não encontrada." };
+  if (await closeConversationService({ tenantId, conversationId: id, userId }) !== "closed") {
+    return { ok: false, error: "Conversa não encontrada." };
+  }
+  revalidatePath("/conversas");
+  revalidatePath("/conversas/fila");
+  revalidatePath("/inicio");
+  return { ok: true };
+}
+
 /**
  * Devolve a conversa para a fila (desfaz o "resolvida" clicado por engano) e
  * devolve o atendimento automático para o agente, se um humano tinha assumido
@@ -100,7 +116,7 @@ export async function reopenConversation(id: string): Promise<Result> {
   const at = new Date();
   const res = await prisma.conversation.updateMany({
     where: { id, tenantId },
-    data: { needsHuman: true, agentPaused: false },
+    data: { needsHuman: true, agentPaused: false, closedAt: null },
   });
 
   if (res.count === 0) return { ok: false, error: "Conversa não encontrada." };

@@ -56,6 +56,7 @@ export async function saveHandoffSlaSettings(_previous: ActionResult | null, for
     });
     revalidatePath("/crm/transbordo");
     revalidatePath("/crm");
+    revalidatePath("/conversas/fila");
     return { ok: true };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };

@@ -16,6 +16,7 @@ lista e histórico alternam; Sobre o contato abre como painel sobreposto.
   na mesma mensagem; autoria recuperada, datas e cartão de satisfação preservados.
 - `AssumeConversationButton`: chama `setConversationAgentPaused(id,true)` existente.
   Reativar, resolver, WhatsApp e demais ações continuam em Opções/Histórico.
+- `fila/`: Fila de atendimento (`/conversas/fila`), lida por `modules/service-queue`; os botões do card usam as mesmas actions da conversa, mais `closeConversation`. `ViewSwitch` alterna Lista e Fila.
 - `ContactPanel`: resumo real, próximo agendamento, dados e histórico recolhível.
 - **Editar** em "Dados do contato" abre o mesmo `EditContactDialog` de Contatos (`saveContactProfile`): nome e variáveis editáveis, original do WhatsApp preservado. Conversa de teste não edita. Regra em `src/modules/crm/contact-profile.ts`.
   Campos ausentes permanecem Não informado; não deduz motivo do handoff.

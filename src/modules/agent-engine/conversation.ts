@@ -222,7 +222,8 @@ export async function appendMessage(
     // ser gravada, e quem chama já resolveu essa conversa dentro da conta.
     await systemScope("mensagem recebida: conversa já resolvida", () => prisma.conversation.update({
       where: { id: conversationId },
-      data: { lastInboundAt: new Date() },
+      // O contato escreveu: um atendimento encerrado volta a valer.
+      data: { lastInboundAt: new Date(), closedAt: null },
     }));
     if (whatsappInbound) await recordWhatsappInbound(conversationId, whatsappInbound);
   }
@@ -418,7 +419,7 @@ export async function sendManualReply(
   }
   await prisma.conversation.update({
     where: { tenantId, id: conversationId },
-    data: { needsHuman: false, agentPaused: true },
+    data: { needsHuman: false, agentPaused: true, closedAt: null },
   });
   // Respondeu por Conversas ou Contatos: quem respondeu assume, se ninguém
   // estava com a conversa (o CRM já assumiu antes do envio, acima). Assumir
