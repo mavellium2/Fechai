@@ -2,13 +2,18 @@ import { prisma } from "@/lib/prisma";
 import { appointmentWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 import { effectiveAddress } from "./address";
 import { attendedPeople, buildContactHistory } from "./history";
+import { contactSituation } from "./situation";
+import { broadcastPhoneVariants } from "@/modules/broadcasts/phone";
 import { saidAddress } from "./said-address";
 
 /** Leituras mais recentes de cada fonte do histórico; a tela avisa quando alguma bate no teto. */
 export const HISTORY_LIMIT = 100;
 
-const SERVICE_EVENTS = ["handoff.requested", "handoff.assumed", "handoff.transferred", "handoff.returned_to_ai", "handoff.sla_alerted", "crm.contact_edited"];
+const SERVICE_EVENTS = ["crm.opt_out_changed", "handoff.requested", "handoff.assumed", "handoff.transferred", "handoff.returned_to_ai", "handoff.sla_alerted", "crm.contact_edited"];
 const CRM_EVENTS = ["crm.tag_changed", "crm.task_changed"];
+const FUNNEL_EVENTS = ["crm.stage_changed", "crm.lost_reason_set"];
+/** Mensagens lidas para a linha do tempo, que as resume por dia. */
+export const MESSAGE_LIMIT = 300;
 
 /**
  * O perfil de um contato, dentro da conta e das unidades da pessoa. `showCrm`
@@ -21,13 +26,14 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
     where: { id: leadId, tenantId, isTest: false, ...(scope && leadWhereForUnits(scope)) },
     select: {
       id: true, name: true, whatsappName: true, nameEditedAt: true, phone: true, status: true, createdAt: true,
-      originChannel: true, disqualifiedAt: true, disqualifiedReason: true,
+      originChannel: true, disqualifiedAt: true, disqualifiedReason: true, optOutAt: true,
+      ownerUserId: true, ownerUser: { select: { name: true, email: true, tenantId: true } },
       lastName: true, sex: true, birthDate: true, zipCode: true, street: true, addressNumber: true, complement: true, neighborhood: true, city: true, state: true, addressEditedAt: true,
       adOrigin: { select: { tenantId: true, code: true, name: true } },
       stage: { select: { name: true } },
       leadTags: { where: { tenantId }, select: { tag: { select: { name: true } } } },
       conversation: { select: {
-        id: true, summary: true, variables: true, editedVariables: true,
+        id: true, summary: true, variables: true, editedVariables: true, followUpReason: true,
         insight: { select: { tenantId: true, city: true } },
         agent: { select: { tenantId: true, name: true, variableDefinitions: true } },
         messages: { where: { role: { in: ["user", "assistant"] } }, orderBy: { createdAt: "asc" }, take: 1, select: { createdAt: true } },
@@ -37,7 +43,15 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
   });
   if (!lead) return null;
 
-  const [lastMessage, notes, appointments, transitions, trail, users] = await Promise.all([
+  const tenant = showCrm ? await prisma.tenant.findUnique({ where: { id: tenantId }, select: { funnelBoardEnabledAt: true } }) : null;
+  const funnelsSince = tenant?.funnelBoardEnabledAt ?? null;
+  // Com os funis, as etapas do CRM anterior valem só até a troca; depois, a trilha.
+  const events = showCrm ? [...SERVICE_EVENTS, ...CRM_EVENTS] : SERVICE_EVENTS;
+  const trailWhere = funnelsSince
+    ? { OR: [{ event: { in: events } }, { event: { in: FUNNEL_EVENTS }, createdAt: { gte: funnelsSince } }] }
+    : { event: { in: events } };
+
+  const [lastMessage, notes, appointments, transitions, trail, users, messages, broadcasts, opportunities, tasks, links] = await Promise.all([
     lead.conversation ? prisma.message.findFirst({
       where: { conversationId: lead.conversation.id, conversation: { tenantId }, role: { in: ["user", "assistant"] } },
       orderBy: { createdAt: "desc" }, select: { createdAt: true },
@@ -51,15 +65,33 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
         status: true, rescheduledAt: true, confirmedAt: true, attendance: true, attendanceAt: true },
     }),
     showCrm ? prisma.leadTransition.findMany({
-      where: { tenantId, leadId, dimension: "stage" }, orderBy: { createdAt: "desc" }, take: HISTORY_LIMIT,
+      where: { tenantId, leadId, dimension: "stage", ...(funnelsSince && { createdAt: { lt: funnelsSince } }) }, orderBy: { createdAt: "desc" }, take: HISTORY_LIMIT,
       select: { id: true, createdAt: true, lossReasonLabel: true, fromStage: { select: { name: true } }, toStage: { select: { name: true } } },
     }) : [],
     prisma.auditLog.findMany({
-      where: { tenantId, targetType: "Lead", targetId: leadId, event: { in: showCrm ? [...SERVICE_EVENTS, ...CRM_EVENTS] : SERVICE_EVENTS } },
+      where: { tenantId, targetType: "Lead", targetId: leadId, ...trailWhere },
       orderBy: { createdAt: "desc" }, take: HISTORY_LIMIT,
       select: { id: true, event: true, actorId: true, actorRole: true, meta: true, createdAt: true },
     }),
     prisma.user.findMany({ where: { tenantId }, select: { id: true, name: true, email: true } }),
+    lead.conversation ? prisma.message.findMany({
+      where: { conversationId: lead.conversation.id, conversation: { tenantId }, role: { in: ["user", "assistant"] } },
+      orderBy: { createdAt: "desc" }, take: MESSAGE_LIMIT, select: { id: true, role: true, content: true, createdAt: true },
+    }) : [],
+    prisma.broadcastRecipient.findMany({
+      where: { campaign: { tenantId }, phone: { in: broadcastPhoneVariants(lead.phone) }, status: "sent", isTest: false },
+      orderBy: { sentAt: "desc" }, take: HISTORY_LIMIT, select: { id: true, sentAt: true, campaign: { select: { name: true } } },
+    }),
+    funnelsSince ? prisma.opportunity.findMany({
+      where: { tenantId, leadId }, orderBy: [{ openedAt: "desc" }, { id: "desc" }], take: HISTORY_LIMIT,
+      select: { id: true, stageId: true, title: true, interest: true, valueCents: true, lossReason: true, lossNote: true, openedAt: true, closedAt: true, stageChangedAt: true,
+        stage: { select: { name: true, outcome: true, systemKey: true, pipeline: { select: { key: true, name: true } } } } },
+    }) : [],
+    showCrm ? prisma.leadTask.findMany({
+      where: { tenantId, leadId, completedAt: null }, orderBy: [{ dueAt: "asc" }, { id: "asc" }], take: HISTORY_LIMIT,
+      select: { id: true, text: true, dueAt: true, assignedUserId: true },
+    }) : [],
+    listLinks(tenantId, leadId, scope),
   ]);
 
   const names = new Map(users.map((user) => [user.id, user.name?.trim() || user.email]));
@@ -69,6 +101,7 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
       ...lead,
       ...effectiveAddress(lead, said),
       adOrigin: lead.adOrigin?.tenantId === tenantId ? lead.adOrigin : null,
+      ownerName: lead.ownerUser?.tenantId === tenantId ? lead.ownerUser.name?.trim() || lead.ownerUser.email : null,
       stage: showCrm ? lead.stage : null,
       tags: showCrm ? lead.leadTags.map(({ tag }) => tag.name) : [],
     },
@@ -78,8 +111,38 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
     firstMessageAt: lead.conversation?.messages[0]?.createdAt ?? null,
     lastMessageAt: lastMessage?.createdAt ?? null,
     people: attendedPeople(appointments),
-    history: buildContactHistory({ lead, firstMessageAt: lead.conversation?.messages[0]?.createdAt ?? null, notes, appointments, transitions, trail, names }),
-    truncated: [notes, appointments, transitions, trail].some((rows) => rows.length === HISTORY_LIMIT),
+    history: buildContactHistory({ lead, firstMessageAt: lead.conversation?.messages[0]?.createdAt ?? null, notes, appointments, transitions, trail, names, messages, broadcasts, opportunities }),
+    truncated: [notes, appointments, transitions, trail, broadcasts, opportunities].some((rows) => rows.length === HISTORY_LIMIT) || messages.length === MESSAGE_LIMIT,
+    /// Funis de oportunidades visíveis: CRM com funis ligado e `crm:ver`.
+    funnels: Boolean(funnelsSince),
+    opportunities,
+    tasks: tasks.map((task) => ({ ...task, assignee: task.assignedUserId ? names.get(task.assignedUserId) ?? null : null })),
+    links,
+    situation: funnelsSince ? contactSituation(
+      opportunities.map(({ stage }) => ({ funnel: stage.pipeline.key, outcome: stage.outcome })),
+      latest([lead.createdAt, lastMessage?.createdAt, ...appointments.map(({ startsAt }) => startsAt).filter((at) => at <= new Date()), ...opportunities.map(({ stageChangedAt }) => stageChangedAt)]),
+      new Date(),
+    ) : null,
   };
 }
+const latest = (dates: (Date | null | undefined)[]) => new Date(Math.max(...dates.map((date) => date?.getTime() ?? 0)));
+
+/** Ligações nos dois sentidos; pessoa fora das unidades de quem olha não aparece. */
+async function listLinks(tenantId: string, leadId: string, scope: UnitScopeIds | null | undefined) {
+  const person = { select: { id: true, name: true, phone: true } };
+  const rows = await prisma.contactLink.findMany({
+    where: { tenantId, OR: [{ fromLeadId: leadId }, { toLeadId: leadId }] }, orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, kind: true, fromLeadId: true, fromLead: person, toLead: person },
+  });
+  const linked = rows.map((row) => {
+    const outgoing = row.fromLeadId === leadId;
+    return { id: row.id, kind: row.kind, outgoing, other: outgoing ? row.toLead : row.fromLead };
+  });
+  if (!scope || !linked.length) return linked;
+  const visible = new Set((await prisma.lead.findMany({
+    where: { tenantId, id: { in: linked.map(({ other }) => other.id) }, ...leadWhereForUnits(scope) }, select: { id: true },
+  })).map(({ id }) => id));
+  return linked.filter(({ other }) => visible.has(other.id));
+}
+
 export type ContactProfile = NonNullable<Awaited<ReturnType<typeof loadContactProfile>>>;

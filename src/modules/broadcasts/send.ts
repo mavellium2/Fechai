@@ -1,3 +1,4 @@
+import { optedOutLead } from "@/modules/contacts/opt-out";
 import { recordMessageContext } from "@/modules/reports/contact-context-events";
 import type { BroadcastCampaign, BroadcastRecipient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -34,12 +35,12 @@ export async function sendBroadcastRecipient(
       },
       select: { id: true },
     }),
-    prisma.conversation.findFirst({
+    prisma.lead.findFirst({
       where: {
         tenantId: campaign.tenantId,
         isTest: false,
-        lead: { phone: { in: broadcastPhoneVariants(recipient.phone) } },
-        followUpReason: "stop",
+        phone: { in: broadcastPhoneVariants(recipient.phone) },
+        ...optedOutLead,
       },
       select: { id: true },
     }),

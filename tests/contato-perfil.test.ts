@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findLead: vi.fn(), createNote: vi.fn(), deleteNotes: vi.fn(), notes: vi.fn(), appointments: vi.fn(),
-  transitions: vi.fn(), audits: vi.fn(), users: vi.fn(), message: vi.fn(),
+  transitions: vi.fn(), audits: vi.fn(), users: vi.fn(), message: vi.fn(), messages: vi.fn(), broadcasts: vi.fn(), links: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -13,7 +13,9 @@ vi.mock("@/lib/prisma", () => ({
     leadTransition: { findMany: mocks.transitions },
     auditLog: { findMany: mocks.audits },
     user: { findMany: mocks.users },
-    message: { findFirst: mocks.message },
+    message: { findFirst: mocks.message, findMany: mocks.messages },
+    broadcastRecipient: { findMany: mocks.broadcasts },
+    contactLink: { findMany: mocks.links },
   },
 }));
 
@@ -31,7 +33,7 @@ const restricted = { ids: ["u2"], primaryId: "u1" };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  for (const list of [mocks.notes, mocks.appointments, mocks.transitions, mocks.audits, mocks.users]) list.mockResolvedValue([]);
+  for (const list of [mocks.notes, mocks.appointments, mocks.transitions, mocks.audits, mocks.users, mocks.messages, mocks.broadcasts, mocks.links]) list.mockResolvedValue([]);
   mocks.deleteNotes.mockResolvedValue({ count: 1 });
 });
 
@@ -74,7 +76,7 @@ describe("recorte do perfil e das anotações", () => {
   });
 
   it("sem CRM, não mostra etapa, etiqueta nem o histórico delas", async () => {
-    mocks.findLead.mockResolvedValue({ id: "l1", createdAt: day(1), disqualifiedAt: null, adOrigin: null, conversation: null,
+    mocks.findLead.mockResolvedValue({ id: "l1", phone: "5511999999999", createdAt: day(1), disqualifiedAt: null, adOrigin: null, conversation: null,
       stage: { name: "Novo" }, leadTags: [{ tag: { name: "VIP" } }] });
     const contact = await loadContactProfile({ tenantId: "t1", leadId: "l1", scope: undefined, showCrm: false });
     expect(contact!.lead).toMatchObject({ stage: null, tags: [] });

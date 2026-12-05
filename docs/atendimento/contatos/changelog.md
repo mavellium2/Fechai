@@ -1,5 +1,9 @@
 # Contatos — Histórico
 
+## 2026-12-05 — Ficha do contato completa
+
+`/contatos/[id]` passou a abrir na **Visão geral** e ganhou **Linha do tempo** (antes Histórico, agora com conversa e disparos), **Oportunidades** (contas com CRM com funis) e **Ligações**. No Perfil entrou **Relacionamento**: responsável, como chegou e **Não enviar disparos**, que vale para disparos, pesquisa e follow-up ([domínio](domain.md)). Schema com acréscimos (`ContactLink`, `Lead.ownerUserId`, `optOutAt`, `optOutById`, novas origens): `db push` + `generate` nos dois processos.
+
 ## 2026-12-05 — Perfil e histórico do contato
 
 Cada contato ganhou uma página própria (`/contatos/[id]`) no molde de Configurações, com **Perfil** (dados editáveis, origem, pessoas atendidas e resumo) e **Histórico** (agendamentos, atendimento, etapas do CRM e anotações da equipe). O perfil e o cadastro têm **Informações**: nome, sobrenome, nascimento, sexo e endereço pelo CEP. Modelo novo `LeadNote` e colunas novas em `Lead`: exige `prisma db push` e `prisma generate`.

@@ -1,3 +1,4 @@
+import { optedOutLead } from "@/modules/contacts/opt-out";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
@@ -29,16 +30,13 @@ export async function loadBroadcastRetry(db: Prisma.TransactionClient, tenantId:
       where: { tenantId, phone: { in: [...new Set(failed.map((r) => canonicalPhone(r.phone)))] } },
       select: { phone: true },
     }),
-    db.conversation.findMany({
-      where: {
-        tenantId, isTest: false, followUpReason: "stop",
-        lead: { tenantId, phone: { in: [...new Set(failed.flatMap((r) => broadcastPhoneVariants(r.phone)))] } },
-      },
-      select: { lead: { select: { phone: true } } },
+    db.lead.findMany({
+      where: { tenantId, isTest: false, phone: { in: [...new Set(failed.flatMap((r) => broadcastPhoneVariants(r.phone)))] }, ...optedOutLead },
+      select: { phone: true },
     }),
   ]);
   const blockedPhones = new Set(blocked.map((r) => r.phone));
-  const stoppedPhones = new Set(stopped.flatMap((r) => broadcastPhoneVariants(r.lead.phone)));
+  const stoppedPhones = new Set(stopped.flatMap((r) => broadcastPhoneVariants(r.phone)));
   const recipients = failed.filter((r) => !blockedPhones.has(canonicalPhone(r.phone)) && !stoppedPhones.has(r.phone));
   const recent = recipients.length ? await recentlyContacted(tenantId, recipients.map((r) => r.phone), campaignId, db) : [];
   const token = createHash("sha256")

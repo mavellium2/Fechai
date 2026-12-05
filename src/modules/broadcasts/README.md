@@ -308,7 +308,7 @@ responsável; não substitui a comprovação da autorização obtida por ele.
 | `sent` | Meta aceitou e devolveu `wamid` |
 | `failed` | Falha anterior à requisição ou recusa explícita |
 | `unknown` | Resultado incerto; conferir antes de qualquer novo envio |
-| `skipped` | Bloqueado ou pediu para parar (`followUpReason: stop`) |
+| `skipped` | Bloqueado, pediu para parar (`followUpReason: stop`) ou marcado na ficha para não receber (`Lead.optOutAt`) |
 | `cancelled` | Pendente cancelado pelo responsável |
 
 O worker existente tem fila `whatsapp-broadcasts`, varredura a cada 10 s e

@@ -7,6 +7,10 @@ export const CRM_ORIGIN_OPTIONS = {
   widget: "Widget do site",
   manual: "Cadastro manual",
   broadcast: "Cadastro por disparo",
+  referral: "Indicação",
+  instagram: "Instagram",
+  site: "Site",
+  other: "Outra origem",
   desconhecida: "Origem não registrada",
 } as const;
 

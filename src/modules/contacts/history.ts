@@ -1,4 +1,5 @@
 import { dateTimeLabel } from "@/lib/format";
+import { dayKeyInZone } from "@/modules/scheduling/time";
 import { trailEntry, type TrailRow } from "@/modules/crm/trail-text";
 import { attendanceOf, ATTENDANCE_LABELS, KIND_LABELS, parseKind, situationOf } from "@/modules/scheduling/dimensions";
 
@@ -13,15 +14,40 @@ export type ContactAppointment = {
   confirmedAt: Date | null; attendance: string; attendanceAt: Date | null;
 };
 
-export type HistoryKind = "nota" | "consulta" | "atendimento" | "etapa" | "contato";
+export type HistoryKind = "nota" | "consulta" | "atendimento" | "etapa" | "contato" | "mensagem" | "campanha" | "oportunidade";
 export type HistoryEntry = { id: string; at: Date; kind: HistoryKind; title: string; details: string | null; noteId?: string };
 
 export const HISTORY_FILTERS: { value: HistoryKind; label: string }[] = [
+  { value: "mensagem", label: "Mensagens" },
   { value: "nota", label: "Anotações" },
   { value: "consulta", label: "Agendamentos" },
   { value: "atendimento", label: "Atendimento" },
   { value: "etapa", label: "Etapas" },
+  { value: "oportunidade", label: "Oportunidades" },
+  { value: "campanha", label: "Disparos" },
 ];
+
+export type ContactMessage = { id: string; role: string; content: string; createdAt: Date };
+
+/** Um registro por dia de conversa: mensagem por mensagem esconderia o resto da linha. */
+function messageEntries(messages: ContactMessage[]): HistoryEntry[] {
+  const days = new Map<string, ContactMessage[]>();
+  for (const message of messages) {
+    const day = dayKeyInZone(message.createdAt, "America/Sao_Paulo");
+    days.set(day, [...(days.get(day) ?? []), message]);
+  }
+  return [...days].map(([day, list]) => {
+    const last = list.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+    const received = list.filter(({ role }) => role === "user").length;
+    const text = last.content.replace(/\s+/g, " ").trim();
+    return {
+      id: `mensagens:${day}`, at: last.createdAt, kind: "mensagem",
+      title: [received ? `${received} recebida${received === 1 ? "" : "s"}` : null,
+        list.length - received ? `${list.length - received} enviada${list.length - received === 1 ? "" : "s"}` : null].filter(Boolean).join(" · "),
+      details: text ? `Última: ${text.length > 140 ? `${text.slice(0, 140)}…` : text}` : null,
+    };
+  });
+}
 
 export function appointmentSubject(item: ContactAppointment): string {
   const kind = parseKind(item.kind);
@@ -51,6 +77,9 @@ export function buildContactHistory(input: {
   transitions: { id: string; createdAt: Date; fromStage: { name: string } | null; toStage: { name: string } | null; lossReasonLabel: string | null }[];
   trail: (TrailRow & { id: string; createdAt: Date })[];
   names: Map<string, string>;
+  messages?: ContactMessage[];
+  broadcasts?: { id: string; sentAt: Date | null; campaign: { name: string } }[];
+  opportunities?: { id: string; title: string; openedAt: Date; closedAt: Date | null; stage: { name: string; pipeline: { name: string } } }[];
 }): HistoryEntry[] {
   const { lead, firstMessageAt } = input;
   const own = (id: string, at: Date, title: string): HistoryEntry => ({ id, at, kind: "contato", title, details: null });
@@ -60,12 +89,23 @@ export function buildContactHistory(input: {
     ...(lead.disqualifiedAt ? [own("desqualificado", lead.disqualifiedAt, "Marcado como fora do perfil de cliente")] : []),
     ...input.notes.map((note): HistoryEntry => ({ id: note.id, noteId: note.id, at: note.createdAt, kind: "nota", title: note.text, details: note.authorLabel })),
     ...input.appointments.flatMap(appointmentEntries),
+    ...messageEntries(input.messages ?? []),
+    ...(input.broadcasts ?? []).flatMap((item): HistoryEntry[] => item.sentAt
+      ? [{ id: item.id, at: item.sentAt, kind: "campanha", title: `Recebeu o disparo ${item.campaign.name}`, details: null }] : []),
+    ...(input.opportunities ?? []).flatMap((item): HistoryEntry[] => [
+      { id: `${item.id}:aberta`, at: item.openedAt, kind: "oportunidade", title: `Oportunidade aberta: ${item.title}`, details: item.stage.pipeline.name },
+      ...(item.closedAt ? [{ id: `${item.id}:fechada`, at: item.closedAt, kind: "oportunidade" as const, title: `${item.title}: ${item.stage.name}`, details: item.stage.pipeline.name }] : []),
+    ]),
     ...input.transitions.map((event): HistoryEntry => ({
       id: event.id, at: event.createdAt, kind: "etapa",
       title: [event.fromStage?.name, event.toStage?.name ?? "Etapa indisponível"].filter(Boolean).join(" → "),
       details: event.lossReasonLabel,
     })),
-    ...input.trail.map((event): HistoryEntry => ({ id: event.id, at: event.createdAt, kind: "atendimento", ...trailEntry(event, input.names) })),
+    ...input.trail.map((event): HistoryEntry => ({
+      id: event.id, at: event.createdAt,
+      kind: event.event === "crm.stage_changed" || event.event === "crm.lost_reason_set" ? "etapa" : "atendimento",
+      ...trailEntry(event, input.names),
+    })),
   ].sort((a, b) => +b.at - +a.at || b.id.localeCompare(a.id));
 }
 

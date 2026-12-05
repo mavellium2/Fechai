@@ -75,7 +75,7 @@ export async function createManualCrmLead(input: {
 
 const deletableSnapshot = {
   id: true, tenantId: true, name: true, phone: true, status: true, stageId: true,
-  originChannel: true, isTest: true, createdAt: true, updatedAt: true,
+  originChannel: true, isTest: true, createdAt: true, updatedAt: true, ownerUserId: true, optOutAt: true, optOutById: true,
   lastName: true, sex: true, birthDate: true, zipCode: true, street: true, addressNumber: true, complement: true, neighborhood: true, city: true, state: true,
 } satisfies Prisma.LeadSelect;
 
@@ -102,20 +102,21 @@ export async function deleteManualCrmLead(input: { tenantId: string; leadId: str
       select: {
         ...deletableSnapshot,
         conversation: { select: { _count: { select: { messages: true } } } },
-        _count: { select: { appointments: true, notes: true,
+        _count: { select: { appointments: true, notes: true, linksFrom: true, linksTo: true,
           // A primeira avaliação criada sozinha não conta como histórico.
           opportunities: { where: { OR: [{ externalProvider: null }, { externalProvider: { not: "crm" } }] } } } },
       },
     });
     if (!lead) return { status: "not_found" } as const;
-    if ((lead.conversation?._count.messages ?? 0) > 0 || lead._count.appointments > 0 || lead._count.notes > 0 || lead._count.opportunities > 0) {
+    if ((lead.conversation?._count.messages ?? 0) > 0 || lead._count.appointments > 0 || lead._count.notes > 0 || lead._count.opportunities > 0
+      || lead._count.linksFrom > 0 || lead._count.linksTo > 0) {
       return { status: "has_history" } as const;
     }
 
     const snapshot = {
       id: lead.id, tenantId: lead.tenantId, name: lead.name, phone: lead.phone, status: lead.status,
       stageId: lead.stageId, originChannel: lead.originChannel, isTest: lead.isTest,
-      createdAt: lead.createdAt, updatedAt: lead.updatedAt,
+      createdAt: lead.createdAt, updatedAt: lead.updatedAt, ownerUserId: lead.ownerUserId, optOutAt: lead.optOutAt, optOutById: lead.optOutById,
       lastName: lead.lastName, sex: lead.sex, birthDate: lead.birthDate, zipCode: lead.zipCode, street: lead.street,
       addressNumber: lead.addressNumber, complement: lead.complement, neighborhood: lead.neighborhood, city: lead.city, state: lead.state,
     };

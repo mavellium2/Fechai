@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   whatsappBlockedNumber: { findUnique: vi.fn(async () => null) },
-  conversation: { findFirst: vi.fn(async () => null) },
+  lead: { findFirst: vi.fn(async () => null) },
   broadcastCampaign: { findFirst: vi.fn(async () => ({ status: "queued" })) },
   broadcastReceipt: { findFirst: mocks.receipt },
   broadcastRecipient: { findFirst: mocks.original, update: vi.fn(), updateMany: mocks.update },

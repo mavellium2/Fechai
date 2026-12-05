@@ -198,6 +198,8 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
       // `conversation.appointments` deixaria passar o manual, que não guarda
       // `conversationId`.
       lead: {
+        // Opt-out registrado pela equipe na ficha do contato.
+        optOutAt: null,
         appointments: {
           none: { status: { in: ["scheduled", "done"] } },
         },

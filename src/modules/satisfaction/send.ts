@@ -49,7 +49,7 @@ export async function sendSurvey(input: {
     select: {
       id: true, agentId: true, isTest: true, needsHuman: true, agentPaused: true,
       followUpReason: true, whatsappProvider: true, whatsappInstanceId: true,
-      lead: { select: { phone: true, isTest: true } },
+      lead: { select: { phone: true, isTest: true, optOutAt: true } },
     },
   });
   if (!conv) return { status: "skipped", reason: "Conversa não encontrada." };
@@ -57,7 +57,7 @@ export async function sendSurvey(input: {
   // Reconfere o que pode ter mudado entre a varredura e o envio. Pedido para
   // parar e número bloqueado valem também para o envio de teste: a clínica não
   // escreve a quem pediu para não receber.
-  if (conv.followUpReason === "stop") return { status: "skipped", reason: "O contato pediu para não receber mensagens." };
+  if (conv.followUpReason === "stop" || conv.lead.optOutAt) return { status: "skipped", reason: "O contato pediu para não receber mensagens." };
   if (await isPhoneBlocked(tenantId, conv.lead.phone)) return { status: "skipped", reason: "Número bloqueado na conta." };
   if (!isTest) {
     if (conv.isTest || conv.lead.isTest) return { status: "skipped", reason: "Conversa de teste." };

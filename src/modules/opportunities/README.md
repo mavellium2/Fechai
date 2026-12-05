@@ -1,6 +1,6 @@
 # Oportunidades e funis
 
-Etapas 1, 3 e 4 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plano](../../../docs/SDD/contatos-oportunidades-plano.md). Existem o modelo, os funis padrão, a migração por conta e o **CRM com funis**, ligado pelo SuperAdmin conta a conta.
+Etapas 1, 3, 4 e 5 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plano](../../../docs/SDD/contatos-oportunidades-plano.md). Existem o modelo, os funis padrão, a migração por conta e o **CRM com funis**, ligado pelo SuperAdmin conta a conta.
 
 ## Modelo
 
@@ -34,7 +34,7 @@ Na ficha do cliente (**Acessos → Funis de oportunidades**), o SuperAdmin usa *
 - Entram os leads do quadro (sem teste). Contato marcado como fora do perfil que não chegou a agendar fica de fora.
 - Lead, etapa, conversa, trilha e relatórios não mudam. **Desfazer** apaga as oportunidades migradas e os funis que ficarem vazios.
 - Cada lead tem no máximo uma oportunidade migrada (`externalProvider = "crm"`, `externalId` = id do lead). Rodar de novo realinha com o CRM anterior, mantendo Orçamento enviado e Faltou. Com o CRM com funis ligado, aplicar e desfazer são recusados.
-- Sem responsável: entra na etapa 5. Oportunidade migrada para Retomar depois não tem data de próximo contato.
+- A migração não define responsável. Oportunidade migrada para Retomar depois não tem data de próximo contato.
 - `Tenant.funnelsMigratedAt` marca a conta migrada.
 
 ## CRM com funis

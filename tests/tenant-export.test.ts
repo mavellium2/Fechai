@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-  const names = ["tenant", "user", "agent", "tenantAction", "knowledgeDocument", "knowledgeChunk", "lead", "pipeline", "pipelineStage", "leadTransition", "tag", "leadTag", "leadTask", "leadNote", "opportunity", "conversation", "conversationAssignment", "handoffNotice", "teamMemberWhatsapp", "message", "appointment", "whatsappBlockedNumber", "feedback", "tenantLeadValue", "tenantAttendanceCost", "referral", "tenantProfile", "tenantProfileHistory", "clientPerson", "jobRole", "clientEvent", "tenantPrice", "clientSupplier", "clientMedia", "usageHit", "auditLog", "whatsappInstance", "calendarIntegration", "calendarFeatures"];
+  const names = ["tenant", "user", "agent", "tenantAction", "knowledgeDocument", "knowledgeChunk", "lead", "pipeline", "pipelineStage", "leadTransition", "tag", "leadTag", "leadTask", "leadNote", "contactLink", "opportunity", "conversation", "conversationAssignment", "handoffNotice", "teamMemberWhatsapp", "message", "appointment", "whatsappBlockedNumber", "feedback", "tenantLeadValue", "tenantAttendanceCost", "referral", "tenantProfile", "tenantProfileHistory", "clientPerson", "jobRole", "clientEvent", "tenantPrice", "clientSupplier", "clientMedia", "usageHit", "auditLog", "whatsappInstance", "calendarIntegration", "calendarFeatures"];
   return {
     db: Object.fromEntries(names.map((name) => [name, { findUnique: vi.fn(), findMany: vi.fn() }])),
     auth: vi.fn(), audit: vi.fn(), clinicorp: vi.fn(),
