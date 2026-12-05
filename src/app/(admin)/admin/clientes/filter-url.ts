@@ -34,5 +34,5 @@ export function filtersToHref(next: TenantFilterValues, defaultLimit: number): s
   if (next.limite !== defaultLimit) qs.set("limite", String(next.limite));
 
   const s = qs.toString();
-  return s ? `/admin/contas?${s}` : "/admin/contas";
+  return s ? `/admin/clientes?${s}` : "/admin/clientes";
 }

@@ -8,7 +8,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
-import { AvatarPicker } from "./AvatarPicker";
+import { AvatarPicker } from "@/components/ui/avatar-picker";
+import { removeAvatar, updateAvatar } from "./actions";
 import { ProfileForm } from "./ProfileForm";
 import { RolesForm } from "./RolesForm";
 import { PasswordForm } from "./PasswordForm";
@@ -274,7 +275,7 @@ async function ProfileSection({
   return (
     <Card className="settings-surface p-5 lg:p-7">
       <div className="flex items-center gap-4 border-b border-white/10 pb-6">
-        <AvatarPicker url={user.avatarUrl} initials={initials(displayName)} />
+        <AvatarPicker url={user.avatarUrl} initials={initials(displayName)} upload={updateAvatar} remove={removeAvatar} />
         <div className="min-w-0">
           <h2 className="font-display truncate text-xl font-semibold text-white">{displayName}</h2>
           <p className="truncate text-sm text-white/60">{user.email}</p>

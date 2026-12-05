@@ -15,6 +15,29 @@ export function isBunnyConfigured(): boolean {
   return readConfig() !== null;
 }
 
+/**
+ * Caminho pronto para entrar numa URL. Partes do caminho vêm de ids que chegam
+ * na requisição: `..`, `?` ou `#` não podem levar a chamada (que carrega a chave
+ * da storage zone) para outro lugar. Null = caminho recusado.
+ */
+function safePath(path: string): string | null {
+  const parts = path.split("/");
+  if (parts.some((part) => !part || part === "." || part === "..")) return null;
+  return parts.map(encodeURIComponent).join("/");
+}
+
+/** `URL.pathname` já vem codificado; volta ao texto para não codificar duas vezes. */
+function decoded(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/** Sem quebra de linha, para um valor de fora não forjar outra linha no log. */
+const oneLine = (value: string) => value.replace(/[\r\n]+/g, " ");
+
 /** Sobe um arquivo para `path` dentro da storage zone e devolve a URL pública (pull zone). */
 export async function uploadToBunny(
   path: string,
@@ -23,12 +46,14 @@ export async function uploadToBunny(
 ): Promise<UploadResult> {
   const config = readConfig();
   if (!config) return { ok: false, error: "CDN não configurada" };
+  const target = safePath(path);
+  if (!target) return { ok: false, error: "Caminho de arquivo inválido" };
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
 
   try {
-    const response = await fetch(`https://${config.host}/${config.storageZone}/${path}`, {
+    const response = await fetch(`https://${config.host}/${config.storageZone}/${target}`, {
       method: "PUT",
       headers: { AccessKey: config.accessKey, "Content-Type": contentType },
       body: body as BodyInit,
@@ -39,7 +64,7 @@ export async function uploadToBunny(
       return { ok: false, error: `Falha ao enviar para a CDN (${response.status})` };
     }
 
-    const url = `https://${config.pullZone}/${path}`;
+    const url = `https://${config.pullZone}/${target}`;
     // Sem isso, sobrescrever um arquivo existente (ex.: widget.js ao salvar
     // personalização) não aparece pro visitante até o cache de 30 dias vencer.
     await purgeBunnyUrl(url);
@@ -58,14 +83,16 @@ export async function uploadToBunny(
 export async function deleteFromBunny(path: string): Promise<void> {
   const config = readConfig();
   if (!config) return;
+  const target = safePath(decoded(path));
+  if (!target) return;
 
   try {
-    await fetch(`https://${config.host}/${config.storageZone}/${path}`, {
+    await fetch(`https://${config.host}/${config.storageZone}/${target}`, {
       method: "DELETE",
       headers: { AccessKey: config.accessKey },
     });
   } catch (err) {
-    console.error("[bunny] falha ao remover arquivo", path, err);
+    console.error("[bunny] falha ao remover arquivo", oneLine(target), err);
   }
 }
 
@@ -90,9 +117,9 @@ export async function purgeBunnyUrl(url: string): Promise<void> {
       headers: { AccessKey: apiKey },
     });
     if (!response.ok) {
-      console.error("[bunny] falha ao purgar cache", url, response.status);
+      console.error("[bunny] falha ao purgar cache", oneLine(url), response.status);
     }
   } catch (err) {
-    console.error("[bunny] falha ao purgar cache", url, err);
+    console.error("[bunny] falha ao purgar cache", oneLine(url), err);
   }
 }

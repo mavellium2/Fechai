@@ -4,9 +4,9 @@ O CRM organiza os leads em um quadro Kanban com colunas por etapa, totais, filtr
 
 | Aspecto | Onde |
 | --- | --- |
-| Entrada | `/crm`, configuração em `/crm/etapas` e ativação em `/admin/contas` |
+| Entrada | `/crm`, configuração em `/crm/etapas` e ativação em `/admin/clientes` |
 | Acesso | Conta ativa com acesso ao produto, `Tenant.crmEnabled` ligado e permissão `crm:ver` ([`src/lib/permissions.ts`](../../../src/lib/permissions.ts)), conferida no servidor. |
-| Código | [Módulo CRM](../../../src/modules/crm/README.md), [página do CRM](../../../src/app/\(dashboard\)/crm/page.tsx), [controle de acesso no admin](../../../src/app/\(admin\)/admin/contas/CrmAccess.tsx) |
+| Código | [Módulo CRM](../../../src/modules/crm/README.md), [página do CRM](../../../src/app/\(dashboard\)/crm/page.tsx), [controle de acesso no admin](../../../src/app/\(admin\)/admin/clientes/CrmAccess.tsx) |
 
 ## Arquivos desta pasta
 

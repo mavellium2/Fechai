@@ -7,7 +7,7 @@ import { fieldBase } from "./input";
  *
  * Nativo de propósito: entrega teclado, busca por digitação e o seletor do
  * sistema no mobile de graça — nada disso viria de graça num dropdown custom.
- * Antes havia três selects estilizados à mão (admin/contas, admin/feedbacks e
+ * Antes havia três selects estilizados à mão (admin/clientes, admin/feedbacks e
  * NewAccountForm), cada um com um tamanho e um foco diferente.
  *
  * A seta vem da classe `.ui-select` (globals.css) como background-image, não de

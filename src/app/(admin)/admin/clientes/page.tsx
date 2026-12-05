@@ -16,8 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TenantRow } from "./TenantRow";
 import { AccountsToolbar } from "./AccountsToolbar";
 
-// "Ação" virou uma coluna só, com um botão só: a edição toda mudou para o
-// painel lateral do `TenantRow`.
+// "Ação" é só o "Ver como": a edição fica na ficha do cliente.
 const COLUMNS = [
   { key: "tenant", label: "Tenant" },
   { key: "plano", label: "Plano" },
@@ -84,7 +83,7 @@ export default async function ContasPage({
     <div className="w-full space-y-6">
       <PageHeader
         eyebrow="admin"
-        title="Contas"
+        title="Clientes"
         actions={
           <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
             {/* Com filtro ativo o número é do recorte, não do total — dizer
@@ -99,7 +98,7 @@ export default async function ContasPage({
       />
 
       {/*
-        Busca e "Nova conta" na mesma linha: são as duas ações da tela, e o
+        Busca e "Novo cliente" na mesma linha: são as duas ações da tela, e o
         botão sozinho acima empurrava a tabela para baixo sem motivo. O card de
         criação continua abaixo, quando aberto — é ele que precisa da largura,
         não o gatilho.
@@ -107,7 +106,7 @@ export default async function ContasPage({
         A busca era um <input> sem <label> e sem botão: só funcionava para quem
         adivinhasse que tinha de apertar Enter.
       */}
-      {/* Busca, filtro, ordenação e "Nova conta" na mesma barra — são as ações
+      {/* Busca, filtro, ordenação e "Novo cliente" na mesma barra — são as ações
           da mesma tela, sobre a mesma lista. */}
       <AccountsToolbar
         filters={filters}
@@ -121,21 +120,21 @@ export default async function ContasPage({
             icon={Building2}
             title={
               q
-                ? `Nenhuma conta com “${q}”`
+                ? `Nenhum cliente com “${q}”`
                 : filtering
-                  ? "Nenhuma conta com esses filtros"
+                  ? "Nenhum cliente com esses filtros"
                   : hiddenCount > 0
-                    ? "Nenhuma conta ativa para mostrar"
-                    : "Nenhuma conta ainda"
+                    ? "Nenhum cliente ativo para mostrar"
+                    : "Nenhum cliente ainda"
             }
             description={
               hiddenCount > 0
                 ? `${q ? "Confira a grafia ou limpe a busca. " : ""}Suspensas e testes encerrados ficam ocultos por padrão — use Filtrar para vê-los.`
                 : q
-                  ? "Confira a grafia ou limpe a busca para ver todas as contas."
+                  ? "Confira a grafia ou limpe a busca para ver todos os clientes."
                   : filtering
-                    ? "Nenhuma conta combina com o recorte escolhido. Limpe um filtro para ampliar a lista."
-                    : "Crie a primeira conta em “Nova conta” — o tenant, o usuário e a configuração base saem prontos."
+                    ? "Nenhum cliente combina com o recorte escolhido. Limpe um filtro para ampliar a lista."
+                    : "Crie o primeiro em “Novo cliente” — o tenant, o usuário e a configuração base saem prontos."
             }
           />
         </div>
@@ -144,12 +143,12 @@ export default async function ContasPage({
           // região rolável precisa ser alcançável pelo teclado
           tabIndex={0}
           role="region"
-          aria-label="Tabela de contas (rolagem horizontal)"
+          aria-label="Tabela de clientes (rolagem horizontal)"
           className="overflow-x-auto rounded-surface border border-white/10 bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         >
           <table className="w-full text-left text-sm">
             <caption className="sr-only">
-              Contas da plataforma, com plano, status do WhatsApp e situação da conta.
+              Clientes da plataforma, com plano, status do WhatsApp e situação.
             </caption>
             <thead className="font-mono text-micro uppercase tracking-[0.15em] text-white/55">
               <tr>
@@ -175,19 +174,13 @@ export default async function ContasPage({
                   planKey={t.planKey}
                   status={t.status}
                   whatsappStatus={t.whatsappInstances.length ? summarizeWhatsappStatus(t.whatsappInstances) : "—"}
-                  metaWhatsappEnabled={t.metaWhatsappEnabled}
                   evolutionWhatsappEnabled={t.evolutionWhatsappEnabled}
-                  crmEnabled={t.crmEnabled}
                   messageLimitOverride={t.messageLimitOverride}
-                  userLimitOverride={t.userLimitOverride}
-                  unitLimitOverride={t.unitLimitOverride}
-                  whatsappNumberLimitOverride={t.whatsappNumberLimitOverride}
                   priceCentsOverride={t.priceCentsOverride}
                   trialEndsAt={t.trialEndsAt ? t.trialEndsAt.toISOString() : null}
                   planIsTrial={planOf(t.planKey).trialDays != null}
                   isAdminAccount={t.users.some((u) => u.role === "SUPERADMIN")}
                   ownerUserId={t.users.find((u) => u.role === "OWNER")?.id ?? t.users[0]?.id}
-                  users={t.users}
                   createdAt={t.createdAt.toLocaleDateString("pt-BR")}
                   counts={{
                     users: t._count.users,

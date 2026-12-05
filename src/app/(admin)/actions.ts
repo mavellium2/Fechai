@@ -127,7 +127,7 @@ export async function suspendTenant(tenantId: string, suspend: boolean) {
     tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
 }
 
@@ -168,14 +168,14 @@ export async function deleteTenantAccount(tenantId: string): Promise<DeleteTenan
       _count: { select: { users: true, leads: true, conversations: true } },
     },
   });
-  if (!tenant) return { ok: false, error: "Conta não encontrada." };
+  if (!tenant) return { ok: false, error: "Cliente não encontrado." };
 
   // A própria conta do admin logado — apagá-la derrubaria quem está apagando.
   if (tenantId === session.user.tenantId) {
-    return { ok: false, error: "Não é possível excluir a sua própria conta." };
+    return { ok: false, error: "Não é possível excluir o seu próprio cliente." };
   }
   if (tenant.status !== "suspended") {
-    return { ok: false, error: "Suspenda a conta antes de excluí-la." };
+    return { ok: false, error: "Suspenda o cliente antes de excluí-lo." };
   }
 
   const admins = tenant.users.filter((u) => u.role === "SUPERADMIN");
@@ -220,9 +220,10 @@ export async function deleteTenantAccount(tenantId: string): Promise<DeleteTenan
   });
 
   await deleteTenant(tenantId);
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
-  return { ok: true };
+  // A exclusão parte da ficha, que deixou de existir.
+  redirect("/admin/clientes");
 }
 
 export async function changePlan(tenantId: string, planKey: PlanKey) {
@@ -244,7 +245,7 @@ export async function changePlan(tenantId: string, planKey: PlanKey) {
     tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
 }
 
@@ -268,7 +269,7 @@ export async function setTenantUsageLimit(tenantId: string, limit: number | null
     tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
 }
 
@@ -293,7 +294,7 @@ export async function setTenantTeamLimits(tenantId: string, limits: unknown): Pr
     where: { id: tenantId },
     select: { name: true, userLimitOverride: true, unitLimitOverride: true, whatsappNumberLimitOverride: true },
   });
-  if (!before) return { ok: false, error: "Conta não encontrada." };
+  if (!before) return { ok: false, error: "Cliente não encontrado." };
 
   await adminSetTeamLimits(tenantId, parsed.data);
   await recordChange({
@@ -308,9 +309,9 @@ export async function setTenantTeamLimits(tenantId: string, limits: unknown): Pr
     tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
-  return { ok: true, info: "Limites da conta atualizados." };
+  return { ok: true, info: "Limites do cliente atualizados." };
 }
 
 /**
@@ -342,7 +343,7 @@ export async function setTenantPriceOverride(tenantId: string, priceCents: numbe
     tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
   // O relatório do cliente mostra o valor novo sem esperar o cache expirar.
   revalidatePath("/relatorios");
@@ -373,7 +374,7 @@ export async function setTenantTrial(tenantId: string, days: number | null) {
     tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
 }
 
@@ -408,7 +409,7 @@ export async function setTenantMetaWhatsappEnabled(
       whatsappInstances: { select: { provider: true, status: true } },
     },
   });
-  if (!before) return { ok: false, error: "Conta não encontrada." };
+  if (!before) return { ok: false, error: "Cliente não encontrado." };
 
   const disconnectingMeta =
     !enabled &&
@@ -437,17 +438,17 @@ export async function setTenantMetaWhatsappEnabled(
     tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
   revalidatePath("/integracoes");
   revalidatePath("/inicio");
   return {
     ok: true,
     info: enabled
-      ? "API oficial da Meta liberada para esta conta."
+      ? "API oficial da Meta liberada para este cliente."
       : disconnectingMeta
         ? "API oficial ocultada e conexão Meta interrompida. As credenciais foram preservadas."
-        : "API oficial da Meta ocultada para esta conta.",
+        : "API oficial da Meta ocultada para este cliente.",
   };
 }
 
@@ -475,7 +476,7 @@ export async function setTenantEvolutionWhatsappEnabled(
     where: { id: tenantId },
     select: { name: true, evolutionWhatsappEnabled: true },
   });
-  if (!before) return { ok: false, error: "Conta não encontrada." };
+  if (!before) return { ok: false, error: "Cliente não encontrado." };
 
   if (before.evolutionWhatsappEnabled !== enabled) {
     await prisma.tenant.update({
@@ -496,14 +497,14 @@ export async function setTenantEvolutionWhatsappEnabled(
     });
   }
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
   revalidatePath("/integracoes");
   revalidatePath("/inicio");
   return {
     ok: true,
     info: enabled
-      ? "WhatsApp por QR liberado para esta conta."
+      ? "WhatsApp por QR liberado para este cliente."
       : "WhatsApp por QR desligado. A sessão foi mantida e volta ao reativar.",
   };
 }
@@ -522,7 +523,7 @@ export async function setTenantCrmEnabled(
     return { ok: false, code: "forbidden", error: "O acesso ao CRM é gerenciado pelo superadministrador." };
   }
   if (typeof tenantId !== "string" || !tenantId.trim() || typeof enabled !== "boolean") {
-    return { ok: false, code: "validation", error: "Informe uma conta e um estado válidos para o CRM." };
+    return { ok: false, code: "validation", error: "Informe um cliente e um estado válidos para o CRM." };
   }
 
   let result: Awaited<ReturnType<typeof setCrmEnabled>>;
@@ -533,17 +534,17 @@ export async function setTenantCrmEnabled(
     return { ok: false, code: "server", error: "Não foi possível salvar o acesso ao CRM. Tente novamente." };
   }
 
-  if (result === "not_found") return { ok: false, code: "validation", error: "Conta não encontrada." };
+  if (result === "not_found") return { ok: false, code: "validation", error: "Cliente não encontrado." };
   if (result === "inactive") {
-    return { ok: false, code: "validation", error: "Reative a conta antes de liberar o CRM." };
+    return { ok: false, code: "validation", error: "Reative o cliente antes de liberar o CRM." };
   }
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   if (result === "superseded") {
     return {
       ok: false,
       code: "validation",
-      error: "Outra solicitação de acesso ao CRM foi iniciada para esta conta. Confira o estado atual.",
+      error: "Outra solicitação de acesso ao CRM foi iniciada para este cliente. Confira o estado atual.",
     };
   }
   if (result === "changed") {
@@ -558,7 +559,7 @@ export async function setTenantCrmEnabled(
     revalidatePath("/crm");
     revalidatePath("/inicio");
   }
-  return { ok: true, info: enabled ? "CRM liberado para esta conta." : "Acesso ao CRM desativado." };
+  return { ok: true, info: enabled ? "CRM liberado para este cliente." : "Acesso ao CRM desativado." };
 }
 
 export type CreateAccountResult = {
@@ -570,7 +571,7 @@ export type CreateAccountResult = {
 };
 
 const createAccountSchema = z.object({
-  tenantName: z.string().trim().min(1, "Informe o nome da conta"),
+  tenantName: z.string().trim().min(1, "Informe o nome do cliente"),
   email: z.string().trim().toLowerCase().email("E-mail inválido"),
   // Vazio = gerar senha provisória (que já nasce dentro da política); qualquer
   // senha digitada segue a mesma regra de todo mundo.
@@ -619,7 +620,7 @@ export async function createAccount(
     tenantId: created?.id ?? null,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
   return { ok: true, email: parsed.data.email, tempPassword: result.tempPassword };
 }
@@ -656,7 +657,7 @@ export async function adminChangeUserPassword(
     tenantId: result.tenantId,
   });
 
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/admin/logs");
   return { ok: true, email: result.email, tempPassword: result.tempPassword };
 }
@@ -970,7 +971,7 @@ export async function impersonateUser(userId: string): Promise<ImpersonateResult
   }
   const tenant = await prisma.tenant.findUnique({ where: { id: user.tenantId }, select: { status: true } });
   if (tenant?.status === "suspended") {
-    return { ok: false, error: "Conta suspensa — reative-a antes de personificar." };
+    return { ok: false, error: "Cliente suspenso — reative antes de personificar." };
   }
 
   // Registrado ANTES de o cookie existir: com a personificação já ativa,
@@ -1005,8 +1006,8 @@ export async function stopImpersonation() {
   });
 
   await clearImpersonation();
-  revalidatePath("/admin/contas");
-  redirect("/admin/contas");
+  revalidatePath("/admin/clientes");
+  redirect("/admin/clientes");
 }
 
 /* ------------------------------------------------------------------ *
@@ -1038,7 +1039,7 @@ export async function revertAuditEvent(logId: string): Promise<RevertResultActio
   // documento, contato. Revalidar só /admin/logs deixaria o admin olhando um
   // painel de contas que ainda mostra o valor antigo.
   revalidatePath("/admin/logs");
-  revalidatePath("/admin/contas");
+  revalidatePath("/admin/clientes");
   revalidatePath("/inicio");
   revalidatePath("/agentes");
   return { ok: true, info: result.info };

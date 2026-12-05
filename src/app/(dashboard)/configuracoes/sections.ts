@@ -1,3 +1,4 @@
+import type { SectionIcon } from "@/components/ui/section-nav";
 import { hasPermission } from "@/lib/permissions";
 
 /**
@@ -6,7 +7,7 @@ import { hasPermission } from "@/lib/permissions";
  */
 export type SettingsSectionKey = "perfil" | "seguranca" | "plano" | "atendimento" | "status";
 
-export type SettingsIcon = "profile" | "security" | "plan" | "service" | "status" | "team" | "units" | "integrations";
+export type SettingsIcon = Extract<SectionIcon, "profile" | "security" | "plan" | "service" | "status" | "team" | "units" | "integrations">;
 
 export type SettingsItem = { key: string; href: string; label: string; icon: SettingsIcon };
 export type SettingsGroup = { label: string; items: SettingsItem[] };

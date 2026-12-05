@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  *
  * Sempre carrega texto — cor nunca é o único indicador (skill design-ui, §4).
  * Substitui as ~8 pílulas `rounded-full px-2 py-0.5 font-mono text-[9px]…`
- * que estavam copiadas entre admin/contas, admin/ia, agentes e conversas, cada
+ * que estavam copiadas entre admin/clientes, admin/ia, agentes e conversas, cada
  * uma com um tamanho de fonte diferente (9, 10 e 11px para o mesmo papel).
  * Agora é o degrau `text-micro` do tema, um só.
  */

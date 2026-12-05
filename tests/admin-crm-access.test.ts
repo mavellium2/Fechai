@@ -50,7 +50,7 @@ describe("liberação do CRM pelo admin", () => {
 
     await expect(setTenantCrmEnabled("conta-1", true)).resolves.toMatchObject({ ok: false });
     await expect(setTenantCrmEnabled("conta-1", true)).resolves.toMatchObject({ ok: true });
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/contas");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/clientes");
     expect(mocks.recordChange).not.toHaveBeenCalled();
   });
 });

@@ -64,4 +64,4 @@ próprios leads já captados, o que não converte, irrita.
 `setTenantPlan` mantém a data coerente com o plano: assinar um plano pago limpa `trialEndsAt`
 (senão um trial vencido pendurado calaria a IA de quem acabou de pagar); voltar para um plano de
 teste reabre a janela a partir de agora. O superadmin estende ou encerra por conta em
-/admin/contas (`setTenantTrial` → `adminSetTrialEndsAt`).
+/admin/clientes (`setTenantTrial` → `adminSetTrialEndsAt`).

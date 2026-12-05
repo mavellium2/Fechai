@@ -9,6 +9,7 @@ import { getUsageSummary } from "@/modules/billing/usage";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
 import { Button } from "@/components/ui/button";
 import { PanelShell } from "@/components/shell/PanelShell";
+import { UsageBeacon } from "@/components/shell/UsageBeacon";
 import { ImpersonationBanner } from "@/components/shell/ImpersonationBanner";
 import { stopImpersonation } from "@/app/(admin)/actions";
 import type { NavItem } from "@/components/shell/ShellNav";
@@ -173,6 +174,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       usage={usage}
       banner={impersonating ? <ImpersonationBanner email={session.user.email ?? ""} /> : undefined}
     >
+      {!impersonating && <UsageBeacon />}
       {children}
     </PanelShell>
   );

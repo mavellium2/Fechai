@@ -33,7 +33,7 @@ e não podem ser escolhidos (`contact-search.ts`, sempre com `tenantId`).
 ## Acesso e configuração
 
 - O menu desktop/celular aparece apenas para quem usa o produto e tem
-  `Tenant.metaWhatsappEnabled = true`, liberado em `/admin/contas`.
+  `Tenant.metaWhatsappEnabled = true`, liberado em `/admin/clientes`.
 - Layout, página e todas as actions usam `requireBroadcastAccess()` ou
   `requireBroadcastActor()`: acesso ao produto, conta ativa e Meta habilitada.
   Sem liberação, até o acesso direto é recusado. O tenant vem da sessão.

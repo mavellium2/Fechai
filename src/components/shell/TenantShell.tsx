@@ -111,7 +111,7 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
           <div className="tenant-account-menu">
             <p className="tenant-account-note truncate px-3 py-2 text-xs" title={userLabel}>{userLabel}</p>
             {usage && <p className="tenant-account-note px-3 pb-2 text-xs">{usage.used.toLocaleString("pt-BR")} de {usage.limit.toLocaleString("pt-BR")} respostas{usage.isTrial ? ` · ${usage.trialExpired ? "teste encerrado" : `${usage.trialDaysLeft ?? 0} dias de teste`}` : ""}</p>}
-            <Link href={accountHref}><Settings size={16} aria-hidden />{context === "admin" ? "Contas da plataforma" : "Configurações"}</Link>
+            <Link href={accountHref}><Settings size={16} aria-hidden />{context === "admin" ? "Clientes" : "Configurações"}</Link>
             <form action={signOutAction} onSubmit={onSignOut} data-leave-page><button type="submit"><LogOut size={16} aria-hidden />Sair da conta</button></form>
           </div>
         </details>
@@ -121,7 +121,7 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
         <div className="tenant-mobile-header">
           <MobileNav items={navItems} title="fechai" subtitle={brandSubtitle} usage={usage} variant="tenant" themeControl={<TenantThemeToggle />} />
           <Link href={brandHref} className="tenant-wordmark font-display font-bold">fechai<span>.</span></Link>
-          <Link href={accountHref} aria-label={context === "admin" ? "Contas da plataforma" : "Configurações da conta"} className="tenant-avatar">{avatar}</Link>
+          <Link href={accountHref} aria-label={context === "admin" ? "Clientes" : "Configurações da conta"} className="tenant-avatar">{avatar}</Link>
         </div>
         {context === "admin" && <header className="tenant-admin-header">
           <div className="tenant-admin-identity"><span className="tenant-admin-badge">Administração</span><span className="tenant-admin-user" title={userLabel}>{userLabel}</span></div>

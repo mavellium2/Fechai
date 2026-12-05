@@ -101,7 +101,7 @@ export default auth((req) => {
   const { nextUrl, auth: session } = req;
 
   if (session?.user && GUEST_ONLY_ROUTES.has(nextUrl.pathname)) {
-    const dest = session.user.role === "SUPERADMIN" ? "/admin/contas" : "/inicio";
+    const dest = session.user.role === "SUPERADMIN" ? "/admin/clientes" : "/inicio";
     return captureReferral(req, NextResponse.redirect(new URL(dest, nextUrl)));
   }
 

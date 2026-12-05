@@ -1,10 +1,10 @@
-# Gestão de contas
+# Gestão de clientes
 
-Permite ao superadmin criar, gerenciar e inspecionar contas, ajustar recursos e exportar dados para suporte.
+Permite ao superadmin criar, gerenciar e inspecionar clientes (menu “Clientes”), ajustar recursos e exportar dados para suporte.
 
 | Aspecto | Onde |
 | --- | --- |
-| Entrada | `/admin/contas` e `GET /api/admin/tenants/[id]/export` |
+| Entrada | `/admin/clientes` e `GET /api/admin/tenants/[id]/export` |
 | Acesso | Superadmin. O download confere a sessão real mesmo durante personificação. |
 | Código | [Serviço](../../../src/modules/admin/service.ts), [ações](../../../src/app/(admin)/actions.ts) |
 

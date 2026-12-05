@@ -249,7 +249,7 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
         {/*
           `SelectMenu` no lugar do `<select>` nativo: o menu do sistema abre
           claro sobre este painel escuro e ignora os tokens da marca (mesmo
-          motivo do formulário de conta em admin/contas). O rótulo é o `<p>`
+          motivo do formulário de conta em admin/clientes). O rótulo é o `<p>`
           abaixo, referenciado via `labelledBy` — não o `<label>` do `Field`,
           que não tem `id` próprio (ele associa pelo `htmlFor` de um controle
           nativo, que o `SelectMenu` não é).

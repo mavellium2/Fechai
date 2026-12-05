@@ -39,7 +39,7 @@ export function CrmAccess({ tenantId, tenantName, enabled, active }: {
           <p id={helpId} className="mt-1 text-sm text-white/50">
             {active || enabled
               ? "Ao liberar, o sistema prepara o pipeline e classifica os leads existentes. Desativar mantém as etapas e o histórico."
-              : "Reative a conta antes de liberar o CRM."}
+              : "Reative o cliente antes de liberar o CRM."}
           </p>
         </div>
         <Switch

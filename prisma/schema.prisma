@@ -41,6 +41,9 @@ enum PlanKey {
 
 model Tenant {
   id        String   @id @default(cuid())
+  media     ClientMedia[]
+  clientEvents ClientEvent[]
+  usageHits UsageHit[]
   name      String
   planKey   PlanKey  @default(FREE)
   status    String   @default("active") // active | suspended
@@ -217,6 +220,10 @@ model Tenant {
   /// período coberto: sem medição é "não medido", jamais 100% presumido.
   uptimeTrackedSince        DateTime?
   whatsappIncidents         WhatsappIncident[]
+  /// Perfil de negócio do cliente, preenchido pela Mavellium. Ver `TenantProfile`.
+  profile                   TenantProfile?
+  profileHistory            TenantProfileHistory[]
+  clientPeople              ClientPerson[]
 }
 
 /// Pergunta que o agente não soube responder (P-87), agrupada por semelhança.
@@ -964,6 +971,7 @@ model User {
   googleLinkedAt DateTime?
 
   passwordResetTokens   PasswordResetToken[]
+  clientPerson          ClientPerson?
   crmTasks              LeadTask[]
   assignedConversations Conversation[]
   /// WhatsApp pessoal confirmado para o grupo de transbordo (CRM-05).
@@ -2814,4 +2822,163 @@ model AgentChangeProposal {
 
   @@index([tenantId, status])
   @@index([agentId])
+}
+
+/// Quem é o cliente (docs/SDD/perfil-clientes.md). Só o superadmin lê e edita.
+/// Cidade e UF continuam no `Tenant`; plano e cota também.
+/// Opções (nicho, especialidades, modelo) são texto, validadas em
+/// `modules/client-profile`: tirar valor de enum com `db push` perde dado.
+model TenantProfile {
+  id       String @id @default(cuid())
+  tenantId String @unique
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Identificação
+  tradeName String?
+  legalName String?
+  /// Só dígitos.
+  cnpj      String? @unique
+  /// Data de abertura da empresa, "AAAA-MM-DD" (sem fuso).
+  foundedOn String?
+  /// [{ code, description }], o primeiro é o principal.
+  cnaes       Json?
+  /// Porte, natureza jurídica, capital social (centavos) e Simples, pela Receita.
+  companyData Json?
+
+  // Negócio
+  niche             String?
+  nicheOther        String?
+  specialties       String[] @default([])
+  serviceModel      String?
+  unitCount         Int?
+  professionalCount Int?
+  attendantCount    Int?
+  /// Por dia da semana: { mon: { closed, open, close } }.
+  openingHours      Json?
+
+  /// Parceiros, momento e identidade visual (`modules/client-profile/context.ts`).
+  context Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Uma linha por campo do perfil que mudou, gravada na mesma transação.
+model TenantProfileHistory {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  section        String // identification | business | team
+  field          String
+  oldValue       Json?
+  newValue       Json?
+  source         String // cadastro | admin | pesquisa | sistema
+  /// Sem relação de propósito: o rótulo sobrevive à exclusão do usuário.
+  changedById    String?
+  changedByLabel String?
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, section, createdAt])
+}
+
+/// Pessoa da equipe do cliente, com ou sem login (menu Equipe da ficha).
+/// Informação da Mavellium sobre quem é quem: não dá nem tira acesso. Com login,
+/// nome e e-mail valem os do `User`; a cópia fica se o login for excluído, e por
+/// isso este vínculo não impede a exclusão (fora de `memberLinks` de propósito).
+model ClientPerson {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId     String?  @unique
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name       String
+  email      String?
+  phone      String? // só dígitos
+  /// Funções da pessoa (`JobRole.id`), na ordem escolhida: a primeira com prefixo vale no nome.
+  jobRoleIds String[] @default([])
+  /// masculino | feminino; escolhe a forma do prefixo ("Dr." ou "Dra.").
+  sex        String?
+  /// Nascimento, "AAAA-MM-DD" (sem fuso).
+  birthDate  String?
+  buyingRole String? // decisor | influenciador | usuario
+  /// Foto de quem não tem login; com login, vale `User.avatarUrl`.
+  avatarUrl  String?
+  /// Interno da Mavellium: como abordar, rotina e último contato
+  /// (`modules/client-profile/relationship.ts`).
+  relationship Json?
+  /// Contatos principais do cliente, na ordem de abordagem: 1 = quem conquistar
+  /// primeiro. null = não é contato principal. Sequência sem buracos ao salvar.
+  contactRank Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId])
+}
+
+/// Função de uma pessoa do cliente, valendo para o sistema todo (menu Funções do
+/// admin). O prefixo, quando há, aparece antes do nome ("Dr. Calebe").
+model JobRole {
+  id             String   @id @default(cuid())
+  name           String
+  /// Nome sem acento e em minúsculas: impede "Recepção" e "recepcao" juntas.
+  key            String   @unique
+  prefix         String?
+  prefixFeminine String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+/// Arquivo do cliente (logo, identidade visual, fotos), na CDN.
+model ClientMedia {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  kind           String // logo | identidade | foto | outro
+  title          String
+  url            String
+  mime           String
+  size           Int
+  createdByLabel String?
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+/// Aberturas de tela do painel por pessoa, somadas por hora (`modules/product-usage`).
+/// `userId` sem relação: não pode impedir a exclusão do usuário.
+model UsageHit {
+  id       String   @id @default(cuid())
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId   String
+  area     String
+  hour     DateTime
+  views    Int      @default(1)
+
+  @@unique([tenantId, userId, area, hour])
+  @@index([tenantId, hour])
+}
+
+/// Registro da Mavellium sobre o cliente: reunião, decisão, problema etc.
+/// (`modules/client-profile/timeline.ts`). Interno: o cliente não vê.
+model ClientEvent {
+  id              String   @id @default(cuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  kind            String
+  /// "AAAA-MM-DD": quando aconteceu.
+  occurredOn      String
+  title           String
+  details         String?
+  nextSteps       String?
+  /// Quem da clínica participou: id do login ou de `ClientPerson`.
+  participantKeys String[] @default([])
+  resolved        Boolean  @default(false)
+  resolution      String?
+  createdById     String?
+  createdByLabel  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([tenantId, occurredOn])
 }

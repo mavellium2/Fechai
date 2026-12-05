@@ -6,6 +6,6 @@
 | Controles da conta | `AttendanceControls` gerencia atendimento e grupos. Os números bloqueados ficam em `/configuracoes` (`WhatsappBlocklist`), porque valem para a conta inteira: todos os agentes, QR e Meta. A Meta oferece a opção de manter o número só para Disparos. |
 | QR desativado | A conta com conexão anterior recebe o aviso de desativação, sem QR nem botão. Conta que nunca conectou fica sem o card correspondente. |
 | Recuperação do histórico | `WhatsappHistoryRecovery` aparece na conta ativa personificada pelo superadmin quando há QR liberado e instância. |
-| `/admin/contas` | O superadmin libera cada provedor para a conta. |
+| `/admin/clientes` | O superadmin libera cada provedor para a conta. |
 
 Links antigos de `/whatsapp` levam às Integrações. [Página de integrações](../../../src/app/(dashboard)/integracoes/page.tsx) · [Cadastro da Meta](META_COEXISTENCIA.md)

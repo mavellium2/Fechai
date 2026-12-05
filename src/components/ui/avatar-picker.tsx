@@ -4,7 +4,9 @@ import { useRef } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSaveFeedback } from "@/components/ui/toast";
-import { removeAvatar, updateAvatar } from "./actions";
+import { cn } from "@/lib/utils";
+
+type Result = { ok: boolean; error?: string; info?: string; code?: "validation" | "auth" | "forbidden" | "network" | "server" };
 
 const SIDE = 512;
 const MAX_ORIGINAL_BYTES = 10 * 1024 * 1024;
@@ -24,7 +26,15 @@ async function squarePhoto(file: File): Promise<Blob> {
   );
 }
 
-export function AvatarPicker({ url, initials }: { url: string | null; initials: string }) {
+/** Foto redonda que troca ao clicar. Usada na própria conta e nas pessoas dos clientes (admin). */
+export function AvatarPicker({ url, initials, upload, remove, className }: {
+  url: string | null;
+  initials: string;
+  upload: (data: FormData) => Promise<Result>;
+  remove: () => Promise<Result>;
+  /** Tamanho e posição do círculo; o padrão é o da tela Perfil. */
+  className?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const photo = useSaveFeedback({ entity: "foto", gender: "f", action: "update" });
 
@@ -39,7 +49,7 @@ export function AvatarPicker({ url, initials }: { url: string | null; initials: 
       }
       const data = new FormData();
       data.set("photo", blob, "foto");
-      return updateAvatar(data);
+      return upload(data);
     });
   }
 
@@ -50,7 +60,7 @@ export function AvatarPicker({ url, initials }: { url: string | null; initials: 
         onClick={() => input.current?.click()}
         disabled={photo.saving}
         aria-label={url ? "Trocar foto de perfil" : "Adicionar foto de perfil"}
-        className="group relative h-20 w-20 cursor-pointer overflow-hidden rounded-full bg-iris shadow-md focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+        className={cn("group relative h-20 w-20 cursor-pointer overflow-hidden rounded-full bg-iris shadow-md focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60", className)}
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +90,7 @@ export function AvatarPicker({ url, initials }: { url: string | null; initials: 
         }}
       />
       {url && (
-        <Button type="button" variant="ghost" size="sm" disabled={photo.saving} onClick={() => void photo.run(removeAvatar)}>
+        <Button type="button" variant="ghost" size="sm" disabled={photo.saving} onClick={() => void photo.run(remove)}>
           Remover
         </Button>
       )}
