@@ -37,6 +37,7 @@ export const handoffGroupText = {
   returned: (name: string) => `↩️ Lead devolvido para a IA por ${name}`,
   transferred: (to: string, by: string) => `🔁 Transferido para ${to} por ${by}`,
   resolved: (name: string) => `✅ ${name} resolveu pelo Fechai`,
+  closed: (name: string) => `✔️ ${name} encerrou o atendimento pelo Fechai`,
   released: (name: string) => `📥 ${name} liberou para a fila. Responda "assumo" a esta mensagem para assumir.`,
 };
 
@@ -177,7 +178,7 @@ export async function returnConversationToAi(input: {
   const at = new Date();
   const res = await prisma.conversation.updateMany({
     where: { id: conversationId, tenantId },
-    data: { agentId, agentPaused: false, needsHuman: false, assignedUserId: null, assignedAt: null },
+    data: { agentId, agentPaused: false, needsHuman: false, assignedUserId: null, assignedAt: null, closedAt: null },
   });
   if (res.count === 0) return { status: "unavailable" };
   if (conversation.assignedUserId && actorUserId && !conversation.isTest) {

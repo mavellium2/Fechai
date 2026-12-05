@@ -1,5 +1,9 @@
 # CRM nativo — Histórico
 
+## 2026-12-05 — Transbordo na Fila de atendimento
+
+**Indicadores do transbordo** e **Prazos do transbordo** saíram do topo do CRM e passaram para a [Fila de atendimento](../../atendimento/conversas/telas.md). Os endereços `/crm/indicadores` e `/crm/transbordo` não mudaram. As colunas e o quadro seguem como antes.
+
 ## 2026-12-05 — Base dos funis de oportunidades
 
 Primeira etapa da [spec de contatos e oportunidades](../../SDD/contatos-oportunidades.md): um contato passa a poder ter vários negócios, em funis com nomes de clínica. Entraram o modelo `Opportunity`, o tipo do funil, o resultado e a identidade das etapas, `Conversation.closedAt` e a criação dos funis padrão ([módulo](../../../src/modules/opportunities/README.md)). Nenhuma tela mudou e nenhuma conta recebeu funil. `setLeadStage` passou a aceitar só etapa do pipeline `default`. Schema novo, apenas com acréscimos: `db push` + `generate` nos dois processos (web e worker).

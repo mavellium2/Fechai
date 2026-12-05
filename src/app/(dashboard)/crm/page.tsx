@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChartNoAxesColumn, Settings2, Timer } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
@@ -54,8 +54,6 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
         actions={<div className="flex min-w-0 flex-nowrap items-center gap-2">
           <CrmGlobalSearch params={params} term={searches.global} />
           <CrmFiltersButton filters={filters} />
-          <ButtonLink href="/crm/indicadores" variant="action" size="icon" aria-label="Indicadores do transbordo" title="Indicadores do transbordo" className="size-10 xl:h-10 xl:w-auto xl:px-4"><ChartNoAxesColumn size={16} aria-hidden /><span className="hidden xl:inline">Indicadores do transbordo</span></ButtonLink>
-          {canConfigure && <ButtonLink href="/crm/transbordo" variant="action" size="icon" aria-label="Prazos do transbordo" title="Prazos do transbordo" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Timer size={16} aria-hidden /><span className="hidden xl:inline">Prazos do transbordo</span></ButtonLink>}
           {canConfigure && <ButtonLink href="/crm/etapas" variant="action" size="icon" aria-label="Configurar etapas" title="Configurar etapas" className="size-10 xl:h-10 xl:w-auto xl:px-4"><Settings2 size={16} aria-hidden /><span className="hidden xl:inline">Configurar etapas</span></ButtonLink>}
           <CrmShortcutsHelp readOnly={readOnly} />
         </div>}

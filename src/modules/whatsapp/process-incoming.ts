@@ -301,7 +301,7 @@ export async function processIncomingWhatsapp(
     );
     await prisma.conversation.update({
       where: { tenantId, id: conversation.id },
-      data: { needsHuman: false, agentPaused: true },
+      data: { needsHuman: false, agentPaused: true, closedAt: null },
     });
     // Alguém da equipe respondeu pelo celular: a espera acabou.
     const repliedAt = sent?.createdAt ?? new Date();
