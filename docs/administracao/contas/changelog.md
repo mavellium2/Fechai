@@ -1,5 +1,21 @@
 # Gestão de contas — Histórico
 
+## 2026-12-05 — Sem responsável por cliente
+
+Saíram o **Responsável na Mavellium** da ficha, da lista e da conta do preenchimento: não há responsável por cliente. A coluna `TenantProfile.mavelliumOwnerId` fica sem uso. Sem mudança no banco.
+
+## 2026-12-05 — Dar e tirar SuperAdmin
+
+Em `/admin/usuarios`, **Tornar SuperAdmin** e **Remover SuperAdmin**, com aviso do que muda. Quem está numa conta de cliente com outras pessoas é movido para a conta de quem promove; único Dono ou pessoa com histórico no cliente não é movida. Ninguém muda o próprio acesso, as sessões caem e fica nos logs. Sem mudança no banco.
+
+## 2026-12-05 — SuperAdmin cria usuários
+
+**Novo usuário** em `/admin/usuarios` e na Equipe da ficha, e **Criar acesso** para a pessoa já cadastrada sem login (o cadastro é vinculado, sem duplicar). Nome, e-mail, cargo e senha temporária, com o mesmo limite do plano e e-mail único. Não cria SuperAdmin. Sem mudança no banco.
+
+## 2026-12-05 — Por que fecharam e comparação de clientes
+
+A ficha ganha **Por que fecharam**: motivos da compra, o que quase impediu e se queremos mais clientes assim. O menu **Comparar** (`/admin/comparar`) mostra o que os clientes têm em comum, com recorte pelo perfil desejado ou por qualquer resposta, as explicações escritas e a tabela lado a lado. Sem mudança no banco.
+
 ## 2026-12-05 — Empresas e softwares dos clientes
 
 Em **Parceiros e momento**, marketing, tráfego pago, sistema de gestão e atendimento/CRM viram registros com período; trocar guarda o anterior e o motivo da saída, e as trocas entram no Histórico. Menu **Empresas**: cada agência ou software cadastrado uma vez, com contatos, quem usa e quem saiu. O texto livre anotado antes continua aparecendo até a empresa ser cadastrada. Tabelas `SupplierCompany` e `ClientSupplier`: `db push` + `generate`.

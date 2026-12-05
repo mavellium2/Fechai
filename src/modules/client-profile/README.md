@@ -4,7 +4,7 @@ Quem é o cliente da Mavellium. Especificação: [SDD do perfil](../../../docs/S
 
 - `niches.ts`: opções por nicho. Nicho novo é uma entrada aqui.
 - `insights.ts`: oferta e público, atendimento e ponto de partida, numa lista que gera tela, validação, histórico e Perfil.
-- `completeness.ts` e `summary-service.ts`: quanto do perfil está preenchido e o responsável na Mavellium, na ficha e na lista.
+- `completeness.ts` e `summary-service.ts`: quanto do perfil está preenchido, na ficha e na lista. Não há responsável por cliente.
 - A ficha responde **quem é o cliente** e vai alimentar o ICP. Tarefas, prazos e funil são do CRM, fora daqui.
 - `fields.ts`: seções, validação, diferença entre versões e texto do histórico (sem Prisma).
 - `relationship.ts`: o que a Mavellium registra sobre cada pessoa (como abordar, rotina, redes, último contato). Interno: nunca vai para tela ou API do cliente.
@@ -19,3 +19,7 @@ Só o superadmin lê e edita. O endereço (CEP a UF) fica no `Tenant`; o CEP pre
 ## Empresas e softwares
 
 `suppliers.ts` e `suppliers-service.ts`. `SupplierCompany` vale para o sistema todo (nome único por `supplierKey`); `ClientSupplier` liga o cliente a ela em um serviço, com período e motivo da saída. Um atual por serviço: registrar outro encerra o anterior. `companyId` nulo é "não tem". Os textos livres antigos (`marketingCompany`, `trafficCompany`, `managementSystem`) continuam lidos até haver registro.
+
+## Comparar clientes
+
+`compare.ts` (puro) transforma cada perfil em respostas comparáveis, com faixas para números; `compare-service.ts` lê todos os clientes. Atributo novo é uma entrada em `ATTRIBUTES`. "Perfil que queremos" é `idealFit = "sim"`.

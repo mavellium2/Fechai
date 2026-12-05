@@ -3,7 +3,7 @@ import { calendarDateLabel, isPastDate } from "@/lib/calendar-date";
 import { formatBRL } from "@/lib/format";
 
 /**
- * O que a Mavellium precisa entender do negócio: oferta e público, como atendem
+ * O que a Mavellium precisa entender do negócio: por que compraram, oferta e público, como atendem
  * e o ponto de partida. Campo novo é só uma entrada aqui: a tela, a validação,
  * o histórico e o Perfil saem desta lista. Fica em `TenantProfile.context`, como
  * texto (várias escolhas separadas por vírgula). Importável por client component.
@@ -13,7 +13,7 @@ export type Option = { value: string; label: string };
 export type InsightKind = "text" | "area" | "choice" | "multi" | "money" | "number" | "percent" | "date" | "link";
 export type InsightField = { key: string; label: string; kind: InsightKind; options?: Option[]; placeholder?: string };
 export type InsightSection = { title: string; groups: { title: string; fields: InsightField[] }[] };
-export const INSIGHT_KEYS = ["market", "service", "baseline"] as const;
+export const INSIGHT_KEYS = ["purchase", "market", "service", "baseline"] as const;
 export type InsightKey = (typeof INSIGHT_KEYS)[number];
 
 const options = (...pairs: [string, string][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
@@ -22,6 +22,21 @@ const CHANNELS = options(["whatsapp", "WhatsApp"], ["telefone", "Telefone"], ["i
 const NONE = "nenhum";
 
 export const INSIGHTS: Record<InsightKey, InsightSection> = {
+  purchase: {
+    title: "Por que fecharam",
+    groups: [
+      { title: "A decisão", fields: [
+        { key: "buyReasons", label: "Por que fecharam com a gente", kind: "multi", options: options(["demora", "Demora para responder"], ["volume", "Mensagens demais para a equipe"], ["fora_horario", "Atender fora do horário"], ["faltas", "Faltas e confirmações"], ["orcamentos", "Orçamentos parados"], ["organizacao", "Organizar o atendimento"], ["numeros", "Enxergar resultados"], ["confianca", "Confiança ou indicação"], ["outro", "Outro motivo"]) },
+        { key: "buyBlockers", label: "O que quase impediu", kind: "multi", options: options(["preco", "Preço"], ["medo_ia", "Receio da IA falar com o paciente"], ["equipe", "Resistência da equipe"], ["troca", "Trabalho de trocar de ferramenta"], ["integracao", "Integração com o sistema deles"], ["resultado", "Dúvida sobre o resultado"], ["tempo", "Falta de tempo para implantar"], ["decisor", "Convencer quem decide"], ["outro", "Outro receio"], [NONE, "Nada, fecharam direto"]) },
+        { key: "buyReasonNotes", label: "Nas palavras deles", kind: "area", placeholder: "A dor, o que disseram quando fecharam" },
+        { key: "buyBlockerNotes", label: "Como o receio apareceu e o que resolveu", kind: "area", placeholder: "A objeção e o que fez fechar mesmo assim" },
+      ] },
+      { title: "Para o ICP", fields: [
+        { key: "idealFit", label: "Queremos mais clientes assim?", kind: "choice", options: options(["sim", "Sim, é o perfil que queremos"], ["em_parte", "Em parte"], ["nao", "Não"]) },
+        { key: "idealFitNotes", label: "Por quê", kind: "area", placeholder: "O que torna fácil ou difícil atender um cliente assim" },
+      ] },
+    ],
+  },
   market: {
     title: "Oferta e público",
     groups: [

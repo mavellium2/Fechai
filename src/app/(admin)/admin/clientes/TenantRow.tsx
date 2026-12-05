@@ -129,7 +129,6 @@ export function TenantRow(t: Props) {
 
       <td className="min-w-40 px-4 py-2.5">
         <ProfileProgress percent={t.summary.completeness.percent} />
-        <span className="mt-1 block text-xs text-white/55">{t.summary.ownerName ?? "Sem responsável"}</span>
       </td>
 
       <td className="px-4 py-2.5 text-right">

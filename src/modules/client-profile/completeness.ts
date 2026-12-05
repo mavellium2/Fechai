@@ -23,9 +23,9 @@ export type CompletenessInput = {
 
 export type CompletenessSection = { title: string; /** `?secao=` da ficha. */ param: string; total: number; missing: string[] };
 
-const PARAMS = { market: "oferta", service: "atendimento", baseline: "ponto-de-partida" } as const;
+const PARAMS = { purchase: "compra", market: "oferta", service: "atendimento", baseline: "ponto-de-partida" } as const;
 /** Detalhes que podem não existir: não derrubam a porcentagem. */
-const OPTIONAL = new Set(["complement", "followUpOwner", "baselineNotes"]);
+const OPTIONAL = new Set(["complement", "followUpOwner", "baselineNotes", "buyReasonNotes", "buyBlockerNotes", "idealFitNotes"]);
 
 const filled = (value: unknown) => value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length);
 
@@ -60,7 +60,6 @@ export function completeness(input: CompletenessInput) {
     ]),
     section("Equipe", "equipe", [["Pessoas cadastradas", input.hasPeople || null], ["Contato principal", input.hasMainContact || null]]),
     section("Mídias", "midias", [["Logo", input.hasLogo || null]]),
-    section("Na Mavellium", "preenchimento", [["Responsável na Mavellium", profile.mavelliumOwnerId]]),
   ];
   const total = sections.reduce((sum, item) => sum + item.total, 0);
   const missing = sections.reduce((sum, item) => sum + item.missing.length, 0);

@@ -1375,6 +1375,21 @@ model Lead {
   /// agente, resumo e webhook nunca sobrescrevem `name` (o editado vale).
   /// Limpar o nome na tela volta a null e devolve o nome do WhatsApp.
   nameEditedAt  DateTime?
+  /// Informações da pessoa do contato, preenchidas pela equipe. `name` segue
+  /// sendo o nome completo; `lastName` só separa o sobrenome no formulário.
+  lastName      String?
+  sex           String? // masculino | feminino
+  birthDate     String? // "AAAA-MM-DD"
+  zipCode       String? // 8 dígitos
+  street        String?
+  addressNumber String?
+  complement    String?
+  neighborhood  String?
+  city          String?
+  state         String?
+  /// A equipe mexeu no endereço: o que o contato disser na conversa não
+  /// sobrescreve mais. Mesma ideia de `nameEditedAt`.
+  addressEditedAt DateTime?
   /// O telefone é a identidade do contato no WhatsApp (por onde as mensagens
   /// saem) e nunca é editado pela equipe.
   phone         String
@@ -1408,6 +1423,7 @@ model Lead {
   transitions LeadTransition[]
   leadTags    LeadTag[]
   tasks       LeadTask[]
+  notes       LeadNote[]
 
   conversation  Conversation?
   appointments  Appointment[]
@@ -1456,6 +1472,21 @@ model LeadTag {
 
   @@unique([tenantId, leadId, tagId])
   @@index([tenantId, tagId, leadId])
+}
+
+/// Anotação da equipe no histórico do contato (tela Contatos).
+model LeadNote {
+  id           String   @id @default(cuid())
+  tenantId     String
+  leadId       String
+  lead         Lead     @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  text         String
+  authorUserId String?
+  /// Nome de quem anotou, gravado junto: a pessoa pode sair da equipe.
+  authorLabel  String
+  createdAt    DateTime @default(now())
+
+  @@index([tenantId, leadId, createdAt])
 }
 
 model LeadTask {
@@ -2861,8 +2892,7 @@ model TenantProfile {
   /// Parceiros, momento e identidade visual (`modules/client-profile/context.ts`).
   context Json?
 
-  /// Quem da Mavellium acompanha o cliente (id de um superadmin). Sem relação:
-  /// não pode impedir a exclusão do usuário.
+  /// Sem uso (não há responsável por cliente). Fica porque o `db push` do deploy não apaga coluna.
   mavelliumOwnerId String?
 
   createdAt DateTime @default(now())

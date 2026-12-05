@@ -3,13 +3,15 @@ import { Search, Users } from "lucide-react";
 import { requireSuperadmin } from "@/lib/session";
 import { dateLabel, relativeTime } from "@/lib/format";
 import { TEAM_ROLE_LABELS } from "@/lib/permissions";
-import { listPlatformUsers, PLATFORM_USERS_LIMIT } from "@/modules/admin/service";
+import { listClientOptions, listPlatformUsers, PLATFORM_USERS_LIMIT } from "@/modules/admin/service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, fieldProps } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { SuperadminAccess } from "./SuperadminAccess";
+import { NewUser } from "./NewUser";
 import { UserActions } from "./UserActions";
 
 export const metadata: Metadata = { title: "Usuários" };
@@ -20,7 +22,7 @@ const COLUMNS = ["Nome", "E-mail", "Cliente", "Cargo", "Acesso"];
 export default async function UsuariosPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const session = await requireSuperadmin();
   const q = (await searchParams).q?.trim() ?? "";
-  const users = await listPlatformUsers(q);
+  const [users, clients] = await Promise.all([listPlatformUsers(q), listClientOptions()]);
   const now = new Date();
 
   return (
@@ -29,9 +31,12 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
         eyebrow="admin"
         title="Usuários"
         actions={
-          <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
-            {users.length}{users.length === PLATFORM_USERS_LIMIT ? "+" : ""} {users.length === 1 ? "usuário" : "usuários"}
-          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+              {users.length}{users.length === PLATFORM_USERS_LIMIT ? "+" : ""} {users.length === 1 ? "usuário" : "usuários"}
+            </span>
+            <NewUser clients={clients} />
+          </div>
         }
       />
 
@@ -98,13 +103,16 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
                         : user.lastSeenAt ? `Último acesso ${relativeTime(user.lastSeenAt, now)}` : "Ainda não entrou"}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {!superadmin && (
-                        <UserActions
-                          user={{ id: user.id, email: user.email, role: user.role }}
-                          name={name}
-                          canImpersonate={user.active && !suspended && user.tenantId !== session.user.tenantId}
-                        />
-                      )}
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {user.id !== session.user.id && (superadmin || user.active) && <SuperadminAccess userId={user.id} name={name} isSuperadmin={superadmin} />}
+                        {!superadmin && (
+                          <UserActions
+                            user={{ id: user.id, email: user.email, role: user.role }}
+                            name={name}
+                            canImpersonate={user.active && !suspended && user.tenantId !== session.user.tenantId}
+                          />
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
