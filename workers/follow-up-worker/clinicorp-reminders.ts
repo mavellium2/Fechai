@@ -10,7 +10,7 @@ import {
   listClinicorpCategories,
   type ClinicorpAgendaItem,
 } from "../../src/modules/scheduling/clinicorp";
-import { isReminderTypeAllowed, renderReminder, type ScheduleConfig } from "../../src/modules/scheduling/config";
+import { clinicorpReminderFor, DEFAULT_REMINDER_MINUTES, isReminderTypeAllowed, renderReminder, type ScheduleConfig } from "../../src/modules/scheduling/config";
 import { metaReminderParameters } from "../../src/modules/scheduling/meta-reminder";
 import { dateInZone, dayKeyInZone, timeInZone } from "../../src/modules/scheduling/time";
 import { getBroadcastConnection } from "../../src/modules/broadcasts/connection";
@@ -97,10 +97,11 @@ async function channelsFor(tenantId: string, cfg: ScheduleConfig, preferredInsta
     }
   }
 
-  const meta = cfg.metaReminderTemplate ? pick("meta") : null;
-  if (cfg.metaReminderTemplate && meta) {
+  const template = cfg.metaReminderTemplate ?? (cfg.clinicorpReminderRule?.enabled ? cfg.clinicorpReminderRule.metaTemplate : undefined);
+  const meta = template ? pick("meta") : null;
+  if (template && meta) {
     const connection = await getBroadcastConnection(tenantId, meta.metaPhoneNumberId ?? meta.externalId);
-    if (connection) channels.meta = { kind: "meta", connection, template: cfg.metaReminderTemplate, instanceId: connection.instanceId ?? meta.id };
+    if (connection) channels.meta = { kind: "meta", connection, template, instanceId: connection.instanceId ?? meta.id };
   }
 
   return channels;
@@ -156,7 +157,8 @@ async function remindTenant(tenantId: string, cfg: ScheduleConfig, channels: Cha
   // próxima volta (o try/catch de quem chama não deixa calar as outras contas).
   const pauses = (await loadReminderPauses([tenantId], now)).get(tenantId) ?? [];
   if (activePause(pauses, now)) return counts;
-  const maxLead = Math.max(...cfg.reminders.map((r) => r.minutesBefore + (r.sendTime ? 1440 : 0)));
+  const maxLead = Math.max(...cfg.reminders.map((r) => r.minutesBefore + (r.sendTime ? 1440 : 0)),
+    cfg.clinicorpReminderRule?.enabled ? 2 * DEFAULT_REMINDER_MINUTES : 0);
   // SEG-07: a clínica da integração e a de cada unidade que tem a sua.
   const agenda = await listClinicorpAgendas(tenantId, dayKeyInZone(now, cfg.timezone),
     dayKeyInZone(new Date(now.getTime() + (maxLead + 1440) * 60_000), cfg.timezone), cfg.timezone,
@@ -166,7 +168,8 @@ async function remindTenant(tenantId: string, cfg: ScheduleConfig, channels: Cha
   counts.scanned = upcoming.length;
   const mirrored = await prisma.appointment.findMany({ where: { tenantId, clinicorpAppointmentId: { in: upcoming.map((i) => i.id) } }, select: { clinicorpAppointmentId: true } });
   const ours = new Set(mirrored.map((a) => a.clinicorpAppointmentId));
-  const categories = cfg.reminderAudience === "selected_types" && upcoming.some((i) => i.categoryId) ? await listClinicorpCategories(tenantId) : null;
+  const categories = (cfg.reminderAudience === "selected_types" || cfg.clinicorpReminderRule?.enabled) && upcoming.some((i) => i.categoryId)
+    ? await listClinicorpCategories(tenantId) : null;
   for (const item of upcoming) {
     if (ours.has(item.id)) continue;
     const category = item.categoryId ? categories?.ok ? categories.data.find((c) => c.id === item.categoryId)?.name : null : item.category;
@@ -184,16 +187,23 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
     pauses?: readonly ReminderPause[]; businessIds?: (string | null)[] } = {}) {
   const now = options.now ?? new Date();
   if (item.canceled || item.startsAt <= now || !cfg.reminderEnabled || !cfg.reminders.length) return { sent: false, reason: "inactive" };
+  const fetched = options.category === undefined && item.categoryId ? await listClinicorpCategories(tenantId) : null;
+  const category = options.category !== undefined ? options.category : fetched ? fetched.ok ? fetched.data.find((c) => c.id === item.categoryId)?.name : null : item.category;
+  const special = clinicorpReminderFor(cfg, item, category);
+  const qrCategoryAllowed = !cfg.clinicorpQrEnabled || Boolean(item.categoryId && cfg.clinicorpReminderCategoryIds.includes(item.categoryId));
+  const generalAllowed = isReminderTypeAllowed(cfg, category) && qrCategoryAllowed;
+  const reminders = special ? [special.reminder, ...(generalAllowed
+    ? cfg.reminders.filter((rule) => rule.minutesBefore !== DEFAULT_REMINDER_MINUTES) : [])] : cfg.reminders;
   const legacy = await prisma.clinicorpReminder.findUnique({ where: { tenantId_clinicorpAppointmentId: { tenantId, clinicorpAppointmentId: item.id } } });
   const moved = Boolean(legacy && legacy.startsAt.getTime() !== item.startsAt.getTime());
   const already = legacy && !moved ? legacy.remindersSent : [];
-  const expired = staleReminders({ status: "scheduled", startsAt: item.startsAt, remindersSent: already }, cfg.reminders, now, cfg.timezone)
+  const expired = staleReminders({ status: "scheduled", startsAt: item.startsAt, remindersSent: already }, reminders, now, cfg.timezone)
     .map((r) => r.minutesBefore);
-  const due = dueReminders({ status: "scheduled", startsAt: item.startsAt, remindersSent: options.operation ? [] : already }, cfg.reminders, now, cfg.timezone);
+  const due = dueReminders({ status: "scheduled", startsAt: item.startsAt, remindersSent: options.operation ? [] : already }, reminders, now, cfg.timezone);
   // Envio explícito pode antecipar o horário, mas nunca mudar o dia do modelo.
   // Registrar algo já tratado pela equipe não envia mensagem e preserva esse registro.
   const available = options.operation === "send"
-    ? cfg.reminders.filter((r) => isReminderSendDay(item.startsAt, r, now, cfg.timezone)) : cfg.reminders;
+    ? reminders.filter((r) => isReminderSendDay(item.startsAt, r, now, cfg.timezone)) : reminders;
   const rules = options.operation ? due.length ? due : available : due;
   const toSend = [...rules].sort((a, b) => options.operation && !due.length ? b.minutesBefore - a.minutesBefore : a.minutesBefore - b.minutesBefore)[0];
   if (!options.operation) {
@@ -221,9 +231,8 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
     ...(due.length ? due.map((r) => r.minutesBefore) : [toSend.minutesBefore]),
   ])];
   const key: ReminderKey = { tenantId, sourceKey: `clinicorp:${item.id}`, startsAt: item.startsAt, minutesBefore: toSend.minutesBefore };
-  const fetched = options.category === undefined && item.categoryId ? await listClinicorpCategories(tenantId) : null;
-  const category = options.category !== undefined ? options.category : fetched ? fetched.ok ? fetched.data.find((c) => c.id === item.categoryId)?.name : null : item.category;
-  if (!isReminderTypeAllowed(cfg, category) || (cfg.clinicorpQrEnabled && (!item.categoryId || !cfg.clinicorpReminderCategoryIds.includes(item.categoryId)))) {
+  const selectedSpecial = toSend === special?.reminder ? special : null;
+  if (!selectedSpecial && !generalAllowed) {
     await blockReminder(key, "Esta consulta não tem uma categoria autorizada para confirmação.");
     return { sent: false, reason: "type" };
   }
@@ -252,13 +261,20 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   // Paciente que já conversa por um número: os canais são os daquela linha (SEG-07).
   const instanceId = known?.conversation?.whatsappInstanceId ?? null;
   const channels = instanceId ? await channelsFor(tenantId, cfg, instanceId) : options.channels ?? await channelsFor(tenantId, cfg);
-  const channel = channels && chooseClinicorpReminderChannel(channels, known?.conversation, cfg.clinicorpQrEnabled);
+  const template = selectedSpecial ? selectedSpecial.metaTemplate : cfg.metaReminderTemplate;
+  const availableChannels = channels && { ...channels, meta: channels.meta && template ? { ...channels.meta, template } : undefined };
+  const channel = availableChannels && chooseClinicorpReminderChannel(availableChannels, known?.conversation, cfg.clinicorpQrEnabled);
   if (!channel) { await blockReminder(key, "Conecte o canal do paciente ou habilite as confirmações do Clinicorp pelo QR."); return { sent: false, reason: "channel" }; }
+  if (channel.kind === "evolution" && !qrCategoryAllowed) {
+    await blockReminder(key, "Esta consulta não tem uma categoria autorizada para confirmação pelo QR.");
+    return { sent: false, reason: "type" };
+  }
   const name = item.patientName === CLINICORP_UNNAMED_PATIENT ? "" : item.patientName;
-  const values = { nome: name, data: dateInZone(item.startsAt, cfg.timezone), hora: timeInZone(item.startsAt, cfg.timezone), local: cfg.location };
+  const values = { nome: name, data: dateInZone(item.startsAt, cfg.timezone), hora: timeInZone(item.startsAt, cfg.timezone),
+    local: cfg.location, profissional: selectedSpecial?.professional };
   const parameters = channel.kind === "meta" ? metaReminderParameters(channel.template, values) : null;
   const text = channel.kind === "meta" ? parameters ? renderBroadcast(channel.template, parameters) : "" : renderReminder(toSend.template, {
-    ...values, extras: parseConversationVariables(known?.conversation?.variables) });
+    ...values, extras: { ...parseConversationVariables(known?.conversation?.variables), ...(selectedSpecial ? { profissional: selectedSpecial.professional } : {}) } });
   if (!text) { await blockReminder(key, "Preencha os dados exigidos pela mensagem de confirmação."); return { sent: false, reason: "text" }; }
   const claim = await claimReminder(key);
   if (!claim) return { sent: false, reason: "busy" };
@@ -272,7 +288,8 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   const freshItem = freshAgenda.status === "ok" ? freshAgenda.items.find((a) => a.id === item.id) : null;
   if (!latestConfig || JSON.stringify(latestConfig) !== JSON.stringify(cfg) || !freshItem || freshItem.canceled ||
       freshItem.startsAt.getTime() !== item.startsAt.getTime() || freshItem.categoryId !== item.categoryId ||
-      freshItem.category !== item.category || clinicorpWhatsappPhone(freshItem.phone) !== phone || await isPhoneBlocked(tenantId, phone)) {
+      freshItem.category !== item.category || (cfg.clinicorpReminderRule?.enabled && freshItem.professionalId !== item.professionalId) ||
+      clinicorpWhatsappPhone(freshItem.phone) !== phone || await isPhoneBlocked(tenantId, phone)) {
     await finishReminder(claim, "blocked", { reason: "A configuração ou a consulta mudou. Confira os dados antes do envio." });
     return { sent: false, reason: "changed" };
   }

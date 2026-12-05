@@ -879,6 +879,7 @@ export type ClinicorpAgendaItem = {
   patientName: string;
   phone: string | null;
   professional: string | null;
+  professionalId?: string;
   notes: string | null;
   /** Metadados explícitos, quando presentes na resposta de /appointment/list. */
   categoryId?: string | null;
@@ -1150,13 +1151,16 @@ async function fetchAgenda(
       if (!id || !day || !startsAt) { skipped++; continue; }
       const endsAt = typeof r.toTime === "string" ? parseLocalDateTime(day, r.toTime, timeZone) : null;
 
+      const professionalId = String(r.Dentist_PersonId ?? "");
       items.push({
         id,
         startsAt,
         endsAt: endsAt && endsAt > startsAt ? endsAt : null,
         patientName: text(r.PatientName) ?? CLINICORP_UNNAMED_PATIENT,
         phone: text(r.MobilePhone),
-        professional: r.Dentist_PersonId != null ? names.get(String(r.Dentist_PersonId)) ?? null : null,
+        professional: names.get(professionalId) ?? null,
+        ...(/^[1-9]\d*$/.test(professionalId) &&
+          (typeof r.Dentist_PersonId === "string" || Number.isSafeInteger(r.Dentist_PersonId)) ? { professionalId } : {}),
         notes: text(r.Notes)?.slice(0, 300) ?? null,
         categoryId: typeof r.CategoryId === "string" && /^\d+$/.test(r.CategoryId) ? r.CategoryId
           : typeof r.CategoryId === "number" && Number.isSafeInteger(r.CategoryId) && r.CategoryId > 0

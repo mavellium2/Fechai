@@ -35,6 +35,7 @@ export const META_REMINDER_VARIABLES = [
   { value: "data", label: "Data da consulta" },
   { value: "hora", label: "Horário" },
   { value: "local", label: "Local ou formato" },
+  { value: "profissional", label: "Profissional da consulta" },
 ] as const;
 
 export type MetaReminderVariable = (typeof META_REMINDER_VARIABLES)[number]["value"];
@@ -52,7 +53,7 @@ const isVariable = (v: unknown): v is MetaReminderVariable =>
  * editada à mão — e template pela metade é pior que nenhum, porque a Meta
  * recusaria cada envio. Qualquer defeito devolve null (= sem template).
  */
-export function parseMetaReminderTemplate(raw: unknown): MetaReminderTemplate | null {
+export function parseMetaReminderTemplate(raw: unknown, allowProfessional = false): MetaReminderTemplate | null {
   if (!raw || typeof raw !== "object") return null;
   const t = raw as Record<string, unknown>;
   const text = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
@@ -66,6 +67,7 @@ export function parseMetaReminderTemplate(raw: unknown): MetaReminderTemplate | 
   if (!id || !name || !language || !body || header === null || footer === null) return null;
   if (typeof count !== "number" || !Number.isInteger(count) || count < 0 || count > MAX_PARAMETERS) return null;
   if (!Array.isArray(t.variables) || t.variables.length !== count || !t.variables.every(isVariable)) return null;
+  if (!allowProfessional && t.variables.includes("profissional")) return null;
   return { id, name, language, body, header, footer, parameterCount: count, variables: [...t.variables] };
 }
 
@@ -76,9 +78,9 @@ export function parseMetaReminderTemplate(raw: unknown): MetaReminderTemplate | 
  */
 export function metaReminderParameters(
   template: Pick<MetaReminderTemplate, "variables">,
-  values: Record<MetaReminderVariable, string>,
+  values: Record<Exclude<MetaReminderVariable, "profissional">, string> & { profissional?: string },
 ): string[] | null {
-  const params = template.variables.map((v) => values[v].trim());
+  const params = template.variables.map((v) => values[v]?.trim() ?? "");
   return params.every(Boolean) ? params : null;
 }
 

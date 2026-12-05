@@ -1,6 +1,7 @@
 import { parseQrRiskAcceptance, type QrRiskAcceptance } from "./qr-risk-terms";
 import { partsInZone } from "./time";
 import { parseMetaReminderTemplate, type MetaReminderTemplate } from "./meta-reminder";
+import { parseClinicorpReminderRule, type ClinicorpReminderRule } from "./clinicorp-reminder-rule";
 import { describeRanges, getWeeklyAvailability, mergeRanges, minuteLabel, parseWeeklyAvailability, type WeeklyAvailability } from "./weekly-availability";
 
 /**
@@ -92,6 +93,7 @@ export type ScheduleConfig = {
    * precisam da opção QR específica ou não recebem. Ver `meta-reminder.ts`.
    */
   metaReminderTemplate?: MetaReminderTemplate;
+  clinicorpReminderRule?: ClinicorpReminderRule;
 };
 
 export type BlockedDate = {
@@ -143,6 +145,27 @@ export const MAX_REMINDER_MINUTES = 8 * 7 * 24 * 60;
 
 /** Padrão prometido pela tela ao ligar o lembrete: um dia antes. */
 export const DEFAULT_REMINDER_MINUTES = 24 * 60;
+
+/** Lembrete da véspera para uma consulta classificada com profissional no Clinicorp. */
+export function clinicorpReminderFor(
+  cfg: ScheduleConfig,
+  appointment: { startsAt: Date; professionalId?: string | null },
+  category: string | null | undefined,
+): { reminder: ReminderRule; professional: string; metaTemplate?: MetaReminderTemplate } | null {
+  const rule = cfg.clinicorpReminderRule;
+  if (!cfg.reminderEnabled || !rule?.enabled || !category?.trim()) return null;
+  if (partsInZone(appointment.startsAt, cfg.timezone).weekday !== rule.weekday) return null;
+  const professional = rule.professionals.find(({ id }) => id === appointment.professionalId);
+  if (!professional) return null;
+  const categoryKey = normalizeDurationLabel(category);
+  const listed = rule.categories.some((name) => normalizeDurationLabel(name) === categoryKey);
+  if (listed !== (rule.categoryMode === "include")) return null;
+  return {
+    reminder: { minutesBefore: DEFAULT_REMINDER_MINUTES, sendTime: rule.sendTime, template: rule.template },
+    professional: professional.label,
+    metaTemplate: rule.metaTemplate,
+  };
+}
 
 /**
  * A partir daqui a tela avisa que muitos lembretes podem irritar o paciente.
@@ -386,6 +409,7 @@ export function parseScheduleConfig(raw: unknown): ScheduleConfig {
   // uma linha pela metade viraria "sem nome · 60 min" no prompt, e o agente
   // ofereceria ao contato um tipo de atendimento que ninguém cadastrou.
   const metaReminderTemplate = parseMetaReminderTemplate(c.metaReminderTemplate);
+  const clinicorpReminderRule = parseClinicorpReminderRule(c.clinicorpReminderRule);
   const qrRiskAcceptance = parseQrRiskAcceptance(c.clinicorpQrRiskAcceptance);
   const seen = new Set<string>();
   const durations = Array.isArray(c.durations) ? c.durations.flatMap((raw) => {
@@ -443,6 +467,7 @@ export function parseScheduleConfig(raw: unknown): ScheduleConfig {
     clinicorpReminderCategoryIds: Array.isArray(c.clinicorpReminderCategoryIds) ? [...new Set(c.clinicorpReminderCategoryIds.filter((id): id is string => typeof id === "string" && /^[1-9]\d*$/.test(id)))].slice(0, 100) : [],
     reminders: parseReminders(c),
     ...(metaReminderTemplate ? { metaReminderTemplate } : {}),
+    ...(clinicorpReminderRule ? { clinicorpReminderRule } : {}),
   };
 }
 
