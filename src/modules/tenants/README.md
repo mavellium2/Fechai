@@ -38,7 +38,7 @@ Validação, máscaras e as listas de opções moram em `src/lib/br-lead.ts` —
 
 CPF/CNPJ e telefones são gravados **só com dígitos** (`onlyDigits`); a máscara é aplicada na digitação e na exibição, nunca no armazenamento.
 
-> Todos os campos são `String?`/`DateTime?` no schema: contas criadas antes desta mudança e as criadas pelo admin em `/admin/contas` (que não passam pelo formulário público) ficam com `null`. Não houve backfill.
+> Todos os campos são `String?`/`DateTime?` no schema: contas criadas antes desta mudança e as criadas pelo admin em `/admin/clientes` (que não passam pelo formulário público) ficam com `null`. Não houve backfill.
 
 ## Política de senha forte
 

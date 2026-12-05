@@ -368,6 +368,8 @@ export const AUDIT_EVENTS = {
     group: "admin",
   },
   "admin.crm_access_changed": { label: "Alterou o acesso ao CRM", kind: "update", group: "admin" },
+  "admin.client_profile_changed": { label: "Alterou o perfil de um cliente", kind: "update", group: "admin" },
+  "admin.job_role_changed": { label: "Alterou uma função de pessoas", kind: "update", group: "admin" },
   "admin.account_created": { label: "Criou uma conta pelo painel", kind: "create", group: "admin" },
   "admin.user_password_changed": {
     label: "Trocou a senha de um usuário pelo painel",

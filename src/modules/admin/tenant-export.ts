@@ -50,6 +50,18 @@ export async function prepareTenantExport(tenantId: string) {
     { name: "leadValues", read: (cursor) => prisma.tenantLeadValue.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "attendanceCosts", read: (cursor) => prisma.tenantAttendanceCost.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "referrals", read: (cursor) => prisma.referral.findMany({ where: { tenantId }, include: { commissions: true }, ...page(cursor) }) },
+    { name: "profile", read: (cursor) => prisma.tenantProfile.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "profileHistory", read: (cursor) => prisma.tenantProfileHistory.findMany({ where: { tenantId }, ...page(cursor) }) },
+    // As funções são do sistema todo; saem só os nomes das que as pessoas desta conta têm.
+    { name: "clientPeople", read: async (cursor) => {
+      const people = await prisma.clientPerson.findMany({ where: { tenantId }, ...page(cursor) });
+      const ids = [...new Set(people.flatMap((person) => person.jobRoleIds ?? []))];
+      const roles = ids.length ? await prisma.jobRole.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : [];
+      return people.map((person) => ({ ...person, jobRoles: roles.filter((role) => person.jobRoleIds?.includes(role.id)).map((role) => role.name) }));
+    } },
+    { name: "clientEvents", read: (cursor) => prisma.clientEvent.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "clientMedia", read: (cursor) => prisma.clientMedia.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "usageHits", read: (cursor) => prisma.usageHit.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "auditLogs", read: (cursor) => prisma.auditLog.findMany({ where: { tenantId }, ...page(cursor) }) },
   ];
 

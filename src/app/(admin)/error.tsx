@@ -9,5 +9,5 @@ export default function AdminError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <PanelError error={error} reset={reset} supportHref="/admin/contas" />;
+  return <PanelError error={error} reset={reset} supportHref="/admin/clientes" />;
 }

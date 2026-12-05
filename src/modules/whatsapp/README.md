@@ -67,7 +67,7 @@ o inbox cobre retornos anteriores ao commit. Textos também persistem o ID de
 entrada para deduplicar reentregas; controle de rajada na Meta pede reentrega.
 
 `Tenant.metaWhatsappEnabled` nasce `false` e só o superadmin altera em
-`/admin/contas`. Sem essa liberação o cartão da Meta não aparece em
+`/admin/clientes`. Sem essa liberação o cartão da Meta não aparece em
 `/integracoes`, as Server Actions recusam o cadastro/reconexão e o webhook
 oficial não aceita a conta. Desabilitar com a Meta conectada **desconecta só a
 linha Meta** (a Evolution é outra linha e segue atendendo) e preserva as
@@ -477,7 +477,7 @@ falso ou desfazer decisão de gente:
 
 ### QR desligado pelo admin (`Tenant.evolutionWhatsappEnabled`)
 
-O superadmin liga/desliga o WhatsApp por QR de cada conta em `/admin/contas`
+O superadmin liga/desliga o WhatsApp por QR de cada conta em `/admin/clientes`
 (`setTenantEvolutionWhatsappEnabled`). Ao contrário da Meta, **nasce ligado**.
 
 - **Só bloqueia: a sessão do aparelho e a linha `WhatsappInstance` ficam como

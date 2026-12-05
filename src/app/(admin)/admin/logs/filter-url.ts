@@ -12,7 +12,7 @@ export type LogFilterValues = {
   dias: number;
   /** Só o que ainda pode ser desfeito. */
   pendentes: boolean;
-  /** Preso a uma conta específica (veio de um link de /admin/contas). */
+  /** Preso a uma conta específica (veio de um link de /admin/clientes). */
   conta: string;
 };
 

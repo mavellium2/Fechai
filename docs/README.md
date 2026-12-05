@@ -24,7 +24,9 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 
 | Funcionalidade | Rota | Guia |
 | --- | --- | --- |
-| Contas | `/admin/contas` | [Gestão de contas e exportação](administracao/contas/_index.md) |
+| Clientes | `/admin/clientes` | [Gestão de clientes e exportação](administracao/contas/_index.md) |
+| Usuários | `/admin/usuarios` | [Gestão de clientes e exportação](administracao/contas/_index.md) |
+| Funções | `/admin/funcoes` | [Gestão de clientes e exportação](administracao/contas/_index.md) |
 | Relatórios | `/admin/relatorios` | [Fechamento e entrega do relatório mensal](resultados/relatorio-mensal/_index.md) |
 | Perguntas | `/admin/perguntas` | [Fila, revisão e privacidade](atendimento/perguntas-sem-resposta/_index.md) |
 | Agentes | `/admin/agentes` | [Agentes no admin, MCP e propostas](administracao/agentes-mcp/_index.md) |

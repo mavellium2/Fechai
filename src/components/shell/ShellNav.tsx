@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bot, Building2, CalendarDays, CircleHelp, Columns3, Cpu, HandCoins, Home, Megaphone, MessageCircle, MessagesSquare, Plug, ScrollText, Send, Settings, Star, Users } from "lucide-react";
+import { BarChart3, Bot, Building2, CalendarDays, CircleHelp, Columns3, Cpu, HandCoins, Home, Megaphone, MessageCircle, MessagesSquare, Plug, ScrollText, Send, Settings, Star, Tags, Users } from "lucide-react";
 import { actionFocus } from "@/components/ui/action";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +31,7 @@ const ICONS = {
   Send,
   CircleHelp,
   Megaphone,
+  Tags,
 };
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };

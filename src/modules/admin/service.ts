@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { PlanKey, Prisma, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { generateStrongPassword, BCRYPT_COST } from "@/lib/password";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
 import { forgetSessionState } from "@/modules/auth/session-state";
@@ -180,6 +181,25 @@ export async function listTenants(filters: TenantFilters = {}) {
     },
   });
 }
+
+/** O que a ficha do cliente edita na conta: plano, limites, acessos e situação. */
+export async function getTenantAccount(tenantId: string) {
+  return prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: {
+      id: true, name: true, planKey: true, status: true, trialEndsAt: true,
+      messageLimitOverride: true, userLimitOverride: true, unitLimitOverride: true, whatsappNumberLimitOverride: true,
+      priceCentsOverride: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true, crmEnabled: true,
+      whatsappInstances: { select: { status: true } },
+      users: { select: { id: true, email: true, role: true } },
+      _count: {
+        select: { users: true, leads: { where: { isTest: false } }, conversations: { where: { isTest: false } } },
+      },
+    },
+  });
+}
+
+export type TenantAccount = NonNullable<Awaited<ReturnType<typeof getTenantAccount>>>;
 
 export async function getTenantDetail(tenantId: string) {
   return prisma.tenant.findUnique({
@@ -447,4 +467,27 @@ export async function adminSetUserPassword(
   });
   await forgetSessionState(user.id);
   return { ok: true, email: user.email, tenantId: user.tenantId, tempPassword };
+}
+
+export const PLATFORM_USERS_LIMIT = 100;
+
+/**
+ * Pessoas de todos os clientes, para /admin/usuarios. Lê várias contas por
+ * natureza; quem chama já conferiu `requireSuperadmin`.
+ */
+export async function listPlatformUsers(search?: string) {
+  const term = search?.trim();
+  const contains = term ? { contains: term, mode: "insensitive" as const } : null;
+  return systemScope("admin: usuários de todos os clientes", () =>
+    prisma.user.findMany({
+      where: contains ? { OR: [{ name: contains }, { email: contains }, { tenant: { name: contains } }] } : {},
+      select: {
+        id: true, name: true, email: true, role: true, teamRole: true, active: true,
+        lastSeenAt: true, deactivatedAt: true, avatarUrl: true, tenantId: true,
+        tenant: { select: { name: true, status: true } },
+      },
+      orderBy: [{ tenant: { name: "asc" } }, { email: "asc" }],
+      take: PLATFORM_USERS_LIMIT,
+    }),
+  );
 }

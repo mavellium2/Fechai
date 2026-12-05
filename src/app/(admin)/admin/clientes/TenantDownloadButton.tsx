@@ -35,7 +35,7 @@ export function TenantDownloadButton({ tenantId }: { tenantId: string }) {
   }
 
   return <section className="space-y-2">
-    <h3 className="text-sm font-medium text-white/85">Dados da conta</h3>
+    <h3 className="text-sm font-medium text-white/85">Dados do cliente</h3>
     <p className="text-sm text-white/50">Baixe configurações, conversas completas, contatos, agendamentos e histórico em JSON. Senhas e chaves de acesso ficam de fora.</p>
     <Button type="button" variant="outline" size="sm" loading={loading} loadingLabel="Preparando download" onClick={download}>
       <Download size={15} aria-hidden /> Baixar dados do tenant

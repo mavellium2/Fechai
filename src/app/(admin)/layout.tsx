@@ -5,7 +5,9 @@ import { PanelShell } from "@/components/shell/PanelShell";
 import type { NavItem } from "@/components/shell/ShellNav";
 
 const NAV: NavItem[] = [
-  { href: "/admin/contas", label: "Contas", icon: "Building2" },
+  { href: "/admin/clientes", label: "Clientes", icon: "Building2" },
+  { href: "/admin/usuarios", label: "Usuários", icon: "Users" },
+  { href: "/admin/funcoes", label: "Funções", icon: "Tags" },
   { href: "/admin/relatorios", label: "Relatórios", icon: "BarChart3" },
   { href: "/admin/perguntas", label: "Perguntas", icon: "CircleHelp" },
   { href: "/admin/agentes", label: "Agentes", icon: "Bot" },
@@ -29,7 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <PanelShell
       navItems={NAV}
-      brandHref="/admin/contas"
+      brandHref="/admin/clientes"
       brandSubtitle="painel do admin"
       footerLabel="acesso restrito"
       userLabel={`${session.user.email} · superadmin`}

@@ -46,7 +46,7 @@ export function AccountsToolbar({
 
       <Button type="button" className="order-2 ml-auto" onClick={() => setCreating(true)}>
         <Plus size={15} aria-hidden />
-        Nova conta
+        Novo cliente
       </Button>
 
       <NewAccountForm open={creating} onOpenChange={setCreating} />

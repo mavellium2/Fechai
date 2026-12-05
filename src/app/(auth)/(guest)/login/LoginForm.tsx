@@ -85,7 +85,7 @@ export function LoginForm({
       });
       posthog.capture("user_logged_in", { role: session.user.role });
     }
-    const dest = session?.user?.role === "SUPERADMIN" ? "/admin/contas" : "/inicio";
+    const dest = session?.user?.role === "SUPERADMIN" ? "/admin/clientes" : "/inicio";
     setTimeout(() => {
       router.push(dest);
       router.refresh();

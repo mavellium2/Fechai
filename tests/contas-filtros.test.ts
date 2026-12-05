@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   filtersToHref,
   type TenantFilterValues,
-} from "@/app/(admin)/admin/contas/filter-url";
+} from "@/app/(admin)/admin/clientes/filter-url";
 import {
   normalizePageSize,
   TENANT_PAGE_SIZES,
@@ -31,14 +31,14 @@ const PADRAO = 100;
 
 describe("endereço da lista de contas", () => {
   it("sem nada escolhido, é a URL limpa", () => {
-    expect(filtersToHref(BASE, PADRAO)).toBe("/admin/contas");
+    expect(filtersToHref(BASE, PADRAO)).toBe("/admin/clientes");
   });
 
   it("omite o que está no padrão", () => {
     // Ordenação padrão e limite padrão não viram parâmetro: a URL de quem só
     // abriu a tela tem de ser igual à do menu lateral.
     expect(filtersToHref({ ...BASE, sort: "recentes", limite: PADRAO }, PADRAO)).toBe(
-      "/admin/contas",
+      "/admin/clientes",
     );
   });
 

@@ -25,7 +25,7 @@ npm run dev               # http://localhost:3001
 
 | Papel | E-mail | Senha | Cai em |
 |---|---|---|---|
-| Superadmin | `superadmin@saas.local` | `password123` | `/admin/contas` |
+| Superadmin | `superadmin@saas.local` | `password123` | `/admin/clientes` |
 | Cliente (owner) | `demo@escola.local` | `password123` | `/inicio` |
 
 ## Documentação

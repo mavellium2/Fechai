@@ -62,6 +62,10 @@ const nextConfig: NextConfig = {
   // O Chromium do PDF do relatório mensal roda fora do bundle.
   serverExternalPackages: ["playwright-core"],
   poweredByHeader: false, // não anunciar "X-Powered-By: Next.js"
+  // Endereço antigo da tela Clientes do admin, para favoritos e links já enviados.
+  async redirects() {
+    return [{ source: "/admin/contas", destination: "/admin/clientes", permanent: false }];
+  },
   async headers() {
     return [
       {

@@ -8,7 +8,7 @@ import { planOf } from "../src/modules/billing/plans";
  *
  * Passar do limite não derruba ninguém (o limite só barra o próximo convite,
  * unidade ou número), mas a conta acima dele não consegue convidar nem conectar
- * e precisa de override do admin em /admin/contas.
+ * e precisa de override do admin em /admin/clientes.
  *
  * Saída: só id da conta e contagens, sem nome, e-mail ou telefone.
  *

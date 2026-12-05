@@ -4,7 +4,7 @@ Reúne os planos, o checkout da Stripe e o cálculo de uso e prazo do período d
 
 | Aspecto | Onde |
 | --- | --- |
-| Entrada | `/planos`, `/configuracoes` e controles em `/admin/contas` |
+| Entrada | `/planos`, `/configuracoes` e controles em `/admin/clientes` |
 | Acesso | Conta com papel de cliente para assinatura. Ajustes administrativos exigem superadmin. |
 | Código | [Módulo billing](../../../src/modules/billing) |
 

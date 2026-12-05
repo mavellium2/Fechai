@@ -42,7 +42,7 @@ export function NewAccountForm({
   };
 
   const [state, formAction, pending] = useActionState(createAccount, null);
-  useActionToast(state, pending, { entity: "conta", gender: "f", action: "create" });
+  useActionToast(state, pending, { entity: "cliente", gender: "m", action: "create" });
   const [copyError, setCopyError] = useState<string | null>(null);
 
   return (
@@ -51,20 +51,20 @@ export function NewAccountForm({
       {!controlled && (
         <Button type="button" variant="outline" onClick={() => setOpen(true)}>
           <Plus size={15} aria-hidden />
-          Nova conta
+          Novo cliente
         </Button>
       )}
 
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title="Criar conta"
+        title="Criar cliente"
         description="Cria o tenant, o usuário e a configuração base — a pessoa já entra usando."
         size="wide"
       >
         {/* Credenciais recém-criadas — só aparecem uma vez */}
         {state?.ok && (
-          <Alert tone="success" title={`Conta criada: ${state.email}`} className="mb-5">
+          <Alert tone="success" title={`Cliente criado: ${state.email}`} className="mb-5">
             {state.tempPassword ? (
               <>
                 <p className="text-white/70">
@@ -148,7 +148,7 @@ function AccountFields({
       className="space-y-5"
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Nome da conta" htmlFor="na-tenant">
+        <Field label="Nome do cliente" htmlFor="na-tenant">
           <Input
             {...fieldProps("na-tenant")}
             name="tenantName"
@@ -237,7 +237,7 @@ function AccountFields({
 
       {role === "SUPERADMIN" && (
         <Alert tone="warn">
-          Superadmin enxerga e altera todas as contas da plataforma, incluindo planos e suspensões.
+          Superadmin enxerga e altera todos os clientes da plataforma, incluindo planos e suspensões.
         </Alert>
       )}
 
@@ -253,8 +253,8 @@ function AccountFields({
           <Button type="button" variant="ghost" disabled={pending} onClick={onCancel}>
             Cancelar
           </Button>
-          <Button type="submit" loading={pending} loadingLabel="Criando conta">
-            Criar conta
+          <Button type="submit" loading={pending} loadingLabel="Criando cliente">
+            Criar cliente
           </Button>
         </div>
       </div>

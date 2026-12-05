@@ -44,7 +44,7 @@ const SORT = [
 ];
 
 const FIELDS = [
-  { key: "status", label: "Situação da conta", options: STATUS },
+  { key: "status", label: "Situação do cliente", options: STATUS },
   { key: "plan", label: "Plano", options: PLANS },
   { key: "whatsapp", label: "WhatsApp", options: WHATSAPP },
   { key: "trial", label: "Período de teste", options: TRIAL },
@@ -136,7 +136,7 @@ export function AccountsFilters({
       </Button>
 
       <SelectMenu
-        label="Ordenar contas"
+        label="Ordenar clientes"
         value={values.sort || "recentes"}
         onChange={(sort) => push({ ...values, sort })}
         className="order-1 w-44"
@@ -152,7 +152,7 @@ export function AccountsFilters({
           dito para quem não vê a barra: é o `label`, que vira o nome acessível
           do controle. */}
       <SelectMenu
-        label="Quantidade de contas por página"
+        label="Quantidade de clientes por página"
         value={String(values.limite)}
         onChange={(limite) => push({ ...values, limite: Number(limite) })}
         className="order-1 w-24"
@@ -186,7 +186,7 @@ export function AccountsFilters({
 
       <FilterSelectionDialog
         open={open}
-        title="Filtrar contas"
+        title="Filtrar clientes"
         placeholder="Todas"
         fields={FIELDS}
         selected={draft}

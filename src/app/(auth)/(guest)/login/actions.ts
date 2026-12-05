@@ -11,7 +11,7 @@ import { isIpBlocked } from "@/modules/auth/ip-block";
  * servidor: no cliente ele viraria um fetch que o navegador não segue.
  *
  * `/inicio` serve para os dois papéis — o layout do painel já manda o
- * superadmin para `/admin/contas`.
+ * superadmin para `/admin/clientes`.
  */
 export async function startGoogleSignIn() {
   await signIn("google", { redirectTo: "/inicio" });

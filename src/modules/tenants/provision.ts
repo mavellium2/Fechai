@@ -25,7 +25,7 @@ type CreateTenantWithOwnerInput = {
   usesProduct?: boolean;
   /**
    * Qualificação do lead — vem do /cadastro público (`/api/register`). Ausente
-   * na criação pelo admin (/admin/contas), que não passa pelo formulário.
+   * na criação pelo admin (/admin/clientes), que não passa pelo formulário.
    */
   lead?: {
     /** CNPJ, só dígitos — o fechai aceita apenas empresas. */

@@ -139,7 +139,7 @@ export async function requireSuperadmin() {
 export async function requireOwner() {
   const session = await requireSession();
   const impersonation = await getImpersonation();
-  if (session.user.role === "SUPERADMIN" && !impersonation) redirect("/admin/contas");
+  if (session.user.role === "SUPERADMIN" && !impersonation) redirect("/admin/clientes");
   if (impersonation && session.user.role === "SUPERADMIN") {
     return withImpersonation(session, impersonation);
   }
@@ -150,6 +150,6 @@ export async function requireOwner() {
 export async function requireGuest() {
   const session = await auth();
   if (session?.user) {
-    redirect(session.user.role === "SUPERADMIN" ? "/admin/contas" : "/inicio");
+    redirect(session.user.role === "SUPERADMIN" ? "/admin/clientes" : "/inicio");
   }
 }

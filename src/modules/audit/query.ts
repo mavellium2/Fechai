@@ -135,7 +135,7 @@ export async function getAuditLog(id: string) {
   return row ? { ...row, label: eventLabel(row.event) } : null;
 }
 
-/** Últimos eventos de uma conta — usado no painel lateral de /admin/contas. */
+/** Últimos eventos de uma conta — usado no painel lateral de /admin/clientes. */
 export async function recentTenantActivity(tenantId: string, take = 8) {
   const rows = await prisma.auditLog.findMany({
     where: { tenantId },

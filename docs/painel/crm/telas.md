@@ -48,4 +48,4 @@ O nome do card abre `/crm?lead=ID`. A [ficha](../../../src/app/\(dashboard\)/crm
 
 ## Administração
 
-Em `/admin/contas`, abra o gerenciamento da conta e use **CRM do Fechai**. O [controle `CrmAccess`](../../../src/app/\(admin\)/admin/contas/CrmAccess.tsx) mostra o estado salvo e o progresso da solicitação. O feedback passa pelo toast e por `FormFeedback` no painel modal. Ativar exige conta ativa. Desativar também funciona quando uma conta já liberada está suspensa.
+Em `/admin/clientes`, abra o gerenciamento da conta e use **CRM do Fechai**. O [controle `CrmAccess`](../../../src/app/\(admin\)/admin/clientes/CrmAccess.tsx) mostra o estado salvo e o progresso da solicitação. O feedback passa pelo toast e por `FormFeedback` no painel modal. Ativar exige conta ativa. Desativar também funciona quando uma conta já liberada está suspensa.

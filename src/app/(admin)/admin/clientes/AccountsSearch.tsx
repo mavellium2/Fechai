@@ -69,7 +69,7 @@ export function AccountsSearch({
   }, [text, values, router, defaultLimit]);
 
   return (
-    <Field label="Buscar conta" htmlFor="busca-tenant" className="w-full max-w-xs">
+    <Field label="Buscar cliente" htmlFor="busca-tenant" className="w-full max-w-xs">
       <div className="relative">
         <Search
           size={15}
