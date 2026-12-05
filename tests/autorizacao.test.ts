@@ -88,7 +88,7 @@ const PERMISSION_GUARDS = [
 /** Actions da própria pessoa (perfil, senha, sessões, papéis, WhatsApp pessoal, afiliado). */
 const PESSOAIS: Record<string, string[] | "todas"> = {
   "src/app/(dashboard)/configuracoes/actions.ts": [
-    "updateProfile", "changePassword", "signOutEverywhere", "updateAccountRoles",
+    "updateProfile", "updateAvatar", "removeAvatar", "changePassword", "signOutEverywhere", "updateAccountRoles",
     "startTeamWhatsappAction", "cancelTeamWhatsappAction", "removeTeamWhatsappAction",
   ],
   "src/app/(dashboard)/afiliado/actions.ts": "todas",

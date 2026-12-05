@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert } from "@/components/ui/alert";
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -91,15 +91,14 @@ export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresA
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-white/60">
-        Com o seu WhatsApp confirmado, o Fechai sabe que é você quando você escreve no grupo de transbordo.
-      </p>
-
       {!qrConnected && (
-        <Alert tone="warn">
-          A confirmação chega pelo WhatsApp da clínica conectado por QR code, que não está conectado agora.{" "}
-          <Link href="/integracoes" className="underline underline-offset-2">Conectar em Integrações</Link>
-        </Alert>
+        <p className="flex items-start gap-2 text-xs leading-relaxed text-white/60">
+          <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0 text-warn" />
+          <span>
+            A confirmação depende do WhatsApp da clínica conectado por QR code, que está desconectado.{" "}
+            <Link href="/integracoes" className="font-medium text-white underline underline-offset-2">Conectar em Integrações</Link>
+          </span>
+        </p>
       )}
 
       {phone && verifiedAt && (
@@ -155,12 +154,12 @@ export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresA
       {showForm && (
         <form action={formAction} className="flex flex-wrap items-end gap-3">
           <Field className="min-w-0 flex-1" label={phone ? "Novo número" : "Seu celular com WhatsApp"} htmlFor={fieldId}
-            hint="Fica ligado só ao seu usuário. Duas pessoas da equipe não podem usar o mesmo número.">
-            <Input {...fieldProps(fieldId, { hint: true })} name="phone" inputMode="tel" autoComplete="tel"
+            about="Fica ligado só ao seu usuário. Duas pessoas da equipe não podem usar o mesmo número.">
+            <Input {...fieldProps(fieldId)} name="phone" inputMode="tel" autoComplete="tel"
               placeholder="(11) 98765-4321" required value={value} onChange={(event) => setValue(maskPhone(event.target.value))} />
           </Field>
           <div className="flex gap-2">
-            <Button type="submit" loading={pending} loadingLabel="Gerando código">Gerar código</Button>
+            <Button type="submit" variant="soft" loading={pending} loadingLabel="Gerando código">Gerar código</Button>
             {changing && <Button type="button" variant="ghost" onClick={() => setChanging(false)}>Cancelar</Button>}
           </div>
         </form>

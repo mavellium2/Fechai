@@ -12,7 +12,7 @@ import {
 import { moveLeadToStage } from "./automatic-stage";
 import { recordCrmTrail } from "./trail";
 import { teamMemberWhere } from "@/modules/team/members";
-import { teamRolesWith } from "@/lib/permissions";
+import { whereCan } from "@/lib/permissions";
 
 /**
  * CRM-07: transferir e devolver para a IA pelo painel, e o reflexo de cada
@@ -23,7 +23,7 @@ import { teamRolesWith } from "@/lib/permissions";
 
 /** SEG-05/11: só quem atende conversas recebe ou passa um atendimento (Visualizador não). */
 const teamMember = (tenantId: string, id: string) =>
-  prisma.user.findFirst({ where: { id, ...teamMemberWhere(tenantId), teamRole: { in: teamRolesWith("conversas:atender") } }, select: { id: true, name: true } });
+  prisma.user.findFirst({ where: { id, ...teamMemberWhere(tenantId), ...whereCan("conversas:atender") }, select: { id: true, name: true } });
 
 /** Nome mostrado no grupo. Nunca o e-mail: o grupo é de conversa, não de cadastro. */
 export async function teamMemberName(tenantId: string, userId: string | null | undefined): Promise<string> {
@@ -98,8 +98,10 @@ export type TransferResult =
  */
 export async function transferCrmConversation(input: {
   tenantId: string; conversationId: string; actorUserId: string; toUserId: string; expectedUserId: string;
+  /** "deactivation": quem estava com a conversa teve o acesso desativado. */
+  via?: "panel" | "deactivation";
 }): Promise<TransferResult> {
-  const { tenantId, conversationId, actorUserId, toUserId, expectedUserId } = input;
+  const { tenantId, conversationId, actorUserId, toUserId, expectedUserId, via = "panel" } = input;
   if (toUserId === expectedUserId) return { status: "same" };
   const result = await prisma.$transaction(async (db) => {
     const [conversation, actor, target] = await Promise.all([
@@ -116,7 +118,7 @@ export async function transferCrmConversation(input: {
     });
     if (!change.count) return { status: "changed" as const, currentUserId: conversation.assignedUserId };
     const row = await db.conversationAssignment.create({
-      data: { tenantId, conversationId, fromUserId: expectedUserId, toUserId, actorUserId, via: "panel", createdAt: assignedAt },
+      data: { tenantId, conversationId, fromUserId: expectedUserId, toUserId, actorUserId, via, createdAt: assignedAt },
       select: { id: true, createdAt: true },
     });
     return { status: "transferred" as const, row, leadId: conversation.leadId, to: target.name, by: actor.name };
@@ -131,7 +133,7 @@ export async function transferCrmConversation(input: {
   });
   await recordCrmTrail({
     tenantId, event: "handoff.transferred", actor: { kind: "user", userId: actorUserId }, leadId: result.leadId,
-    meta: { via: "panel", conversationId, fromUserId: expectedUserId, toUserId },
+    meta: { via, conversationId, fromUserId: expectedUserId, toUserId },
   });
   // O grupo só ouve sobre o atendimento de que foi avisado (espera atual).
   if (moved) {

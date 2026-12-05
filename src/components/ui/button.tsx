@@ -25,6 +25,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // ação discreta: tom claro da marca, borda e texto coloridos, sem bloco cheio
+        soft: [
+          "border border-iris/25 bg-iris/10 text-iris enabled:hover:bg-iris/15",
+          "panel:border-iris/50 panel:bg-iris/25 panel:text-white panel:enabled:hover:bg-iris/35",
+        ],
         // primária de marca
         default: "bg-iris text-white enabled:hover:bg-iris/90",
         // conversão (signup/assinar) e ação principal da seção — 1 por tela, no máximo

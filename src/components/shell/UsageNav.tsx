@@ -67,7 +67,7 @@ export function UsageNav({
 
   return (
     <Link
-      href="/configuracoes"
+      href="/configuracoes?secao=plano"
       onClick={onNavigate}
       title={collapsed ? `Uso: ${full} — ver em Configurações` : full}
       aria-label={`Uso da conta: ${full}`}

@@ -20,6 +20,8 @@ export type Impersonation = {
   tenantId: string;
   /** Papel na equipe do usuário personificado (SEG-03). Ausente em cookie antigo. */
   teamRole?: string;
+  /** Permissões extras do usuário personificado. */
+  extraPermissions?: string[];
   /**
    * Instante de expiração, DENTRO do payload assinado. O `maxAge` do cookie
    * não serve para isso: ele é uma instrução ao navegador, e quem captura o

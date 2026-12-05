@@ -35,22 +35,24 @@ export function RolesForm({
 
   return (
     <UnsavedForm action={action} result={state} label="Papéis da conta" className="space-y-3">
-      <RoleCheck
-        name="usesProduct"
-        icon={Briefcase}
-        titulo="Usar no meu negócio"
-        desc="Agentes, conversas, WhatsApp e agenda."
-        checked={produto}
-        onToggle={() => setProduto((v) => !v)}
-      />
-      <RoleCheck
-        name="isAffiliate"
-        icon={HandCoins}
-        titulo="Ser afiliado"
-        desc="Gerar links de indicação e receber comissão."
-        checked={afiliado}
-        onToggle={() => setAfiliado((v) => !v)}
-      />
+      <div className="grid gap-3">
+        <RoleCheck
+          name="usesProduct"
+          icon={Briefcase}
+          titulo="Usar no meu negócio"
+          desc="Agentes, conversas, WhatsApp e agenda."
+          checked={produto}
+          onToggle={() => setProduto((v) => !v)}
+        />
+        <RoleCheck
+          name="isAffiliate"
+          icon={HandCoins}
+          titulo="Ser afiliado"
+          desc="Gerar links de indicação e receber comissão."
+          checked={afiliado}
+          onToggle={() => setAfiliado((v) => !v)}
+        />
+      </div>
 
       {nenhum && (
         <p role="alert" className="text-sm text-danger">
@@ -67,14 +69,17 @@ export function RolesForm({
         </p>
       )}
 
-      <div className="flex items-center gap-3 pt-1">
-        <Button type="submit" variant="outline" size="sm" loading={pending} disabled={nenhum || !mudou}>
-          Salvar
-        </Button>
+      {/* Sem mudança não há o que salvar: o botão só aparece quando precisa. */}
+      <div className="flex items-center justify-end gap-3 empty:hidden">
         {state?.info && (
           <p role="status" className="text-sm text-success">
             {state.info}
           </p>
+        )}
+        {mudou && (
+          <Button type="submit" variant="soft" size="sm" loading={pending} disabled={nenhum}>
+            Salvar
+          </Button>
         )}
       </div>
 

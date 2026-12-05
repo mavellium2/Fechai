@@ -989,6 +989,7 @@ export async function impersonateUser(userId: string): Promise<ImpersonateResult
     role: user.role,
     tenantId: user.tenantId,
     teamRole: user.teamRole,
+    extraPermissions: user.extraPermissions,
   });
   revalidatePath("/inicio");
   redirect("/inicio");

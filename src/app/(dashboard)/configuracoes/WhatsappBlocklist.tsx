@@ -60,7 +60,7 @@ export function WhatsappBlocklist({
   }
 
   return (
-    <div className="space-y-4 border-t border-white/10 pt-6">
+    <div className="space-y-4">
       <div className="flex min-w-0 items-start gap-3">
         <span
           aria-hidden

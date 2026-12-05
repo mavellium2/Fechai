@@ -41,7 +41,7 @@ export function LeadQualityView({ quality: q, period }: { quality: LeadQuality; 
       {!q.areaConfigured && (
         <Alert tone="warn" title="Configure a área de atendimento">
           Sem ela não dá para separar quem é de dentro e de fora do raio.{" "}
-          <Link href="/configuracoes" className="underline underline-offset-2">Configurar em Configurações</Link>
+          <Link href="/configuracoes?secao=atendimento" className="underline underline-offset-2">Configurar em Configurações</Link>
         </Alert>
       )}
 

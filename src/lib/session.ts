@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
 import { getImpersonation, type Impersonation } from "@/lib/impersonation";
-import { hasPermission, sessionTeamRole, type Permission } from "@/lib/permissions";
+import { hasPermission, sessionCan, sessionTeamRole, type Permission } from "@/lib/permissions";
 
 // Guards de sessão para Server Components / route handlers.
 // Regra de ouro: nunca acessar dados sem passar por um destes helpers,
@@ -29,6 +29,8 @@ export type Member = {
   tenantId: string;
   /** Um de `TEAM_ROLES`, ou `"NONE"` (papel inválido, sem permissão nenhuma). */
   teamRole: TeamRoleName | "NONE";
+  /** Permissões dadas à pessoa além do papel; ausente quando não há nenhuma. */
+  extraPermissions?: string[];
   actorUserId: string;
   impersonating: boolean;
 };
@@ -60,6 +62,7 @@ function withImpersonation(session: Session, imp: Impersonation): Session {
       tenantId: imp.tenantId,
       // Cookie de antes do SEG-03 não tem o papel: vale como Dono, como era.
       teamRole: isTeamRole(imp.teamRole) ? imp.teamRole : "OWNER",
+      extraPermissions: imp.extraPermissions ?? [],
       impersonating: true,
       actorUserId: session.user.id,
     },
@@ -72,6 +75,7 @@ export function memberOf(session: Session): Member {
     userId: session.user.id,
     tenantId: session.user.tenantId,
     teamRole: teamRoleOf(session),
+    ...(session.user.extraPermissions?.length ? { extraPermissions: session.user.extraPermissions } : {}),
     actorUserId: session.user.actorUserId ?? session.user.id,
     impersonating: Boolean(session.user.impersonating),
   };
@@ -107,19 +111,19 @@ export class PermissionDeniedError extends Error {
  */
 export async function requirePermission(permission: Permission) {
   const context = await requireTenant();
-  if (!hasPermission(context.member.teamRole, permission)) throw new PermissionDeniedError(permission);
+  if (!hasPermission(context.member, permission)) throw new PermissionDeniedError(permission);
   return context;
 }
 
 /** Para quem já tem a sessão em mãos (ex.: depois de `requireProductAccess`). */
 export function assertPermission(session: Session, permission: Permission): void {
-  if (!hasPermission(teamRoleOf(session), permission)) throw new PermissionDeniedError(permission);
+  if (!sessionCan(session.user, permission)) throw new PermissionDeniedError(permission);
 }
 
 /** Mesma regra para telas e layouts: sem permissão, a tela não existe (404). */
 export async function requirePagePermission(permission: Permission) {
   const context = await requireTenant();
-  if (!hasPermission(context.member.teamRole, permission)) notFound();
+  if (!hasPermission(context.member, permission)) notFound();
   return context;
 }
 

@@ -7,7 +7,7 @@ import { Field, fieldProps } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { useActionToast, useSaveFeedback } from "@/components/ui/toast";
-import { createUnitAction, setUnitActiveAction, updateUnitAction } from "./actions";
+import { createUnitAction, setUnitActiveAction, updateUnitAction } from "../equipe/actions";
 
 type Option = { value: string; label: string };
 
@@ -101,7 +101,7 @@ function UnitForm({ unit, agents, onDone }: { unit?: UnitRowData; agents: Option
         <Input {...fieldProps(businessId, { hint: true })} name="clinicorpBusinessId" defaultValue={unit?.clinicorpBusinessId ?? ""} inputMode="numeric" maxLength={32} />
       </Field>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" loading={pending} loadingLabel="Salvando">{unit ? "Salvar unidade" : "Criar unidade"}</Button>
+        <Button type="submit" size="sm" variant="soft" loading={pending} loadingLabel="Salvando">{unit ? "Salvar unidade" : "Criar unidade"}</Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>{state?.ok ? "Fechar" : "Cancelar"}</Button>
       </div>
     </form>

@@ -31,7 +31,7 @@ export function ServiceAreaForm({ baseCity, cities, suggestedCity }: { baseCity:
         <Textarea {...fieldProps(citiesId, { hint: true })} name="cities" defaultValue={cities.join("\n")} rows={4} placeholder={"Ex.:\nVera Cruz\nÁlvaro de Carvalho"} />
       </Field>
 
-      <Button type="submit" loading={pending} loadingLabel="Salvando área de atendimento">
+      <Button type="submit" variant="soft" loading={pending} loadingLabel="Salvando área de atendimento">
         Salvar área de atendimento
       </Button>
     </UnsavedForm>

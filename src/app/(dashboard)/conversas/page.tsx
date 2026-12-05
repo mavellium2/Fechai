@@ -20,7 +20,7 @@ import { SandboxDialog } from "./SandboxDialog";
 import { parseConversationVariables, parseVariableDefinitions, withContactDefaults } from "@/modules/agent-engine/variables";
 import { listTeamMembers, memberLabel } from "@/modules/team/members";
 import { conversationWhereForUnits, resolveUnitScope } from "@/modules/units/units";
-import { hasPermission, teamRolesWith } from "@/lib/permissions";
+import { hasPermission } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Conversas" };
 
@@ -178,7 +178,7 @@ export default async function ConversasPage({
   // Quem atende (CRM-07) e para quem dá para transferir: a equipe ativa cujo
   // papel atende conversas (SEG-05).
   const team = selected && !selected.isTest
-    ? (await listTeamMembers(tenantId, { teamRoles: teamRolesWith("conversas:atender") }))
+    ? (await listTeamMembers(tenantId, { can: "conversas:atender" }))
         .map((member) => ({ id: member.id, name: memberLabel(member) }))
     : [];
   // SEG-08: o nome de quem escreveu cada mensagem, inclusive quem já foi
@@ -192,8 +192,8 @@ export default async function ConversasPage({
     ? team.find(({ id: userId }) => userId === selected.assignedUserId)
       ?? { id: selected.assignedUserId, name: authors[selected.assignedUserId] ?? "Pessoa da equipe" }
     : null;
-  const canAttend = hasPermission(member.teamRole, "conversas:atender");
-  const canConfigure = hasPermission(member.teamRole, "agentes:configurar");
+  const canAttend = hasPermission(member, "conversas:atender");
+  const canConfigure = hasPermission(member, "agentes:configurar");
 
   // Campanhas do lead (card do CRM): só conversa real; teste não entra em campanha pela tela.
   const campaigns = selected && !selected.isTest ? await Promise.all([

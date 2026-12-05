@@ -76,6 +76,7 @@ const authUserSelect = {
   role: true,
   tenantId: true,
   teamRole: true,
+  extraPermissions: true,
   active: true,
   sessionVersion: true,
 } as const;
@@ -110,6 +111,7 @@ type AuthUser = {
   role: string;
   tenantId: string;
   teamRole: string;
+  extraPermissions?: string[];
   sessionVersion: number;
 };
 
@@ -119,6 +121,7 @@ function stampLogin(token: JWT, user: AuthUser, now: number): JWT {
   token.role = user.role;
   token.tenantId = user.tenantId;
   token.teamRole = user.teamRole;
+  token.extraPermissions = user.extraPermissions ?? [];
   token.sessionVersion = user.sessionVersion;
   token.loginAt = now;
   token.seenAt = now;
@@ -216,6 +219,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role,
           tenantId: user.tenantId,
           teamRole: user.teamRole,
+          extraPermissions: user.extraPermissions,
           sessionVersion: user.sessionVersion,
         };
       },
@@ -317,6 +321,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role ?? "OWNER",
           tenantId: user.tenantId,
           teamRole: user.teamRole ?? "OWNER",
+          extraPermissions: user.extraPermissions,
           sessionVersion: user.sessionVersion ?? 0,
         }, now);
       }
@@ -333,6 +338,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.role = token.role as string;
         session.user.tenantId = token.tenantId as string;
         session.user.teamRole = (token.teamRole as string | undefined) ?? "OWNER";
+        session.user.extraPermissions = (token.extraPermissions as string[] | undefined) ?? [];
       }
       return session;
     },

@@ -1,5 +1,6 @@
 import type { TeamRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { whereCan, type Permission } from "@/lib/permissions";
 
 /**
  * Quem é da equipe da clínica (SEG-03): login de cliente (não superadmin), que
@@ -27,10 +28,14 @@ const MEMBER_SELECT = { id: true, name: true, email: true, teamRole: true } as c
 /** A equipe ativa, opcionalmente só alguns papéis (ex.: Dono e Admin para escalonamento). */
 export async function listTeamMembers(
   tenantId: string,
-  options: { teamRoles?: readonly TeamRole[] } = {},
+  options: { teamRoles?: readonly TeamRole[]; can?: Permission } = {},
 ): Promise<TeamMember[]> {
   return prisma.user.findMany({
-    where: { ...teamMemberWhere(tenantId), ...(options.teamRoles ? { teamRole: { in: [...options.teamRoles] } } : {}) },
+    where: {
+      ...teamMemberWhere(tenantId),
+      ...(options.teamRoles ? { teamRole: { in: [...options.teamRoles] } } : {}),
+      ...(options.can ? whereCan(options.can) : {}),
+    },
     orderBy: { email: "asc" },
     select: MEMBER_SELECT,
   });

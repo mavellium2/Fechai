@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Check, X } from "lucide-react";
 import { requireTenant } from "@/lib/session";
-import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { tenantChecks, type Check as HealthCheck } from "@/lib/health";
 import { getUsageSummary, type UsageSummary } from "@/modules/billing/usage";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { cn } from "@/lib/utils";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
+import { AvatarPicker } from "./AvatarPicker";
 import { ProfileForm } from "./ProfileForm";
 import { RolesForm } from "./RolesForm";
 import { PasswordForm } from "./PasswordForm";
@@ -18,9 +18,10 @@ import { getServiceArea } from "@/modules/lead-insights/service-area-store";
 import { getTeamWhatsapp } from "@/modules/crm/team-whatsapp";
 import { findWhatsappChannel } from "@/modules/whatsapp/instances";
 import { TeamWhatsappForm } from "./TeamWhatsappForm";
+import { teamLimits } from "@/modules/billing/team-limits";
 import { WhatsappBlocklist } from "./WhatsappBlocklist";
 import { listBlockedNumbers } from "@/modules/whatsapp/blocklist";
-import { teamLimits } from "@/modules/billing/team-limits";
+import { settingsAccess, type SettingsSectionKey } from "./sections";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -66,12 +67,12 @@ function CheckRow({ c }: { c: HealthCheck }) {
   );
 }
 
-function UsageCard({ usage }: { usage: UsageSummary }) {
+function UsageBlock({ usage }: { usage: UsageSummary }) {
   const pct = usage.limit > 0 ? Math.min(100, Math.round((usage.used / usage.limit) * 100)) : 100;
   const barTone = usage.atLimit ? "bg-danger" : pct >= 80 ? "bg-warn" : "bg-iris";
 
   return (
-    <Card>
+    <>
       <CardTitle
         hint="Mensagens que a IA respondeu neste mês. O chat de teste não conta."
         action={
@@ -165,147 +166,230 @@ function UsageCard({ usage }: { usage: UsageSummary }) {
           )
         ) : null}
       </div>
+    </>
+  );
+}
+
+/** Um assunto por cartão; em tela larga eles dividem a linha. */
+function Block({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <Card className={cn("settings-surface min-w-0 p-5 lg:p-6", className)}>{children}</Card>;
+}
+
+function Columns({ children }: { children: React.ReactNode }) {
+  return <div className="grid items-start gap-4 xl:grid-cols-2 lg:gap-5">{children}</div>;
+}
+
+/** Assunto dentro do painel do perfil: título pequeno, sem moldura própria. */
+function Group({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+  return (
+    <section className="min-w-0">
+      <h3 className="text-sm font-semibold text-white">{title}</h3>
+      <p className="mb-4 mt-0.5 text-xs text-white/55">{description}</p>
+      {children}
+    </section>
+  );
+}
+
+/** Conta sem nome salvo é chamada pelo começo do e-mail, nunca pelo endereço inteiro. */
+function nameFromEmail(email: string) {
+  return email
+    .split("@")[0]!
+    .split(/[._+-]+/)
+    .filter(Boolean)
+    .map((word) => word[0]!.toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+function initials(name: string) {
+  const words = name.trim().split(/\s+/);
+  const last = words.length > 1 ? words[words.length - 1]![0] : "";
+  return `${words[0]?.[0] ?? ""}${last}`.toUpperCase();
+}
+
+export default async function ConfiguracoesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ secao?: string | string[] }>;
+}) {
+  const { session, tenantId, member } = await requireTenant();
+  const roles = await getAccountRoles(session.user.id);
+  const affiliateOnly = isAffiliateOnly(roles);
+  // SEG-05: blocos que são configuração da conta só para quem pode alterá-los.
+  const access = settingsAccess(member, affiliateOnly);
+
+  // Seção desconhecida ou sem permissão cai no perfil. Cada seção consulta só
+  // o que mostra.
+  const { secao } = await searchParams;
+  const section: SettingsSectionKey =
+    typeof secao === "string" && Object.hasOwn(access.sections, secao) && access.sections[secao as SettingsSectionKey]
+      ? (secao as SettingsSectionKey)
+      : "perfil";
+
+  if (section === "seguranca") {
+    return (
+      <Columns>
+        <Block>
+          <CardTitle hint="Recomendado a cada alguns meses.">Senha</CardTitle>
+          <PasswordForm />
+        </Block>
+        <Block>
+          <CardTitle hint="Trocar a senha também encerra as outras sessões.">Sessões</CardTitle>
+          <SessionsForm />
+        </Block>
+      </Columns>
+    );
+  }
+  if (section === "plano") return <PlanSection tenantId={tenantId} showTeam={access.team} />;
+  if (section === "atendimento") {
+    return <ServiceSection tenantId={tenantId} serviceArea={access.serviceArea} blocklist={access.integrations} />;
+  }
+  if (section === "status") return <StatusSection tenantId={tenantId} />;
+  return <ProfileSection tenantId={tenantId} userId={session.user.id} roles={roles} />;
+}
+
+async function ProfileSection({
+  tenantId,
+  userId,
+  roles,
+}: {
+  tenantId: string;
+  userId: string;
+  roles: Awaited<ReturnType<typeof getAccountRoles>>;
+}) {
+  const affiliateOnly = isAffiliateOnly(roles);
+  // Direto do banco, não da sessão: o nome no JWT só atualiza no próximo
+  // login, então relendo aqui o formulário sempre mostra o valor salvo.
+  const [user, teamWhatsapp, qrChannel] = await Promise.all([
+    prisma.user.findUniqueOrThrow({
+      where: { tenantId, id: userId },
+      select: { name: true, email: true, avatarUrl: true },
+    }),
+    affiliateOnly ? null : getTeamWhatsapp(tenantId, userId),
+    affiliateOnly ? null : findWhatsappChannel(tenantId, "evolution"),
+  ]);
+  const renderedAt = new Date();
+  const savedName = user.name?.trim();
+  const displayName = savedName || nameFromEmail(user.email) || user.email;
+
+  return (
+    <Card className="settings-surface p-5 lg:p-7">
+      <div className="flex items-center gap-4 border-b border-white/10 pb-6">
+        <AvatarPicker url={user.avatarUrl} initials={initials(displayName)} />
+        <div className="min-w-0">
+          <h2 className="font-display truncate text-xl font-semibold text-white">{displayName}</h2>
+          <p className="truncate text-sm text-white/60">{user.email}</p>
+          <p className="mt-1 text-xs text-white/55">
+            Clique na foto para alterar.{!savedName && " Preencha seu nome abaixo."}
+          </p>
+        </div>
+      </div>
+
+      <div className="pt-6">
+        <ProfileForm name={user.name ?? ""} email={user.email} />
+      </div>
+
+      <div className="mt-6 grid gap-8 border-t border-white/10 pt-6 xl:grid-cols-2">
+        {teamWhatsapp && (
+          <Group title="Seu WhatsApp na equipe" description="Identifica você quando escreve no grupo de transbordo.">
+            <TeamWhatsappForm
+              phone={teamWhatsapp.phone}
+              verifiedAt={teamWhatsapp.verifiedAt?.toISOString() ?? null}
+              pendingPhone={teamWhatsapp.pendingPhone}
+              codeExpiresAt={teamWhatsapp.codeExpiresAt?.toISOString() ?? null}
+              codeValid={Boolean(teamWhatsapp.codeExpiresAt && teamWhatsapp.codeExpiresAt > renderedAt)}
+              qrConnected={Boolean(qrChannel)}
+            />
+          </Group>
+        )}
+        <Group title="Como você usa o fechai" description="Define o que aparece no menu. Você pode marcar as duas.">
+          <RolesForm usesProduct={roles.usesProduct} isAffiliate={roles.isAffiliate} />
+        </Group>
+      </div>
     </Card>
   );
 }
 
-export default async function ConfiguracoesPage() {
-  const { session, tenantId, member } = await requireTenant();
-  // SEG-05: blocos que são configuração da conta só para quem pode alterá-los.
-  const canConfigureAgents = hasPermission(member.teamRole, "agentes:configurar");
-  const canManageIntegrations = hasPermission(member.teamRole, "integracoes:gerenciar");
-  const canManageTeam = hasPermission(member.teamRole, "usuarios:gerenciar");
-
-  // Direto do banco, não da sessão: o nome no JWT só atualiza no próximo
-  // login, então relendo aqui o formulário sempre mostra o valor salvo.
-  const roles = await getAccountRoles(session.user.id);
-  const affiliateOnly = isAffiliateOnly(roles);
-
-  // Cota e checklist de configuração medem o agente: para quem só afilia são
-  // perguntas sem objeto, e nem chegam a ser consultadas.
-  const [user, checks, usage, serviceArea, tenant, teamWhatsapp, qrChannel, blocked, limits] = await Promise.all([
-    prisma.user.findUniqueOrThrow({
-      where: { tenantId, id: session.user.id },
-      select: { name: true, email: true },
-    }),
-    affiliateOnly ? null : tenantChecks(tenantId),
-    affiliateOnly ? null : getUsageSummary(tenantId),
-    affiliateOnly ? null : getServiceArea(tenantId),
-    affiliateOnly ? null : prisma.tenant.findUnique({ where: { id: tenantId }, select: { city: true } }),
-    affiliateOnly ? null : getTeamWhatsapp(tenantId, session.user.id),
-    affiliateOnly ? null : findWhatsappChannel(tenantId, "evolution"),
-    affiliateOnly ? null : listBlockedNumbers(tenantId),
-    affiliateOnly || !canManageTeam ? null : teamLimits(tenantId),
+async function PlanSection({ tenantId, showTeam }: { tenantId: string; showTeam: boolean }) {
+  const [usage, limits] = await Promise.all([
+    getUsageSummary(tenantId),
+    showTeam ? teamLimits(tenantId) : null,
   ]);
-  const renderedAt = new Date();
-  const pending = checks ? checks.filter((c) => !c.ok).length : 0;
 
   return (
-    <div className="w-full space-y-6">
-      <PageHeader
-        eyebrow="configurações"
-        title="Configurações"
-        hint="Sua conta e status da configuração."
-        className="mb-2"
-      />
+    <Columns>
+      <Block>
+        <UsageBlock usage={usage} />
+      </Block>
+      {limits && (
+        <Block>
+          <CardTitle hint="Quem entra na conta, com que papel e em que unidades.">Equipe</CardTitle>
+          <ul className="mb-4 space-y-1 text-sm text-white/70">
+            <li>Pessoas: {limits.users.used} de {limits.users.limit}</li>
+            <li>Unidades: {limits.units.used} de {limits.units.limit}</li>
+            <li>Números de WhatsApp: {limits.whatsappNumbers.used} de {limits.whatsappNumbers.limit}</li>
+          </ul>
+          <ButtonLink href="/configuracoes/equipe" variant="outline" size="sm">Gerenciar equipe</ButtonLink>
+        </Block>
+      )}
+    </Columns>
+  );
+}
 
-      {usage && <UsageCard usage={usage} />}
+async function ServiceSection({
+  tenantId,
+  serviceArea,
+  blocklist,
+}: {
+  tenantId: string;
+  serviceArea: boolean;
+  blocklist: boolean;
+}) {
+  const [area, tenant, blocked] = await Promise.all([
+    serviceArea ? getServiceArea(tenantId) : null,
+    serviceArea ? prisma.tenant.findUnique({ where: { id: tenantId }, select: { city: true } }) : null,
+    blocklist ? listBlockedNumbers(tenantId) : null,
+  ]);
 
-      {/*
-        Mesmo grid de /inicio: coluna principal (2/3) para o que se edita,
-        coluna lateral (1/3) para status e ações secundárias. Em telas
-        estreitas cai para 1 coluna só — a ordem no DOM já é a leitura certa.
-      */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardTitle>Perfil</CardTitle>
-            <ProfileForm name={user.name ?? ""} email={user.email} />
-          </Card>
+  return (
+    <Columns>
+      {serviceArea && (
+        <Block>
+          <CardTitle hintInline hint="Define o que é lead de fora do raio nos relatórios de qualidade dos leads.">
+            Área de atendimento
+          </CardTitle>
+          <ServiceAreaForm baseCity={area?.baseCity ?? null} cities={area?.cities ?? []} suggestedCity={tenant?.city ?? null} />
+        </Block>
+      )}
+      {blocked && (
+        <Block>
+          <WhatsappBlocklist blocked={blocked} />
+        </Block>
+      )}
+    </Columns>
+  );
+}
 
-          <Card>
-            <CardTitle hint="Recomendado a cada alguns meses.">Senha</CardTitle>
-            <PasswordForm />
-          </Card>
+async function StatusSection({ tenantId }: { tenantId: string }) {
+  const checks = await tenantChecks(tenantId);
+  const pending = checks.filter((c) => !c.ok).length;
 
-          <Card>
-            <CardTitle hint="Trocar a senha também encerra as outras sessões.">Sessões</CardTitle>
-            <SessionsForm />
-          </Card>
-
-          {teamWhatsapp && (
-            <Card>
-              <CardTitle hintInline hint="Liga quem escreve no grupo de transbordo ao seu usuário do Fechai.">
-                Seu WhatsApp na equipe
-              </CardTitle>
-              <TeamWhatsappForm
-                phone={teamWhatsapp.phone}
-                verifiedAt={teamWhatsapp.verifiedAt?.toISOString() ?? null}
-                pendingPhone={teamWhatsapp.pendingPhone}
-                codeExpiresAt={teamWhatsapp.codeExpiresAt?.toISOString() ?? null}
-                codeValid={Boolean(teamWhatsapp.codeExpiresAt && teamWhatsapp.codeExpiresAt > renderedAt)}
-                qrConnected={Boolean(qrChannel)}
-              />
-            </Card>
-          )}
-
-          {!affiliateOnly && canConfigureAgents && (
-            <Card>
-              <CardTitle hintInline hint="Define o que é lead de fora do raio nos relatórios de qualidade dos leads.">
-                Área de atendimento
-              </CardTitle>
-              <ServiceAreaForm baseCity={serviceArea?.baseCity ?? null} cities={serviceArea?.cities ?? []} suggestedCity={tenant?.city ?? null} />
-            </Card>
-          )}
-
-          {blocked && canManageIntegrations && (
-            <Card>
-              <WhatsappBlocklist blocked={blocked} />
-            </Card>
-          )}
-
-          <Card>
-            <CardTitle hintInline hint="Define o que aparece no menu. Você pode marcar as duas.">
-              Como você usa o fechai
-            </CardTitle>
-            <RolesForm usesProduct={roles.usesProduct} isAffiliate={roles.isAffiliate} />
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          {limits && (
-            <Card>
-              <CardTitle hint="Quem entra na conta, com que papel e em que unidades.">Equipe</CardTitle>
-              <ul className="mb-4 space-y-1 text-sm text-white/70">
-                <li>Pessoas: {limits.users.used} de {limits.users.limit}</li>
-                <li>Unidades: {limits.units.used} de {limits.units.limit}</li>
-                <li>Números de WhatsApp: {limits.whatsappNumbers.used} de {limits.whatsappNumbers.limit}</li>
-              </ul>
-              <ButtonLink href="/configuracoes/equipe" variant="outline" size="sm">Gerenciar equipe</ButtonLink>
-            </Card>
-          )}
-
-          {checks && (
-          <Card>
-            <CardTitle
-              hint="Complete todos para o agente funcionar 100%."
-              action={
-                <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
-                  {pending === 0 ? "tudo pronto" : `${pending} pendente${pending > 1 ? "s" : ""}`}
-                </span>
-              }
-            >
-              Sua configuração
-            </CardTitle>
-            <ul className="divide-y divide-white/5">
-              {checks.map((c) => (
-                <CheckRow key={c.label} c={c} />
-              ))}
-            </ul>
-          </Card>
-          )}
-        </div>
-      </div>
-    </div>
+  return (
+    <Block>
+      <CardTitle
+        hint="Complete todos para o agente funcionar 100%."
+        action={
+          <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+            {pending === 0 ? "tudo pronto" : `${pending} pendente${pending > 1 ? "s" : ""}`}
+          </span>
+        }
+      >
+        Sua configuração
+      </CardTitle>
+      <ul className="grid gap-x-8 md:grid-cols-2">
+        {checks.map((c) => (
+          <CheckRow key={c.label} c={c} />
+        ))}
+      </ul>
+    </Block>
   );
 }

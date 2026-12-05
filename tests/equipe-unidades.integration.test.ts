@@ -150,7 +150,7 @@ describe.skipIf(!testUrl)("equipe, convites e unidades no PostgreSQL (SEG-06/07/
     expect(await changeMemberRole({ tenantId, actor: owner, userId: stranger.id, teamRole: "VIEWER" })).toEqual({ ok: false, problem: "not_found" });
   });
 
-  it("desativar derruba as sessões e devolve as conversas para a fila, com histórico", async () => {
+  it("desativar derruba as sessões e passa o CRM para quem assume; excluir só sem vínculo", async () => {
     const { deactivateMember } = await import("@/modules/team/manage");
     const agent = await member("AGENT");
     const lead = await prisma.lead.create({ data: { tenantId, phone: `55119${String(Date.now()).slice(-8)}`, name: "Contato" } });
@@ -159,15 +159,27 @@ describe.skipIf(!testUrl)("equipe, convites e unidades no PostgreSQL (SEG-06/07/
     });
     const before = await prisma.user.findFirst({ where: { id: agent.id, tenantId }, select: { sessionVersion: true } });
 
-    const result = await deactivateMember({ tenantId, actor: { userId: ownerId, teamRole: "OWNER" }, userId: agent.id, reason: "saiu da clínica" });
-    expect(result).toEqual({ ok: true, label: agent.email, released: 1 });
+    const successor = await member("AGENT");
+    await prisma.leadTask.create({ data: { tenantId, leadId: lead.id, text: "Ligar", dueAt: new Date(), assignedUserId: agent.id } });
+    const input = { tenantId, actor: { userId: ownerId, teamRole: "OWNER" }, userId: agent.id, reason: "saiu da clínica" };
+    expect(await deactivateMember(input)).toEqual({ ok: false, problem: "needs_successor" });
+    expect(await deactivateMember({ ...input, successorId: agent.id })).toEqual({ ok: false, problem: "bad_successor" });
+    const result = await deactivateMember({ ...input, successorId: successor.id });
+    expect(result).toEqual({ ok: true, label: agent.email, transferred: 1, tasks: 1, released: 0, successor: successor.email });
 
     const after = await prisma.user.findFirst({ where: { id: agent.id, tenantId }, select: { active: true, sessionVersion: true, deactivationReason: true } });
     expect(after).toMatchObject({ active: false, deactivationReason: "saiu da clínica" });
     expect(after!.sessionVersion).toBe(before!.sessionVersion + 1);
     expect(await prisma.conversation.findFirst({ where: { id: conversation.id, tenantId }, select: { assignedUserId: true, needsHuman: true } }))
-      .toEqual({ assignedUserId: null, needsHuman: true });
-    expect(await prisma.conversationAssignment.count({ where: { tenantId, conversationId: conversation.id, fromUserId: agent.id, toUserId: null, via: "deactivation" } })).toBe(1);
+      .toEqual({ assignedUserId: successor.id, needsHuman: false });
+    expect(await prisma.leadTask.count({ where: { tenantId, assignedUserId: successor.id } })).toBe(1);
+    expect(await prisma.conversationAssignment.count({ where: { tenantId, conversationId: conversation.id, fromUserId: agent.id, toUserId: successor.id, via: "deactivation" } })).toBe(1);
+    const { deleteMember } = await import("@/modules/team/manage");
+    const owner = { userId: ownerId, teamRole: "OWNER" };
+    expect(await deleteMember({ tenantId, actor: owner, userId: successor.id })).toEqual({ ok: false, problem: "linked" });
+    const clean = await member("AGENT");
+    expect(await deleteMember({ tenantId: otherTenantId, actor: owner, userId: clean.id })).toEqual({ ok: false, problem: "not_found" });
+    expect(await deleteMember({ tenantId, actor: owner, userId: clean.id })).toEqual({ ok: true, label: clean.email });
     // Inativo não recebe atendimento.
     const { assumeConversation } = await import("@/modules/crm/assignments");
     expect(await assumeConversation({ tenantId, conversationId: conversation.id, userId: agent.id })).toBe("unavailable");

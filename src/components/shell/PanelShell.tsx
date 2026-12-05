@@ -22,6 +22,7 @@ export function PanelShell({
   userLabel,
   userId,
   userEmail,
+  avatarUrl,
   userRole,
   signOutAction,
   usage,
@@ -38,6 +39,8 @@ export function PanelShell({
   userLabel: string;
   userId: string;
   userEmail?: string | null;
+  /** Foto de quem está logado; sem ela o menu mostra iniciais. */
+  avatarUrl?: string | null;
   userRole: string;
   signOutAction: () => Promise<void>;
   /** Uso de conversas do mês, mostrado na navegação (link para /configuracoes). */
@@ -81,7 +84,7 @@ export function PanelShell({
       <TenantThemeProvider scope={variant}>
         <ToastProvider>
           <TenantShell context={variant} navItems={navItems} brandHref={brandHref} brandSubtitle={brandSubtitle}
-            footerLabel={footerLabel} userLabel={userLabel} usage={usage}
+            footerLabel={footerLabel} userLabel={userLabel} avatarUrl={avatarUrl} usage={usage}
             signOutAction={signOutAction} onSignOut={handleSignOut} banner={banner}>
             {children}
           </TenantShell>

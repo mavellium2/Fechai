@@ -15,23 +15,22 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
   const emailId = useId();
 
   return (
-    <UnsavedForm action={formAction} result={state} label="Perfil" className="space-y-5">
-      <Field label="Nome" htmlFor={nameId}>
-        <Input {...fieldProps(nameId)} name="name" defaultValue={name} required />
-      </Field>
+    <UnsavedForm action={formAction} result={state} label="Perfil" className="space-y-4">
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <Field label="Nome" htmlFor={nameId}>
+          <Input {...fieldProps(nameId)} name="name" defaultValue={name} placeholder="Como você quer ser chamado" required />
+        </Field>
 
-      <Field
-        label="E-mail"
-        htmlFor={emailId}
-        hint="Usado para entrar na conta — não pode ser alterado por aqui."
-      >
-        <Input {...fieldProps(emailId, { hint: true })} value={email} disabled readOnly />
-      </Field>
+        <Field label="E-mail" htmlFor={emailId} about="Usado para entrar na conta — não pode ser alterado por aqui.">
+          <Input {...fieldProps(emailId)} value={email} disabled readOnly />
+        </Field>
+      </div>
 
-
-      <Button type="submit" loading={pending} loadingLabel="Salvando perfil">
-        Salvar perfil
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" variant="soft" loading={pending} loadingLabel="Salvando perfil">
+          Salvar alterações
+        </Button>
+      </div>
     </UnsavedForm>
   );
 }

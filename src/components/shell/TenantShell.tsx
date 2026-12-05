@@ -36,13 +36,14 @@ function pinnedPreference(context: "tenant" | "admin") {
 }
 
 /** Common workspace frame. Providers and analytics remain in PanelShell. */
-export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, userLabel, usage,
+export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, userLabel, avatarUrl, usage,
   signOutAction, onSignOut, banner, children, context = "tenant" }: {
   navItems: NavItem[];
   brandHref: string;
   brandSubtitle: string;
   footerLabel: string;
   userLabel: string;
+  avatarUrl?: string | null;
   usage?: UsageNavData | null;
   signOutAction: () => Promise<void>;
   onSignOut: () => void;
@@ -62,6 +63,9 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
   const crmBoard = pathname === "/crm";
   const accountHref = context === "admin" ? brandHref : "/configuracoes";
   const initials = brandSubtitle.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "F";
+
+  // eslint-disable-next-line @next/next/no-img-element
+  const avatar = avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : initials;
 
   function savePinned(next: boolean) {
     memoryPinned[context] = next;
@@ -101,7 +105,7 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
         <div className="tenant-theme-slot"><TenantThemeToggle compact /></div>
         <details className="tenant-account">
           <summary title={brandSubtitle} aria-label={`Conta: ${brandSubtitle}`}>
-            <span className="tenant-avatar">{initials}</span>
+            <span className="tenant-avatar">{avatar}</span>
             <span className="tenant-rail-label tenant-account-copy" aria-hidden={!expanded || undefined}><span className="block truncate text-xs font-medium">{brandSubtitle}</span><span className="tenant-account-note block truncate text-micro">{usage ? `${usage.used.toLocaleString("pt-BR")} de ${usage.limit.toLocaleString("pt-BR")} respostas` : footerLabel}</span></span>
           </summary>
           <div className="tenant-account-menu">
@@ -117,7 +121,7 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
         <div className="tenant-mobile-header">
           <MobileNav items={navItems} title="fechai" subtitle={brandSubtitle} usage={usage} variant="tenant" themeControl={<TenantThemeToggle />} />
           <Link href={brandHref} className="tenant-wordmark font-display font-bold">fechai<span>.</span></Link>
-          <Link href={accountHref} aria-label={context === "admin" ? "Contas da plataforma" : "Configurações da conta"} className="tenant-avatar">{initials}</Link>
+          <Link href={accountHref} aria-label={context === "admin" ? "Contas da plataforma" : "Configurações da conta"} className="tenant-avatar">{avatar}</Link>
         </div>
         {context === "admin" && <header className="tenant-admin-header">
           <div className="tenant-admin-identity"><span className="tenant-admin-badge">Administração</span><span className="tenant-admin-user" title={userLabel}>{userLabel}</span></div>
