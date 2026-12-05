@@ -7,6 +7,8 @@ import type { ActionResult } from "@/components/ui/toast/types";
 import { requireCrmSession } from "@/modules/crm/access";
 import { editCrmStages, stageEditSchema } from "@/modules/crm/stage-settings";
 import { parseCrmLossCatalog, updateCrmLossCatalog } from "@/modules/crm/loss-reasons";
+import { validCrmId } from "@/modules/crm/board-filters";
+import { funnelBoardEnabled } from "@/modules/opportunities/board";
 
 const success = {
   create: "Etapa criada.", rename: "Etapa renomeada.", move: "Ordem das etapas atualizada.", archive: "Etapa arquivada.",
@@ -24,7 +26,12 @@ export async function saveCrmStage(_previous: ActionResult | null, formData: For
     });
     if (!parsed.success) return { ok: false, code: "validation", error: "Confira os dados da etapa e tente salvar novamente." };
 
-    const result = await editCrmStages(actor, parsed.data);
+    // Funil de oportunidades só existe para quem já está no quadro novo.
+    const funnel = formData.get("funnel");
+    if (funnel !== null && (!validCrmId(funnel) || !await funnelBoardEnabled(actor.tenantId))) {
+      return { ok: false, code: "forbidden", error: "Este funil não está disponível." };
+    }
+    const result = funnel ? await editCrmStages(actor, parsed.data, String(funnel)) : await editCrmStages(actor, parsed.data);
     if (result === "forbidden") return { ok: false, code: "forbidden", error: "O CRM está indisponível para esta conta." };
     if (result === "system_stage") return { ok: false, code: "validation", error: "Etapas de sistema permanecem ativas." };
     if (result === "duplicate") return { ok: false, code: "validation", error: "Já existe uma etapa ativa com esse nome." };

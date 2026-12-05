@@ -378,6 +378,8 @@ export const AUDIT_EVENTS = {
   "admin.crm_access_changed": { label: "Alterou o acesso ao CRM", kind: "update", group: "admin" },
   "admin.funnels_migrated": { label: "Migrou o CRM para os funis", kind: "update", group: "admin", revertible: false },
   "admin.funnels_migration_undone": { label: "Desfez a migração para os funis", kind: "update", group: "admin", revertible: false },
+  "admin.funnel_board_enabled": { label: "Ligou o CRM com funis", kind: "update", group: "admin", revertible: false },
+  "admin.funnel_board_disabled": { label: "Desligou o CRM com funis", kind: "update", group: "admin", revertible: false },
   "admin.client_profile_changed": { label: "Alterou o perfil de um cliente", kind: "update", group: "admin" },
   "admin.job_role_changed": { label: "Alterou uma função de pessoas", kind: "update", group: "admin" },
   "admin.superadmin_granted": { label: "Deu acesso de SuperAdmin", kind: "update", group: "admin", revertible: false },

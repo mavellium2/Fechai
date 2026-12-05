@@ -84,7 +84,7 @@ export function readCrmSearches(params: CrmSearchParams): CrmSearches {
 export function crmBoardHref(params: CrmSearchParams, changes: Record<string, string | null>) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (typeof value === "string" && /^(etapa|etiqueta|responsavel|origem|periodo|de|ate|lead|antes|q|q_[a-zA-Z0-9_-]{1,100})$/.test(key)) query.set(key, value);
+    if (typeof value === "string" && /^(funil|atendimento|etapa|etiqueta|responsavel|origem|periodo|de|ate|lead|antes|q|q_[a-zA-Z0-9_-]{1,100})$/.test(key)) query.set(key, value);
   }
   for (const [key, value] of Object.entries(changes)) {
     if (value) query.set(key, value);

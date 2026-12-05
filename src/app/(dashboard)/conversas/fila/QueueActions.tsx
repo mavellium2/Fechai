@@ -7,7 +7,11 @@ import { closeConversation, setConversationAgentPaused } from "../actions";
 import type { ServiceSituation } from "@/modules/service-queue/situation";
 
 /** Troca de quem atende em um clique, com as mesmas actions da conversa. */
-export function QueueActions({ id, name, situation, assigned }: { id: string; name: string; situation: ServiceSituation; assigned: boolean }) {
+export function QueueActions({ id, name, situation, assigned, allowClose = true }: {
+  id: string; name: string; situation: ServiceSituation; assigned: boolean;
+  /** No quadro do CRM só se troca quem atende; encerrar fica na Fila. */
+  allowClose?: boolean;
+}) {
   const save = useSaveFeedback({ entity: "atendimento" });
   const canAssume = situation !== "human" || !assigned;
   const canReturn = situation === "waiting" || situation === "human";
@@ -25,7 +29,7 @@ export function QueueActions({ id, name, situation, assigned }: { id: string; na
           <Bot size={14} aria-hidden />Devolver para a IA
         </Button>
       )}
-      {canReturn && (
+      {canReturn && allowClose && (
         <Button size="sm" variant="ghost" disabled={save.saving} aria-label={`Encerrar o atendimento de ${name}`}
           onClick={() => save.run(() => closeConversation(id))}>
           <Check size={14} aria-hidden />Encerrar

@@ -190,7 +190,7 @@ export async function getTenantAccount(tenantId: string) {
     select: {
       id: true, name: true, planKey: true, status: true, trialEndsAt: true, createdAt: true,
       messageLimitOverride: true, userLimitOverride: true, unitLimitOverride: true, whatsappNumberLimitOverride: true,
-      priceCentsOverride: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true, crmEnabled: true, funnelsMigratedAt: true,
+      priceCentsOverride: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true, crmEnabled: true, funnelsMigratedAt: true, funnelBoardEnabledAt: true,
       whatsappInstances: { select: { status: true } },
       users: { select: { id: true, email: true, role: true } },
       _count: {

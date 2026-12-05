@@ -1,5 +1,9 @@
 # Gestão de contas — Histórico
 
+## 2026-12-05 — Ligar o CRM com funis
+
+Em **Funis de oportunidades**, cliente migrado ganhou **Ligar CRM com funis** e **Desligar**. Ligar realinha os funis e troca o quadro que o cliente vê; enquanto ligado, simular, aplicar e desfazer ficam indisponíveis ([regras](../../../src/modules/opportunities/README.md#crm-com-funis)).
+
 ## 2026-12-05 — Migração do CRM para os funis
 
 Em **Acessos**, a ficha do cliente ganhou **Funis de oportunidades**, com Simular, Aplicar migração e Desfazer. Aplicar não muda o CRM, as conversas nem os relatórios ([regras](../../../src/modules/opportunities/README.md#migração-do-crm-atual)). Coluna nova `Tenant.funnelsMigratedAt`: `db push` + `generate`.

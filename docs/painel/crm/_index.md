@@ -19,6 +19,7 @@ O CRM organiza os leads em um quadro Kanban com colunas por etapa, totais, filtr
 
 ## Para mexer neste módulo, saiba que
 
+- Conta com o [CRM com funis](../../../src/modules/opportunities/README.md#crm-com-funis) ligado vê outro quadro em `/crm`; os itens abaixo descrevem o quadro por lead.
 - A etapa comercial usa `Lead.stageId`. `Lead.status` continua servindo aos fluxos operacionais.
 - A ativação provisiona as etapas e classifica os leads existentes antes de publicar a flag. Leads ou conversas de teste são excluídos.
 - A configuração permite renomear e ordenar as etapas ativas. Etapas de sistema mantêm sua identidade semântica. Etapas personalizadas podem ser arquivadas com transferência dos leads para outra etapa ativa.

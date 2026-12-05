@@ -1,5 +1,9 @@
 # CRM nativo — Histórico
 
+## 2026-12-05 — CRM com vários funis (por conta)
+
+Contas com a chave **CRM com funis** veem em `/crm` os funis Primeira avaliação, Tratamento, Retorno e Reativação, com quem atende no card (Assumir e Devolver para a IA), parada com motivo e data do próximo contato e etapas configuráveis por funil. As demais contas seguem no quadro anterior ([regras](../../../src/modules/opportunities/README.md#crm-com-funis)). Colunas novas `Tenant.funnelBoardEnabledAt` e `Opportunity.stageChangedAt`: `db push` + `generate` nos dois processos.
+
 ## 2026-12-05 — Transbordo na Fila de atendimento
 
 **Indicadores do transbordo** e **Prazos do transbordo** saíram do topo do CRM e passaram para a [Fila de atendimento](../../atendimento/conversas/telas.md). Os endereços `/crm/indicadores` e `/crm/transbordo` não mudaram. As colunas e o quadro seguem como antes.

@@ -42,7 +42,7 @@ export function AccountAccess({ account: t, whatsappStatus }: { account: TenantA
     <div className="space-y-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
       <CrmAccess tenantId={t.id} tenantName={t.name} enabled={t.crmEnabled} active={t.status === "active"} />
       {(t.crmEnabled || t.funnelsMigratedAt) && (
-        <FunnelMigration tenantId={t.id} tenantName={t.name}
+        <FunnelMigration tenantId={t.id} tenantName={t.name} boardEnabled={Boolean(t.funnelBoardEnabledAt)}
           migratedAt={t.funnelsMigratedAt ? new Date(t.funnelsMigratedAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null} />
       )}
 

@@ -1,26 +1,27 @@
 import type { Metadata } from "next";
 import { Settings2 } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { dateTimeLabel } from "@/lib/format";
 import { requireCrmAccess, requireCrmSession } from "@/modules/crm/access";
 import { sessionCan } from "@/lib/permissions";
 import { getCrmBoard } from "@/modules/crm/board";
-import { crmBoardHref, validCrmId, type CrmSearchParams } from "@/modules/crm/board-filters";
+import { validCrmId, type CrmSearchParams } from "@/modules/crm/board-filters";
 import { crmBoardVersion } from "@/modules/crm/board-version";
-import { CRM_REMINDER_LIMIT, getCrmLeadDetail, listCrmReminders, listCrmTags } from "@/modules/crm/lead-detail";
+import { getCrmLeadDetail, listCrmReminders, listCrmTags } from "@/modules/crm/lead-detail";
 import { readCrmLossCatalog } from "@/modules/crm/loss-reasons";
 import { countEscalatedWaits, readHandoffSla } from "@/modules/crm/handoff-sla";
 import { crmDurationLabel } from "@/modules/crm/sla";
+import { funnelBoardEnabled } from "@/modules/opportunities/board";
 import { CrmBoard } from "./CrmBoard";
 import { CrmEscalationAlert } from "./CrmEscalationAlert";
 import { CrmFiltersButton, CrmFiltersPanel, CrmFiltersProvider } from "./CrmFilters";
 import { CrmGlobalSearch } from "./CrmGlobalSearch";
 import { CrmLeadDetail } from "./CrmLeadDetail";
+import { CrmReminders } from "./CrmReminders";
+import { FunnelPage } from "./FunnelPage";
 import { CrmShortcutsHelp } from "./CrmShortcutsHelp";
 
 export const metadata: Metadata = { title: "CRM" };
@@ -34,6 +35,10 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
   const canConfigure = sessionCan(user, "crm:configurar");
   if (params.lead !== undefined && !validCrmId(params.lead)) notFound();
   if (params.antes !== undefined && (!params.lead || !validCrmId(params.antes))) notFound();
+  // Conta com a chave ligada usa o quadro com funis.
+  if (await funnelBoardEnabled(tenantId)) {
+    return <FunnelPage tenantId={tenantId} params={params} readOnly={readOnly} canConfigure={canConfigure} canAttend={sessionCan(user, "conversas:atender")} />;
+  }
   const now = new Date();
   const version = params.lead ? "" : await crmBoardVersion(tenantId);
   const [board, reminders, detail, boardTags, lossCatalog, sla, escalated] = await Promise.all([
@@ -66,21 +71,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
         </CrmEscalationAlert>
       )}
 
-      {reminders.length > 0 && (
-        <Card className="space-y-2 p-3">
-          <h2 className="font-display text-sm font-semibold">Tarefas para hoje e vencidas</h2>
-          <ul className="space-y-1 text-sm">
-            {reminders.slice(0, CRM_REMINDER_LIMIT).map(({ id, text, dueAt, lead }) => (
-              <li key={id} className="[overflow-wrap:anywhere]">
-                <Link className="text-ink hover:underline panel:text-white" prefetch={false} href={crmBoardHref(params, { lead: lead.id, antes: null })}>
-                  {text} <span className="text-neutral panel:text-white/55">· {lead.name?.trim() || "Contato sem nome"} · <time dateTime={dueAt.toISOString()}>{dateTimeLabel(dueAt)}</time></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {reminders.length > CRM_REMINDER_LIMIT && <p className="text-xs text-neutral panel:text-white/55">Mostrando as {CRM_REMINDER_LIMIT} tarefas com os prazos mais próximos.</p>}
-        </Card>
-      )}
+      <CrmReminders reminders={reminders} params={params} />
       <CrmFiltersPanel filters={filters} stages={pipeline.stages} tags={detail?.tags ?? boardTags} users={users} />
       {filters.invalidRange && <p role="alert" className="text-sm text-danger">A data inicial precisa ser anterior ou igual à final.</p>}
       </div>
