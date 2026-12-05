@@ -126,6 +126,9 @@ model Tenant {
 
   /// Liberação do CRM nativo por conta. Provisionar um pipeline não libera o acesso.
   crmEnabled         Boolean  @default(false)
+  /// Quando os leads foram levados para os funis de oportunidades. Null = não
+  /// migrada (ou migração desfeita). Ver modules/opportunities/migration.ts.
+  funnelsMigratedAt  DateTime?
   /// Identifica a preparação que pode publicar a flag. Outra tentativa ou desligamento invalida a anterior.
   crmActivationToken String?
   /// Motivos comerciais da conta. Lista vazia usa os motivos iniciais do CRM.

@@ -5,6 +5,7 @@ import type { TenantAccount } from "@/modules/admin/service";
 import { FormFeedback } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { CrmAccess } from "../CrmAccess";
+import { FunnelMigration } from "./FunnelMigration";
 import { UserPasswords } from "../UserPasswords";
 import { WHATSAPP_DOT, WHATSAPP_PT } from "../whatsapp-status";
 import { setTenantEvolutionWhatsappEnabled, setTenantMetaWhatsappEnabled } from "../../../actions";
@@ -40,6 +41,10 @@ export function AccountAccess({ account: t, whatsappStatus }: { account: TenantA
   return (
     <div className="space-y-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
       <CrmAccess tenantId={t.id} tenantName={t.name} enabled={t.crmEnabled} active={t.status === "active"} />
+      {(t.crmEnabled || t.funnelsMigratedAt) && (
+        <FunnelMigration tenantId={t.id} tenantName={t.name}
+          migratedAt={t.funnelsMigratedAt ? new Date(t.funnelsMigratedAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null} />
+      )}
 
       <section className="border-t border-white/10 pt-5">
         <p className="text-sm font-medium text-white/85">WhatsApp</p>
