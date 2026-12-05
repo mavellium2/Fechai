@@ -474,3 +474,14 @@ export async function listPlatformUsers(search?: string) {
     }),
   );
 }
+
+/** Contas de cliente, para escolher onde criar um usuário. Quem chama já conferiu `requireSuperadmin`. */
+export async function listClientOptions() {
+  const tenants = await systemScope("admin: clientes para novo usuário", () => prisma.tenant.findMany({
+    // A conta da própria Mavellium não é cliente.
+    where: { users: { none: { role: "SUPERADMIN" } } },
+    select: { id: true, name: true, profile: { select: { tradeName: true } } },
+    orderBy: { name: "asc" },
+  }));
+  return tenants.map((tenant) => ({ value: tenant.id, label: tenant.profile?.tradeName ?? tenant.name }));
+}

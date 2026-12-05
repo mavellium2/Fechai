@@ -11,6 +11,7 @@ import type { getCrmLeadDetail } from "@/modules/crm/lead-detail";
 import { crmReplyPaused } from "@/modules/crm/whatsapp-reply";
 import { unidentifiedPhoneReply } from "@/modules/crm/phone-reply";
 import { crmDurationLabel } from "@/modules/crm/sla";
+import { trailEntry } from "@/modules/crm/trail-text";
 import { ConversationSummary } from "../conversas/ConversationSummary";
 import { SendMessageForm } from "../conversas/SendMessageForm";
 import { CrmLeadDrawer } from "./CrmLeadDrawer";
@@ -21,48 +22,6 @@ import { humanMessageAuthor } from "../conversas/message-author";
 
 type Lead = Awaited<ReturnType<typeof getCrmLeadDetail>>;
 const sourceNames = { ai: "Agente", system: "Sistema", user: "Equipe", group: "Grupo" };
-const viaNames: Record<string, string> = { panel: "pelo painel", group: "pelo grupo", phone: "pelo celular da clínica", auto: "automaticamente, sem resposta da equipe" };
-const triggerNames: Record<string, string> = { agent: "pelo agente", reaction: "por reação no celular da clínica", unanswered: "por pergunta sem resposta", campaign: "pela regra da campanha" };
-
-/** Uma linha da trilha (CRM-11) em texto: quem, por onde e quanto tempo. Sem telefone nem conversa. */
-function trailEntry(event: Lead["trail"][number], names: Map<string, string>): { source: null; title: string; details: string | null } {
-  const meta = event.meta && typeof event.meta === "object" && !Array.isArray(event.meta) ? event.meta as Record<string, unknown> : {};
-  const text = (key: string) => (typeof meta[key] === "string" ? meta[key] as string : null);
-  const num = (key: string) => (typeof meta[key] === "number" ? meta[key] as number : null);
-  const person = (id: string | null | undefined) => (id ? names.get(id) ?? "pessoa da equipe" : null);
-  const actor = person(event.actorId)
-    ?? (event.actorRole === "GROUP" ? `número não vinculado${text("actorPhone") ? ` (${text("actorPhone")})` : ""}`
-      : event.actorRole === "PHONE" ? "alguém pelo celular da clínica" : "Fechai");
-  const wait = num("waitSeconds");
-  const line = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ") || null;
-  switch (event.event) {
-    case "handoff.requested":
-      return { source: null, title: "Transferido para a equipe", details: triggerNames[text("trigger") ?? ""] ?? null };
-    case "handoff.assumed":
-      return { source: null, title: `Assumido por ${actor}`, details: line(
-        viaNames[text("via") ?? ""] ?? null,
-        text("action") === "identify" ? "disse quem respondeu pelo celular" : null,
-        wait === null ? null : `após ${crmDurationLabel(Math.floor(wait / 60))} de espera`) };
-    case "handoff.transferred":
-      return { source: null, title: `Transferido para ${person(text("toUserId")) ?? "outra pessoa da equipe"}`, details: `por ${actor}` };
-    case "handoff.returned_to_ai":
-      return { source: null, title: "Devolvido para a IA", details: text("via") === "auto" ? viaNames.auto : line(`por ${actor}`, viaNames[text("via") ?? ""] ?? null) };
-    case "handoff.sla_alerted":
-      return { source: null, title: text("level") === "escalated" ? "Escalonado aos donos" : "Alerta de prazo no grupo",
-        details: num("waitedMinutes") === null ? null : `aguardando há ${crmDurationLabel(num("waitedMinutes") ?? 0)}` };
-    case "crm.tag_changed":
-      return { source: null, title: `${text("action") === "remove" ? "Etiqueta removida" : "Etiqueta aplicada"}: ${text("tag") ?? ""}`, details: `por ${actor}` };
-    case "crm.task_changed":
-      return { source: null, title: text("action") === "complete" ? "Tarefa concluída" : "Tarefa criada", details: `por ${actor}` };
-    case "crm.contact_edited": {
-      const fields = (text("fields") ?? "").split(",").filter(Boolean).map((key) => `{{${key}}}`).join(", ");
-      return { source: null, title: "Dados do contato editados", details: line(fields || null, `por ${actor}`, text("via") === "contatos" ? "em Contatos" : null) };
-    }
-    default:
-      return { source: null, title: "Atualização no atendimento", details: null };
-  }
-}
-
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="min-w-0 space-y-3">
@@ -116,7 +75,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false }: {
     ...(conversation?.reportEvents ?? []).filter((event) => +event.createdAt < trailStart).map((event) => ({
       id: event.id, at: event.createdAt, source: null, title: "Atendimento encaminhado à equipe", details: null,
     })),
-    ...lead.trail.map((event) => ({ id: event.id, at: event.createdAt, ...trailEntry(event, userNames) })),
+    ...lead.trail.map((event) => ({ id: event.id, at: event.createdAt, source: null, ...trailEntry(event, userNames) })),
   ].sort((a, b) => +b.at - +a.at || b.id.localeCompare(a.id)).slice(0, 20);
   const facts = [
     ["Cidade informada", insight?.city ?? "Não informada"],

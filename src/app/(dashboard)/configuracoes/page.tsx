@@ -6,6 +6,7 @@ import { tenantChecks, type Check as HealthCheck } from "@/lib/health";
 import { getUsageSummary, type UsageSummary } from "@/modules/billing/usage";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
 import { AvatarPicker } from "@/components/ui/avatar-picker";
@@ -199,12 +200,6 @@ function nameFromEmail(email: string) {
     .filter(Boolean)
     .map((word) => word[0]!.toUpperCase() + word.slice(1))
     .join(" ");
-}
-
-function initials(name: string) {
-  const words = name.trim().split(/\s+/);
-  const last = words.length > 1 ? words[words.length - 1]![0] : "";
-  return `${words[0]?.[0] ?? ""}${last}`.toUpperCase();
 }
 
 export default async function ConfiguracoesPage({

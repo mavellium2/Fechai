@@ -1,3 +1,4 @@
+import { NewUser } from "../../usuarios/NewUser";
 import Link from "next/link";
 import { ArrowLeft, Cake, ExternalLink, Pencil } from "lucide-react";
 import { maskPhone } from "@/lib/br-lead";
@@ -83,10 +84,13 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
             <div className="relative -mt-12">
               <PersonPhoto tenantId={tenantId} person={person} className="h-24 w-24 ring-4 ring-white panel:ring-ink" />
             </div>
-            <ButtonLink href={`${personHref(base, person)}&aba=informacoes`} size="sm" variant="soft" className="mt-3">
-              <Pencil size={14} aria-hidden />
-              Editar
-            </ButtonLink>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {!person.access && <NewUser tenantId={tenantId} person={{ id: person.id!, name: person.name, email: person.email }} label="Criar acesso" />}
+              <ButtonLink href={`${personHref(base, person)}&aba=informacoes`} size="sm" variant="soft">
+                <Pencil size={14} aria-hidden />
+                Editar
+              </ButtonLink>
+            </div>
           </div>
           <h2 className="font-display mt-3 break-words text-2xl font-semibold leading-tight text-white">{name}</h2>
           <p className="text-sm text-white/70">{functions.map((role) => role.name).join(", ") || "Sem função"} · {clientName}</p>

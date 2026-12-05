@@ -30,7 +30,7 @@ import ContatosPage from "@/app/(dashboard)/contatos/page";
 function contactForm() {
   const form = new FormData();
   form.set("phone", "(11) 99876-5432");
-  form.set("name", "Contato de teste");
+  form.set("firstName", "Contato de teste");
   return form;
 }
 

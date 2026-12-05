@@ -19,7 +19,7 @@ import { USAGE_PERIODS, loadFechaiUsage, type UsagePeriod } from "@/modules/prod
 import { todayInBrazil } from "@/modules/client-profile/profile-view";
 import { lastContactWith } from "@/modules/client-profile/timeline";
 import { loadTimeline } from "@/modules/client-profile/timeline-service";
-import { listMavelliumPeople, loadClientSummaries } from "@/modules/client-profile/summary-service";
+import { loadClientSummaries } from "@/modules/client-profile/summary-service";
 import { listRoles } from "@/modules/client-profile/roles-service";
 import { getClientProfile } from "@/modules/client-profile/service";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +55,7 @@ export const metadata: Metadata = { title: "Perfil do cliente" };
 
 type AccountSection = "plan" | "access" | "admin" | "completeness";
 
-const SECTION_BY_PARAM: Record<string, ProfileSection | AccountSection | "usage" | "timeline" | undefined> = { plano: "plan", acessos: "access", administracao: "admin", historico: "timeline", preenchimento: "completeness", identificacao: "identification", negocio: "business", oferta: "market", atendimento: "service", "ponto-de-partida": "baseline", equipe: "team", parceiros: "partners", midias: "media", fechai: "usage" };
+const SECTION_BY_PARAM: Record<string, ProfileSection | AccountSection | "usage" | "timeline" | undefined> = { plano: "plan", acessos: "access", administracao: "admin", historico: "timeline", preenchimento: "completeness", identificacao: "identification", negocio: "business", oferta: "market", atendimento: "service", "ponto-de-partida": "baseline", compra: "purchase", equipe: "team", parceiros: "partners", midias: "media", fechai: "usage" };
 
 /** Ficha do cliente, no mesmo desenho de Configurações: o Perfil (leitura) e as seções que o alimentam. */
 export default async function ClientePage({ params, searchParams }: {
@@ -94,7 +94,6 @@ export default async function ClientePage({ params, searchParams }: {
     return stored ? [[service, { name: stored, contact: contactField ? context[contactField] ?? null : null }]] : [];
   })) as Partial<Record<Service, { name: string; contact: string | null }>>;
   const withSummary = section === "profile" || section === "completeness";
-  const mavellium = section === "completeness" ? await listMavelliumPeople() : [];
   const summary = withSummary ? (await loadClientSummaries([tenant.id])).get(tenant.id)! : null;
   const timeline = section === "profile" || section === "timeline" || selected ? await loadTimeline(tenant.id) : [];
   // Reunião ou contato registrado com a pessoa vale como "nosso último contato", se for mais novo.
@@ -103,7 +102,7 @@ export default async function ClientePage({ params, searchParams }: {
     ? { ...selected, relationship: { ...selected.relationship, lastContactOn: met.occurredOn, lastContactSubject: met.title } }
     : selected;
 
-  const historyOf = (section: ProfileSection | "owner") => data.history
+  const historyOf = (section: ProfileSection) => data.history
     .filter((row) => row.section === section)
     .map((row) => ({
       id: row.id,
@@ -153,6 +152,7 @@ export default async function ClientePage({ params, searchParams }: {
               { key: "business", label: "Estrutura", icon: "business", href: `${base}?secao=negocio` },
               { key: "market", label: "Oferta e público", icon: "market", href: `${base}?secao=oferta` },
               { key: "service", label: "Atendimento", icon: "service", href: `${base}?secao=atendimento` },
+              { key: "purchase", label: "Por que fecharam", icon: "relationship", href: `${base}?secao=compra` },
               { key: "baseline", label: "Ponto de partida", icon: "baseline", href: `${base}?secao=ponto-de-partida` },
             ] },
             { label: "Pessoas", items: [{ key: "team", label: "Equipe", icon: "team", href: `${base}?secao=equipe` }] },
@@ -221,8 +221,7 @@ export default async function ClientePage({ params, searchParams }: {
               </div>
             </header>
             {section === "completeness" ? (
-              <CompletenessPanel tenantId={tenant.id} base={base} ownerId={tenant.profile?.mavelliumOwnerId ?? null}
-                mavellium={mavellium} progress={summary!.completeness} history={historyOf("owner")} />
+              <CompletenessPanel base={base} progress={summary!.completeness} />
             ) : section === "plan" ? (
               <PlanPanel account={account} />
             ) : section === "access" ? (
@@ -233,7 +232,7 @@ export default async function ClientePage({ params, searchParams }: {
             ) : section === "timeline" ? (
               <TimelinePanel tenantId={tenant.id} items={timeline} today={todayInBrazil()}
                 people={people.map((person) => ({ key: personKey(person), name: displayName(person, roles) }))} />
-            ) : section === "market" || section === "service" || section === "baseline" ? (
+            ) : section === "purchase" || section === "market" || section === "service" || section === "baseline" ? (
               <InsightForm key={`${section}-${tenant.id}`} tenantId={tenant.id} section={section} initial={context} history={historyOf(section)} />
             ) : section === "partners" ? (
               <div className="space-y-6">

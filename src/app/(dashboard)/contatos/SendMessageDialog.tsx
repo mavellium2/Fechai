@@ -1,12 +1,14 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { Send, X } from "lucide-react";
+import { Send } from "lucide-react";
 import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { FormFeedback } from "@/components/ui/alert";
+import { Modal } from "@/components/ui/modal";
+import { phoneLabel } from "@/lib/format";
 import { sendMessageToContact } from "./actions";
 
 const MESSAGE_LIMIT = 4096;
@@ -25,7 +27,7 @@ export function SendMessageDialog({
   contact: ContactRef;
   canSend: boolean;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const [visible, setVisible] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const textId = useId();
   const [length, setLength] = useState(0);
@@ -36,7 +38,7 @@ export function SendMessageDialog({
 
   function open() {
     setResult(null);
-    ref.current?.showModal();
+    setVisible(true);
   }
 
   function send(e: React.FormEvent<HTMLFormElement>) {
@@ -75,28 +77,8 @@ export function SendMessageDialog({
         Enviar mensagem
       </Button>
 
-      <dialog
-        ref={ref}
-        aria-labelledby="enviar-msg-titulo"
-        className="m-auto w-[min(28rem,92vw)] rounded-surface border border-white/15 bg-ink p-6 text-white backdrop:bg-ink/70"
-      >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 id="enviar-msg-titulo" className="font-display text-lg font-semibold">
-              Mensagem para {name}
-            </h2>
-            <p className="mt-1 font-mono text-micro text-white/50">{contact.phone}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => ref.current?.close()}
-            aria-label="Fechar"
-            className="shrink-0 rounded-control p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
-          >
-            <X size={18} aria-hidden />
-          </button>
-        </div>
-
+      {/* O formulário fica montado: fechar sem enviar não perde o rascunho. */}
+      <Modal open={visible} onClose={() => setVisible(false)} title={`Mensagem para ${name}`} description={phoneLabel(contact.phone)}>
         <form onSubmit={send} className="space-y-4">
           <Field label="Mensagem" htmlFor={textId}>
             <Textarea
@@ -118,17 +100,17 @@ export function SendMessageDialog({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => ref.current?.close()}
+              onClick={() => setVisible(false)}
               disabled={pending}
             >
               Cancelar
             </Button>
-            <Button type="submit" size="sm" loading={pending} loadingLabel="Enviando mensagem">
+            <Button type="submit" variant="soft" size="sm" loading={pending} loadingLabel="Enviando mensagem">
               Enviar
             </Button>
           </div>
         </form>
-      </dialog>
+      </Modal>
     </>
   );
 }

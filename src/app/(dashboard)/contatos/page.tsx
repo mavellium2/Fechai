@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { UsersRound, UserPlus, MessageSquare } from "lucide-react";
+import { UsersRound, UserPlus, UserRound, MessageSquare, Plus } from "lucide-react";
 import { requirePagePermission } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -14,23 +15,24 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { ContactSearchForm } from "@/components/ui/contact-search-form";
-import { AddContactDialog } from "./AddContactDialog";
 import { SendMessageDialog, type ContactRef } from "./SendMessageDialog";
 import { EditContactDialog } from "./EditContactDialog";
+import { contactStatus } from "@/modules/contacts/status";
 import { contactProfileData } from "@/modules/crm/contact-profile";
 import { conversationWhereForUnits, leadWhereForUnits, memberUnitScope } from "@/modules/units/units";
 
 export const metadata: Metadata = { title: "Contatos" };
 
-type StatusTone = "neutral" | "iris" | "signal" | "success" | "warn" | "danger";
+const NAME_LINK = "rounded-control font-display text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white";
 
-const STATUS_LABEL: Record<string, { label: string; tone: StatusTone }> = {
-  new: { label: "novo", tone: "neutral" },
-  warm: { label: "morno", tone: "iris" },
-  hot: { label: "quente", tone: "signal" },
-  scheduled: { label: "agendado", tone: "success" },
-  lost: { label: "perdido", tone: "neutral" },
-};
+function NewContactLink({ label = "Novo contato" }: { label?: string }) {
+  return (
+    <ButtonLink size="sm" variant="soft" href="/contatos/novo">
+      <Plus size={16} aria-hidden />
+      {label}
+    </ButtonLink>
+  );
+}
 
 function relativeTime(date: Date): string {
   const diff = Date.now() - date.getTime();
@@ -109,7 +111,7 @@ export default async function ContatosPage({
         hint={canAdd
           ? "Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
           : "Contatos das unidades que você pode consultar."}
-        actions={canAdd ? <AddContactDialog /> : undefined}
+        actions={canAdd ? <NewContactLink /> : undefined}
       />
 
       {!connected && (
@@ -140,9 +142,9 @@ export default async function ContatosPage({
               return (
                 <Card key={conv.id} className="flex flex-col gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="font-display text-sm font-semibold text-ink panel:text-white">
+                    <Link href={`/contatos/${lead.id}`} className={NAME_LINK}>
                       {lead.name || "Sem nome"}
-                    </p>
+                    </Link>
                     <p className="mt-0.5 font-mono text-micro text-neutral panel:text-white/50">
                       {lead.phone}
                     </p>
@@ -194,13 +196,13 @@ export default async function ContatosPage({
                 (search ? "Ajuste a busca para achar o contato." : "Quando um cliente falar com seu agente, ele aparece aqui.")
                   + (canAdd ? " Você também pode adicionar um número para mandar a primeira mensagem." : "")
               }
-              action={search || !canAdd ? undefined : <AddContactDialog label="Adicionar o primeiro contato" />}
+              action={search || !canAdd ? undefined : <NewContactLink label="Adicionar o primeiro contato" />}
               className="py-10"
             />
           ) : (
             <ul className="divide-y divide-ink/5 panel:divide-white/10">
               {leads.map((lead) => {
-                const status = STATUS_LABEL[lead.status] ?? { label: lead.status, tone: "neutral" as const };
+                const status = contactStatus(lead.status);
                 const last = lead.conversation?.messages[0];
                 const summary = lead.conversation?.summary ?? null;
                 const contact: ContactRef = {
@@ -216,9 +218,9 @@ export default async function ContatosPage({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="font-display text-sm font-semibold text-ink panel:text-white">
+                        <Link href={`/contatos/${lead.id}`} className={NAME_LINK}>
                           {lead.name || "Sem nome"}
-                        </p>
+                        </Link>
                         <Badge tone={status.tone}>{status.label}</Badge>
                       </div>
                       <p className="mt-0.5 font-mono text-micro text-neutral panel:text-white/50">
@@ -238,10 +240,14 @@ export default async function ContatosPage({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <span className="font-mono text-micro text-neutral panel:text-white/40">
                         {lead.conversation ? relativeTime(lead.conversation.updatedAt) : "—"}
                       </span>
+                      <ButtonLink variant="ghost" size="sm" href={`/contatos/${lead.id}`} aria-label={`Ver perfil de ${lead.name || lead.phone}`}>
+                        <UserRound size={14} aria-hidden />
+                        Perfil
+                      </ButtonLink>
                       {canAttend && <EditContactDialog leadId={lead.id} data={contactProfileData(lead,
                         lead.conversation?.agent?.tenantId === tenantId ? lead.conversation.agent.variableDefinitions : null)} />}
                       {canAttend && <SendMessageDialog contact={contact} canSend={connected} />}

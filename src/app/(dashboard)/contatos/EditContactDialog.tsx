@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormFeedback } from "@/components/ui/alert";
+import { Modal } from "@/components/ui/modal";
 import { useActionToast } from "@/components/ui/toast";
 import { UnsavedForm, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
 import { ContactProfileFields } from "@/components/contacts/ContactProfileFields";
@@ -15,62 +16,45 @@ import { saveContactProfile } from "./actions";
  * quando o diálogo abre: a lista pode ter centenas de contatos.
  */
 export function EditContactDialog({ leadId, data }: { leadId: string; data: ContactProfileData }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
   const confirmNavigation = useUnsavedNavigation();
-  const close = () => confirmNavigation(() => ref.current?.close(), ref.current);
-  const [state, formAction, pending] = useActionState(saveContactProfile, null);
-  useActionToast(state, pending, { entity: "contato", action: "update" });
-  const titleId = `editar-contato-${leadId}`;
-
-  useEffect(() => {
-    if (state?.ok) ref.current?.close();
-  }, [state]);
-
+  const close = () => confirmNavigation(() => setOpen(false), body.current);
   return (
     <>
-      <Button type="button" variant="ghost" size="sm" onClick={() => { setOpen(true); ref.current?.showModal(); }}
+      <Button type="button" variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}
         aria-label={`Editar contato ${data.name || data.phone}`}>
         <Pencil size={14} aria-hidden />
         Editar
       </Button>
-
-      <dialog
-        ref={ref}
-        onCancel={(event) => { event.preventDefault(); close(); }}
-        onClose={() => setOpen(false)}
-        aria-labelledby={titleId}
-        className="m-auto max-h-[90vh] w-[min(32rem,92vw)] overflow-y-auto rounded-surface border border-white/15 bg-ink p-6 text-white backdrop:bg-ink/70"
-      >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 id={titleId} className="font-display text-lg font-semibold">Editar contato</h2>
-            <p className="mt-1 text-sm text-white/55">
-              O que você salvar aqui vale no painel e para o agente. O original do WhatsApp fica guardado.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Fechar"
-            className="shrink-0 rounded-control p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
-          >
-            <X size={18} aria-hidden />
-          </button>
+      <Modal open={open} onClose={close} title="Editar contato" description="O que você salvar aqui vale no painel e para o agente. O original do WhatsApp fica guardado.">
+        <div ref={body}>
+          {open && <EditContactForm leadId={leadId} data={data} onCancel={close} onDone={() => setOpen(false)} />}
         </div>
-
-        {open && (
-          <UnsavedForm label="Editar contato" result={state} action={formAction} className="space-y-4">
-            <input type="hidden" name="leadId" value={leadId} />
-            <ContactProfileFields idPrefix={titleId} data={data} />
-            <FormFeedback error={state?.error} info={state?.ok ? state.info : undefined} />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={close} disabled={pending}>Cancelar</Button>
-              <Button type="submit" size="sm" loading={pending} loadingLabel="Salvando contato">Salvar</Button>
-            </div>
-          </UnsavedForm>
-        )}
-      </dialog>
+      </Modal>
     </>
+  );
+}
+
+function EditContactForm({ leadId, data, onCancel, onDone }: { leadId: string; data: ContactProfileData; onCancel: () => void; onDone: () => void }) {
+  const [state, formAction, pending] = useActionState(saveContactProfile, null);
+  useActionToast(state, pending, { entity: "contato", action: "update" });
+
+  useEffect(() => {
+    if (state?.ok) onDone();
+    // Só o resultado do envio fecha o modal; `onDone` muda a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  return (
+    <UnsavedForm label="Editar contato" result={state} action={formAction} className="space-y-4">
+      <input type="hidden" name="leadId" value={leadId} />
+      <ContactProfileFields idPrefix={`editar-contato-${leadId}`} data={data} />
+      <FormFeedback error={state?.error} />
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={pending}>Cancelar</Button>
+        <Button type="submit" variant="soft" size="sm" loading={pending} loadingLabel="Salvando contato">Salvar</Button>
+      </div>
+    </UnsavedForm>
   );
 }

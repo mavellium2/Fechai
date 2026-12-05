@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { uploadToBunny } from "@/lib/bunny";
+import { isBunnyConfigured, uploadToBunny } from "@/lib/bunny";
 import { prisma } from "@/lib/prisma";
 
 export type WidgetConfig = {
@@ -75,6 +75,11 @@ export async function ensureTenantWidgetDeployed(tenantId: string): Promise<void
     select: { ...WIDGET_CONFIG_SELECT, widgetDeployedAt: true },
   });
   if (!tenant || tenant.widgetDeployedAt) return;
+  // Ambiente sem CDN (como o local): avisa sem virar erro na tela.
+  if (!isBunnyConfigured()) {
+    console.warn("[widget] CDN não configurada: o widget não foi publicado");
+    return;
+  }
 
   const deployed = await deployTenantWidget({
     tenantId,

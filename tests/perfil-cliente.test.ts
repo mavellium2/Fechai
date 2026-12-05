@@ -189,7 +189,7 @@ describe("perfil preenchido", () => {
     const context = Object.fromEntries([...PARTNER_FIELDS, ...ALL_INSIGHT_FIELDS.map((field) => field.key)].map((key) => [key, "x"]));
     const filled = {
       address: { zipCode: "1", street: "x", addressNumber: "1", neighborhood: "x", city: "x", state: "SP" },
-      profile: { tradeName: "x", legalName: "x", cnpj: "1", foundedOn: "x", cnaes: [1], niche: "imobiliaria", specialties: ["venda"], unitCount: 0, professionalCount: 1, attendantCount: 1, openingHours: {}, context, mavelliumOwnerId: "u" },
+      profile: { tradeName: "x", legalName: "x", cnpj: "1", foundedOn: "x", cnaes: [1], niche: "imobiliaria", specialties: ["venda"], unitCount: 0, professionalCount: 1, attendantCount: 1, openingHours: {}, context },
       hasPeople: true, hasMainContact: true, hasLogo: true, services: ["marketing", "trafego", "sistema", "atendimento"],
     };
     expect(completeness(filled)).toMatchObject({ percent: 100, missing: 0 });

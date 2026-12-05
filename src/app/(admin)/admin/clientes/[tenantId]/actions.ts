@@ -12,7 +12,6 @@ import { eventSchema, type EventInput } from "@/modules/client-profile/timeline"
 import { removeEvent, saveEvent } from "@/modules/client-profile/timeline-service";
 import { listPrices, priceSchema, priceText, removePrice, savePrice, type PriceInput } from "@/modules/billing/price-service";
 import { saveContext } from "@/modules/client-profile/context-service";
-import { saveOwner } from "@/modules/client-profile/summary-service";
 import { INSIGHT_KEYS, insightFields, insightSchema, type InsightKey } from "@/modules/client-profile/insights";
 import { MAX_MEDIA_BYTES, isMediaKind } from "@/modules/client-profile/media-file";
 import { addMedia, removeMedia } from "@/modules/client-profile/media-service";
@@ -232,18 +231,6 @@ async function applyPhoto(tenantId: string, person: { id: string | null; userId:
   if (!result) return { ok: false, error: "Pessoa não encontrada neste cliente." };
   await recordTeamChange(tenantId, [`${result.name} · Foto`]);
   return { ok: true, info: url ? "Foto atualizada." : "Foto removida." };
-}
-
-export async function saveOwnerAction(tenantId: string, ownerId: string): Promise<Result> {
-  const session = await requireSuperadmin();
-  if (typeof tenantId !== "string" || !tenantId || typeof ownerId !== "string") return { ok: false, error: "Dados inválidos." };
-  const result = await saveOwner({ tenantId, ownerId: ownerId || null, actor: actorOf(session.user) });
-  if (result === "unknown") return { ok: false, error: "Essa pessoa não está na equipe da Mavellium." };
-  if (result === "unchanged") return { ok: true, info: "Nada mudou." };
-  await recordAudit({ event: "admin.client_profile_changed", tenantId, target: { type: "Tenant", id: tenantId }, meta: { section: "owner" } });
-  revalidatePath(`/admin/clientes/${tenantId}`);
-  revalidatePath("/admin/clientes");
-  return { ok: true };
 }
 
 async function recordPrice(tenantId: string, text: string): Promise<Result> {

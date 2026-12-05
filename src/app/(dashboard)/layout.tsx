@@ -132,7 +132,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   // Conta nova: passa pelo onboarding guiado antes de entrar no painel. Fica
   // depois da checagem de suspensão para a conta suspensa ver o aviso, não o
-  // wizard. (/onboarding está fora deste grupo de rotas, então não há loop.)
+  // wizard.
   //
   // Quem é SÓ afiliado escapa dessa porteira: não tem WhatsApp para conectar
   // nem agente para configurar, e prendê-lo no wizard seria um beco sem saída.
@@ -142,7 +142,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // O wizard é de quem configura a conta (SEG-05): uma pessoa convidada para a
   // equipe antes do fim do onboarding entra direto no painel.
   const teamRole = sessionTeamRole(session.user.teamRole);
-  if (tenant && !tenant.onboardingCompleted && !affiliateOnly && hasPermission(teamRole, "conta:gerenciar")) redirect("/onboarding");
+  if (tenant && !tenant.onboardingCompleted && !affiliateOnly && hasPermission(teamRole, "conta:gerenciar")) {
+    // O wizard edita o agente da conta; sem agente ele devolve para /inicio, e
+    // mandar para lá faria as duas telas se chamarem sem parar.
+    if (await prisma.agent.count({ where: { tenantId, archived: false } })) redirect("/onboarding");
+  }
 
   // Uso do mês para o indicador da navegação (mensagens X/Y, link para
   // /configuracoes). Sem sentido para quem só afilia: a cota é de respostas da

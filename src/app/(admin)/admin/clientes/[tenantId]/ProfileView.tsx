@@ -127,11 +127,8 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
         </div>
       </Card>
 
-      <Block title="Na Mavellium">
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
-          <Info label="Responsável">{summary.ownerName ?? <Missing href={edit("preenchimento")} action="Definir">Ninguém.</Missing>}</Info>
-          <Info label="Perfil preenchido"><ProfileProgress percent={summary.completeness.percent} /></Info>
-        </dl>
+      <Block title="Perfil preenchido">
+        <ProfileProgress percent={summary.completeness.percent} />
         <p className="mt-4 text-sm"><Link href={edit("preenchimento")} className="text-white/70 underline">Ver o que falta saber</Link></p>
       </Block>
 
@@ -184,7 +181,7 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
 
       {INSIGHT_KEYS.map((key) => {
         const filled = insightFields(key).filter((field) => context[field.key]);
-        const href = edit(key === "market" ? "oferta" : key === "service" ? "atendimento" : "ponto-de-partida");
+        const href = edit({ purchase: "compra", market: "oferta", service: "atendimento", baseline: "ponto-de-partida" }[key]);
         return (
           <Block key={key} title={INSIGHTS[key].title}>
             {filled.length ? (

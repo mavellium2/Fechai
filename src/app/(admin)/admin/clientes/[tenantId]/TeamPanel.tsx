@@ -11,6 +11,7 @@ import { maskPhone } from "@/lib/br-lead";
 import { calendarDateLabel } from "@/lib/calendar-date";
 import { mainContacts, personText, type Person } from "@/modules/client-profile/people";
 import { displayName, type JobRole } from "@/modules/client-profile/roles";
+import { NewUser } from "../../usuarios/NewUser";
 import { LastChange, type HistoryEntry } from "./HistoryModal";
 import { PersonForm } from "./PersonForm";
 import { Avatar, personHref, personKey } from "./profile-parts";
@@ -25,10 +26,13 @@ export function TeamPanel({ tenantId, people, roles, history }: { tenantId: stri
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-white">Equipe do cliente</h3>
-        <Button type="button" size="sm" variant="soft" aria-haspopup="dialog" onClick={() => setAdding(true)}>
-          <Plus size={14} aria-hidden />
-          Adicionar pessoa
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" aria-haspopup="dialog" onClick={() => setAdding(true)}>
+            <Plus size={14} aria-hidden />
+            Adicionar pessoa
+          </Button>
+          <NewUser tenantId={tenantId} />
+        </div>
       </div>
       {people.length === 0 ? (
         <p className="rounded-lg border border-white/10 p-4 text-sm text-white/70">
@@ -63,7 +67,10 @@ export function TeamPanel({ tenantId, people, roles, history }: { tenantId: stri
                   </th>
                   <td className="py-3 pr-4 text-white/70">{personText("jobRoleIds", person.jobRoleIds, roles) ?? "—"}</td>
                   <td className="py-3 pr-4 text-white/70">{personText("buyingRole", person.buyingRole) ?? "—"}</td>
-                  <td className="py-3 pr-4">{person.access ? <Badge>{person.access}</Badge> : <span className="text-white/55">Sem login</span>}</td>
+                  <td className="py-3 pr-4" onClick={person.access ? undefined : (event) => event.stopPropagation()}>
+                    {person.access ? <Badge>{person.access}</Badge>
+                      : <NewUser tenantId={tenantId} person={{ id: person.id!, name: person.name, email: person.email }} label="Criar acesso" />}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -78,7 +85,7 @@ export function TeamPanel({ tenantId, people, roles, history }: { tenantId: stri
 
 function PersonModal({ tenantId, otherContacts, roles, onClose }: { tenantId: string; otherContacts: number; roles: JobRole[]; onClose: () => void }) {
   return (
-    <Modal open onClose={onClose} size="wide" title="Adicionar pessoa" description="Sem login no Fechai: o cadastro não dá acesso.">
+    <Modal open onClose={onClose} size="wide" title="Adicionar pessoa" description="Só o cadastro. Para dar acesso ao Fechai, use Criar acesso na lista.">
       <PersonForm tenantId={tenantId} person={null} otherContacts={otherContacts} roles={roles} onSaved={onClose} />
     </Modal>
   );
