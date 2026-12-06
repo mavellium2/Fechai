@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { recordCrmTrail } from "@/modules/crm/trail";
 import { followColumn, outsideProfile, type FunnelEvent } from "./migration-map";
 import { ensureLeadOpportunities, MIGRATION_PROVIDER } from "./migration";
 
@@ -52,7 +53,7 @@ export async function followFunnelEvent(tenantId: string, origin: Origin, event:
     }
     const stage = await prisma.pipelineStage.findFirst({
       where: { tenantId, pipelineId: current.stage.pipelineId, systemKey: next, archivedAt: null },
-      select: { id: true, outcome: true },
+      select: { id: true, name: true, outcome: true },
     });
     if (!stage) return;
     const now = new Date();
@@ -62,6 +63,8 @@ export async function followFunnelEvent(tenantId: string, origin: Origin, event:
       data: { stageId: stage.id, stageChangedAt: now, closedAt: stage.outcome === "open" ? null : now,
         lossReason: lost ? "other" : null, lossNote: lost ? "Registrado pelo atendimento" : null },
     });
+    await recordCrmTrail({ tenantId, leadId, event: "crm.stage_changed", actor: { kind: "system" },
+      meta: { fromStage: current.stage.name, toStage: stage.name } });
   } catch (error) {
     console.error("[funis] acontecimento não refletido na oportunidade", event, error);
   }

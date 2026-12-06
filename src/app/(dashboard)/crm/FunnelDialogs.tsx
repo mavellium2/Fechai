@@ -16,7 +16,9 @@ import { LOSS_REASON_OPTIONS, OPPORTUNITY_NOTE_MAX, OPPORTUNITY_TITLE_MAX } from
 import { addOpportunity, editOpportunity, moveFunnelCard, type FunnelMoveResult } from "./funnel-actions";
 
 type Stage = { id: string; name: string; outcome: "open" | "won" | "lost" };
-export type FunnelMoved = NonNullable<FunnelMoveResult["moved"]> & { card: FunnelCard; from: string; to: string };
+/** O mínimo para agir sobre uma oportunidade, no quadro ou na ficha do contato. */
+export type OpportunityRef = Pick<FunnelCard, "id" | "stageId" | "leadId" | "name" | "title" | "interest" | "valueCents">;
+export type FunnelMoved<T extends OpportunityRef = FunnelCard> = NonNullable<FunnelMoveResult["moved"]> & { card: T; from: string; to: string };
 
 function Actions({ close, pending, disabled, label }: { close: () => void; pending: boolean; disabled?: boolean; label: string }) {
   return (
@@ -30,8 +32,8 @@ function Actions({ close, pending, disabled, label }: { close: () => void; pendi
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
 /** Mover uma oportunidade; parar pede motivo e a data do próximo contato. */
-export function MoveDialog({ card, to: initial, stages, close, onMoved }: {
-  card: FunnelCard; to?: string; stages: Stage[]; close: () => void; onMoved: (moved: FunnelMoved) => void;
+export function MoveDialog<T extends OpportunityRef>({ card, to: initial, stages, close, onMoved }: {
+  card: T; to?: string; stages: Stage[]; close: () => void; onMoved: (moved: FunnelMoved<T>) => void;
 }) {
   const id = useId();
   const [to, setTo] = useState(initial ?? "");
@@ -82,7 +84,7 @@ export function MoveDialog({ card, to: initial, stages, close, onMoved }: {
 }
 
 export function NewOpportunityDialog({ card, funnels, funnelKey, suggestion, previous, heading, close }: {
-  card: FunnelCard; funnels: { key: string; name: string }[]; funnelKey: string; suggestion: string;
+  card: Pick<OpportunityRef, "leadId" | "name">; funnels: { key: string; name: string }[]; funnelKey: string; suggestion: string;
   /** Oportunidade que deu origem a esta (ganhou a avaliação, abre o tratamento). */
   previous?: string; heading: string; close: () => void;
 }) {
@@ -114,7 +116,7 @@ export function NewOpportunityDialog({ card, funnels, funnelKey, suggestion, pre
 }
 
 export function EditOpportunityDialog({ card, interests, close, openAnother }: {
-  card: FunnelCard; interests: { value: string; label: string }[]; close: () => void; openAnother: () => void;
+  card: OpportunityRef; interests: { value: string; label: string }[]; close: () => void; openAnother?: () => void;
 }) {
   const id = useId();
   const [title, setTitle] = useState(card.title);
@@ -141,8 +143,8 @@ export function EditOpportunityDialog({ card, interests, close, openAnother }: {
             value={value} onChange={(event) => setValue(event.target.value)} readOnly={pending} />
         </Field>
         <FormFeedback error={state?.ok === false ? state.error : undefined} />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" variant="action" onClick={openAnother} disabled={pending}>Nova oportunidade</Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {openAnother && <Button type="button" variant="action" onClick={openAnother} disabled={pending} className="mr-auto">Nova oportunidade</Button>}
           <Actions close={close} pending={pending} disabled={!title.trim()} label="Salvar" />
         </div>
       </form>

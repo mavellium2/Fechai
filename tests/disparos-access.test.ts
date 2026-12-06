@@ -38,7 +38,7 @@ vi.mock("@/lib/prisma", () => {
       findUnique: mocks.findRecipient,
     },
     whatsappBlockedNumber: { findMany: mocks.blocked },
-    conversation: { findMany: mocks.stopped },
+    lead: { findMany: mocks.stopped },
   };
   return { prisma: { ...db, $transaction: (fn: (tx: typeof db) => unknown) => fn(db) } };
 });
@@ -107,7 +107,7 @@ describe("reenvio manual de falhas", () => {
 
   it("cria novo disparo só com falhas aptas, mantém a janela e registra quem confirmou", async () => {
     mocks.blocked.mockResolvedValue([{ phone: "1187654323" }]);
-    mocks.stopped.mockResolvedValue([{ lead: { phone: "551187654324" } }]);
+    mocks.stopped.mockResolvedValue([{ phone: "551187654324" }]);
     mocks.recipients.mockResolvedValue([
       failed, delivery,
       { ...failed, id: "blocked", phone: "5511987654323" },

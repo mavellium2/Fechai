@@ -232,6 +232,7 @@ model Tenant {
   profile                   TenantProfile?
   profileHistory            TenantProfileHistory[]
   clientPeople              ClientPerson[]
+  contactLinks ContactLink[]
 }
 
 /// Pergunta que o agente não soube responder (P-87), agrupada por semelhança.
@@ -951,6 +952,7 @@ model User {
   tenantId     String
   tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
+  ownedLeads   Lead[]   @relation("LeadOwner")
 
   // Dados de contato de quem preencheu o /cadastro — exigidos no formulário
   // (ver AGENTS.md), mas nulos em contas anteriores (não é retroativo) e em
@@ -1432,6 +1434,15 @@ model Lead {
   tasks       LeadTask[]
   notes       LeadNote[]
   opportunities Opportunity[]
+  linksFrom     ContactLink[] @relation("ContactLinkFrom")
+  linksTo       ContactLink[] @relation("ContactLinkTo")
+
+  /// Quem da equipe cuida deste relacionamento.
+  ownerUserId String?
+  ownerUser   User?   @relation("LeadOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  /// A equipe registrou que a pessoa não quer disparos, pesquisa nem follow-up.
+  optOutAt    DateTime?
+  optOutById  String?
 
   conversation  Conversation?
   appointments  Appointment[]
@@ -1439,6 +1450,7 @@ model Lead {
   campaignLinks CampaignLead[]
 
   @@unique([tenantId, id])
+  @@index([ownerUserId])
   @@index([tenantId, updatedAt, id])
   @@index([tenantId])
   @@index([tenantId, isTest])
@@ -1454,6 +1466,34 @@ enum LeadOriginChannel {
   manual
   broadcast
   ad
+  /// Informados pela equipe na ficha do contato.
+  referral
+  instagram
+  site
+  other
+}
+
+enum ContactLinkKind {
+  /// `from` é responsável por `to` (a mãe que conversa pelo filho).
+  responsible_for
+  relative_of
+  /// `from` indicou `to`.
+  referred
+}
+
+model ContactLink {
+  id         String          @id @default(cuid())
+  tenantId   String
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fromLeadId String
+  fromLead   Lead            @relation("ContactLinkFrom", fields: [tenantId, fromLeadId], references: [tenantId, id], onDelete: Cascade)
+  toLeadId   String
+  toLead     Lead            @relation("ContactLinkTo", fields: [tenantId, toLeadId], references: [tenantId, id], onDelete: Cascade)
+  kind       ContactLinkKind
+  createdAt  DateTime        @default(now())
+
+  @@unique([tenantId, fromLeadId, toLeadId, kind])
+  @@index([tenantId, toLeadId])
 }
 
 model Tag {

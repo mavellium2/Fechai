@@ -42,6 +42,12 @@ export function trailEntry(event: TrailRow, names: Map<string, string>): { title
       const fields = (text("fields") ?? "").split(",").filter(Boolean).map((key) => `{{${key}}}`).join(", ");
       return { title: "Dados do contato editados", details: line(fields || null, `por ${actor}`, text("via") === "contatos" ? "em Contatos" : null) };
     }
+    case "crm.opt_out_changed":
+      return { title: meta.optedOut === true ? "Marcado para não receber disparos" : "Voltou a poder receber disparos", details: `por ${actor}` };
+    case "crm.stage_changed":
+    case "crm.lost_reason_set":
+      return { title: [text("fromStage"), text("toStage")].filter(Boolean).join(" → ") || "Etapa alterada",
+        details: line(text("lossReason"), `por ${actor}`) };
     default:
       return { title: "Atualização no atendimento", details: null };
   }

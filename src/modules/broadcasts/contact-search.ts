@@ -45,6 +45,7 @@ async function classify(
     phone: string;
     name: string | null;
     status: string;
+    optOutAt: Date | null;
     conversation: { followUpReason: string | null } | null;
   }[],
 ): Promise<BroadcastContactRow[]> {
@@ -58,7 +59,7 @@ async function classify(
     status: l.status,
     unavailable: blocked.has(canonicalPhone(l.phone))
       ? "blocked"
-      : l.conversation?.followUpReason === "stop"
+      : l.optOutAt || l.conversation?.followUpReason === "stop"
         ? "stopped"
         : null,
   }));
@@ -69,6 +70,7 @@ const select = {
   phone: true,
   name: true,
   status: true,
+  optOutAt: true,
   conversation: { select: { followUpReason: true } },
 } as const;
 

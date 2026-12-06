@@ -1,3 +1,4 @@
+import { optedOutLead } from "@/modules/contacts/opt-out";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { broadcastFunnel, broadcastFunnelSelect, loadBroadcastAttendance } from "@/modules/broadcasts/funnel";
@@ -239,7 +240,7 @@ export async function loadCampaignResults(
             tenantId,
             isTest: false,
             phone: { in: sentPhones.flatMap((phone) => broadcastPhoneVariants(phone)) },
-            conversation: { followUpReason: "stop" },
+            ...optedOutLead,
           },
           select: { phone: true },
         }),

@@ -80,7 +80,7 @@ function loadConversations(tenantId: string, since: Date, notAfter: Date) {
     where: {
       tenantId,
       isTest: false,
-      lead: { isTest: false },
+      lead: { isTest: false, optOutAt: null },
       whatsappProvider: { not: null },
       needsHuman: false,
       agentPaused: false,

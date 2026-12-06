@@ -18,6 +18,12 @@ export type FunnelMoveResult = ActionResult & { moved?: { funnel: string; column
 
 const GONE = "Esta oportunidade não está mais disponível. Atualize o quadro.";
 
+/** A oportunidade aparece no quadro e na ficha do contato. */
+function revalidate() {
+  revalidatePath("/crm");
+  revalidatePath("/contatos/[id]", "page");
+}
+
 async function operator() {
   if (!(await auth())?.user) return null;
   const session = await requireCrmSession("crm:operar");
@@ -49,7 +55,7 @@ export async function moveFunnelCard(_previous: ActionResult | null, form: FormD
     const result = await moveOpportunity({ ...who, opportunityId, expectedStageId, stageId, pause });
     if (result.status === "loss_required") return invalid(`Escolha o motivo e, se quiser, uma observação de até ${OPPORTUNITY_NOTE_MAX} caracteres.`);
     if (result.status === "date_required") return invalid("Informe a data do próximo contato, de hoje em diante.");
-    revalidatePath("/crm");
+    revalidate();
     if (result.status === "not_found") return invalid(GONE);
     if (result.status === "conflict") return invalid("A oportunidade mudou de etapa. Confira o quadro e tente novamente.");
     if (result.status === "unchanged") return { ok: true, info: "Já está nessa etapa." };
@@ -72,7 +78,7 @@ export async function addOpportunity(_previous: ActionResult | null, form: FormD
     const result = await createOpportunity({ ...who, leadId, funnelKey, title: name,
       previousOpportunityId: validCrmId(previous) ? previous : undefined });
     if (result.status !== "created") return invalid("Contato ou funil indisponível.");
-    revalidatePath("/crm");
+    revalidate();
     return { ok: true, info: "Oportunidade aberta." };
   } catch (error) {
     return failure(error, "Não foi possível abrir a oportunidade.");
@@ -93,7 +99,7 @@ export async function editOpportunity(_previous: ActionResult | null, form: Form
     const valueCents = value ? parseBRLToCents(value) : null;
     if (value && valueCents === null) return invalid("Informe o valor em reais, como 1.500,00.");
     if (!await updateOpportunity({ tenantId: who.tenantId, opportunityId, title: name, interest: interest || null, valueCents })) return invalid(GONE);
-    revalidatePath("/crm");
+    revalidate();
     return { ok: true, info: "Oportunidade salva." };
   } catch (error) {
     return failure(error, "Não foi possível salvar.");

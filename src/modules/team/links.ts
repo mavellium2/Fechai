@@ -21,6 +21,7 @@ export async function memberLinks(tenantId: string, userId: string): Promise<Mem
   const groups: [string, Promise<number>[]][] = [
     ["Atendimentos atribuídos", [prisma.conversation.count({ where: { tenantId, assignedUserId: userId } })]],
     ["Tarefas do CRM", [prisma.leadTask.count({ where: { tenantId, assignedUserId: userId } })]],
+    ["Contatos sob responsabilidade", [prisma.lead.count({ where: { tenantId, ownerUserId: userId } })]],
     ["Histórico de atendimento", [
       prisma.conversationAssignment.count({ where: { tenantId, OR: [{ fromUserId: userId }, { toUserId: userId }, { actorUserId: userId }] } }),
       prisma.handoffNotice.count({ where: { tenantId, assignedUserId: userId } }),
