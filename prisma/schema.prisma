@@ -129,6 +129,8 @@ model Tenant {
   /// Quando os leads foram levados para os funis de oportunidades. Null = não
   /// migrada (ou migração desfeita). Ver modules/opportunities/migration.ts.
   funnelsMigratedAt  DateTime?
+  /// O CRM desta conta usa o quadro com funis. Ligado pelo SuperAdmin.
+  funnelBoardEnabledAt DateTime?
   /// Identifica a preparação que pode publicar a flag. Outra tentativa ou desligamento invalida a anterior.
   crmActivationToken String?
   /// Motivos comerciais da conta. Lista vazia usa os motivos iniciais do CRM.
@@ -1551,6 +1553,8 @@ model Opportunity {
   externalId            String?
   openedAt              DateTime         @default(now())
   closedAt              DateTime?
+  /// Desde quando está na etapa atual.
+  stageChangedAt        DateTime         @default(now())
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 

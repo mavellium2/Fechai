@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { realBoardLeads } from "@/modules/crm/lead-scope";
 import { lossLabel } from "@/modules/lead-insights/categories";
 import { DENTAL_FUNNELS, ensureDefaultFunnels, funnelsForNiche } from "./funnels";
-import { lossReasonFor, missedLastVisit, outsideProfile, stageNameKey, targetColumn } from "./migration-map";
+import { keepsFinerColumn, lossReasonFor, missedLastVisit, outsideProfile, stageNameKey, targetColumn } from "./migration-map";
 
 /**
  * Leva o CRM atual para o funil "Primeira avaliação": uma oportunidade por
@@ -18,7 +18,7 @@ const FIRST_VISIT = DENTAL_FUNNELS[0];
 const EXTRA_PREFIX = "legacy:";
 const CHUNK = 500;
 
-export type MigrationUnavailable = "not_found" | "crm_disabled" | "niche";
+export type MigrationUnavailable = "not_found" | "crm_disabled" | "niche" | "board_enabled";
 
 export type MigrationRow = { from: string; to: string; count: number; extraColumn: boolean };
 
@@ -44,30 +44,32 @@ type Target = {
   lossNote: string | null;
   openedAt: Date;
   closedAt: Date | null;
+  stageChangedAt: Date;
 };
 
 type Db = Prisma.TransactionClient;
 
-async function available(db: Db, tenantId: string): Promise<{ migratedAt: Date | null } | MigrationUnavailable> {
+async function available(db: Db, tenantId: string): Promise<{ migratedAt: Date | null; boardEnabled: boolean } | MigrationUnavailable> {
   const tenant = await db.tenant.findUnique({
     where: { id: tenantId },
-    select: { crmEnabled: true, status: true, funnelsMigratedAt: true, profile: { select: { niche: true } } },
+    select: { crmEnabled: true, status: true, funnelsMigratedAt: true, funnelBoardEnabledAt: true, profile: { select: { niche: true } } },
   });
   if (!tenant) return "not_found";
   if (!tenant.crmEnabled || tenant.status !== "active") return "crm_disabled";
   if (!funnelsForNiche(tenant.profile?.niche).length) return "niche";
-  return { migratedAt: tenant.funnelsMigratedAt };
+  return { migratedAt: tenant.funnelsMigratedAt, boardEnabled: Boolean(tenant.funnelBoardEnabledAt) };
 }
 
 /** O destino de cada lead do quadro, sem gravar nada. */
-async function readTargets(db: Db, tenantId: string, now: Date): Promise<{ targets: Target[]; skipped: number }> {
+export async function readTargets(db: Db, tenantId: string, now: Date, leadIds?: string[]): Promise<{ targets: Target[]; skipped: number }> {
   const leads = await db.lead.findMany({
-    where: realBoardLeads(tenantId),
+    where: { ...realBoardLeads(tenantId), ...(leadIds ? { id: { in: leadIds } } : {}) },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
       id: true, createdAt: true, updatedAt: true, disqualifiedAt: true,
       stage: { select: { id: true, kind: true, name: true, color: true } },
       conversation: { select: { insight: { select: { procedure: true, lossReasonKey: true, lossReasonText: true } } } },
+      transitions: { where: { tenantId, dimension: "stage" }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { createdAt: true } },
     },
   });
   const idsOf = (kind: string) => leads.filter((lead) => lead.stage?.kind === kind).map((lead) => lead.id);
@@ -124,6 +126,7 @@ async function readTargets(db: Db, tenantId: string, now: Date): Promise<{ targe
       lossNote: outcome === "lost" ? note || null : null,
       openedAt: lead.createdAt,
       closedAt: outcome === "open" ? null : loss?.createdAt ?? lead.updatedAt,
+      stageChangedAt: lead.transitions[0]?.createdAt ?? lead.createdAt,
     });
   }
   return { targets, skipped };
@@ -141,7 +144,8 @@ function readMigrated(db: Db, tenantId: string) {
 type Current = Awaited<ReturnType<typeof readMigrated>>[number];
 
 const differs = (current: Current, target: Target) =>
-  current.stage.systemKey !== target.column || current.lossReason !== target.lossReason || current.lossNote !== target.lossNote;
+  !keepsFinerColumn(current.stage.systemKey, target.column)
+  && (current.stage.systemKey !== target.column || current.lossReason !== target.lossReason || current.lossNote !== target.lossNote);
 
 function compare(targets: Target[], current: Current[]) {
   const byLead = new Map(current.map((row) => [row.leadId, row]));
@@ -197,27 +201,80 @@ export function applyFunnelMigration(tenantId: string, now = new Date()): Promis
     await lockMigration(db, tenantId);
     const state = await available(db, tenantId);
     if (typeof state === "string") return state;
+    // Com o quadro novo em uso, realinhar apagaria o que a clínica moveu.
+    if (state.boardEnabled) return "board_enabled" as const;
     await ensureDefaultFunnels(db, tenantId);
     const { targets, skipped } = await readTargets(db, tenantId, now);
     const stageIds = await ensureColumns(db, tenantId, targets);
     const plan = compare(targets, await readMigrated(db, tenantId));
-    const data = (target: Target) => ({
-      stageId: stageIds.get(target.column)!, lossReason: target.lossReason, lossNote: target.lossNote, closedAt: target.closedAt,
-    });
-
-    for (let start = 0; start < plan.create.length; start += CHUNK) {
-      await db.opportunity.createMany({
-        data: plan.create.slice(start, start + CHUNK).map((target) => ({
-          ...data(target), tenantId, leadId: target.leadId, title: target.title, openedAt: target.openedAt,
-          source: "migration" as const, externalProvider: MIGRATION_PROVIDER, externalId: target.leadId,
-        })),
-      });
+    await createFromTargets(db, tenantId, stageIds, plan.create);
+    for (const { id, target } of plan.update) {
+      await db.opportunity.update({ where: { id, tenantId }, data: stageData(stageIds, target) });
     }
-    for (const { id, target } of plan.update) await db.opportunity.update({ where: { id, tenantId }, data: data(target) });
     if (plan.remove.length) await db.opportunity.deleteMany({ where: { ...migrated(tenantId), id: { in: plan.remove } } });
     await db.tenant.update({ where: { id: tenantId }, data: { funnelsMigratedAt: state.migratedAt ?? now } });
     return { created: plan.create.length, updated: plan.update.length, removed: plan.remove.length, total: targets.length, skipped };
   }, TRANSACTION);
+}
+
+const stageData = (stageIds: Map<string, string>, target: Target) => ({
+  stageId: stageIds.get(target.column)!, lossReason: target.lossReason, lossNote: target.lossNote,
+  closedAt: target.closedAt, stageChangedAt: target.stageChangedAt,
+});
+
+async function createFromTargets(db: Db, tenantId: string, stageIds: Map<string, string>, targets: Target[]) {
+  for (let start = 0; start < targets.length; start += CHUNK) {
+    await db.opportunity.createMany({
+      data: targets.slice(start, start + CHUNK).map((target) => ({
+        ...stageData(stageIds, target), tenantId, leadId: target.leadId, title: target.title, openedAt: target.openedAt,
+        source: "migration" as const, externalProvider: MIGRATION_PROVIDER, externalId: target.leadId,
+      })),
+    });
+  }
+}
+
+/**
+ * Garante a primeira avaliação dos leads que ainda não têm uma (contato novo
+ * depois da migração). Sem `leadIds`, procura na conta toda.
+ */
+export async function ensureLeadOpportunities(tenantId: string, leadIds?: string[], now = new Date()): Promise<number> {
+  const missing = await prisma.lead.findMany({
+    where: {
+      ...realBoardLeads(tenantId),
+      ...(leadIds ? { id: { in: leadIds } } : {}),
+      opportunities: { none: { tenantId, stage: { pipeline: { key: FIRST_VISIT.key } } } },
+    },
+    select: { id: true },
+  });
+  if (!missing.length) return 0;
+  return prisma.$transaction(async (db) => {
+    await lockMigration(db, tenantId);
+    const still = await db.lead.findMany({
+      where: { tenantId, id: { in: missing.map(({ id }) => id) }, opportunities: { none: { tenantId, stage: { pipeline: { key: FIRST_VISIT.key } } } } },
+      select: { id: true },
+    });
+    if (!still.length) return 0;
+    const { targets } = await readTargets(db, tenantId, now, still.map(({ id }) => id));
+    if (!targets.length) return 0;
+    await createFromTargets(db, tenantId, await ensureColumns(db, tenantId, targets), targets);
+    return targets.length;
+  }, TRANSACTION);
+}
+
+/** Liga ou desliga o quadro com funis. Ligar realinha antes com o CRM atual. */
+export async function setFunnelBoard(tenantId: string, enabled: boolean): Promise<"changed" | "unchanged" | "not_migrated" | MigrationUnavailable> {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { funnelsMigratedAt: true, funnelBoardEnabledAt: true } });
+  if (!tenant) return "not_found";
+  if (Boolean(tenant.funnelBoardEnabledAt) === enabled) return "unchanged";
+  if (!enabled) {
+    await prisma.tenant.update({ where: { id: tenantId }, data: { funnelBoardEnabledAt: null } });
+    return "changed";
+  }
+  if (!tenant.funnelsMigratedAt) return "not_migrated";
+  const applied = await applyFunnelMigration(tenantId);
+  if (typeof applied === "string") return applied;
+  await prisma.tenant.update({ where: { id: tenantId }, data: { funnelBoardEnabledAt: new Date() } });
+  return "changed";
 }
 
 /** Ids das colunas do primeiro funil, criando as extras que faltarem no fim. */
@@ -244,11 +301,12 @@ async function ensureColumns(db: Db, tenantId: string, targets: Target[]): Promi
  * Desfaz: apaga as oportunidades migradas e os funis que ficarem vazios. Um
  * funil com negócio criado de outro jeito é mantido.
  */
-export function undoFunnelMigration(tenantId: string): Promise<{ removed: number } | "not_migrated"> {
+export function undoFunnelMigration(tenantId: string): Promise<{ removed: number } | "not_migrated" | "board_enabled"> {
   return prisma.$transaction(async (db) => {
     await lockMigration(db, tenantId);
-    const tenant = await db.tenant.findUnique({ where: { id: tenantId }, select: { funnelsMigratedAt: true } });
+    const tenant = await db.tenant.findUnique({ where: { id: tenantId }, select: { funnelsMigratedAt: true, funnelBoardEnabledAt: true } });
     if (!tenant?.funnelsMigratedAt) return "not_migrated" as const;
+    if (tenant.funnelBoardEnabledAt) return "board_enabled" as const;
     const { count } = await db.opportunity.deleteMany({ where: migrated(tenantId) });
     await db.pipeline.deleteMany({ where: { tenantId, kind: { not: null }, stages: { every: { opportunities: { none: {} } } } } });
     await db.tenant.update({ where: { id: tenantId }, data: { funnelsMigratedAt: null } });

@@ -58,7 +58,9 @@ export function CrmFiltersButton({ filters }: { filters: Filters }) {
   );
 }
 
-export function CrmFiltersPanel({ filters, stages, tags, users }: {
+export function CrmFiltersPanel({ filters, stages, tags, users, keep = {} }: {
+  /** Parâmetros da URL que aplicar ou limpar filtros preserva (funil escolhido). */
+  keep?: Record<string, string>;
   filters: Filters;
   stages: { id: string; name: string }[];
   tags: { id: string; name: string }[];
@@ -78,7 +80,7 @@ export function CrmFiltersPanel({ filters, stages, tags, users }: {
   const missingTags = tag.filter((id) => !tags.some((item) => item.id === id));
   if (!open) return null;
 
-  const go = (values: Record<string, string>) => startTransition(() => router.push(crmBoardHref({}, values)));
+  const go = (values: Record<string, string>) => startTransition(() => router.push(crmBoardHref(keep, values)));
   return (
     <form id={panelId} aria-label="Filtrar leads" action="/crm" method="get" onKeyDown={(event) => {
       // Esc com uma lista aberta fecha só a lista: o `SelectMenu` já tratou a tecla.

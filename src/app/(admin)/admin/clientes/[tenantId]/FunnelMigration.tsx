@@ -5,12 +5,14 @@ import { FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import type { MigrationPreview } from "@/modules/opportunities/migration";
-import { applyFunnels, previewFunnels, undoFunnels } from "./funnel-actions";
+import { applyFunnels, previewFunnels, toggleFunnelBoard, undoFunnels } from "./funnel-actions";
 
 const count = (value: number) => value.toLocaleString("pt-BR");
 
 /** Migração do CRM para os funis: simular, conferir a contagem, aplicar ou desfazer. */
-export function FunnelMigration({ tenantId, tenantName, migratedAt }: { tenantId: string; tenantName: string; migratedAt: string | null }) {
+export function FunnelMigration({ tenantId, tenantName, migratedAt, boardEnabled }: {
+  tenantId: string; tenantName: string; migratedAt: string | null; boardEnabled: boolean;
+}) {
   const [preview, setPreview] = useState<MigrationPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -44,10 +46,26 @@ export function FunnelMigration({ tenantId, tenantName, migratedAt }: { tenantId
         <p className="mt-1 text-sm text-white/50">
           Leva os leads do CRM para o funil Primeira avaliação. O quadro atual, as conversas e os relatórios não mudam, e dá para desfazer.
           {" "}{migratedAt ? `Migrado em ${migratedAt}.` : "Este cliente ainda não foi migrado."}
+          {boardEnabled && " O CRM com funis está ligado: para simular ou desfazer, desligue antes."}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={simulate} loading={pending}>Simular</Button>
+        {migratedAt && (
+          <ConfirmButton size="sm" variant="outline"
+            confirm={boardEnabled ? {
+              title: "Voltar ao CRM anterior",
+              description: `${tenantName} volta a ver o quadro antigo. As oportunidades ficam guardadas, mas ligar de novo realinha as criadas pela migração com o CRM antigo.`,
+              confirmLabel: "Desligar", tone: "danger",
+            } : {
+              title: "Ligar o CRM com funis",
+              description: `${tenantName} passa a ver o quadro com funis em CRM. Antes de ligar, os funis são atualizados pela situação atual.`,
+              confirmLabel: "Ligar", tone: "default",
+            }}
+            onConfirm={() => change((id) => toggleFunnelBoard(id, !boardEnabled))}>
+            {boardEnabled ? "Desligar CRM com funis" : "Ligar CRM com funis"}
+          </ConfirmButton>
+        )}
+        {!boardEnabled && <Button size="sm" variant="outline" onClick={simulate} loading={pending}>Simular</Button>}
         {preview && !idle && (
           <ConfirmButton size="sm" variant="default"
             confirm={{
@@ -60,7 +78,7 @@ export function FunnelMigration({ tenantId, tenantName, migratedAt }: { tenantId
             {preview.migratedAt ? "Atualizar pela situação atual" : "Aplicar migração"}
           </ConfirmButton>
         )}
-        {migratedAt && (
+        {migratedAt && !boardEnabled && (
           <ConfirmButton size="sm"
             confirm={{
               title: "Desfazer a migração",

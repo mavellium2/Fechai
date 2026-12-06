@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { createContext, useActionState, useContext, useId, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { actionText } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,15 @@ export function CrmLossCatalogForm({ labels, revision }: { labels: string[]; rev
   );
 }
 
+/** Presente quando a tela edita um funil de oportunidades; ausente no CRM anterior. */
+const FunnelContext = createContext<string | undefined>(undefined);
+export const StageFunnel = FunnelContext.Provider;
+
+function FunnelField() {
+  const funnel = useContext(FunnelContext);
+  return funnel ? <input type="hidden" name="funnel" value={funnel} /> : null;
+}
+
 export function StageNameForm({ stage }: { stage?: Stage }) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -54,6 +63,7 @@ export function StageNameForm({ stage }: { stage?: Stage }) {
 
   return (
     <UnsavedForm action={action} result={state} label={label} className="flex min-w-0 flex-wrap items-end gap-2">
+      <FunnelField />
       <input type="hidden" name="intent" value={stage ? "rename" : "create"} />
       {stage && <><input type="hidden" name="stageId" value={stage.id} /><input type="hidden" name="previousName" value={stage.name} /></>}
       <div className="min-w-44 flex-1">
@@ -98,6 +108,7 @@ function CrmStageForms({ position, stage, previousId, nextId, destinations, arch
   archivePending: boolean;
   archiving: boolean;
 }) {
+  const unit = useContext(FunnelContext) ? "contato" : "lead";
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -105,8 +116,8 @@ function CrmStageForms({ position, stage, previousId, nextId, destinations, arch
         <div className="min-w-0 flex-1 basis-56"><StageNameForm stage={stage} /></div>
         <div className="flex shrink-0 items-center gap-2">
           <Badge tone={stage.system ? "neutral" : "iris"}>{stage.system ? "Sistema" : "Personalizada"}</Badge>
-          <span className="w-16 text-right text-sm tabular-nums text-neutral panel:text-white/60">
-            {stage.leadCount.toLocaleString("pt-BR")} {stage.leadCount === 1 ? "lead" : "leads"}
+          <span className="min-w-16 text-right text-sm tabular-nums text-neutral panel:text-white/60">
+            {stage.leadCount.toLocaleString("pt-BR")} {stage.leadCount === 1 ? unit : `${unit}s`}
           </span>
           <StageOrderForm stage={stage} previousId={previousId} nextId={nextId} />
         </div>
@@ -122,6 +133,7 @@ function StageOrderForm({ stage, previousId, nextId }: { stage: Stage; previousI
 
   return (
     <form action={action} className="flex gap-2" aria-label={`Ordem da etapa ${stage.name}`}>
+      <FunnelField />
       <input type="hidden" name="intent" value="move" />
       <input type="hidden" name="stageId" value={stage.id} />
       <input type="hidden" name="beforeId" value={previousId ?? ""} />
@@ -136,6 +148,7 @@ function ArchiveStageForm({ stage, destinations, action, pending, loading }: {
   stage: Stage; destinations: Stage[]; action: (data: FormData) => void; pending: boolean; loading: boolean;
 }) {
   const [destination, setDestination] = useState("");
+  const unit = useContext(FunnelContext) ? "contatos" : "leads";
   const needsDestination = stage.leadCount > 0;
   const selected = destinations.some(({ id }) => id === destination) ? destination : "";
 
@@ -143,6 +156,7 @@ function ArchiveStageForm({ stage, destinations, action, pending, loading }: {
     <details>
       <summary className={`w-fit cursor-pointer text-sm hover:underline ${actionText}`}>Arquivar etapa</summary>
       <form action={action} className="mt-3 flex flex-wrap items-end gap-3">
+        <FunnelField />
         <input type="hidden" name="intent" value="archive" />
         <input type="hidden" name="stageId" value={stage.id} />
         <input type="hidden" name="destinationId" value={needsDestination ? selected : ""} />
@@ -150,8 +164,8 @@ function ArchiveStageForm({ stage, destinations, action, pending, loading }: {
           <div className="min-w-52 flex-1">
             <SelectMenu
               accent="signal"
-              label="Etapa que vai receber os leads"
-              options={[{ value: "", label: "Escolha o destino dos leads" }, ...destinations.map((candidate) => ({ value: candidate.id, label: candidate.name }))]}
+              label={`Etapa que vai receber os ${unit}`}
+              options={[{ value: "", label: `Escolha o destino dos ${unit}` }, ...destinations.map((candidate) => ({ value: candidate.id, label: candidate.name }))]}
               value={selected}
               onChange={setDestination}
               disabled={pending}

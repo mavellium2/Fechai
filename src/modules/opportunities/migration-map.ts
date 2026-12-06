@@ -54,4 +54,46 @@ export function lossReasonFor(key: string | null | undefined): LossReason {
   return (key && LOSS[key]) || "other";
 }
 
+/** Etapa do CRM atual que corresponde à coluna; é ela que alimenta os relatórios. */
+export function leadKindFor(column: string | null, attendance: "ai" | "waiting_human" | "human"): CrmStageKind | null {
+  const kinds: Record<TargetColumn | "quote_sent", CrmStageKind> = {
+    new_interest: "new", talking: attendance, scheduled: "scheduled", no_show: "scheduled",
+    attended: "attended", quote_sent: "attended", starting_treatment: "won", resume_later: "lost",
+  };
+  return column && column in kinds ? kinds[column as keyof typeof kinds] : null;
+}
+
+export type FunnelEvent = "new" | "ai" | "waiting_human" | "human" | "scheduled" | "attended" | "won" | "lost" | "booking_canceled" | "no_show";
+
+const BEFORE_BOOKING = ["new_interest", "talking"];
+
+/**
+ * Para onde um acontecimento do atendimento ou da agenda leva a primeira
+ * avaliação. Só avança: quem a equipe já levou adiante não volta sozinho, e
+ * trocar entre IA e pessoa não muda a coluna depois de "Em conversa".
+ */
+export function followColumn(current: string | null, event: FunnelEvent): TargetColumn | null {
+  if (!current) return event === "scheduled" ? "scheduled" : null;
+  switch (event) {
+    case "ai": case "waiting_human": case "human":
+      return current === "new_interest" ? "talking" : null;
+    case "scheduled":
+      return [...BEFORE_BOOKING, "no_show", "resume_later"].includes(current) ? "scheduled" : null;
+    case "attended":
+      return [...BEFORE_BOOKING, "scheduled", "no_show", "resume_later"].includes(current) ? "attended" : null;
+    case "no_show":
+      return current === "scheduled" ? "no_show" : null;
+    case "booking_canceled":
+      return current === "scheduled" ? "talking" : null;
+    case "lost":
+      return [...BEFORE_BOOKING, "scheduled", "no_show"].includes(current) ? "resume_later" : null;
+    default:
+      return null;
+  }
+}
+
+/** Colunas mais detalhadas que o CRM atual não distingue: o realinhamento as mantém. */
+export const keepsFinerColumn = (current: string | null, target: string) =>
+  (current === "quote_sent" && target === "attended") || (current === "no_show" && target === "scheduled");
+
 export const stageNameKey = (name: string) => name.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().replace(/\s+/g, " ").toLowerCase();

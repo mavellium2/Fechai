@@ -102,7 +102,9 @@ export async function deleteManualCrmLead(input: { tenantId: string; leadId: str
       select: {
         ...deletableSnapshot,
         conversation: { select: { _count: { select: { messages: true } } } },
-        _count: { select: { appointments: true, notes: true, opportunities: true } },
+        _count: { select: { appointments: true, notes: true,
+          // A primeira avaliação criada sozinha não conta como histórico.
+          opportunities: { where: { OR: [{ externalProvider: null }, { externalProvider: { not: "crm" } }] } } } },
       },
     });
     if (!lead) return { status: "not_found" } as const;

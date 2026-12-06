@@ -71,20 +71,19 @@ function searchText(value: string | string[] | undefined) {
 }
 
 export function readCrmSearches(params: CrmSearchParams): CrmSearches {
-  const columns: Record<string, string> = {};
-  for (const [key, value] of Object.entries(params)) {
+  // `fromEntries` cria só propriedades próprias: nome vindo da URL (`__proto__`) não alcança o protótipo.
+  const columns: Record<string, string> = Object.fromEntries(Object.entries(params).flatMap(([key, value]) => {
     const stage = /^q_([a-zA-Z0-9_-]{1,100})$/.exec(key);
-    if (!stage) continue;
-    const text = searchText(value);
-    if (text) columns[stage[1]] = text;
-  }
+    const text = stage ? searchText(value) : "";
+    return text ? [[stage![1], text] as const] : [];
+  }));
   return { global: searchText(params.q), columns };
 }
 
 export function crmBoardHref(params: CrmSearchParams, changes: Record<string, string | null>) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (typeof value === "string" && /^(etapa|etiqueta|responsavel|origem|periodo|de|ate|lead|antes|q|q_[a-zA-Z0-9_-]{1,100})$/.test(key)) query.set(key, value);
+    if (typeof value === "string" && /^(funil|atendimento|etapa|etiqueta|responsavel|origem|periodo|de|ate|lead|antes|q|q_[a-zA-Z0-9_-]{1,100})$/.test(key)) query.set(key, value);
   }
   for (const [key, value] of Object.entries(changes)) {
     if (value) query.set(key, value);

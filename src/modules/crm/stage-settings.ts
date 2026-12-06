@@ -17,22 +17,22 @@ type StageEdit = z.infer<typeof stageEditSchema>;
 type EditResult = "changed" | "unchanged" | "forbidden" | "stale" | "duplicate" | "system_stage" | "destination";
 type CrmActor = { tenantId: string; userId: string };
 
-export function editCrmStages(actor: CrmActor, edit: StageEdit): Promise<EditResult> {
+export function editCrmStages(actor: CrmActor, edit: StageEdit, pipelineKey = DEFAULT_PIPELINE_KEY): Promise<EditResult> {
   const { tenantId } = actor;
 
   return prisma.$transaction(async (db): Promise<EditResult> => {
     // A mesma trava protege a ativação, a entrada e a movimentação de leads.
     await lockCrmAdmission(db, tenantId, "exclusive");
     const pipeline = await db.pipeline.findUnique({
-      where: { tenantId_key: { tenantId, key: DEFAULT_PIPELINE_KEY }, tenant: { crmEnabled: true, status: "active" } },
-      select: { id: true },
+      where: { tenantId_key: { tenantId, key: pipelineKey }, tenant: { crmEnabled: true, status: "active" } },
+      select: { id: true, kind: true },
     });
     if (!pipeline) return "forbidden";
     const scope = { tenantId, pipelineId: pipeline.id, archivedAt: null };
     const stages = await db.pipelineStage.findMany({
       where: scope,
       orderBy: [{ position: "asc" }, { id: "asc" }],
-      select: { id: true, kind: true, name: true, position: true },
+      select: { id: true, kind: true, systemKey: true, name: true, position: true },
     });
 
     if (edit.intent === "create" || edit.intent === "rename") {
@@ -73,7 +73,9 @@ export function editCrmStages(actor: CrmActor, edit: StageEdit): Promise<EditRes
       return "changed";
     }
 
-    if (stage.kind !== null) return "system_stage";
+    // No funil de oportunidades, as colunas padrão são as de sistema.
+    if (stage.kind !== null || (stage.systemKey && !stage.systemKey.startsWith("legacy:"))) return "system_stage";
+    if (pipeline.kind) return archiveFunnelStage(db, tenantId, stage.id, stages.find((candidate) => candidate.id === edit.destinationId && candidate.id !== stage.id)?.id, edit.destinationId);
     const destination = stages.find((candidate) => candidate.id === edit.destinationId && candidate.id !== stage.id);
     if (edit.destinationId && (!destination || destination.kind === "lost")) return "destination";
     const leadScope = {
@@ -89,6 +91,23 @@ export function editCrmStages(actor: CrmActor, edit: StageEdit): Promise<EditRes
     await db.pipelineStage.update({ where: stageKey, data: { archivedAt: new Date() } });
     return "changed";
   }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+}
+
+/** Oportunidades da coluna arquivada vão para outra coluna aberta do funil. */
+async function archiveFunnelStage(
+  db: Prisma.TransactionClient, tenantId: string, stageId: string, destinationId: string | undefined, requested: string,
+): Promise<EditResult> {
+  const destination = destinationId
+    ? await db.pipelineStage.findFirst({ where: { id: destinationId, tenantId, outcome: "open" }, select: { id: true } })
+    : null;
+  if (requested && !destination) return "destination";
+  if (destination) {
+    await db.opportunity.updateMany({ where: { tenantId, stageId }, data: { stageId: destination.id, stageChangedAt: new Date(), closedAt: null } });
+  } else if (await db.opportunity.findFirst({ where: { tenantId, stageId }, select: { id: true } })) {
+    return "destination";
+  }
+  await db.pipelineStage.update({ where: { tenantId_id: { tenantId, id: stageId } }, data: { archivedAt: new Date() } });
+  return "changed";
 }
 
 async function migrateArchivedStageLeads(

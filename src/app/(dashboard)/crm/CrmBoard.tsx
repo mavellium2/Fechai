@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useCallback, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, GripVertical, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { FormFeedback } from "@/components/ui/alert";
@@ -24,6 +24,7 @@ import { CrmLiveSearch } from "./CrmLiveSearch";
 import { CrmLeadCreateDialog } from "./CrmLeadCreateDialog";
 import { CrmLeadDeleteDialog } from "./CrmLeadDeleteDialog";
 import { CrmUndoBar } from "./CrmUndoBar";
+import { useBoardPan } from "./useBoardPan";
 import { useCrmLiveRefresh } from "./useCrmLiveRefresh";
 import { useCrmShortcuts } from "./useCrmShortcuts";
 
@@ -147,8 +148,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
   const [deleting, setDeleting] = useState<CrmBoardCard | null>(null);
   const dragged = useRef<CrmBoardCard | null>(null);
   const board = useRef<HTMLDivElement>(null);
-  const pan = useRef<{ pointerId: number; x: number; left: number } | null>(null);
-  const [panning, setPanning] = useState(false);
+  const { panning, handlers: panHandlers } = useBoardPan();
   const [loadingMore, setLoadingMore] = useState(false);
   const [history, setHistory] = useState<CrmMoveHistory<CrmBoardCard>>(EMPTY_CRM_HISTORY);
   const follow = useRef<{ cardId: string; stageId: string } | null>(null);
@@ -192,38 +192,6 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
     dragged.current = null;
     setDragging(null);
     setHover(null);
-  }
-
-  /**
-   * Rolar o quadro arrastando o fundo com o mouse (como na agenda do Clinicorp).
-   * Só começa fora de card, link e botão: arrastar um card continua sendo mover
-   * o lead, e clicar num controle continua sendo clicar.
-   */
-  function startPan(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || event.button !== 0) return;
-    const target = event.target as HTMLElement | null;
-    if (!target || target.closest("[data-crm-card], a, button, input, textarea, select, summary, [role='button']")) return;
-    const el = board.current;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    pan.current = { pointerId: event.pointerId, x: event.clientX, left: el.scrollLeft };
-    el.setPointerCapture(event.pointerId);
-    setPanning(true);
-  }
-
-  function movePan(event: ReactPointerEvent<HTMLDivElement>) {
-    const current = pan.current;
-    const el = board.current;
-    if (!current || !el || current.pointerId !== event.pointerId) return;
-    event.preventDefault();
-    el.scrollLeft = current.left - (event.clientX - current.x);
-  }
-
-  function endPan(event: ReactPointerEvent<HTMLDivElement>) {
-    if (pan.current?.pointerId !== event.pointerId) return;
-    pan.current = null;
-    setPanning(false);
-    const el = board.current;
-    if (el?.hasPointerCapture(event.pointerId)) el.releasePointerCapture(event.pointerId);
   }
 
   function drop(stage: Stage) {
@@ -296,7 +264,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
           onUndo={() => replay("undo")} onRedo={() => replay("redo")} onDismiss={() => setHistory(EMPTY_CRM_HISTORY)} />
       )}
       <div ref={board} data-crm-board aria-label="Quadro de leads"
-        onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan}
+        {...panHandlers}
         className={`w-full min-w-0 max-w-full rounded-surface md:flex md:flex-1 md:min-h-0 md:items-stretch md:gap-3 md:overflow-x-auto md:overflow-y-hidden md:pb-2 ${
           panning ? "cursor-grabbing select-none" : "md:cursor-grab"
         }`}>

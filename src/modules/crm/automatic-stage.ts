@@ -1,3 +1,4 @@
+import { followFunnelEvent } from "@/modules/opportunities/follow";
 import { createHash } from "node:crypto";
 import type { CrmStageKind, LeadTransitionSource, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -33,8 +34,10 @@ export async function moveLeadToStage(
 ): Promise<"moved" | "ignored" | "failed"> {
   const eventAt = meta.at ?? new Date();
   try {
-    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { crmEnabled: true, status: true } });
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { crmEnabled: true, status: true, funnelBoardEnabledAt: true } });
     if (!tenant?.crmEnabled || tenant.status !== "active") return "ignored";
+    // Conta no quadro com funis: o mesmo acontecimento move a primeira avaliação.
+    if (tenant.funnelBoardEnabledAt) await followFunnelEvent(tenantId, { leadId, ...meta }, kind);
 
     return await prisma.$transaction(async (db): Promise<"moved" | "ignored" | "failed"> => {
       await lockCrmAdmission(db, tenantId, "shared");

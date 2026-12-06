@@ -1,0 +1,68 @@
+import { prisma } from "@/lib/prisma";
+import { followColumn, outsideProfile, type FunnelEvent } from "./migration-map";
+import { ensureLeadOpportunities, MIGRATION_PROVIDER } from "./migration";
+
+type Origin = { leadId?: string | null; conversationId?: string | null; appointmentId?: string | null };
+
+async function leadOf(tenantId: string, { leadId, conversationId, appointmentId }: Origin): Promise<string | null> {
+  if (leadId) return leadId;
+  if (conversationId) return (await prisma.conversation.findFirst({ where: { id: conversationId, tenantId }, select: { leadId: true } }))?.leadId ?? null;
+  if (appointmentId) return (await prisma.appointment.findFirst({ where: { id: appointmentId, tenantId }, select: { leadId: true } }))?.leadId ?? null;
+  return null;
+}
+
+/** A primeira avaliação que vale para o contato: a mais recente. */
+export function primaryOpportunity(tenantId: string, leadId: string) {
+  return prisma.opportunity.findFirst({
+    where: { tenantId, leadId, stage: { pipeline: { key: "first_visit" } } },
+    orderBy: [{ openedAt: "desc" }, { id: "desc" }],
+    select: { id: true, externalProvider: true, stage: { select: { name: true, systemKey: true, pipelineId: true } } },
+  });
+}
+
+/**
+ * Efeito secundário do atendimento e da agenda no quadro com funis. Só para
+ * contas com o quadro ligado e nunca impede a operação que originou o evento.
+ */
+export async function followFunnelEvent(tenantId: string, origin: Origin, event: FunnelEvent): Promise<void> {
+  try {
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { funnelBoardEnabledAt: true } });
+    if (!tenant?.funnelBoardEnabledAt) return;
+    const leadId = await leadOf(tenantId, origin);
+    if (!leadId) return;
+    await ensureLeadOpportunities(tenantId, [leadId]);
+    const [lead, current] = await Promise.all([
+      prisma.lead.findFirst({ where: { id: leadId, tenantId }, select: { disqualifiedAt: true } }),
+      primaryOpportunity(tenantId, leadId),
+    ]);
+    if (!current) return;
+    const column = current.stage.systemKey;
+    // Marcado como fora do perfil sem ter avançado: sai do funil.
+    if (event === "lost" && outsideProfile("ai", Boolean(lead?.disqualifiedAt))) {
+      if (current.externalProvider === MIGRATION_PROVIDER && (column === "new_interest" || column === "talking")) {
+        await prisma.opportunity.deleteMany({ where: { id: current.id, tenantId } });
+      }
+      return;
+    }
+    const next = followColumn(column, event);
+    if (!next) return;
+    if (next === "talking" && event === "booking_canceled") {
+      const another = await prisma.appointment.findFirst({ where: { tenantId, leadId, status: "scheduled", startsAt: { gt: new Date() } }, select: { id: true } });
+      if (another) return;
+    }
+    const stage = await prisma.pipelineStage.findFirst({
+      where: { tenantId, pipelineId: current.stage.pipelineId, systemKey: next, archivedAt: null },
+      select: { id: true, outcome: true },
+    });
+    if (!stage) return;
+    const now = new Date();
+    const lost = stage.outcome === "lost";
+    await prisma.opportunity.updateMany({
+      where: { id: current.id, tenantId },
+      data: { stageId: stage.id, stageChangedAt: now, closedAt: stage.outcome === "open" ? null : now,
+        lossReason: lost ? "other" : null, lossNote: lost ? "Registrado pelo atendimento" : null },
+    });
+  } catch (error) {
+    console.error("[funis] acontecimento não refletido na oportunidade", event, error);
+  }
+}

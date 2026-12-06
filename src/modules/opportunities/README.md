@@ -1,6 +1,6 @@
 # Oportunidades e funis
 
-Etapas 1 e 3 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plano](../../../docs/SDD/contatos-oportunidades-plano.md). Existem o modelo, os funis padrão e a migração por conta, feita pelo SuperAdmin. **O painel do cliente ainda não mostra oportunidades** (etapa 4).
+Etapas 1, 3 e 4 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plano](../../../docs/SDD/contatos-oportunidades-plano.md). Existem o modelo, os funis padrão, a migração por conta e o **CRM com funis**, ligado pelo SuperAdmin conta a conta.
 
 ## Modelo
 
@@ -33,13 +33,29 @@ Na ficha do cliente (**Acessos → Funis de oportunidades**), o SuperAdmin usa *
 
 - Entram os leads do quadro (sem teste). Contato marcado como fora do perfil que não chegou a agendar fica de fora.
 - Lead, etapa, conversa, trilha e relatórios não mudam. **Desfazer** apaga as oportunidades migradas e os funis que ficarem vazios.
-- Cada lead tem no máximo uma oportunidade migrada (`externalProvider = "crm"`, `externalId` = id do lead). Rodar de novo realinha com o quadro, que continua sendo o usado. **Quando a etapa 4 passar a editar oportunidades, a conta que usar o CRM novo não pode mais ser realinhada.**
-- Sem responsável e sem data de próximo contato: entram nas etapas 5 e 6.
+- Cada lead tem no máximo uma oportunidade migrada (`externalProvider = "crm"`, `externalId` = id do lead). Rodar de novo realinha com o CRM anterior, mantendo Orçamento enviado e Faltou. Com o CRM com funis ligado, aplicar e desfazer são recusados.
+- Sem responsável: entra na etapa 5. Oportunidade migrada para Retomar depois não tem data de próximo contato.
 - `Tenant.funnelsMigratedAt` marca a conta migrada.
+
+## CRM com funis
+
+**Ligar CRM com funis** (mesma seção da ficha) exige conta migrada, realinha uma última vez e grava `Tenant.funnelBoardEnabledAt`. `/crm` passa a mostrar o [quadro com funis](../../app/\(dashboard\)/crm/FunnelBoard.tsx); **Desligar** devolve o quadro anterior, que nunca deixou de ser atualizado.
+
+| Ação | Regra | Onde |
+| --- | --- | --- |
+| Mover | Só dentro do funil. Etapa `lost` exige motivo e data de hoje em diante, que vira `LeadTask` às 9h para quem moveu. | [`service.ts`](service.ts) |
+| Ganhar a avaliação | Ao chegar em Vai iniciar tratamento, a tela oferece abrir a oportunidade de Tratamento, ligada à anterior. | [`FunnelDialogs.tsx`](../../app/\(dashboard\)/crm/FunnelDialogs.tsx) |
+| Trocar quem atende | **Assumir** e **Devolver para a IA** no card; não muda a coluna. Exige `conversas:atender`. | [`QueueActions.tsx`](../../app/\(dashboard\)/conversas/fila/QueueActions.tsx) |
+| Contato novo | Ganha a primeira avaliação na abertura do quadro ou no primeiro acontecimento do atendimento. | `ensureLeadOpportunities` |
+| Atendimento e agenda | Só avançam: resposta leva Novo interesse → Em conversa; agendamento, comparecimento, falta, cancelamento e perda declarada movem a avaliação. | [`follow.ts`](follow.ts), [`followColumn`](migration-map.ts) |
+| Relatórios | `Lead.stageId` segue a primeira avaliação mais recente. Outros funis não mexem nele. | `syncLeadStage`, [`leadKindFor`](migration-map.ts) |
+| Etapas | `/crm/etapas?funil=<chave>`, com `crm:configurar`. Padrão: renomear e ordenar. Extra: também arquivar, levando quem está nela. | [`stage-settings.ts`](../crm/stage-settings.ts) |
+
+Motivos de parada do quadro novo são fixos ([`labels.ts`](labels.ts)). Atalhos de teclado e refazer do quadro anterior não vieram; há **Desfazer** da última movimentação.
 
 ## Invariantes
 
 - O quadro atual do CRM segue no pipeline `default`. Etapas de oportunidade têm `kind: null`, e `setLeadStage` recusa colocá-las em `Lead.stageId`.
-- Etapa `lost` ("Retomar depois", "Tratamento pausado") vai exigir motivo e data do próximo contato. A regra entra com o serviço que move oportunidades (etapas 3 e 4).
+- Etapa `lost` ("Retomar depois", "Tratamento pausado") exige motivo e data do próximo contato quando a equipe move. Movimento automático grava o motivo `other`, sem data.
 - `externalProvider` + `externalId` são o ponto de entrada do sistema de gestão da clínica; não há integração gravando neles.
-- Lead com oportunidade não é excluído pelo quadro.
+- Lead com oportunidade aberta à mão ou por sistema externo não é excluído; a primeira avaliação criada sozinha não impede.

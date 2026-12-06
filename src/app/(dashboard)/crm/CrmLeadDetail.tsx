@@ -35,8 +35,10 @@ const muted = "text-sm text-neutral panel:text-white/55";
 
 const minutesBetween = (from: Date, to: Date) => Math.max(0, Math.floor((+to - +from) / 60_000));
 
-export function CrmLeadDetail({ lead, params, now, readOnly = false }: {
+export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel }: {
   lead: Lead; params: CrmSearchParams; now: Date;
+  /** Conta no quadro com funis: mostra a coluna do funil no lugar da etapa do CRM. */
+  stageLabel?: string;
   /** SEG-05: papel que só vê o CRM. Sem responder, assumir, editar, etiquetar nem criar tarefa. */
   readOnly?: boolean;
 }) {
@@ -101,7 +103,8 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false }: {
   // Etapa, responsável, telefone e origem vão no cabeçalho: é o que se procura primeiro.
   const meta = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-neutral panel:text-white/60">
-      <Badge tone={lead.stage?.kind === "lost" ? "danger" : lead.stage?.kind === "won" ? "success" : "iris"}>{lead.stage?.name ?? "Etapa indisponível"}</Badge>
+      {stageLabel ? <Badge tone="iris">{stageLabel}</Badge>
+        : <Badge tone={lead.stage?.kind === "lost" ? "danger" : lead.stage?.kind === "won" ? "success" : "iris"}>{lead.stage?.name ?? "Etapa indisponível"}</Badge>}
       {handoff?.status === "waiting" && <Badge tone="warn">Aguardando a equipe</Badge>}
       <span>{phoneLabel(lead.phone)}</span>
       <span aria-hidden>·</span>

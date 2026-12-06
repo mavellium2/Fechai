@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { followFunnelEvent } from "@/modules/opportunities/follow";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { assertCampaignSlot, checkCampaignSlot, type SlotCheck } from "@/modules/campaigns/slots";
 import { isOverrideCampaignId } from "@/modules/campaign-override/agent";
@@ -601,6 +602,8 @@ export async function setAppointmentAttendance(
   if (count && attendance === "attended") {
     await moveLeadToStage(tenantId, null, "attended", "user", { reason: "appointment_attended", key: `${id}:${now.toISOString()}`, appointmentId: id, at: now });
   }
+  // A falta não move o CRM atual; no quadro com funis leva para "Faltou".
+  if (count && attendance === "no_show") await followFunnelEvent(tenantId, { appointmentId: id }, "no_show");
   return count ? "ok" : "not_allowed";
 }
 

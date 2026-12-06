@@ -5,14 +5,13 @@ import { Trash2 } from "lucide-react";
 import { FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useActionToast } from "@/components/ui/toast";
-import type { CrmBoardCard } from "@/modules/crm/board";
 import { deleteCrmLead } from "./actions";
 
 /**
  * Confirmação de exclusão do card. Lead com conversa ou agendamento é recusado
  * no servidor — aqui só se pergunta o que a pessoa está tirando do quadro.
  */
-export function CrmLeadDeleteDialog({ lead, close }: { lead: CrmBoardCard; close: () => void }) {
+export function CrmLeadDeleteDialog({ lead, close }: { lead: { id: string; name: string }; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [state, submit, pending] = useActionState(deleteCrmLead, null);
