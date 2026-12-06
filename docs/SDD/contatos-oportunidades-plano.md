@@ -75,6 +75,8 @@ Contato sem conversa fica só pela Meta ou vira tarefa humana. As travas reduzem
 7. Resgate de falta e "sem interação" podem somar com o follow-up atual. Sugestão: a régua não envia a quem está numa esteira ativa, com no máximo uma mensagem automática por contato por dia.
 8. Aniversário em 29/02 e contato sem data de nascimento: enviar em 28/02; sem data, fica fora.
 
+Na etapa 3 os itens 5 e 6 seguiram as sugestões: Agendado com falta vai para **Faltou**, e todos os "Novo lead" viram oportunidade aberta. A simulação mostra as contagens antes de aplicar.
+
 ## 4.1 Colunas em linguagem de clínica (aprovadas em 05/12/2026)
 
 Quem demonstrou interesse fica na base e é trabalhado sem prazo para acabar. Nada de "Fechado" nem "Perdido".

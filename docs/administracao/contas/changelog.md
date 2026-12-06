@@ -1,5 +1,9 @@
 # Gestão de contas — Histórico
 
+## 2026-12-05 — Migração do CRM para os funis
+
+Em **Acessos**, a ficha do cliente ganhou **Funis de oportunidades**, com Simular, Aplicar migração e Desfazer. Aplicar não muda o CRM, as conversas nem os relatórios ([regras](../../../src/modules/opportunities/README.md#migração-do-crm-atual)). Coluna nova `Tenant.funnelsMigratedAt`: `db push` + `generate`.
+
 ## 2026-12-05 — Sem responsável por cliente
 
 Saíram o **Responsável na Mavellium** da ficha, da lista e da conta do preenchimento: não há responsável por cliente. A coluna `TenantProfile.mavelliumOwnerId` fica sem uso. Sem mudança no banco.

@@ -1,6 +1,6 @@
 # Oportunidades e funis
 
-Etapa 1 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plano](../../../docs/SDD/contatos-oportunidades-plano.md). Existe o modelo e os funis padrão. **Nenhuma tela usa isto ainda** e nenhuma conta recebe os funis sozinha: a migração (etapa 3) é que vai criá-los, conta por conta.
+Etapas 1 e 3 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plano](../../../docs/SDD/contatos-oportunidades-plano.md). Existem o modelo, os funis padrão e a migração por conta, feita pelo SuperAdmin. **O painel do cliente ainda não mostra oportunidades** (etapa 4).
 
 ## Modelo
 
@@ -16,6 +16,26 @@ Etapa 1 da [spec](../../../docs/SDD/contatos-oportunidades.md), conforme o [plan
 ## Funis padrão
 
 [`funnels.ts`](funnels.ts) cria os quatro funis de clínica odontológica (nicho `odontologia` ou não informado). `ensureDefaultFunnels` só cria o funil que falta: etapas renomeadas, reordenadas ou arquivadas pela conta são mantidas.
+
+## Migração do CRM atual
+
+Na ficha do cliente (**Acessos → Funis de oportunidades**), o SuperAdmin usa **Simular** (só lê e mostra a contagem por etapa), **Aplicar migração** e **Desfazer**. Exige CRM liberado e nicho odontologia ou não informado. [`migration.ts`](migration.ts) · [regras](migration-map.ts)
+
+| Etapa no CRM | Coluna em Primeira avaliação |
+| --- | --- |
+| Novo lead | Novo interesse |
+| Atendimento IA, Aguardando humano, Em atendimento humano | Em conversa |
+| Agendado | Avaliação agendada; **Faltou** se a última consulta passada foi falta e não há outra marcada |
+| Compareceu | Compareceu |
+| Fechado | Vai iniciar tratamento |
+| Perdido | Retomar depois, com o motivo convertido e o rótulo original na observação |
+| Personalizada | A coluna de mesmo nome; sem ela, uma coluna extra no fim |
+
+- Entram os leads do quadro (sem teste). Contato marcado como fora do perfil que não chegou a agendar fica de fora.
+- Lead, etapa, conversa, trilha e relatórios não mudam. **Desfazer** apaga as oportunidades migradas e os funis que ficarem vazios.
+- Cada lead tem no máximo uma oportunidade migrada (`externalProvider = "crm"`, `externalId` = id do lead). Rodar de novo realinha com o quadro, que continua sendo o usado. **Quando a etapa 4 passar a editar oportunidades, a conta que usar o CRM novo não pode mais ser realinhada.**
+- Sem responsável e sem data de próximo contato: entram nas etapas 5 e 6.
+- `Tenant.funnelsMigratedAt` marca a conta migrada.
 
 ## Invariantes
 
