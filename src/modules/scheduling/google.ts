@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { decryptSecret, encryptSecret, ENCRYPTED_SECRET_PREFIX, isEncryptionConfigured } from "@/lib/crypto";
+import { logProtectedFailure } from "@/lib/protected-log";
+import type { CalendarIntegration } from "@prisma/client";
 import { getCalendarFeatures } from "./features";
 
 /**
@@ -25,7 +28,7 @@ const SCOPES = [
 ].join(" ");
 
 export function isGoogleCalendarConfigured(): boolean {
-  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && isEncryptionConfigured());
 }
 
 /**
@@ -74,13 +77,15 @@ async function postToken(body: Record<string, string>): Promise<TokenResponse> {
     }),
   });
   if (!res.ok) {
-    throw new Error(`Google OAuth ${res.status}: ${await res.text()}`);
+    await res.body?.cancel().catch(() => {});
+    throw new Error(`Google OAuth ${res.status}`);
   }
   return res.json();
 }
 
 /** Troca o `code` do callback pelos tokens e grava a integração do tenant. */
 export async function connectGoogleCalendar(tenantId: string, code: string) {
+  if (!isEncryptionConfigured()) throw new Error("O Google Agenda exige a chave de criptografia do Fechai.");
   const token = await postToken({
     code,
     redirect_uri: googleRedirectUri(),
@@ -101,9 +106,9 @@ export async function connectGoogleCalendar(tenantId: string, code: string) {
   const data = {
     provider: "google",
     accountEmail,
-    accessToken: token.access_token,
+    accessToken: encryptSecret(token.access_token),
     expiresAt,
-    ...(token.refresh_token ? { refreshToken: token.refresh_token } : {}),
+    ...(token.refresh_token ? { refreshToken: encryptSecret(token.refresh_token) } : {}),
   };
 
   await prisma.calendarIntegration.upsert({
@@ -119,36 +124,46 @@ export async function disconnectGoogleCalendar(tenantId: string) {
 }
 
 export async function getCalendarIntegration(tenantId: string) {
-  return prisma.calendarIntegration.findUnique({ where: { tenantId } });
+  return prisma.calendarIntegration.findUnique({
+    where: { tenantId },
+    select: { accountEmail: true, syncEnabled: true },
+  });
+}
+
+function readGoogleToken(value: string): string | null {
+  // Integrações antigas continuam funcionando até a migração. Um envelope
+  // inválido não pode ser enviado ao Google como se fosse um token em claro.
+  return value.startsWith(ENCRYPTED_SECRET_PREFIX) ? decryptSecret(value) : value;
 }
 
 /** Access token válido, renovando pelo refresh quando faltar menos de 1 min. */
-async function validAccessToken(tenantId: string): Promise<string | null> {
-  const integration = await prisma.calendarIntegration.findUnique({ where: { tenantId } });
-  if (!integration) return null;
-  if (integration.expiresAt.getTime() - Date.now() > 60_000) return integration.accessToken;
-  if (!integration.refreshToken) return null;
+async function validAccessToken(integration: CalendarIntegration): Promise<string | null> {
+  const { id, tenantId, accessToken, refreshToken, expiresAt } = integration;
+  if (expiresAt.getTime() - Date.now() > 60_000) {
+    const usableToken = readGoogleToken(accessToken);
+    if (usableToken) return usableToken;
+  }
+  const refresh = refreshToken && readGoogleToken(refreshToken);
+  if (!refresh || !isEncryptionConfigured()) return null;
 
   try {
     const token = await postToken({
-      refresh_token: integration.refreshToken,
+      refresh_token: refresh,
       grant_type: "refresh_token",
     });
-    await prisma.calendarIntegration.update({
-      where: { tenantId },
+    // Uma reconexão, desconexão ou migração durante o fetch não pode ser
+    // sobrescrita por uma renovação feita com as credenciais anteriores.
+    const { count } = await prisma.calendarIntegration.updateMany({
+      where: { id, tenantId, accessToken, refreshToken },
       data: {
-        accessToken: token.access_token,
+        accessToken: encryptSecret(token.access_token),
+        refreshToken: encryptSecret(token.refresh_token || refresh),
         expiresAt: new Date(Date.now() + token.expires_in * 1000),
       },
     });
-    return token.access_token;
-  } catch (err) {
-    // Só a mensagem: respostas de erro do OAuth às vezes trazem o próprio
-    // refresh token no corpo, e log costuma ir para um agregador de terceiros.
-    console.error(
-      "[google-calendar] falha ao renovar token:",
-      err instanceof Error ? err.message : "erro desconhecido",
-    );
+    return count === 1 ? token.access_token : null;
+  } catch {
+    logProtectedFailure("[google-calendar] falha ao renovar token");
     return null;
   }
 }
@@ -180,7 +195,7 @@ export async function pushEventToGoogle(
     // card da agenda.
     if (!(await getCalendarFeatures(tenantId)).googleEnabled) return null;
 
-    const accessToken = await validAccessToken(tenantId);
+    const accessToken = await validAccessToken(integration);
     if (!accessToken) return null;
 
     const res = await fetch(
@@ -201,12 +216,13 @@ export async function pushEventToGoogle(
     );
 
     if (!res.ok) {
-      console.error("[google-calendar] criar evento falhou", res.status, await res.text());
+      await res.body?.cancel().catch(() => {});
+      logProtectedFailure("[google-calendar] criar evento falhou", res.status);
       return null;
     }
     return ((await res.json()) as { id?: string }).id ?? null;
-  } catch (err) {
-    console.error("[google-calendar] criar evento falhou", err);
+  } catch {
+    logProtectedFailure("[google-calendar] criar evento falhou");
     return null;
   }
 }
@@ -216,16 +232,17 @@ export async function deleteEventFromGoogle(tenantId: string, eventId: string): 
   try {
     const integration = await prisma.calendarIntegration.findUnique({ where: { tenantId } });
     if (!integration) return false;
-    const accessToken = await validAccessToken(tenantId);
+    const accessToken = await validAccessToken(integration);
     if (!accessToken) return false;
 
     const response = await fetch(
       `${CALENDAR_API}/calendars/${encodeURIComponent(integration.calendarId)}/events/${encodeURIComponent(eventId)}`,
       { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } },
     );
+    await response.body?.cancel().catch(() => {});
     return response.ok;
-  } catch (err) {
-    console.error("[google-calendar] remover evento falhou", err);
+  } catch {
+    logProtectedFailure("[google-calendar] remover evento falhou");
     return false;
   }
 }

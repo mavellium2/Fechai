@@ -193,8 +193,8 @@ export async function runAgentTurn(input: {
   // ferramentas de agenda, e o agente da campanha (quando há um) atende no
   // lugar do de sempre — só enquanto ela vale. Falha de leitura não derruba o
   // turno; a trava do backend (`createAppointment`) continua valendo.
-  const leadCampaign: LeadCampaign | null | undefined = await findLeadCampaign(tenantId, leadId).catch((err) => {
-    console.error("[orchestrator] campanha do lead indisponível", err);
+  const leadCampaign: LeadCampaign | null | undefined = await findLeadCampaign(tenantId, leadId).catch(() => {
+    console.error("[orchestrator] campanha do lead indisponível");
     return undefined;
   });
   // O chat de teste escolhe o agente que quer testar: a campanha não troca.
@@ -261,14 +261,14 @@ export async function runAgentTurn(input: {
     history,
   });
   const appointmentsContext = scheduleConfig?.recognizeExisting
-    ? await leadAppointmentsContext({ tenantId, leadId }, scheduleConfig, now).catch((err) => {
-        console.error("[orchestrator] consulta da agenda falhou", err);
+    ? await leadAppointmentsContext({ tenantId, leadId }, scheduleConfig, now).catch(() => {
+        console.error("[orchestrator] consulta da agenda falhou");
         return "Não foi possível consultar a agenda. Não presuma que o contato está sem consulta; use list_appointments antes de marcar.";
       })
     : "";
   const variableDefinitions = parseVariableDefinitions(agent.variableDefinitions);
-  const variableValues = await loadConversationVariables(tenantId, conversationId).catch((err) => {
-    console.error("[orchestrator] variáveis da conversa indisponíveis", err);
+  const variableValues = await loadConversationVariables(tenantId, conversationId).catch(() => {
+    console.error("[orchestrator] variáveis da conversa indisponíveis");
     return {};
   });
   const editedVariables = await loadEditedVariableKeys(tenantId, conversationId);
@@ -382,8 +382,7 @@ export async function runAgentTurn(input: {
     if (!isAiError(err)) throw err;
     // `llm` fica null quando NENHUM degrau da cadeia respondeu — o erro é da
     // cadeia inteira, não de um provedor específico.
-    const where = llm ? `${llm.provider}/${llm.model}` : "toda a cadeia";
-    console.error(`[orchestrator] IA indisponível (${err.code}) em ${where}`, err);
+    console.error("[orchestrator] IA indisponível", err.code, llm?.provider);
 
     // Cota do provedor esgotada (ex.: limite diário de tokens): o cliente não
     // recebe NENHUMA mensagem sobre o limite — só a conversa sobe como
@@ -586,7 +585,7 @@ async function retrieveContext(
     };
   } catch (err) {
     if (draft) throw err;
-    console.error("[orchestrator] RAG falhou", err);
+    console.error("[orchestrator] RAG falhou");
     return { text: "", searched: false, closest: null };
   }
 }

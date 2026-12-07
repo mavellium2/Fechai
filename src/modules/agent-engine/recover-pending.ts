@@ -74,8 +74,8 @@ export async function recoverPendingAgentReply(
     if (await redis.set(lockKey, "1", "EX", 300, "NX") !== "OK") {
       return { status: "in_progress" };
     }
-  } catch (error) {
-    console.error("[conversation recovery] trava indisponível", error);
+  } catch {
+    console.error("[conversation recovery] trava indisponível");
     return { status: "failed", error: "Não foi possível iniciar a resposta agora. Tente mais tarde." };
   }
 
@@ -119,8 +119,8 @@ export async function recoverPendingAgentReply(
     });
     await setConversationChannel(tenantId, conversation, providerName, { onlyIfUnset: true });
     return { status: "sent" };
-  } catch (error) {
-    console.error("[conversation recovery] falha ao responder mensagem pendente", error);
+  } catch {
+    console.error("[conversation recovery] falha ao responder mensagem pendente");
     await prisma.conversation.updateMany({
       where: { id: conversationId, tenantId },
       data: { needsHuman: true },

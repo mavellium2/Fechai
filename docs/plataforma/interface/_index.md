@@ -22,4 +22,5 @@ Reúne a navegação, aparência e feedback de salvamento que as telas do client
 
 ## Histórico
 
+- 2026-12-07 — A telemetria do PostHog passou a aceitar somente eventos de produto cadastrados e propriedades de uma lista explícita. [Contrato e validação](telemetria.md)
 - 2026-10-26 — Tema, menu e legibilidade foram revistos para os dois painéis. [Contexto técnico](../../../.claude/context/painel/_index.md)

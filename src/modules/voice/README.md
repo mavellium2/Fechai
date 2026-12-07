@@ -15,7 +15,7 @@ painel, e depois cada resposta em áudio é sintetizada com esse modelo.
 | `../../app/(dashboard)/agentes/VoiceStyleSelect.tsx` | O menu "Como ele fala" no passo Comportamento. |
 | `../../app/(dashboard)/agentes/VoicePromptForm.tsx` | Instruções do dono para a redação de respostas automáticas em áudio. |
 | `../../app/(dashboard)/agentes/SpeechBlocklistForm.tsx` | A lista "o que ele não fala" (`Agent.speechBlocklist`) no passo Comportamento. |
-| `storage.ts` | `storeVoiceMessage()` — guarda áudios enviados e recebidos na CDN para dar play no histórico. |
+| `storage.ts` | `storeVoiceMessage()` — guarda áudios enviados e recebidos na origem privada da Bunny. |
 | `received-audio.ts` | `audioDurationSeconds()` (duração do OGG, nunca lança) e `UNTRANSCRIBED_AUDIO` (`[Áudio]`) — base do tempo de áudio no ROI mensal. |
 | `../../app/(dashboard)/agentes/VoiceRecorder.tsx` | Gravação da voz do dono (`MediaRecorder`) + upload de arquivo. |
 | `../../app/(dashboard)/agentes/actions.ts` | `saveAgentVoice`, `deleteAgentVoice` e o toggle em `setAgentBehavior`. |
@@ -231,11 +231,11 @@ fazer sobre a voz de outra pessoa.
 `voiceId` fica **em claro** no banco, ao contrário das credenciais de terceiros
 (`lib/crypto.ts`): é um identificador opaco, inútil sem a chave da plataforma.
 
-O áudio das **mensagens enviadas e recebidas** é outra coisa: esse fica guardado
-na CDN (`storage.ts`) e a `Message` aponta para ele, para a pessoa reouvir no
-painel o que passou pelo WhatsApp. Guardar é best-effort — falhar não desfaz uma
-mensagem que já aconteceu; ela só fica sem player. No envio, o upload acontece
-**depois** do WhatsApp aceitar a mensagem, para não deixar arquivo órfão.
+O áudio das **mensagens enviadas e recebidas** fica na Storage Zone privada da
+Bunny (`storage.ts`). O painel serve o arquivo após conferir a sessão, a conta
+ativa e o acesso à unidade. O armazenamento é best effort. A falha de upload
+preserva a mensagem com seu texto. No envio, o upload acontece após o aceite do
+WhatsApp. [Configuração e migração dos arquivos antigos](../../../docs/atendimento/conversas/audio-privado.md)
 
 Áudio recebido aparece no histórico mesmo se a opção de escuta da IA estiver
 desligada ou a transcrição falhar. Nesse caso, o conteúdo é `[Áudio]` e não há
@@ -251,8 +251,8 @@ essa duração e o marcador `[Áudio]` para saber o que a IA de fato ouviu.
 Áudio gerado pelo agente ou gravado no painel não é medido.
 
 `Message.content` continua sendo o TEXTO mesmo quando há `audioUrl` — é ele que
-vai para o contexto do LLM, o resumo e a busca. `audioUrl` é só a forma de
-entrega.
+vai para o contexto do LLM, o resumo e a busca. `audioUrl` armazena a referência
+interna do arquivo de áudio.
 
 ## Chave e custo
 

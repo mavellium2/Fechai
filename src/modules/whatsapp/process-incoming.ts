@@ -73,8 +73,8 @@ async function receiveAudio(input: {
       ? await transcribeAudio(base64, mime)
       : null;
     return { audioUrl, transcript, seconds };
-  } catch (err) {
-    console.error("[whatsapp webhook] falha ao processar áudio", err);
+  } catch {
+    console.error("[whatsapp webhook] falha ao processar áudio");
     return { audioUrl, transcript: null, seconds };
   }
 }
@@ -167,9 +167,7 @@ export async function processIncomingWhatsapp(
   const rateKey = `${provider.name}:${incoming.instanceExternalId}`;
   const burst = await rateLimit("whatsapp:instance", rateKey, 120, 60);
   if (!burst.allowed) {
-    console.warn(
-      `[whatsapp webhook] limite de taxa atingido na instância ${rateKey}`,
-    );
+    console.warn("[whatsapp webhook] limite de taxa atingido na instância");
     return provider.name === "meta"
       ? { body: { error: "limite de taxa" }, status: 429 }
       : ok({ ignored: "limite de taxa" });
@@ -468,8 +466,8 @@ export async function processIncomingWhatsapp(
       agent,
       media,
     });
-  } catch (err) {
-    console.error("[whatsapp webhook] falha ao processar turno", err);
+  } catch {
+    console.error("[whatsapp webhook] falha ao processar turno");
     return { body: { error: "falha" }, status: 500 };
   }
 

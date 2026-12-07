@@ -329,7 +329,6 @@ export default function CadastroPage() {
       const session = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
       if (session?.user?.id) {
         posthog.identify(session.user.id, {
-          ...(session.user.email ? { email: session.user.email } : {}),
           role: session.user.role,
         });
         posthog.capture("account_registered", { role: session.user.role });

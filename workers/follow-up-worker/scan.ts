@@ -247,12 +247,12 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
     const tenantIds = [...new Set(convos.map((c) => c.tenantId))];
     try {
       followUpOff = await loadFollowUpOff(tenantIds, convos.map((c) => c.leadId), now);
-    } catch (err) {
-      console.error("[follow-up] campanhas indisponíveis; contas com campanha ficam sem envio nesta volta", err);
+    } catch {
+      console.error("[follow-up] campanhas indisponíveis; contas com campanha ficam sem envio nesta volta");
       try {
         silencedTenants = await loadTenantsWithCampaign(tenantIds, now);
-      } catch (err2) {
-        console.error("[follow-up] não foi possível saber quais contas têm campanha; sem enviar nesta volta", err2);
+      } catch {
+        console.error("[follow-up] não foi possível saber quais contas têm campanha; sem enviar nesta volta");
         return { scanned: convos.length, sent: 0 };
       }
     }
@@ -320,8 +320,8 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
     let keyId: string | null;
     try {
       keyId = await provider.sendMessage(instance.externalId, c.lead.phone, composed.text);
-    } catch (err) {
-      console.error("[follow-up] falha ao enviar", c.id, err);
+    } catch {
+      console.error("[follow-up] falha ao enviar");
       continue;
     }
 

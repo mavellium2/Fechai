@@ -3,11 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { timeLabel } from "@/lib/format";
 
 export type ThreadSurvey = {
+  id: string;
   status: string;
   sentAt: Date;
   rating: number | null;
   comment: string | null;
-  commentAudioUrl?: string | null;
+  hasAudio: boolean;
   isTest: boolean;
 };
 
@@ -26,6 +27,7 @@ const STATUS_TEXT: Record<string, string> = {
  */
 export function SurveyThreadCard({ survey }: { survey: ThreadSurvey }) {
   const rated = survey.rating !== null;
+  const audio = survey.hasAudio ? `/api/conversation-audio/survey/${encodeURIComponent(survey.id)}` : null;
   return (
     <div
       role="note"
@@ -43,9 +45,9 @@ export function SurveyThreadCard({ survey }: { survey: ThreadSurvey }) {
       {rated ? (
         survey.comment ? (
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/85">“{survey.comment}”</p>
-        ) : survey.commentAudioUrl ? (
-          <audio controls preload="none" src={survey.commentAudioUrl} className="mt-2 h-9 w-full min-w-[220px]">
-            <a href={survey.commentAudioUrl}>Baixar áudio</a>
+        ) : audio ? (
+          <audio controls preload="none" src={audio} className="mt-2 h-9 w-full min-w-[220px]">
+            <a href={audio}>Baixar áudio</a>
           </audio>
         ) : (
           <p className="mt-2 text-sm text-white/55">Sem comentário.</p>

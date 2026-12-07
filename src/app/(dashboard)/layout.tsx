@@ -171,7 +171,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       footerLabel={affiliateOnly ? "programa de afiliados" : `plano · ${tenant?.planKey ?? "FREE"}`}
       userLabel={session.user.email ?? ""}
       userId={session.user.id}
-      userEmail={session.user.email}
       avatarUrl={me?.avatarUrl ?? null}
       userRole={session.user.role}
       signOutAction={signOutAction}

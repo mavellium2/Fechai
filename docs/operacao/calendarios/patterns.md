@@ -14,5 +14,8 @@
 ## Google Agenda
 
 - Use `pushEventToGoogle` e `deleteEventFromGoogle` para espelhar e remover. O adaptador renova o token quando necessário. O compromisso local permanece se o envio falhar.
+- Use a mesma `ENCRYPTION_KEY` nos processos web e worker. O adaptador lê tokens legados durante a transição e grava tokens novos com `encryptSecret`. Ao rotacionar a chave, inclua `CalendarIntegration.accessToken` e `refreshToken` entre as credenciais a recifrar.
+- Depois que web e worker estiverem na versão que decifra os tokens, rode `npx tsx scripts/cifra-tokens-google-agenda.ts` para contar as conexões legadas. Use o mesmo comando com `--aplicar` para cifrá-las. O script preserva reconexões concorrentes e pode ser repetido até a contagem zerar. Valide criação, renovação e remoção de eventos numa conta de teste. Versões anteriores à mudança não decifram tokens migrados.
+- Inclua os backups anteriores à migração no controle de acesso e expiração. Eles ainda podem conter os tokens legados.
 
 [Guia técnico de calendários](../../../src/modules/scheduling/README.md) · [Diagnóstico Clinicorp](DIAGNOSTICO-CLINICORP.md) · [Regras da confirmação](../../../workers/follow-up-worker/clinicorp-reminders.ts)

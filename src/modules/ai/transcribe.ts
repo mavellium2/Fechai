@@ -7,34 +7,29 @@
  * devolve `null` — o webhook ignora o áudio em vez de quebrar o turno.
  */
 
+import { logProtectedFailure } from "@/lib/protected-log";
+
 const TRANSCRIBE_GEMINI_MODEL = "gemini-2.5-flash";
 const TRANSCRIBE_PROMPT =
   "Este é um áudio de mensagem de voz de WhatsApp. Transcreva fielmente o que a pessoa falou. Devolva apenas o texto falado, sem comentários.";
 
 export async function transcribeAudio(base64: string, mime: string): Promise<string | null> {
-  const errors: string[] = [];
-
   if (process.env.GEMINI_API_KEY) {
     try {
-      const text = await transcribeWithGemini(base64, mime);
-      if (text) return text;
-      errors.push("gemini: transcrição vazia");
-    } catch (err) {
-      errors.push(`gemini: ${err instanceof Error ? err.message : String(err)}`);
+      return await transcribeWithGemini(base64, mime);
+    } catch {
+      logProtectedFailure("[transcribe] transcrição do Gemini falhou");
     }
   }
 
   if (process.env.GROQ_API_KEY) {
     try {
-      const text = await transcribeWithGroq(base64, mime);
-      if (text) return text;
-      errors.push("groq: transcrição vazia");
-    } catch (err) {
-      errors.push(`groq: ${err instanceof Error ? err.message : String(err)}`);
+      return await transcribeWithGroq(base64, mime);
+    } catch {
+      logProtectedFailure("[transcribe] transcrição do Groq falhou");
     }
   }
 
-  if (errors.length > 0) console.error("[transcribe] todas as transcrições falharam", errors);
   return null;
 }
 
@@ -58,7 +53,7 @@ async function transcribeWithGemini(base64: string, mime: string): Promise<strin
     },
   );
   if (!res.ok) {
-    throw new Error(`Gemini transcribe HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    throw new Error(`Gemini transcribe HTTP ${res.status}`);
   }
   const json = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -85,7 +80,7 @@ async function transcribeWithGroq(base64: string, mime: string): Promise<string>
     body: form,
   });
   if (!res.ok) {
-    throw new Error(`Groq transcribe HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    throw new Error(`Groq transcribe HTTP ${res.status}`);
   }
   const json = (await res.json()) as { text?: string };
   const text = (json.text ?? "").trim();

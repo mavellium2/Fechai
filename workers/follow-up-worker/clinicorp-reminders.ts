@@ -142,9 +142,9 @@ export async function scanAndSendClinicorpReminders(now: Date = new Date()) {
       result.firstContactSkipped += counts.firstContactSkipped;
       result.typeSkipped += counts.typeSkipped;
       result.unknownTypeSkipped += counts.unknownTypeSkipped;
-    } catch (err) {
+    } catch {
       // Uma conta com problema não pode calar os lembretes das outras.
-      console.error("[lembrete clinicorp] conta falhou", tenantId, err);
+      console.error("[lembrete clinicorp] conta falhou");
     }
   }
   return result;

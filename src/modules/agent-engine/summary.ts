@@ -134,7 +134,7 @@ export async function summarizeConversation(
     text = await completeBackgroundText(messages);
   } catch (err) {
     if (!isAiError(err)) throw err;
-    console.error(`[summary] IA indisponível (${err.code}) ao resumir ${conversationId}`, err);
+    console.error("[summary] IA indisponível ao resumir", err.code);
     return { ok: false, error: err.userMessage };
   }
 
@@ -174,8 +174,8 @@ export async function summarizeConversation(
           data: { name: values.nome },
         });
       }
-    } catch (err) {
-      console.error(`[summary] variáveis extraídas não foram salvas em ${conversationId}`, err);
+    } catch {
+      console.error("[summary] variáveis extraídas não foram salvas");
     }
   }
 

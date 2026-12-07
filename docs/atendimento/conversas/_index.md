@@ -13,6 +13,8 @@ Caixa de entrada para ler o atendimento, assumir uma conversa e consultar os dad
 
 [Domínio](domain.md) · [Actions](actions.md) · [Queries](queries.md) · [Telas](telas.md) · [Padrões](patterns.md) · [Histórico](changelog.md)
 
+[Armazenamento privado e migração de áudios](audio-privado.md)
+
 ## Para mexer neste módulo, saiba que
 
 1. Conversas de teste têm aba própria e ficam fora da lista real.

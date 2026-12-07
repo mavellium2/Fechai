@@ -219,16 +219,16 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
   // lembretes desligados não são marcados como enviados: ficam suspensos e
   // voltam a ser avaliados quando a campanha termina (os que venceram nesse
   // meio-tempo são fechados como sempre, sem envio).
-  const campaignRules = await loadReminderOverrides([...configByTenant.keys()], now).catch((err) => {
-    console.error("[lembretes] campanhas indisponíveis; sem enviar a leads de campanha nesta volta", err);
+  const campaignRules = await loadReminderOverrides([...configByTenant.keys()], now).catch(() => {
+    console.error("[lembretes] campanhas indisponíveis; sem enviar a leads de campanha nesta volta");
     return null;
   });
   // Campanha que pausa os lembretes da conta inteira (`reminder-pause.ts`).
   // Sem conseguir ler, esta volta não envia nada; o envio explícito passa.
   const pauses: Map<string, ReminderPause[]> | null = target
     ? new Map()
-    : await loadReminderPauses([...configByTenant.keys()], now).catch((err) => {
-        console.error("[lembretes] pausas de campanha indisponíveis; sem enviar nesta volta", err);
+    : await loadReminderPauses([...configByTenant.keys()], now).catch(() => {
+        console.error("[lembretes] pausas de campanha indisponíveis; sem enviar nesta volta");
         return null;
       });
   const configuredRules = [...configByTenant.values()]
@@ -520,8 +520,8 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
               sentProvider = instance.provider;
             }
           }
-        } catch (err) {
-          console.error("[lembrete] envio não confirmado", appt.id, err);
+        } catch {
+          console.error("[lembrete] envio não confirmado");
           await finishReminder(claim, "unknown", { provider: instance.provider, reason: "O WhatsApp não confirmou o envio. Confira antes de tentar novamente." });
         }
       }

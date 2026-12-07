@@ -11,6 +11,14 @@ function readConfig() {
   return { host, storageZone, accessKey, pullZone };
 }
 
+function readAudioConfig() {
+  const host = process.env.BUNNY_AUDIO_HOST?.trim();
+  const storageZone = process.env.BUNNY_AUDIO_STORAGE_ZONE?.trim();
+  const accessKey = process.env.BUNNY_AUDIO_ACCESS_KEY;
+  if (!host || !storageZone || !accessKey || storageZone.toLowerCase() === process.env.BUNNY_STORAGE_ZONE?.trim().toLowerCase()) return null;
+  return { host, storageZone, accessKey };
+}
+
 export function isBunnyConfigured(): boolean {
   return readConfig() !== null;
 }
@@ -37,6 +45,60 @@ function decoded(path: string): string {
 
 /** Sem quebra de linha, para um valor de fora não forjar outra linha no log. */
 const oneLine = (value: string) => value.replace(/[\r\n]+/g, " ");
+
+/** A zona de áudio é independente e não tem Pull Zone. */
+export async function uploadPrivateBunnyAudio(path: string, body: Buffer, contentType: string): Promise<boolean> {
+  const config = readAudioConfig();
+  const target = safePath(path);
+  if (!config || !target) return false;
+
+  const response = await fetch(`https://${config.host}/${encodeURIComponent(config.storageZone)}/${target}`, {
+    method: "PUT",
+    headers: { AccessKey: config.accessKey, "Content-Type": contentType },
+    body: body as BodyInit,
+    redirect: "error",
+    signal: AbortSignal.timeout(60_000),
+  });
+  await response.body?.cancel();
+  return response.ok;
+}
+
+/** Lê sempre com credencial na origem. O host e a zona vêm apenas da configuração. */
+export function readBunnyAudio(path: string, zone: "private" | "legacy", range: string | null, signal: AbortSignal) {
+  const config = zone === "private" ? readAudioConfig() : readConfig();
+  const target = safePath(path);
+  if (!config || !target) return null;
+
+  return fetch(`https://${config.host}/${encodeURIComponent(config.storageZone)}/${target}`, {
+    headers: { AccessKey: config.accessKey, "Accept-Encoding": "identity", ...(range ? { Range: range } : {}) },
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+  });
+}
+
+/** Na exclusão de uma conta, remove somente a pasta de áudio daquela conta. */
+export async function deleteBunnyTenantAudio(tenantId: string): Promise<void> {
+  if (!/^[\w-]{1,100}$/.test(tenantId)) return;
+  const path = `voz/${tenantId}/`;
+  const legacy = readConfig();
+  await Promise.all([readAudioConfig(), legacy].map(async (config) => {
+    if (!config) return;
+    try {
+      const response = await fetch(`https://${config.host}/${encodeURIComponent(config.storageZone)}/${path}`, {
+        method: "DELETE",
+        headers: { AccessKey: config.accessKey },
+        redirect: "error",
+        signal: AbortSignal.timeout(20_000),
+      });
+      await response.body?.cancel();
+      if (!response.ok && response.status !== 404) throw new Error();
+      if (config === legacy && legacy) await purgeBunnyUrl(`https://${legacy.pullZone}/${path}`);
+    } catch {
+      console.error("[bunny] falha ao remover originais de áudio da conta excluída");
+    }
+  }));
+}
 
 /** Sobe um arquivo para `path` dentro da storage zone e devolve a URL pública (pull zone). */
 export async function uploadToBunny(
@@ -115,6 +177,7 @@ export async function purgeBunnyUrl(url: string): Promise<void> {
     const response = await fetch(`https://api.bunny.net/purge?url=${encodeURIComponent(url)}`, {
       method: "POST",
       headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
       console.error("[bunny] falha ao purgar cache", oneLine(url), response.status);

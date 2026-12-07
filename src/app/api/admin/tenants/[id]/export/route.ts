@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prepareTenantExport } from "@/modules/admin/tenant-export";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { recordAudit } from "@/modules/audit/log";
 
 export const runtime = "nodejs";
@@ -27,8 +28,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         const next = await iterator.next();
         if (next.done) controller.close();
         else controller.enqueue(encoder.encode(next.value));
-      } catch (error) {
-        console.error("[admin] exportação do tenant falhou", id, error);
+      } catch {
+        logProtectedFailure("[admin] exportação do tenant falhou");
         controller.error(new Error("Não foi possível concluir a exportação."));
       }
     },

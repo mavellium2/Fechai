@@ -2,7 +2,7 @@
 
 | Provedor | Modelo e comportamento |
 |---|---|
-| Google Agenda | `CalendarIntegration` guarda vínculo OAuth, `calendarId` e estado do envio. `Appointment.googleEventId` liga o evento espelhado ao compromisso. |
+| Google Agenda | `CalendarIntegration` guarda os tokens OAuth cifrados, `calendarId` e estado do envio. `Appointment.googleEventId` liga o evento espelhado ao compromisso. |
 | Clinicorp | `ClinicorpIntegration` guarda credenciais HTTP Basic, clínica, profissional, categoria, `syncEnabled` e `checkAvailability`. `ClinicorpAppointmentSync` controla a reconciliação. `ClinicorpReminder` controla avisos de consultas externas. |
 | Calendário da Apple | `IcloudCalendarIntegration` guarda Apple ID, senha de app cifrada, calendário de gravação, calendários de disponibilidade e estado de saúde. `Appointment.icloudEventUrl` identifica o evento. |
 

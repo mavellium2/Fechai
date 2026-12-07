@@ -36,6 +36,7 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 ## Plataforma
 
 - [Autenticação e sessão](plataforma/autenticacao/_index.md)
+- [Privacidade, inventário de dados e incidentes](plataforma/privacidade/_index.md)
 - [Cadastro e onboarding](plataforma/contas/_index.md)
 - [Planos e cobrança](plataforma/cobranca/_index.md)
 - [Interface, tema e notificações](plataforma/interface/_index.md)

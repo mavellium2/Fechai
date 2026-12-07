@@ -129,7 +129,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
               <ChatBubble role={message.role === "user" ? "user" : "assistant"} footer={
                 <>{message.role === "user" ? "Contato" : message.sentBy === "human" ? author(message) : message.sentBy === "agent" ? "Agente" : "Resposta"} · <time dateTime={message.createdAt.toISOString()}>{dateTimeLabel(message.createdAt)}</time></>
               }>
-                {message.audioUrl && <audio className="mb-2 h-8 max-w-full" aria-label="Áudio da mensagem" controls preload="none" src={message.audioUrl} />}
+                {message.hasAudio && <audio className="mb-2 h-8 max-w-full" aria-label="Áudio da mensagem" controls preload="none" src={`/api/conversation-audio/message/${encodeURIComponent(message.id)}`} />}
                 {message.content}
               </ChatBubble>
             </li>

@@ -17,6 +17,6 @@ Conectam a agenda do Fechai ao Google Agenda, ao Clinicorp e ao Calendário da A
 
 1. Habilitar o calendário abre o formulário. Desabilitar pausa a sincronização e preserva a credencial. Desconectar remove a conexão.
 2. O Google recebe eventos. Clinicorp e iCloud também alimentam a disponibilidade e mostram itens externos na agenda.
-3. As conexões Clinicorp e iCloud usam credenciais cifradas. A leitura para exibir estado retorna somente os dados necessários à tela.
+3. As conexões Google Agenda, Clinicorp e iCloud usam credenciais cifradas. A leitura para exibir estado retorna somente os dados necessários à tela.
 
 [Diagnóstico histórico do Clinicorp](DIAGNOSTICO-CLINICORP.md)

@@ -347,12 +347,12 @@ export async function sendManualReply(
             mime: audio.mime,
           })
         : await provider.sendMessage(instance.externalId, toPhone, trimmed);
-    } catch (err) {
+    } catch {
       if (crm) {
         console.error("[crm] não foi possível confirmar a resposta pelo WhatsApp");
         return { ok: false, error: "Não foi possível confirmar o envio. Confira a conversa antes de tentar novamente." };
       }
-      console.error("[agent-engine] falha ao enviar mensagem manual", err);
+      console.error("[agent-engine] falha ao enviar mensagem manual");
       return {
         ok: false,
         error: audio
@@ -413,8 +413,8 @@ export async function sendManualReply(
           meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio) },
         },
       });
-    } catch (error) {
-      console.error("[conversas] envio sem registro na trilha", error);
+    } catch {
+      console.error("[conversas] envio sem registro na trilha");
     }
   }
   await prisma.conversation.update({
@@ -426,7 +426,7 @@ export async function sendManualReply(
   // fecha a espera e conta no grupo.
   if (!crm && actorUserId && !conversation.isTest) {
     await assumeConversation({ tenantId, conversationId, userId: actorUserId })
-      .catch((error) => console.error("[conversas] resposta enviada sem registrar quem assumiu", error));
+      .catch(() => console.error("[conversas] resposta enviada sem registrar quem assumiu"));
   }
   // Respondeu pelo painel: a espera da equipe acabou e tem nome. Se ainda havia
   // uma aberta (outra pessoa já era a responsável), o grupo também fica sabendo.

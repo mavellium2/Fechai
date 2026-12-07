@@ -11,8 +11,10 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
  */
 function createPrismaClient(): PrismaClient {
   const base = new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    // A saída automática do client pode incluir argumentos, como telefone e mensagens.
+    log: [{ emit: "event", level: "error" }],
   });
+  base.$on("error", () => console.error("[prisma] operação falhou"));
   return base.$extends({
     name: "tenant-scope",
     query: {

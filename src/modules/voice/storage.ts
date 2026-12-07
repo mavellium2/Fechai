@@ -1,51 +1,75 @@
-/**
- * Onde mora o áudio de uma mensagem de voz enviada ou recebida.
- *
- * O arquivo vai para a CDN (Bunny), a mesma que já guarda os documentos da base
- * de conhecimento, e a `Message` guarda só a URL. Binário no Postgres incharia
- * o banco e todos os backups — o projeto já evitou esse caminho uma vez, no
- * upload da base de conhecimento.
- *
- * Guardar é **best-effort**: falhar aqui não pode cancelar uma mensagem que já
- * passou pelo WhatsApp. Sem URL, ela existe no histórico com o texto (ou
- * marcador de áudio) e sem player — o que se perde é reouvir, não a conversa.
- */
+import { randomUUID } from "node:crypto";
+import { readBunnyAudio, uploadPrivateBunnyAudio } from "@/lib/bunny";
 
-import { uploadToBunny } from "@/lib/bunny";
+const PRIVATE_PREFIX = "private:";
+const AUDIO_TYPES = {
+  m4a: "audio/mp4",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  webm: "audio/webm",
+  ogg: "audio/ogg",
+} as const;
 
-/**
- * Sobe o áudio e devolve a URL pública, ou `null` se não deu (CDN não
- * configurada, upload falhou). Nunca lança.
- *
- * O caminho leva `tenantId` para o arquivo ficar rastreável até a conta e para
- * nunca colidir entre tenants.
- */
+/** Guarda o áudio sem Pull Zone e devolve uma referência interna (best effort). */
 export async function storeVoiceMessage(input: {
   tenantId: string;
   conversationId: string;
   audio: Buffer;
-  /** `audio/ogg` para o que sai daqui; o gravado à mão pode ser webm/mp4. */
   mime: string;
 }): Promise<string | null> {
   const ext = extensionFor(input.mime);
-  const path = `voz/${input.tenantId}/${input.conversationId}/${Date.now()}.${ext}`;
+  const path = `voz/${input.tenantId}/${input.conversationId}/${randomUUID()}.${ext}`;
 
   try {
-    const uploaded = await uploadToBunny(path, input.audio, input.mime);
-    if (uploaded.ok) return uploaded.url;
-    console.error("[voice] falha ao guardar áudio na CDN", uploaded.error);
-    return null;
-  } catch (err) {
-    console.error("[voice] erro ao guardar áudio na CDN", err);
-    return null;
+    if (await uploadPrivateBunnyAudio(path, input.audio, AUDIO_TYPES[ext])) return PRIVATE_PREFIX + path;
+  } catch {
+    // O envio ou recebimento no WhatsApp já ocorreu. Preserve o texto no histórico.
   }
+  console.error("[voice] não foi possível guardar o áudio privado");
+  return null;
 }
 
-function extensionFor(mime: string): string {
+function extensionFor(mime: string): keyof typeof AUDIO_TYPES {
   const type = mime.split(";")[0].trim();
   if (type.includes("mp4") || type.includes("m4a")) return "m4a";
   if (type.includes("mpeg") || type.includes("mp3")) return "mp3";
   if (type.includes("wav")) return "wav";
   if (type.includes("webm")) return "webm";
   return "ogg";
+}
+
+/** A URL legada identifica um objeto. Ela nunca é usada como destino HTTP. */
+function storedAudioPath(reference: string) {
+  if (reference.startsWith(PRIVATE_PREFIX)) return reference.slice(PRIVATE_PREFIX.length);
+  if (!process.env.BUNNY_PULL_ZONE) return null;
+  try {
+    const url = new URL(reference);
+    if (url.origin !== `https://${process.env.BUNNY_PULL_ZONE}` || url.username || url.password || url.search || url.hash) return null;
+    return decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    return null;
+  }
+}
+
+export async function readVoiceMessage(input: {
+  reference: string;
+  tenantId: string;
+  conversationId: string;
+  range: string | null;
+  signal: AbortSignal;
+}) {
+  const { reference, tenantId, conversationId, range, signal } = input;
+  const path = storedAudioPath(reference);
+  const object = path?.match(/^voz\/([\w-]+)\/([\w-]+)\/[\w-]+\.(m4a|mp3|wav|webm|ogg)$/);
+  if (!path || !object || object[1] !== tenantId || object[2] !== conversationId) return null;
+  const mime = AUDIO_TYPES[object[3] as keyof typeof AUDIO_TYPES];
+
+  let upstream = await readBunnyAudio(path, "private", range, signal);
+  // Durante a cópia, o mesmo caminho pode existir só na zona original. Leia a
+  // origem autenticada enquanto o legado migra e prefira a cópia privada.
+  if (!reference.startsWith(PRIVATE_PREFIX) && (!upstream || upstream.status === 404)) {
+    await upstream?.body?.cancel();
+    upstream = await readBunnyAudio(path, "legacy", range, signal);
+  }
+  return upstream ? { upstream, mime } : null;
 }

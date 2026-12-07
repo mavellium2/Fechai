@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { describeSchedule, parseScheduleConfig } from "@/modules/scheduling/config";
-import { isGoogleCalendarConfigured } from "@/modules/scheduling/google";
+import { getCalendarIntegration, isGoogleCalendarConfigured } from "@/modules/scheduling/google";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import {
   getClinicorpStatus,
@@ -97,7 +97,7 @@ export default async function AgendaPage({
       },
     }),
     getCalendarFeatures(tenantId),
-    prisma.calendarIntegration.findUnique({ where: { tenantId } }),
+    getCalendarIntegration(tenantId),
     getClinicorpStatus(tenantId),
     getIcloudStatus(tenantId),
     prisma.lead.findMany({

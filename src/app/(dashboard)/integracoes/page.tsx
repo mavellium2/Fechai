@@ -18,7 +18,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { dateLabel, relativeTime } from "@/lib/format";
 import { ensureTenantWidgetDeployed } from "@/lib/widget/deploy";
-import { isGoogleCalendarConfigured } from "@/modules/scheduling/google";
+import { getCalendarIntegration, isGoogleCalendarConfigured } from "@/modules/scheduling/google";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import { getClinicorpStatus, listClinicorpBusinesses } from "@/modules/scheduling/clinicorp";
 import { getIcloudStatus, listIcloudCalendars } from "@/modules/scheduling/icloud";
@@ -108,7 +108,7 @@ export default async function IntegracoesPage({
     tab === "calendarios"
       ? await Promise.all([
           getCalendarFeatures(tenantId),
-          prisma.calendarIntegration.findUnique({ where: { tenantId } }),
+          getCalendarIntegration(tenantId),
           getClinicorpStatus(tenantId),
           getIcloudStatus(tenantId),
         ])

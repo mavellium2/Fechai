@@ -45,7 +45,9 @@ describe("download dos dados de um tenant", () => {
   });
 
   it("baixa JSON completo em páginas, preserva textos longos e isola todas as coleções", async () => {
-    const messages = Array.from({ length: 501 }, (_, i) => ({ id: `msg-${i}`, conversationId: "conv-1", content: "a".repeat(5001) }));
+    const messages = Array.from({ length: 501 }, (_, i) => ({ id: `msg-${i}`, conversationId: "conv-1", content: "a".repeat(5001),
+      audioUrl: i === 0 ? "https://cdn.example.test/voz/tenant-1/conv-1/1.ogg" : i === 1 ? "private:voz/tenant-1/conv-1/2.ogg" : null,
+    }));
     mocks.db.message.findMany.mockImplementation(({ cursor }) => Promise.resolve(cursor ? messages.slice(500) : messages.slice(0, 500)));
     const pipeline = { id: "pipeline-1", tenantId: "tenant-1", key: "default" };
     const stage = { id: "stage-1", tenantId: "tenant-1", pipelineId: pipeline.id, kind: "new" };
@@ -63,6 +65,8 @@ describe("download dos dados de um tenant", () => {
     expect(data.completed).toBe(true);
     expect(data.messages).toHaveLength(501);
     expect(data.messages[500].content).toHaveLength(5001);
+    expect(data.messages.slice(0, 3).map((message: { hasAudio: boolean }) => message.hasAudio)).toEqual([true, true, false]);
+    expect(text).not.toContain("voz/tenant-1/conv-1/");
     expect(data.counts.messages).toBe(501);
     expect(data.pipelines).toEqual([pipeline]);
     expect(data.pipelineStages).toEqual([stage]);

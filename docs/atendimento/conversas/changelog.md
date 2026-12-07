@@ -1,5 +1,9 @@
 # Conversas — Histórico
 
+### 2026-12-07 — Acesso privado aos áudios
+
+O histórico de Conversas, os cards do CRM e a pesquisa de satisfação servem áudios pela rota autenticada do painel. O áudio novo usa uma Storage Zone sem Pull Zone. A leitura de formatos legados passa pela origem autenticada durante a migração. [Procedimento de publicação e migração](audio-privado.md)
+
 ### 2026-12-05 — Fila de atendimento
 
 - **Arquivos** `conversas/fila/`, `conversas/ViewSwitch.tsx`, `conversas/actions.ts`, `modules/service-queue/`, `agent-engine/conversation.ts`, `crm/assignments.ts`, `crm/handoff-panel.ts`, `workers/follow-up-worker/scan.ts`.

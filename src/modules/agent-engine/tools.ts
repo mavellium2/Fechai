@@ -198,8 +198,8 @@ export async function runToolHandler(
   if (key === SEND_CAMPAIGN_MEDIA) {
     try {
       return await queueCampaignMedia(ctx, args);
-    } catch (err) {
-      console.error("[tools] falha ao enviar arquivo da campanha", err);
+    } catch {
+      console.error("[tools] falha ao enviar arquivo da campanha");
       return "Não foi possível enviar o arquivo agora. Não diga que enviou.";
     }
   }
@@ -215,7 +215,7 @@ export async function runToolHandler(
     const handOff = gap.mode === "handoff";
     if (handOff) {
       await transferToHuman(ctx, `Pergunta que o agente não soube responder: ${str(args.question) ?? "ver conversa"}`, "unanswered")
-        .catch((err) => console.error("[tools] transbordo da pergunta sem resposta falhou", err));
+        .catch(() => console.error("[tools] transbordo da pergunta sem resposta falhou"));
     }
     return unansweredToolResult(gap.status, handOff);
   }
@@ -252,8 +252,8 @@ export async function runToolHandler(
         definitions: parseVariableDefinitions(agent.variableDefinitions),
         values: args.values,
       });
-    } catch (err) {
-      console.error("[tools] falha ao guardar variáveis", err);
+    } catch {
+      console.error("[tools] falha ao guardar variáveis");
       return "Não foi possível guardar os dados desta conversa agora. Não afirme que foram salvos.";
     }
   }
@@ -270,7 +270,7 @@ export async function runToolHandler(
         ctx.replyOverride = "Não consegui conferir a disponibilidade da agenda agora. Ainda não confirmei nenhum novo horário. Podemos tentar novamente em instantes.";
         return err.message;
       }
-      console.error(`[tools] falha em ${key}`, err);
+      console.error("[tools] falha ao executar uma ação de agenda");
       return `Falha ao executar ${key}. Consulte a agenda antes de afirmar que houve alteração.`;
     }
   }
@@ -286,7 +286,7 @@ export async function runToolHandler(
       ctx.replyOverride = "Não consegui conferir a disponibilidade da agenda agora. Ainda não confirmei nenhum novo horário. Podemos tentar novamente em instantes.";
       return err.message;
     }
-    console.error(`[tools] falha em ${key}`, err);
+    console.error("[tools] falha ao executar uma ação do agente");
     return `Falha ao executar ${key}.`;
   }
 }
@@ -333,7 +333,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       await recordReportEvent({ tenantId: ctx.tenantId, conversationId: ctx.conversationId,
         kind: "qualified", procedure: str(args.procedure) });
       // Notificação simples (stub): trocar por e-mail/webhook real depois.
-      console.log(`[notify] lead quente ${ctx.leadId} tenant ${ctx.tenantId}: ${str(args.reason) ?? ""}`);
+      console.log("[notify] lead marcado como quente");
       return "Lead marcado como quente e time notificado.";
     },
   },

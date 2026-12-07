@@ -80,7 +80,6 @@ export function LoginForm({
     const session = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
     if (session?.user?.id) {
       posthog.identify(session.user.id, {
-        ...(session.user.email ? { email: session.user.email } : {}),
         role: session.user.role,
       });
       posthog.capture("user_logged_in", { role: session.user.role });

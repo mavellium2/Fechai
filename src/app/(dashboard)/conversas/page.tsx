@@ -99,7 +99,7 @@ export default async function ConversasPage({
               where: { status: { in: ["sending", "awaiting_rating", "awaiting_comment", "completed", "no_reply", "unknown"] } },
               orderBy: { sentAt: "desc" },
               take: 1,
-              select: { status: true, sentAt: true, rating: true, comment: true, commentAudioUrl: true, isTest: true },
+              select: { id: true, status: true, sentAt: true, rating: true, comment: true, commentAudioUrl: true, isTest: true },
             },
             _count: { select: { messages: true } },
           },
@@ -151,6 +151,7 @@ export default async function ConversasPage({
     }
   }
 
+  const latestSurvey = selected?.satisfactionSurveys[0];
   const detail = selected
     ? {
         data: {
@@ -171,8 +172,11 @@ export default async function ConversasPage({
           profile: selected.isTest ? null : contactProfileData({ ...selected.lead, conversation: selected },
             selected.agent?.variableDefinitions ?? fallbackAgent?.variableDefinitions),
         },
-        messages: selected.messages,
-        survey: selected.satisfactionSurveys[0] ?? null,
+        messages: selected.messages.map(({ audioUrl, ...message }) => ({ ...message, hasAudio: Boolean(audioUrl) })),
+        survey: latestSurvey ? {
+          id: latestSurvey.id, status: latestSurvey.status, sentAt: latestSurvey.sentAt, rating: latestSurvey.rating,
+          comment: latestSurvey.comment, hasAudio: Boolean(latestSurvey.commentAudioUrl), isTest: latestSurvey.isTest,
+        } : null,
       }
     : null;
 

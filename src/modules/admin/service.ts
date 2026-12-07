@@ -6,7 +6,7 @@ import { systemScope } from "@/lib/tenant-scope";
 import { generateStrongPassword, BCRYPT_COST } from "@/lib/password";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
 import { forgetSessionState } from "@/modules/auth/session-state";
-import { deleteFromBunny } from "@/lib/bunny";
+import { deleteBunnyTenantAudio, deleteFromBunny } from "@/lib/bunny";
 import { discardAvatar } from "@/modules/account/avatar-store";
 import {
   getWhatsAppProviderForInstance,
@@ -392,6 +392,7 @@ async function releaseExternalResources(tenant: {
   // Arquivos da CDN. `deleteFromBunny` já é silencioso por dentro.
   for (const user of tenant.users ?? []) await discardAvatar(user.avatarUrl);
   await deleteFromBunny(`widget/${tenant.id}/widget.js`);
+  await deleteBunnyTenantAudio(tenant.id);
   for (const doc of tenant.knowledgeDocs) {
     const path = bunnyPathFromUrl(doc.fileUrl);
     if (path) await deleteFromBunny(path);

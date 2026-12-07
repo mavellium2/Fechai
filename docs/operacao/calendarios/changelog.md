@@ -1,5 +1,9 @@
 # Integrações de calendário — Histórico
 
+### 2026-12-07 — Proteção dos tokens do Google Agenda
+
+- Conexão e renovação gravam tokens cifrados. A migração converte os tokens legados e a leitura da tela busca só o e-mail da conta e o estado do espelho.
+
 ### 2026-11-23 — Guia por funcionalidade
 
 - Organizados os contratos e os pontos de entrada dos três provedores de calendário.

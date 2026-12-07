@@ -46,7 +46,10 @@ export async function prepareTenantExport(tenantId: string) {
     { name: "handoffNotices", read: (cursor) => prisma.handoffNotice.findMany({ where: { tenantId }, ...page(cursor) }) },
     // O hash do código de confirmação não sai: é credencial de uso único.
     { name: "teamMemberWhatsapps", read: (cursor) => prisma.teamMemberWhatsapp.findMany({ where: { tenantId }, omit: { codeHash: true }, ...page(cursor) }) },
-    { name: "messages", read: (cursor) => prisma.message.findMany({ where: { conversation: { tenantId } }, ...page(cursor) }) },
+    { name: "messages", read: async (cursor) => {
+      const messages = await prisma.message.findMany({ where: { conversation: { tenantId } }, ...page(cursor) });
+      return messages.map(({ audioUrl, ...message }) => ({ ...message, hasAudio: Boolean(audioUrl) }));
+    } },
     { name: "appointments", read: (cursor) => prisma.appointment.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "blockedNumbers", read: (cursor) => prisma.whatsappBlockedNumber.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "feedbacks", read: (cursor) => prisma.feedback.findMany({ where: { tenantId }, ...page(cursor) }) },
@@ -84,7 +87,7 @@ export async function prepareTenantExport(tenantId: string) {
       notes: [
         "Inclui todo o histórico disponível no banco, inclusive testes e registros arquivados, sem limite de quantidade.",
         "Senhas, tokens, chaves, sessões de autenticação e vetores de embeddings não são exportados.",
-        "Áudios e arquivos originais são referenciados por URL; seu conteúdo binário não está incorporado.",
+        "Mensagens com áudio têm o indicador hasAudio. Arquivos da base de conhecimento são referenciados por URL.",
         "Agenda externa e logs do servidor não são consultados. Dados podem mudar durante a leitura.",
         "Dados de outras contas indicadas por afiliados não fazem parte desta exportação.",
       ],

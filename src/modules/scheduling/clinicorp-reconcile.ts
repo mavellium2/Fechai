@@ -171,8 +171,8 @@ async function run(
       console.log(`[clinicorp] conta=${tenantId} remarcadas=${moved} canceladas=${canceled} ausentes=${missing.size}`);
     }
     return { status: "ok", moved, canceled, missing, unverified };
-  } catch (err) {
-    console.error("[clinicorp] conferir consultas espelhadas falhou", err);
+  } catch {
+    console.error("[clinicorp] conferir consultas espelhadas falhou");
     return { status: "unavailable", error: "Não foi possível conferir as consultas com o Clinicorp." };
   }
 }
@@ -230,8 +230,8 @@ async function mirrorMoveElsewhere(tenantId: string, timezone: string, id: strin
         timeZone: timezone, isTest: appt.lead?.isTest,
       }, { agentId: appt.agentId ?? null });
     }
-  } catch (err) {
-    console.error("[clinicorp] acompanhar a remarcação no Google/iCloud falhou", id, err);
+  } catch {
+    console.error("[clinicorp] acompanhar a remarcação no Google/iCloud falhou");
   }
 }
 
@@ -258,8 +258,8 @@ async function applyCancel(tenantId: string, timezone: string, local: MirroredAp
       current.googleEventId ? deleteEventFromGoogle(tenantId, current.googleEventId) : Promise.resolve(),
       deleteIcloudEvent(tenantId, current.icloudEventUrl ?? null, current.id),
     ]);
-  } catch (err) {
-    console.error("[clinicorp] acompanhar o cancelamento falhou", current.id, err);
+  } catch {
+    console.error("[clinicorp] acompanhar o cancelamento falhou");
   }
   return true;
 }

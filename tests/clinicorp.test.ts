@@ -632,6 +632,8 @@ describe("aviso de falha com o motivo", () => {
       : json({ message: "Profissional sem agenda neste horário" }, 400));
     expect(await pushAppointmentToClinicorp("tenant-1", event)).toMatchObject({ error: expect.stringContaining("Profissional sem agenda neste horário") });
     expect(lastError()).toContain('erro 400: "Profissional sem agenda neste horário"');
+    expect(console.error).toHaveBeenCalledWith("[clinicorp] criar agendamento falhou", { httpStatus: 400 });
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("Profissional sem agenda neste horário");
   });
 
   it("cria uma única vez o cadastro sem telefone e confere o id antes de enviar", async () => {
@@ -675,22 +677,25 @@ describe("aviso de falha com o motivo", () => {
     expect(db.appointment.updateMany).not.toHaveBeenCalled();
     expect(fetchMock.mock.calls.filter(([url]) => url.pathname.endsWith("/create_appointment_by_api"))).toHaveLength(1);
     expect(console.error).toHaveBeenCalledWith("[clinicorp] criar agendamento sem confirmação", expect.objectContaining({
-      httpStatus: status, emptyBody: true, responseType: "null", responseFields: [],
+      httpStatus: status, emptyBody: true, responseType: "null", responseFieldCount: 0,
     }));
   });
 
   it("mostra motivo em resposta 200 sem id e registra só a estrutura sem dados privados", async () => {
     integration.categoryDescription = null;
-    const response = { Message: "Cadastro do paciente obrigatório", PatientName: "Nome privado", MobilePhone: "11999990000", token: "token-privado" };
+    const response = {
+      Message: "Cadastro do paciente obrigatório", PatientName: "Nome privado", MobilePhone: "11999990000",
+      token: "token-privado", "chave privada": true,
+    };
     fetchMock.mockImplementation(async (url: URL) => url.pathname.endsWith("/patient/get")
       ? json({ PatientId: 33 }) : json(response));
     const result = await pushAppointmentToClinicorp("tenant-1", event);
     expect(result).toMatchObject({ status: "failed", error: expect.stringContaining('Motivo informado: "Cadastro do paciente obrigatório"') });
     expect(lastError()).toContain("Cadastro do paciente obrigatório");
     const diagnostics = vi.mocked(console.error).mock.calls.find(([label]) => label === "[clinicorp] criar agendamento sem confirmação")!;
-    expect(diagnostics[1]).toMatchObject({ httpStatus: 200, responseType: "object", hasId: false });
+    expect(diagnostics[1]).toMatchObject({ httpStatus: 200, responseType: "object", hasId: false, responseFieldCount: 5 });
     const logged = JSON.stringify(diagnostics);
-    for (const privateValue of [response.PatientName, response.MobilePhone, response.token, credentials.apiUser, credentials.apiToken]) {
+    for (const privateValue of [response.PatientName, response.MobilePhone, response.token, "chave privada", credentials.apiUser, credentials.apiToken]) {
       expect(logged).not.toContain(privateValue);
     }
   });

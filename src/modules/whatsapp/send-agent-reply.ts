@@ -42,8 +42,8 @@ export async function sendAgentReply(input: {
         mime: spoken.mime,
       });
       sentAudio = true;
-    } catch (error) {
-      console.error("[whatsapp] falha ao enviar áudio do agente; tentando texto", error);
+    } catch {
+      console.error("[whatsapp] falha ao enviar áudio do agente; tentando texto");
     }
   }
   if (!sentAudio) {

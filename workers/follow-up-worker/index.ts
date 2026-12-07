@@ -93,7 +93,7 @@ async function main() {
   await clinicorpSyncQueue.setGlobalConcurrency(1);
   await clinicorpSyncQueue.upsertJobScheduler("clinicorp-sync-scheduler", { every: 30_000 }, { name: "clinicorp-sync" });
   const clinicorpSyncWorker = new Worker("clinicorp-appointment-sync", async () => scanClinicorpSync(), { connection, concurrency: 1 });
-  clinicorpSyncWorker.on("failed", (job, err) => console.error(`[clinicorp envio] job ${job?.id} falhou`, err));
+  clinicorpSyncWorker.on("failed", () => console.error("[clinicorp envio] job falhou"));
   const icloudQueue = new Queue(ICLOUD_QUEUE, { connection });
   // Uma varredura por vez: duas ao mesmo tempo enviariam a mesma consulta duas vezes.
   await icloudQueue.setGlobalConcurrency(1);
@@ -113,7 +113,7 @@ async function main() {
     },
     { connection, concurrency: 1 },
   );
-  icloudWorker.on("failed", (job, err) => console.error(`[icloud] job ${job?.id} falhou`, err));
+  icloudWorker.on("failed", () => console.error("[icloud] job falhou"));
   const handoffSlaQueue = new Queue(HANDOFF_SLA_QUEUE, { connection });
   // Uma volta por vez: a marca do alerta já impede repetir, e assim nada corre em dobro.
   await handoffSlaQueue.setGlobalConcurrency(1);
@@ -130,7 +130,7 @@ async function main() {
     },
     { connection, concurrency: 1 },
   );
-  handoffSlaWorker.on("failed", (job, err) => console.error(`[transbordo] job ${job?.id} falhou`, err));
+  handoffSlaWorker.on("failed", () => console.error("[transbordo] job falhou"));
   const bitrixQueue = new Queue("bitrix-crm-sync", { connection });
   await bitrixQueue.setGlobalConcurrency(1);
   await bitrixQueue.upsertJobScheduler("bitrix-sync-scheduler", { every: 30_000 }, { name: "bitrix-sync" });
@@ -181,9 +181,7 @@ async function main() {
   };
   await heartbeat();
   setInterval(heartbeat, 15_000).unref();
-  broadcastWorker.on("failed", (job, err) =>
-    console.error(`[disparos] job ${job?.id} falhou`, err),
-  );
+  broadcastWorker.on("failed", () => console.error("[disparos] job falhou"));
 
   // Filas separadas: uma varredura de follow-up demorada não pode atrasar o
   // watchdog que precisa reparar o webhook em até um minuto.
@@ -257,8 +255,8 @@ async function main() {
       }
       // O relatório semanal de campanhas vai ao mesmo grupo e pega a mesma volta:
       // o dia e a hora são conferidos por conta, então a cadência de 2 min basta.
-      const campaigns = await scanCampaignReports().catch((err) => {
-        console.error("[campanhas] varredura falhou", err);
+      const campaigns = await scanCampaignReports().catch(() => {
+        console.error("[campanhas] varredura falhou");
         return { sent: 0, waiting: 0 };
       });
       if (campaigns.sent || campaigns.waiting) {
@@ -295,24 +293,12 @@ async function main() {
     { connection },
   );
 
-  followUpWorker.on("failed", (job, err) =>
-    console.error(`[follow-up] job ${job?.id} falhou`, err),
-  );
-  reminderWorker.on("failed", (job, err) =>
-    console.error(`[lembrete] job ${job?.id} falhou`, err),
-  );
-  healthWorker.on("failed", (job, err) =>
-    console.error(`[whatsapp health] job ${job?.id} falhou`, err),
-  );
-  clinicorpReminderWorker.on("failed", (job, err) =>
-    console.error(`[lembrete clinicorp] job ${job?.id} falhou`, err),
-  );
-  knowledgeGapWorker.on("failed", (job, err) =>
-    console.error(`[perguntas] job ${job?.id} falhou`, err),
-  );
-  satisfactionWorker.on("failed", (job, err) =>
-    console.error(`[pesquisa] job ${job?.id} falhou`, err),
-  );
+  followUpWorker.on("failed", () => console.error("[follow-up] job falhou"));
+  reminderWorker.on("failed", () => console.error("[lembrete] job falhou"));
+  healthWorker.on("failed", () => console.error("[whatsapp health] job falhou"));
+  clinicorpReminderWorker.on("failed", () => console.error("[lembrete clinicorp] job falhou"));
+  knowledgeGapWorker.on("failed", () => console.error("[perguntas] job falhou"));
+  satisfactionWorker.on("failed", () => console.error("[pesquisa] job falhou"));
   console.log(
     `[worker] online — follow-up a cada ${FOLLOWUP_EVERY_MS / 60000} min; ` +
       `lembretes a cada ${REMINDER_EVERY_MS / 60000} min; ` +
@@ -325,7 +311,7 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error("[follow-up] fatal", err);
+main().catch(() => {
+  console.error("[follow-up] fatal");
   process.exit(1);
 });
