@@ -42,6 +42,51 @@ export function secondsBetween(from: Date | null | undefined, to: Date | null | 
 
 const ROLE: Record<TrailActor["kind"], string> = { user: "OWNER", system: "SYSTEM", group: "GROUP", phone: "PHONE" };
 
+/** Um canal legado sem unidade pertence à principal quando ela já existe. */
+export async function auditUnitForChannel(tenantId: string, unitId: string | null | undefined): Promise<string | null> {
+  if (unitId === undefined) return null;
+  try {
+    const unit = await prisma.unit.findFirst({
+      where: { tenantId, ...(unitId === null ? { isPrimary: true } : { id: unitId }) },
+      select: { id: true },
+      orderBy: { createdAt: "asc" },
+    });
+    return unit?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const trailConversationSelect = {
+  tenantId: true,
+  isTest: true,
+  whatsappInstanceId: true,
+  whatsappInstance: { select: { tenantId: true, unitId: true, unit: { select: { id: true, tenantId: true } } } },
+} as const;
+
+/** Se o vínculo explícito for inconsistente, o evento fica sem unidade. */
+async function trailUnitId(tenantId: string, leadId: string | null, conversationId: MetaValue | undefined) {
+  const hasConversation = typeof conversationId === "string";
+  if (!leadId && !hasConversation) return null;
+  const lead = await prisma.lead.findFirst({
+    where: {
+      tenantId, isTest: false,
+      ...(leadId && { id: leadId }),
+      ...(hasConversation && { conversation: { is: { id: conversationId, tenantId, isTest: false } } }),
+    },
+    select: { conversation: { select: trailConversationSelect } },
+  });
+  if (!lead) return null;
+  const { conversation } = lead;
+  if (!conversation) return hasConversation ? null : auditUnitForChannel(tenantId, null);
+  if (conversation.tenantId !== tenantId || conversation.isTest) return null;
+  if (conversation.whatsappInstanceId === null) return auditUnitForChannel(tenantId, null);
+  const instance = conversation.whatsappInstance;
+  if (instance?.tenantId !== tenantId) return null;
+  if (instance.unitId === null) return auditUnitForChannel(tenantId, null);
+  return instance.unit?.tenantId === tenantId ? instance.unit.id : null;
+}
+
 export async function recordCrmTrail(input: {
   tenantId: string;
   event: CrmTrailEvent;
@@ -55,11 +100,14 @@ export async function recordCrmTrail(input: {
     if (!def) return;
     const { actor } = input;
     const userId = actor.kind === "system" ? null : actor.userId;
-    const [user, tenant] = await Promise.all([
+    const [user, tenant, unitId] = await Promise.all([
       userId ? prisma.user.findFirst({ where: { id: userId, tenantId: input.tenantId }, select: { id: true, email: true, role: true } }) : null,
       prisma.tenant.findUnique({ where: { id: input.tenantId }, select: { name: true } }),
+      trailUnitId(input.tenantId, input.leadId, input.meta.conversationId).catch(() => null),
     ]);
     const meta: Record<string, MetaValue> = { ...input.meta };
+    delete meta.unitId;
+    if (unitId) meta.unitId = unitId;
     if (actor.kind === "group" && !user) meta.actorPhone = maskPhone(actor.phone);
     await prisma.auditLog.create({
       data: {
@@ -76,8 +124,8 @@ export async function recordCrmTrail(input: {
         ...(input.at ? { createdAt: input.at } : {}),
       },
     });
-  } catch (error) {
-    console.error("[crm] evento da trilha não gravado", input.event, error);
+  } catch {
+    console.error("[crm] evento da trilha não gravado", input.event);
   }
 }
 

@@ -6,7 +6,7 @@ import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { assumeConversation, claimCrmConversation } from "@/modules/crm/assignments";
 import { handoffGroupText, reflectHandoffInGroup, teamMemberName } from "@/modules/crm/handoff-panel";
 import { closeHandoffNoticesTimed, markHandoffFirstReply } from "./handoff-notice";
-import { leadOfConversation, recordCrmTrail, secondsBetween } from "@/modules/crm/trail";
+import { auditUnitForChannel, leadOfConversation, recordCrmTrail, secondsBetween } from "@/modules/crm/trail";
 import { eventDef } from "@/modules/audit/events";
 import { crmReplyPaused, crmWhatsappReplyTarget } from "@/modules/crm/whatsapp-reply";
 import { outsideMetaWindow } from "@/modules/scheduling/meta-reminder";
@@ -305,6 +305,7 @@ export async function sendManualReply(
   if (!conversation) return { ok: false, error: "Conversa não encontrada." };
 
   let externalId: string | null = null;
+  let sentThroughUnitId: string | null | undefined;
   if (!conversation.isTest) {
     // Sai pelo número em que o contato escreveu (ver `pickWhatsappChannel`).
     let channels = target ? [] : await listWhatsappChannels(tenantId);
@@ -347,6 +348,7 @@ export async function sendManualReply(
             mime: audio.mime,
           })
         : await provider.sendMessage(instance.externalId, toPhone, trimmed);
+      sentThroughUnitId = instance.unitId;
     } catch {
       if (crm) {
         console.error("[crm] não foi possível confirmar a resposta pelo WhatsApp");
@@ -400,6 +402,7 @@ export async function sendManualReply(
   // A mensagem já saiu: a trilha nunca derruba o envio.
   if (sent && !conversation.isTest) {
     try {
+      const unitId = await auditUnitForChannel(tenantId, sentThroughUnitId);
       await prisma.auditLog.create({
         data: {
           tenantId,
@@ -410,7 +413,7 @@ export async function sendManualReply(
           kind: eventDef("conversation.message_sent")?.kind ?? "create",
           targetType: "Conversation",
           targetId: conversationId,
-          meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio) },
+          meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio), ...(unitId && { unitId }) },
         },
       });
     } catch {

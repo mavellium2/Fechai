@@ -7,12 +7,12 @@ import { hasPermission } from "@/lib/permissions";
  */
 export type SettingsSectionKey = "perfil" | "seguranca" | "plano" | "atendimento" | "status";
 
-export type SettingsIcon = Extract<SectionIcon, "profile" | "security" | "plan" | "service" | "status" | "team" | "units" | "integrations">;
+export type SettingsIcon = Extract<SectionIcon, "profile" | "security" | "plan" | "service" | "status" | "team" | "units" | "integrations" | "timeline">;
 
 export type SettingsItem = { key: string; href: string; label: string; icon: SettingsIcon };
 export type SettingsGroup = { label: string; items: SettingsItem[] };
 
-export function settingsAccess(who: Parameters<typeof hasPermission>[0], affiliateOnly: boolean) {
+export function settingsAccess(who: Parameters<typeof hasPermission>[0], affiliateOnly: boolean, historyAvailable = false) {
   const product = !affiliateOnly;
   const serviceArea = product && hasPermission(who, "agentes:configurar");
   const integrations = product && hasPermission(who, "integracoes:gerenciar");
@@ -24,7 +24,7 @@ export function settingsAccess(who: Parameters<typeof hasPermission>[0], affilia
     status: product,
     atendimento: serviceArea || integrations,
   };
-  return { serviceArea, integrations, team, sections };
+  return { serviceArea, integrations, team, audit: product && historyAvailable && hasPermission(who, "auditoria:ver"), sections };
 }
 
 export function settingsGroups(access: ReturnType<typeof settingsAccess>): SettingsGroup[] {
@@ -40,6 +40,7 @@ export function settingsGroups(access: ReturnType<typeof settingsAccess>): Setti
         ...section("perfil", "Perfil", "profile"),
         ...section("seguranca", "Segurança", "security"),
         ...section("plano", "Plano e uso", "plan"),
+        ...(access.audit ? [{ key: "historico", label: "Histórico", icon: "timeline" as const, href: "/configuracoes/historico" }] : []),
         ...(access.team
           ? [
               { key: "equipe", label: "Equipe", icon: "team" as const, href: "/configuracoes/equipe" },

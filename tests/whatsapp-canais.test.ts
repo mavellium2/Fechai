@@ -19,6 +19,8 @@ const db = vi.hoisted(() => ({
   whatsappInstance: { findMany: vi.fn() },
   conversation: { findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   message: { create: vi.fn() },
+  unit: { findFirst: vi.fn() },
+  auditLog: { create: vi.fn() },
   // QR liberado pelo admin, o estado de toda conta que não foi bloqueada.
   tenant: { findUnique: vi.fn(async () => ({ evolutionWhatsappEnabled: true })) },
 }));
@@ -67,6 +69,8 @@ beforeEach(() => {
   db.conversation.update.mockResolvedValue({});
   db.conversation.updateMany.mockResolvedValue({ count: 0 });
   db.message.create.mockResolvedValue({ id: "m-1" });
+  db.unit.findFirst.mockResolvedValue(null);
+  db.auditLog.create.mockResolvedValue({});
   db.whatsappInstance.findMany.mockResolvedValue([]);
 });
 
@@ -293,6 +297,7 @@ describe("Resposta manual com as duas conexões (sendManualReply)", () => {
       { ...QR, id: "qr-filial", unitId: "filial", externalId: "inst-filial" },
     ]);
     conversa("evolution", { whatsappInstanceId: "qr-filial" });
+    db.unit.findFirst.mockResolvedValueOnce({ id: "filial" });
 
     await expect(sendManualReply("tenant-1", "conv-1", "Olá!", {
       contactScope: { ids: ["filial"], primaryId: "principal" },
@@ -300,6 +305,26 @@ describe("Resposta manual com as duas conexões (sendManualReply)", () => {
 
     expect(qr.sendMessage).toHaveBeenCalledOnce();
     expect(qr.sendMessage).toHaveBeenCalledWith("inst-filial", "5514991406457", "Olá!");
+    expect(db.unit.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "tenant-1", id: "filial" } }));
+    expect(db.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      tenantId: "tenant-1",
+      event: "conversation.message_sent",
+      meta: { via: "painel", audio: false, unitId: "filial" },
+    }) });
+  });
+
+  it("mantém a resposta e o evento quando a unidade histórica não pode ser consultada", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([{ ...QR, id: "qr-legado", unitId: null }]);
+    db.unit.findFirst.mockRejectedValueOnce(new Error("base temporariamente indisponível"));
+    conversa("evolution", { whatsappInstanceId: "qr-legado" });
+
+    await expect(sendManualReply("tenant-1", "conv-1", "Olá!")).resolves.toEqual({ ok: true });
+
+    expect(db.unit.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "tenant-1", isPrimary: true } }));
+    expect(db.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      event: "conversation.message_sent",
+      meta: { via: "painel", audio: false },
+    }) });
   });
 
   it("primeiro envio autorizado registra a linha exata apenas se o canal seguir vazio", async () => {
