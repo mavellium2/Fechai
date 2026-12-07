@@ -84,6 +84,9 @@ describe("download dos dados de um tenant", () => {
     }
     expect(mocks.db.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ omit: { passwordHash: true } }));
     expect(mocks.db.teamMemberWhatsapp.findMany).toHaveBeenCalledWith(expect.objectContaining({ omit: { codeHash: true } }));
+    expect(mocks.db.auditLog.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      omit: { integritySequence: true, integrityHash: true, integrityPrevHash: true, integrityTenantHash: true },
+    }));
     expect(mocks.db.handoffNotice.findMany).toHaveBeenCalled();
     expect(mocks.db.calendarIntegration.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "tenant-1" }, omit: { accessToken: true, refreshToken: true } }));
     expect(mocks.clinicorp).toHaveBeenCalledWith("tenant-1");

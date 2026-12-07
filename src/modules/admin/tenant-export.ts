@@ -70,7 +70,11 @@ export async function prepareTenantExport(tenantId: string) {
     { name: "clientEvents", read: (cursor) => prisma.clientEvent.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "clientMedia", read: (cursor) => prisma.clientMedia.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "usageHits", read: (cursor) => prisma.usageHit.findMany({ where: { tenantId }, ...page(cursor) }) },
-    { name: "auditLogs", read: (cursor) => prisma.auditLog.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "auditLogs", read: (cursor) => prisma.auditLog.findMany({
+      where: { tenantId },
+      ...page(cursor),
+      omit: { integritySequence: true, integrityHash: true, integrityPrevHash: true, integrityTenantHash: true },
+    }) },
   ];
 
   async function* chunks() {

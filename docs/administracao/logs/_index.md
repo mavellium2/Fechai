@@ -15,6 +15,7 @@ Mostra a trilha de ações da plataforma e permite reverter eventos elegíveis e
 - [Leituras e filtros](queries.md)
 - [Escritas e validação](actions.md)
 - [Padrões de implementação](patterns.md)
+- [Proteção e verificação no PostgreSQL](integridade.md)
 - [Mudanças documentadas](changelog.md)
 
 ## Para mexer neste módulo, saiba que

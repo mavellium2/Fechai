@@ -2662,6 +2662,12 @@ model AuditLog {
   revertsLog   AuditLog? @relation("AuditReversal", fields: [revertsLogId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   reversal     AuditLog? @relation("AuditReversal")
 
+  /// Selo gerado pelo PostgreSQL na inclusão. Eventos anteriores à ativação ficam nulos.
+  integritySequence   BigInt? @unique
+  integrityHash       String?
+  integrityPrevHash   String?
+  integrityTenantHash String?
+
   createdAt DateTime @default(now())
 
   @@index([createdAt])

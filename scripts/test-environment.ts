@@ -50,6 +50,7 @@ async function main() {
 
 function pushTestSchema() {
   run("prisma", ["db", "execute", "--file", "prisma/manual/005-audit-reversal.sql", "--schema", "prisma/schema.prisma"]);
+  run("prisma", ["db", "execute", "--file", "prisma/manual/006-audit-integrity-columns.sql", "--schema", "prisma/schema.prisma"]);
   run("prisma", ["db", "push", "--skip-generate"]);
 }
 

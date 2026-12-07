@@ -26,3 +26,5 @@ O painel local usa a porta `3001`. Veja as variáveis em [`.env.example`](../../
 - Backup e restauração do banco. [Serviço de backup](../../../deploy/BACKUP_SERVICE.md)
 
 O web e o worker usam o mesmo schema Prisma. Mudança de schema requer aplicar `db push` na base do ambiente e disponibilizar o client gerado por `prisma generate` para os dois processos. O fluxo de deploy está no guia de produção.
+
+As rotinas de deploy preparam as colunas e o índice do selo da auditoria antes de atualizar o schema. Depois da troca de versão, use o procedimento de ativação e verificação. [Integridade da trilha](../../administracao/logs/integridade.md)

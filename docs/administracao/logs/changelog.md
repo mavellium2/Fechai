@@ -1,5 +1,9 @@
 # Logs de auditoria — Histórico
 
+## 2026-12-07 — Proteção da trilha no PostgreSQL
+
+O SEG-09 adicionou gatilhos de proteção e selagem para ativação após a publicação do aplicativo compatível. O verificador read-only recalcula a cadeia dos novos eventos e confere uma âncora externa quando informada. [Ativação e verificação](integridade.md)
+
 ## 2026-12-07 — Reversão sem editar o evento original
 
 A reversão e o evento que a registra passam a compartilhar uma transação. A tela, a ação do superadmin e a função de poda deixaram de oferecer exclusão de eventos. Os campos legados continuam disponíveis para consultas históricas.
