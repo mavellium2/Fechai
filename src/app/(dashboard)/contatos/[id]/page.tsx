@@ -14,11 +14,13 @@ import { calendarDateLabel } from "@/lib/calendar-date";
 import { dateLabel, dateTimeLabel, initials, phoneLabel, timeLabel } from "@/lib/format";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { requirePagePermission } from "@/lib/session";
 import { reasonLabel } from "@/modules/agent-engine/disqualify";
 import { HISTORY_FILTERS, type HistoryEntry } from "@/modules/contacts/history";
 import { loadContactProfile, type ContactProfile } from "@/modules/contacts/profile";
 import { personalValues, SEXES } from "@/modules/contacts/personal";
+import { loadContactPrivacyImpact } from "@/modules/contacts/privacy-impact";
 import { contactStatus } from "@/modules/contacts/status";
 import { contactProfileData } from "@/modules/crm/contact-profile";
 import { CRM_ORIGIN_OPTIONS, crmOriginLabel } from "@/modules/crm/lead-origin";
@@ -36,6 +38,7 @@ import { ContactForm } from "./ContactForm";
 import { Links } from "./Links";
 import { Opportunities } from "./Opportunities";
 import { PrivacyExportForm } from "./PrivacyExportForm";
+import { PrivacyImpactPanel } from "./PrivacyImpactPanel";
 import { RelationshipForm } from "./RelationshipForm";
 import { NoteForm, RemoveNote } from "./Notes";
 
@@ -59,7 +62,7 @@ const INTERESTS = NICHES.odontologia.specialties.map(({ value, label }) => ({ va
 
 export default async function ContatoPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ secao?: string | string[]; tipo?: string | string[]; exportacao?: string | string[] }>;
+  searchParams: Promise<{ secao?: string | string[]; tipo?: string | string[]; exportacao?: string | string[]; impacto?: string | string[] }>;
 }) {
   const { tenantId, member } = await requirePagePermission("conversas:ver");
   const canAttend = hasPermission(member, "conversas:atender");
@@ -83,16 +86,22 @@ export default async function ContatoPage({ params, searchParams }: {
 
   const { lead } = contact;
   const name = lead.name?.trim() || "Sem nome";
-  const canExport = tenant?.status === "active" && !member.impersonating && hasPermission(member, "pacientes:lgpd");
+  const canManagePrivacy = tenant?.status === "active" && !member.impersonating && hasPermission(member, "pacientes:lgpd");
   const sections = SECTIONS.filter((item) => {
     if (item.key === "oportunidades") return Boolean(contact.funnels);
-    if (item.key === "privacidade") return canExport;
+    if (item.key === "privacidade") return canManagePrivacy;
     return true;
   });
   const exportError = query.exportacao === "invalida" || query.exportacao === "indisponivel" ? query.exportacao : undefined;
   // `historico` é o endereço anterior da linha do tempo.
   const asked = query.secao === "historico" ? "linha" : query.secao ?? (exportError ? "privacidade" : undefined);
   const section = sections.find((item) => item.key === asked)?.key ?? "visao";
+  const privacyImpact = section === "privacidade" && query.impacto === "1"
+    ? await loadContactPrivacyImpact(tenantId, member, lead.id).catch(() => {
+        logProtectedFailure("[contatos] não foi possível consultar a prévia de eliminação");
+        return null;
+      })
+    : undefined;
   const base = `/contatos/${lead.id}`;
   const referrer = contact.links.find((link) => link.kind === "referred" && !link.outgoing)?.other;
   const askedToStop = lead.conversation?.followUpReason === "stop";
@@ -175,9 +184,16 @@ export default async function ContatoPage({ params, searchParams }: {
             </Block>
           )}
           {section === "privacidade" && (
-            <Block title="Exportar dados do contato">
-              <PrivacyExportForm contactId={lead.id} error={exportError} />
-            </Block>
+            <>
+              <Block title="Exportar dados do contato">
+                <PrivacyExportForm contactId={lead.id} error={exportError} />
+              </Block>
+              <div id="previa-de-eliminacao" className="scroll-mt-4">
+                <Block title="Prévia de eliminação">
+                  <PrivacyImpactPanel base={base} impact={privacyImpact} />
+                </Block>
+              </div>
+            </>
           )}
         </div>
       </div>

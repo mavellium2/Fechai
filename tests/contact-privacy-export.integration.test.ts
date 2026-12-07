@@ -4,10 +4,11 @@ import type { Member } from "@/lib/session";
 
 const testUrl = process.env.CRM_TEST_DATABASE_URL?.trim();
 
-describe.skipIf(!testUrl)("exportação individual no PostgreSQL", () => {
+describe.skipIf(!testUrl)("direitos do titular no PostgreSQL", () => {
   const tenantIds: string[] = [];
   let db: typeof import("@/lib/prisma").prisma;
   let prepare: typeof import("@/modules/contacts/privacy-export").prepareContactPrivacyExport;
+  let impact: typeof import("@/modules/contacts/privacy-impact").loadContactPrivacyImpact;
 
   beforeAll(async () => {
     const test = new URL(testUrl!);
@@ -24,6 +25,7 @@ describe.skipIf(!testUrl)("exportação individual no PostgreSQL", () => {
     vi.stubEnv("DATABASE_URL", testUrl!);
     vi.stubEnv("TENANT_SCOPE_GUARD", "throw");
     ({ prepareContactPrivacyExport: prepare } = await import("@/modules/contacts/privacy-export"));
+    ({ loadContactPrivacyImpact: impact } = await import("@/modules/contacts/privacy-impact"));
     const { systemClient } = await import("@/lib/tenant-scope");
     db = systemClient((await import("@/lib/prisma")).prisma, "dados sintéticos do teste de exportação");
   }, 30_000);
@@ -95,5 +97,76 @@ describe.skipIf(!testUrl)("exportação individual no PostgreSQL", () => {
     const result = await download(tenantId, scopedMember, subject.id);
     expect(result).toMatchObject({ contact: { id: subject.id }, counts: { appointments: 1, appointmentsForReview: 1 }, completed: true });
     expect(result.messages.map((message: { content: string }) => message.content)).toEqual(["texto do titular"]);
+  }, 30_000);
+
+  it("conta o impacto no recorte do membro sem atribuir registros por telefone ou adotar canais legados", async () => {
+    const [clinic, outsider] = await Promise.all([account(), account()]);
+    const { tenantId } = clinic;
+    const [main, branch] = await Promise.all([
+      db.unit.create({ data: { tenantId, name: "Principal de teste", isPrimary: true } }),
+      db.unit.create({ data: { tenantId, name: "Filial de teste" } }),
+    ]);
+    const [channel, legacy, subject, outside, otherUnit] = await Promise.all([
+      db.whatsappInstance.create({ data: { tenantId, unitId: branch.id } }),
+      db.whatsappInstance.create({ data: { tenantId, provider: "meta" } }),
+      db.lead.create({ data: { tenantId, name: "Pessoa sintética", phone: "5511920002001" } }),
+      db.lead.create({ data: { tenantId: outsider.tenantId, name: "Outra conta", phone: "5511920002001" } }),
+      db.lead.create({ data: { tenantId, name: "Sem conversa", phone: "5511920002002" } }),
+    ]);
+    const conversation = await db.conversation.create({ data: { tenantId, leadId: subject.id, whatsappInstanceId: channel.id } });
+    const otherConversation = await db.conversation.create({ data: { tenantId: outsider.tenantId, leadId: outside.id } });
+    await db.message.createMany({ data: [
+      { conversationId: conversation.id, role: "user", content: "frase do titular", audioUrl: "private:sample" },
+      { conversationId: conversation.id, role: "system", content: "frase interna" },
+      { conversationId: otherConversation.id, role: "user", content: "frase de outra conta" },
+    ] });
+    await db.contactLink.create({ data: { tenantId, fromLeadId: subject.id, toLeadId: otherUnit.id, kind: "responsible_for" } });
+    await db.satisfactionSurvey.create({
+      data: { tenantId, conversationId: conversation.id, provider: "meta", comment: "frase da pesquisa", commentAt: new Date() },
+    });
+
+    const startsAt = new Date("2026-12-07T12:00:00Z");
+    const endsAt = new Date("2026-12-07T12:15:00Z");
+    const calendar = { tenantId, title: "horário sintético", startsAt, endsAt };
+    const [within] = await Promise.all([
+      db.appointment.create({
+        data: { ...calendar, conversationId: conversation.id, unitId: branch.id, icloudEventUrl: "https://example.test/appointment" },
+      }),
+      db.appointment.create({
+        data: { ...calendar, leadId: subject.id, unitId: main.id, googleEventId: "fora-da-unidade" },
+      }),
+    ]);
+    await db.reminderDispatch.createMany({ data: [
+      { tenantId, sourceKey: `appointment:${within.id}`, startsAt, minutesBefore: 60, conversationId: conversation.id },
+      { tenantId, sourceKey: `appointment:${within.id}`, startsAt, minutesBefore: 30 },
+      { tenantId: outsider.tenantId, sourceKey: `appointment:${within.id}`, startsAt, minutesBefore: 15 },
+    ] });
+    const campaign = await db.broadcastCampaign.create({ data: { tenantId, name: "envio sintético", phoneNumberId: "id", template: {} } });
+    await db.broadcastRecipient.createMany({ data: [
+      { campaignId: campaign.id, row: 1, phone: subject.phone, parameters: {}, content: "sem vínculo" },
+      { campaignId: campaign.id, row: 2, phone: "5511910002008", parameters: {}, content: "com vínculo", appointmentId: within.id },
+    ] });
+    const staff = await db.user.create({
+      data: { tenantId, name: "Equipe filial", passwordHash: "teste", email: `${randomUUID()}@example.test`, teamRole: "AGENT" },
+    });
+    await db.userUnit.create({ data: { tenantId, userId: staff.id, unitId: branch.id } });
+    const member: Member = {
+      ...clinic.member, teamRole: "AGENT", userId: staff.id, actorUserId: staff.id, extraPermissions: ["pacientes:lgpd"],
+    };
+
+    await expect(impact(tenantId, member, outside.id)).resolves.toBeNull();
+    await expect(impact(tenantId, member, otherUnit.id)).resolves.toBeNull();
+    await expect(impact(tenantId, { ...member, extraPermissions: [] }, subject.id)).resolves.toBeNull();
+    const preview = await impact(tenantId, member, subject.id);
+    expect(preview).toMatchObject({
+      counts: {
+        conversations: 1, messages: 2, voiceReferences: 1, appointments: 1, links: 0,
+        satisfactionResponses: 1, satisfactionSurveys: 1, broadcastRecipients: 1, reminderDispatches: 2,
+      },
+      external: { whatsapp: true, icloud: true, googleCalendar: false, clinicorp: false, bitrix: false },
+    });
+    expect(JSON.stringify(preview)).not.toMatch(/Pessoa sintética|frase|private:|example\.test|55119/);
+    expect(await db.whatsappInstance.findUnique({ where: { id: legacy.id, tenantId }, select: { unitId: true } }))
+      .toEqual({ unitId: null });
   }, 30_000);
 });

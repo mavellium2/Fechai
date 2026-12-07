@@ -1,5 +1,9 @@
 # Contatos — Histórico
 
+## 2026-12-07 — Prévia de eliminação
+
+A seção **Privacidade** ganhou uma consulta de impacto com contagens do cadastro e vínculos detectados com integrações. A prévia apoia a análise de retenção, anonimização e remoção. [Prévia e decisões pendentes](../../plataforma/privacidade/eliminacao-titular.md)
+
 ## 2026-12-07 — Exportação individual para revisão
 
 A seção **Privacidade** na ficha baixa os dados locais selecionados do contato em JSON. A clínica confirma a verificação de identidade, revisa o arquivo e faz a entrega por canal seguro. A solicitação fica registrada na trilha. [Fluxo do titular](../../plataforma/privacidade/atendimento-titular.md)

@@ -15,4 +15,4 @@ A rota POST parte da origem configurada para o painel e exige uma conta ativa, a
 
 O JSON v1 inclui cadastro, dados selecionados de conversa e mensagens, agendamentos elegíveis, respostas de satisfação e oportunidades. O texto livre passa pela revisão da clínica. Áudio aparece como indicador de existência. Consultas vinculadas cujo nome da pessoa atendida está ausente ou diverge do cadastro entram na contagem para revisão. Credenciais, URLs de arquivos, vínculos com outros contatos e notas internas ficam fora da seleção. O download usa nome genérico e `Cache-Control: private, no-store`.
 
-O fluxo de eliminação e anonimização depende da matriz de retenção, exceções de guarda, tratamento dos espelhos e cópias de backup. [Inventário e integrações](inventario.md)
+Para pedidos de remoção, use a prévia para conferir registros e vínculos no recorte da ficha. A execução depende da aprovação da matriz de retenção, das exceções de guarda e do tratamento dos espelhos e backups. [Prévia de eliminação e matriz de decisão](eliminacao-titular.md)

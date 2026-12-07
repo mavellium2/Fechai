@@ -1,8 +1,8 @@
-import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { Member } from "@/lib/session";
 import { attendanceOf, parseKind, situationOf } from "@/modules/scheduling/dimensions";
-import { appointmentWhereForUnits, leadWhereForUnits, memberUnitScope } from "@/modules/units/units";
+import { appointmentWhereForUnits, memberUnitScope } from "@/modules/units/units";
+import { contactPrivacyWhere } from "./privacy-scope";
 
 const PAGE_SIZE = 250;
 
@@ -45,10 +45,7 @@ export async function prepareContactPrivacyExport(
   // A operação é autorizada na rota. Reutilize a trava por unidade da ficha.
   if (!tenantId || !member || member.tenantId !== tenantId) return null;
   const units = await memberUnitScope(tenantId, member);
-  const contactWhere = {
-    id: leadId, tenantId, isTest: false, tenant: { status: "active" },
-    ...(units && leadWhereForUnits(units)),
-  } satisfies Prisma.LeadWhereInput;
+  const { contact: contactWhere, conversation: conversationWhere } = contactPrivacyWhere(tenantId, leadId, units);
   const lead = await prisma.lead.findFirst({
     where: contactWhere,
     select: {
@@ -59,9 +56,6 @@ export async function prepareContactPrivacyExport(
   });
   if (!lead) return null;
 
-  const conversationWhere = {
-    tenantId, leadId, isTest: false, lead: contactWhere,
-  } satisfies Prisma.ConversationWhereInput;
   const conversation = await prisma.conversation.findFirst({
     where: conversationWhere,
     select: { updatedAt: true, closedAt: true, lastInboundAt: true, followUpReason: true },
