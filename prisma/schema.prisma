@@ -2650,15 +2650,17 @@ model AuditLog {
   /// botão e `revertAuditLog` recusa de novo no servidor.
   revertible Boolean @default(false)
 
-  /// Quando alguém desfez este evento. Preenchido = já revertido, e a trilha
-  /// não deixa reverter duas vezes (a segunda regravaria um `before` que já
-  /// não corresponde ao estado atual).
+  /// Marcação legada de reversão. Os eventos novos preservam a linha original.
   revertedAt      DateTime?
   revertedById    String?
   revertedByEmail String?
-  /// Log gerado PELA reversão. Desfazer é uma ação como outra qualquer e vira
-  /// linha nova — a trilha nunca é editada para esconder o que aconteceu.
+  /// Ponteiro legado para o evento de reversão.
   revertLogId     String?
+
+  /// Preenchido no novo evento de reversão, que referencia a entrada original.
+  revertsLogId String?   @unique
+  revertsLog   AuditLog? @relation("AuditReversal", fields: [revertsLogId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reversal     AuditLog? @relation("AuditReversal")
 
   createdAt DateTime @default(now())
 

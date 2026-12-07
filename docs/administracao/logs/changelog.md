@@ -1,5 +1,9 @@
 # Logs de auditoria — Histórico
 
+## 2026-12-07 — Reversão sem editar o evento original
+
+A reversão e o evento que a registra passam a compartilhar uma transação. A tela, a ação do superadmin e a função de poda deixaram de oferecer exclusão de eventos. Os campos legados continuam disponíveis para consultas históricas.
+
 ## 2026-12-03 — Lead identificado nos eventos do CRM
 
 Eventos como **Moveu um lead de etapa** mostravam só o identificador do registro, sem dizer quem era. A lista e o detalhe passam a mostrar o nome atual e o final do telefone, inclusive nos eventos antigos. A leitura é feita na hora, na tela restrita ao superadmin, e nada novo é gravado na trilha.

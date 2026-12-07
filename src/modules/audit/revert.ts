@@ -1,9 +1,12 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma, type AuditLog } from "@prisma/client";
+import { getImpersonation } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
+import { systemScope } from "@/lib/tenant-scope";
+import { requestContext } from "@/modules/auth/attempts";
 import { lockCrmAdmission, newLeadCrmFields } from "@/modules/crm/admission";
-import { recordAudit } from "./log";
-import { eventDef, isRevertibleEvent } from "./events";
-import { containsRedacted, isTruncated } from "./redact";
+import { AUDIT_EVENTS, eventDef } from "./events";
+import { containsRedacted, isTruncated, redactSnapshot } from "./redact";
 
 /**
  * Desfazer um evento da trilha.
@@ -27,7 +30,7 @@ import { containsRedacted, isTruncated } from "./redact";
 
 type RevertibleModel = {
   /** Delegate do Prisma. String para não acoplar a tipos gerados. */
-  delegate: keyof typeof prisma;
+  delegate: keyof Prisma.TransactionClient;
   /** Campos que um revert pode escrever. Nada de id, tenantId, timestamps. */
   fields: readonly string[];
   /** Undo de exclusão recria a linha. Falso = só alteração é revertível. */
@@ -130,120 +133,94 @@ export type RevertResult =
   | { ok: true; info: string }
   | { ok: false; error: string };
 
+const ALREADY_REVERTED: RevertResult = { ok: false, error: "Este evento já foi desfeito." };
+
 /**
- * Desfaz o evento `logId`. Já assume SUPERADMIN — a checagem de papel fica na
- * server action, e esta função é chamada só de lá.
+ * Desfaz o evento de forma atômica: o alvo restaurado e a nova entrada de
+ * auditoria são confirmados juntos. A action autoriza o superadmin.
  */
 export async function revertAuditLog(
   logId: string,
   actor: { id: string; email: string | null },
 ): Promise<RevertResult> {
-  const log = await prisma.auditLog.findUnique({ where: { id: logId } });
-  if (!log) return { ok: false, error: "Evento não encontrado." };
-
-  // Cada checagem repete no servidor o que a tela já mostra. A tela esconde o
-  // botão; isto é o que impede a action de ser chamada direto.
-  if (!log.revertible || !isRevertibleEvent(log.event)) {
-    return { ok: false, error: "Este evento não pode ser desfeito." };
+  if (typeof logId !== "string" || !logId.trim()) {
+    return { ok: false, error: "Evento não encontrado." };
   }
-  if (log.revertedAt) {
-    return {
-      ok: false,
-      error: "Este evento já foi desfeito — o estado atual não é mais o que ele registrou.",
-    };
-  }
-  if (!log.targetType || !log.targetId) {
-    return { ok: false, error: "O evento não aponta para um registro." };
-  }
+  const [context, impersonation] = await Promise.all([
+    requestContext().catch(() => null),
+    getImpersonation().catch(() => null),
+  ]);
 
-  const model = REVERTIBLE_MODELS[log.targetType];
-  if (!model) {
-    return { ok: false, error: `Não sei desfazer alterações em ${log.targetType}.` };
-  }
+  try {
+    return await prisma.$transaction(async (db): Promise<RevertResult> => {
+      // A trava serializa pedidos do mesmo evento sem alterar a linha original.
+      // Read Committed faz o segundo pedido ver o INSERT de quem chegou primeiro.
+      await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${logId}, 909042))`;
+      const log = await systemScope("auditoria: localizar evento para reversão pelo superadmin", () =>
+        db.auditLog.findUnique({ where: { id: logId }, include: { reversal: { select: { id: true } } } }),
+      );
+      if (!log) return { ok: false, error: "Evento não encontrado." };
+      const def = eventDef(log.event);
+      if (!log.revertible || !def?.revertible) {
+        return { ok: false, error: "Este evento não pode ser desfeito." };
+      }
+      if (log.revertedAt || log.revertLogId || log.reversal) return ALREADY_REVERTED;
+      if (!log.targetType || !log.targetId || !log.tenantId) {
+        return { ok: false, error: "O evento não aponta para um registro de uma conta." };
+      }
+      if (!Object.hasOwn(REVERTIBLE_MODELS, log.targetType)) {
+        return { ok: false, error: "O tipo de registro deste evento não permite reversão." };
+      }
+      if (log.targetType === "Tenant" && log.targetId !== log.tenantId) {
+        return { ok: false, error: "O registro não pertence à conta do evento." };
+      }
 
-  // Reserva o log ANTES de escrever no alvo. A checagem de `revertedAt` acima
-  // não basta sozinha: dois cliques simultâneos (ou dois admins na mesma tela)
-  // leem os dois `null` e aplicariam a reversão duas vezes. O `updateMany` com
-  // `revertedAt: null` na condição é atômico — quem chegar depois altera zero
-  // linhas e para aqui, antes de tocar no registro.
-  const claim = await prisma.auditLog.updateMany({
-    where: { id: log.id, revertedAt: null },
-    data: {
-      revertedAt: new Date(),
-      revertedById: actor.id,
-      revertedByEmail: actor.email,
-    },
-  });
-  if (claim.count === 0) {
-    return {
-      ok: false,
-      error: "Este evento já foi desfeito — o estado atual não é mais o que ele registrou.",
-    };
-  }
+      const target = { ...log, targetId: log.targetId, tenantId: log.tenantId };
+      const model = REVERTIBLE_MODELS[log.targetType];
+      const outcome = def.kind === "delete"
+        ? await restoreDeleted(db, target, model)
+        : await revertUpdate(db, target, model);
+      if (!outcome.ok) return outcome;
 
-  const def = eventDef(log.event);
-  const outcome =
-    def?.kind === "delete"
-      ? await restoreDeleted(log, model)
-      : await revertUpdate(log, model);
-
-  if (!outcome.ok) {
-    // A reserva não virou reversão: devolve o log ao estado de "pendente",
-    // senão um erro recuperável (registro que sumiu, campo redigido) deixaria
-    // a linha marcada como desfeita para sempre, sem nada ter mudado.
-    await prisma.auditLog
-      .update({
-        where: { id: log.id },
-        data: { revertedAt: null, revertedById: null, revertedByEmail: null },
-      })
-      .catch((err) => console.error("[audit] falha ao liberar a reserva do log", log.id, err));
-    return outcome;
-  }
-
-  // A reversão vira uma linha nova, e a original é MARCADA — nunca editada
-  // nem apagada. Uma trilha que se reescreve não serve de trilha.
-  await recordAudit({
-    event: "admin.revert",
-    target: {
-      type: log.targetType,
-      id: log.targetId,
-      label: log.targetLabel,
-    },
-    before: log.after,
-    after: log.before,
-    meta: {
-      revertedLogId: log.id,
-      revertedEvent: log.event,
-      campos: outcome.fields,
-      ignorados: outcome.skipped.length ? outcome.skipped : undefined,
-    },
-    tenantId: log.tenantId,
-  });
-
-  // Procurado pelo id do log revertido, gravado no `meta` — e não pelo alvo
-  // mais recente. Dois admins desfazendo eventos diferentes do MESMO registro
-  // ao mesmo tempo escolheriam a linha um do outro, e cada log apontaria para
-  // a reversão errada. É um ponteiro de conveniência: se a busca não achar,
-  // segue null e a trilha continua correta pelo `meta` da linha nova.
-  const revertLog = await prisma.auditLog
-    .findFirst({
-      where: {
+      const tenant = await db.tenant.findUnique({ where: { id: log.tenantId }, select: { name: true } });
+      await db.auditLog.create({ data: {
+        tenantId: log.tenantId,
+        tenantName: tenant?.name ?? log.tenantName,
+        actorId: actor.id,
+        actorEmail: actor.email,
+        actorRole: "SUPERADMIN",
+        impersonated: Boolean(impersonation),
         event: "admin.revert",
-        meta: { path: ["revertedLogId"], equals: log.id },
-      },
-      orderBy: { createdAt: "desc" },
-      select: { id: true },
-    })
-    .catch(() => null);
+        kind: AUDIT_EVENTS["admin.revert"].kind,
+        targetType: log.targetType,
+        targetId: log.targetId,
+        targetLabel: log.targetLabel,
+        before: auditSnapshot(log.after),
+        after: auditSnapshot(log.before),
+        meta: {
+          revertedLogId: log.id,
+          revertedEvent: log.event,
+          campos: outcome.fields,
+          ignorados: outcome.skipped,
+        },
+        ip: context?.ip ?? null,
+        userAgent: context?.userAgent ?? null,
+        revertsLogId: log.id,
+      } });
+      return { ok: true, info: outcome.info };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002"
+      && Array.isArray(error.meta?.target) && error.meta.target.includes("revertsLogId")) {
+      return ALREADY_REVERTED;
+    }
+    logProtectedFailure("[audit] não foi possível concluir a reversão");
+    return { ok: false, error: "Não foi possível concluir a reversão. Confira se o registro e seus vínculos ainda existem e tente novamente." };
+  }
+}
 
-  // Quem/quando já foi gravado na reserva; aqui fica só o ponteiro para a
-  // linha que registra a reversão.
-  await prisma.auditLog.update({
-    where: { id: log.id },
-    data: { revertLogId: revertLog?.id ?? null },
-  });
-
-  return { ok: true, info: outcome.info };
+function auditSnapshot(value: Prisma.JsonValue): Prisma.InputJsonValue | undefined {
+  return value === null ? undefined : redactSnapshot(value) as Prisma.InputJsonValue;
 }
 
 type Outcome =
@@ -251,14 +228,17 @@ type Outcome =
   | { ok: false; error: string };
 
 /** Alteração: regrava os campos de `before` na linha que ainda existe. */
+type RestoreTarget = Pick<AuditLog, "before"> & { targetId: string; tenantId: string };
+
 async function revertUpdate(
-  log: { targetId: string | null; targetType: string | null; before: unknown; targetLabel: string | null },
+  db: Prisma.TransactionClient,
+  log: RestoreTarget,
   model: RevertibleModel,
 ): Promise<Outcome> {
   const before = asRecord(log.before);
   if (!before) return { ok: false, error: "O evento não guardou o estado anterior." };
 
-  const { data, skipped, unsafe } = pickFields(before, model.fields);
+  const { data, skipped, unsafe } = pickFields(before, model);
   if (unsafe.length) {
     return {
       ok: false,
@@ -269,8 +249,9 @@ async function revertUpdate(
     return { ok: false, error: "Nenhum campo deste evento pode ser restaurado." };
   }
 
-  const delegate = delegateOf(model);
-  const exists = await delegate.findUnique({ where: { id: log.targetId! }, select: { id: true } });
+  const delegate = delegateOf(db, model);
+  const where = model.delegate === "tenant" ? { id: log.tenantId } : { id: log.targetId, tenantId: log.tenantId };
+  const exists = await delegate.findUnique({ where, select: { id: true } });
   if (!exists) {
     return {
       ok: false,
@@ -278,7 +259,7 @@ async function revertUpdate(
     };
   }
 
-  await delegate.update({ where: { id: log.targetId! }, data });
+  await delegate.update({ where, data });
 
   return {
     ok: true,
@@ -297,7 +278,8 @@ async function revertUpdate(
  * mundo em volta dela.
  */
 async function restoreDeleted(
-  log: { targetId: string | null; before: unknown; tenantId: string | null },
+  db: Prisma.TransactionClient,
+  log: RestoreTarget,
   model: RevertibleModel,
 ): Promise<Outcome> {
   if (!model.restorable) {
@@ -307,9 +289,13 @@ async function restoreDeleted(
   const snapshot = asRecord(log.before);
   if (!snapshot) return { ok: false, error: "O evento não guardou o registro excluído." };
 
-  const delegate = delegateOf(model);
+  const { tenantId } = log;
+  if (snapshot.tenantId !== tenantId) {
+    return { ok: false, error: "O registro não pertence à conta do evento." };
+  }
+  const delegate = delegateOf(db, model);
   const existing = await delegate.findUnique({
-    where: { id: log.targetId! },
+    where: { id: log.targetId, tenantId },
     select: { id: true },
   });
   if (existing) {
@@ -319,7 +305,7 @@ async function restoreDeleted(
   // A linha volta com id e vínculos originais, mas só com os campos da
   // whitelist mais as chaves estruturais — o resto (contadores, timestamps)
   // o Prisma preenche com os defaults do schema.
-  const { data, skipped, unsafe } = pickFields(snapshot, model.fields);
+  const { data, skipped, unsafe } = pickFields(snapshot, model);
   if (unsafe.length) {
     return {
       ok: false,
@@ -327,30 +313,28 @@ async function restoreDeleted(
     };
   }
 
-  for (const key of STRUCTURAL_FIELDS) {
-    if (snapshot[key] !== undefined && snapshot[key] !== null) data[key] = snapshot[key];
-  }
   data.id = log.targetId;
-
-  try {
-    if (model.delegate === "lead" && typeof data.tenantId === "string") {
-      const tenantId = data.tenantId;
-      await prisma.$transaction(async (db) => {
-        await lockCrmAdmission(db, tenantId, "shared");
-        const crmFields = await newLeadCrmFields(db, tenantId);
-        const restoredLead = data as Prisma.LeadUncheckedCreateInput;
-        await db.lead.create({ data: { ...restoredLead, ...crmFields } });
-      });
-    } else {
-      await delegate.create({ data });
+  data.tenantId = tenantId;
+  if (model.delegate === "knowledgeDocument" || model.delegate === "tenantAction") {
+    const agent = typeof snapshot.agentId === "string" && await db.agent.findUnique({
+      where: { id: snapshot.agentId, tenantId }, select: { id: true },
+    });
+    if (!agent) return { ok: false, error: "O agente vinculado ao registro não existe nesta conta." };
+    data.agentId = agent.id;
+  }
+  if (model.delegate === "tenantAction") {
+    if (typeof snapshot.key !== "string" || !snapshot.key.trim() || containsRedacted(snapshot.key)) {
+      return { ok: false, error: "O evento não guardou a chave da ação do agente." };
     }
-  } catch (error) {
-    console.error("[audit] falha ao restaurar registro excluído", log.targetId, error);
-    return {
-      ok: false,
-      error:
-        "Não foi possível recriar o registro. Ele pode depender de algo que também foi excluído.",
-    };
+    data.key = snapshot.key;
+  }
+  if (model.delegate === "lead") {
+    await lockCrmAdmission(db, tenantId, "shared");
+    const crmFields = await newLeadCrmFields(db, tenantId);
+    const restoredLead = data as Prisma.LeadUncheckedCreateInput;
+    await db.lead.create({ data: { ...restoredLead, ...crmFields } });
+  } else {
+    await delegate.create({ data });
   }
 
   return {
@@ -366,19 +350,19 @@ async function restoreDeleted(
  * editáveis de propósito: um *update* nunca pode escrevê-las (trocaria o dono
  * do registro), mas a linha recriada precisa nascer com elas.
  */
-const STRUCTURAL_FIELDS = ["tenantId", "agentId", "documentId", "leadId", "userId"] as const;
+const STRUCTURAL_FIELDS = ["tenantId", "agentId", "documentId", "leadId", "userId", "key"] as const;
 
 /** Separa o que a whitelist aceita, o que ela ignora e o que é irrecuperável. */
 function pickFields(
   source: Record<string, unknown>,
-  allowed: readonly string[],
+  model: RevertibleModel,
 ): { data: Record<string, unknown>; skipped: string[]; unsafe: string[] } {
   const data: Record<string, unknown> = {};
   const skipped: string[] = [];
   const unsafe: string[] = [];
 
   for (const [key, value] of Object.entries(source)) {
-    if (!allowed.includes(key)) {
+    if (!model.fields.includes(key)) {
       if (!(STRUCTURAL_FIELDS as readonly string[]).includes(key) && key !== "id") {
         skipped.push(key);
       }
@@ -391,7 +375,7 @@ function pickFields(
       unsafe.push(key);
       continue;
     }
-    data[key] = coerce(key, value);
+    data[key] = coerce(model, key, value);
   }
 
   return { data, skipped, unsafe };
@@ -401,24 +385,28 @@ function pickFields(
  * O JSON do banco devolve data como string. Sem reconverter, o Prisma recusa
  * a escrita (`trialEndsAt` esperando DateTime e recebendo string).
  */
-function coerce(key: string, value: unknown): unknown {
-  if (typeof value === "string" && DATE_FIELDS.has(key)) {
+function coerce(model: RevertibleModel, key: string, value: unknown): unknown {
+  if (value === null && JSON_FIELDS.has(key)) return Prisma.DbNull;
+  // Lead.birthDate é data de calendário em texto; User.birthDate usa DateTime.
+  if (typeof value === "string" && (DATE_FIELDS.has(key) || (key === "birthDate" && model.delegate === "user"))) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date;
   }
   return value;
 }
 
-const DATE_FIELDS = new Set(["trialEndsAt", "birthDate", "voiceCreatedAt", "scheduledAt"]);
+const DATE_FIELDS = new Set(["trialEndsAt", "voiceCreatedAt", "scheduledAt"]);
+const JSON_FIELDS = new Set(["personaDraft", "config"]);
 
+type TargetScope = { id: string; tenantId?: string };
 type Delegate = {
-  findUnique(args: { where: { id: string }; select?: object }): Promise<{ id: string } | null>;
-  update(args: { where: { id: string }; data: Record<string, unknown> }): Promise<unknown>;
+  findUnique(args: { where: TargetScope; select?: object }): Promise<{ id: string } | null>;
+  update(args: { where: TargetScope; data: Record<string, unknown> }): Promise<unknown>;
   create(args: { data: Record<string, unknown> }): Promise<unknown>;
 };
 
-function delegateOf(model: RevertibleModel): Delegate {
-  return prisma[model.delegate] as unknown as Delegate;
+function delegateOf(db: Prisma.TransactionClient, model: RevertibleModel): Delegate {
+  return db[model.delegate] as unknown as Delegate;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -437,5 +425,5 @@ function capitalize(value: string): string {
 
 /** Para a tela saber, sem duplicar a lista, o que o servidor aceita reverter. */
 export function isRevertibleTarget(targetType: string | null): boolean {
-  return Boolean(targetType && REVERTIBLE_MODELS[targetType]);
+  return targetType !== null && Object.hasOwn(REVERTIBLE_MODELS, targetType);
 }

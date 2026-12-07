@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { maskPhone } from "@/modules/crm/trail";
 import { AUDIT_GROUPS, AUDIT_EVENTS, eventLabel, type AuditGroup } from "./events";
 
@@ -47,11 +48,30 @@ const MAX_PAGE_SIZE = 200;
 
 export type AuditRow = Awaited<ReturnType<typeof listAuditLogs>>["rows"][number];
 
+const reversalSelect = { id: true, createdAt: true, actorEmail: true } as const;
+type Reversal = Prisma.AuditLogGetPayload<{ select: typeof reversalSelect }>;
+type ReversalStatus = {
+  reversal: Reversal | null;
+  revertedAt: Date | null;
+  revertedByEmail: string | null;
+  revertLogId: string | null;
+};
+
+/** A entrada de reversão nova é a fonte do status. Eventos anteriores conservam as marcas legadas. */
+function withReversalStatus<Row extends ReversalStatus>({ reversal, ...row }: Row) {
+  return {
+    ...row,
+    revertedAt: reversal ? reversal.createdAt : row.revertedAt,
+    revertedByEmail: reversal ? reversal.actorEmail : row.revertedByEmail,
+    revertLogId: reversal ? reversal.id : row.revertLogId,
+  };
+}
+
 export async function listAuditLogs(filters: AuditFilters = {}) {
   const take = Math.min(filters.take ?? AUDIT_PAGE_SIZE, MAX_PAGE_SIZE);
   const where = buildWhere(filters);
 
-  const rows = await prisma.auditLog.findMany({
+  const readRows = () => prisma.auditLog.findMany({
     where,
     orderBy: { createdAt: "desc" },
     // Uma linha a mais que a página só para saber se existe próxima — mais
@@ -79,15 +99,20 @@ export async function listAuditLogs(filters: AuditFilters = {}) {
       revertible: true,
       revertedAt: true,
       revertedByEmail: true,
+      revertLogId: true,
+      reversal: { select: reversalSelect },
     },
   });
+  const rows = await (filters.tenantId
+    ? readRows()
+    : systemScope("trilha de auditoria global do superadmin", readRows));
 
   const hasMore = rows.length > take;
   const page = hasMore ? rows.slice(0, take) : rows;
   const labeled = await withLeadLabels(page);
 
   return {
-    rows: labeled.map((row) => ({ ...row, label: eventLabel(row.event) })),
+    rows: labeled.map((row) => ({ ...withReversalStatus(row), label: eventLabel(row.event) })),
     nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
   };
 }
@@ -131,8 +156,11 @@ async function withLeadLabels<Row extends TargetRow>(rows: Row[]) {
 }
 
 export async function getAuditLog(id: string) {
-  const row = await prisma.auditLog.findUnique({ where: { id } });
-  return row ? { ...row, label: eventLabel(row.event) } : null;
+  const row = await systemScope("detalhe da trilha de auditoria global do superadmin", () => prisma.auditLog.findUnique({
+    where: { id },
+    include: { reversal: { select: reversalSelect } },
+  }));
+  return row ? { ...withReversalStatus(row), label: eventLabel(row.event) } : null;
 }
 
 /** Últimos eventos de uma conta — usado no painel lateral de /admin/clientes. */
@@ -200,12 +228,12 @@ function buildWhere(filters: AuditFilters): Prisma.AuditLogWhereInput {
 
   if (filters.kinds?.length) where.kind = { in: filters.kinds };
 
-  // "Ainda pode ser desfeito" é revertível E não revertido: um evento já
-  // desfeito continua revertible=true na linha (é um fato sobre o evento),
-  // mas não é mais uma pendência para o admin.
+  // O catálogo permite a reversão enquanto o evento não tem marca legada
+  // nem uma entrada de reversão vinculada.
   if (filters.onlyRevertible) {
     where.revertible = true;
     where.revertedAt = null;
+    where.reversal = { is: null };
   }
 
   if (filters.days && filters.days > 0) {
@@ -236,24 +264,4 @@ export function auditFilterOptions() {
       label: AUDIT_GROUPS[key],
     })),
   };
-}
-
-/**
- * Retenção. A trilha é um registro operacional, não um arquivo permanente:
- * sem poda ela cresce sem teto e a tela fica lenta justamente quando é
- * consultada por causa de um incidente.
- *
- * O que foi revertido, e o que registra exclusão, tem vida mais longa: são as
- * linhas que alguém volta a procurar meses depois.
- */
-export async function pruneAuditLogs(days = 180): Promise<number> {
-  const cutoff = new Date(Date.now() - days * 86_400_000);
-  const result = await prisma.auditLog.deleteMany({
-    where: {
-      createdAt: { lt: cutoff },
-      kind: { notIn: ["delete"] },
-      revertedAt: null,
-    },
-  });
-  return result.count;
 }

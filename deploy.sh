@@ -113,6 +113,8 @@ deploy_web() {
       --file prisma/manual/003-crm-tenant-id-unique.sql --schema prisma/schema.prisma
     "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
       --file prisma/manual/004-unidades.sql --schema prisma/schema.prisma
+    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
+      --file prisma/manual/005-audit-reversal.sql --schema prisma/schema.prisma
     "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db push
   fi
 

@@ -33,10 +33,10 @@ async function main() {
   await ensureDatabase(parsed, databaseName);
 
   if (mode === "prepare") {
-    run("prisma", ["db", "push", "--skip-generate"]);
+    pushTestSchema();
     run("prisma", ["db", "seed"]);
   } else if (mode === "push") {
-    run("prisma", ["db", "push", "--skip-generate"]);
+    pushTestSchema();
   } else if (mode === "seed") {
     run("prisma", ["db", "seed"]);
   } else if (mode === "studio") {
@@ -46,6 +46,11 @@ async function main() {
   } else {
     fail(`Modo desconhecido: ${mode}`);
   }
+}
+
+function pushTestSchema() {
+  run("prisma", ["db", "execute", "--file", "prisma/manual/005-audit-reversal.sql", "--schema", "prisma/schema.prisma"]);
+  run("prisma", ["db", "push", "--skip-generate"]);
 }
 
 function normalize(value: string): string {

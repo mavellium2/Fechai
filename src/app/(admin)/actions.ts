@@ -37,7 +37,6 @@ import { isEncryptionConfigured } from "@/lib/crypto";
 import { recordAudit, recordChange } from "@/modules/audit/log";
 import { closeWhatsappIncidents } from "@/modules/whatsapp/incidents";
 import { revertAuditLog } from "@/modules/audit/revert";
-import { deleteAuditLog } from "@/modules/audit/delete";
 import { requestContext } from "@/modules/auth/attempts";
 import { blockIp, unblockIp, ipActivity } from "@/modules/auth/ip-block";
 import { setCrmEnabled } from "@/modules/crm/activation";
@@ -1007,23 +1006,6 @@ export async function revertAuditEvent(logId: string): Promise<RevertResultActio
   revalidatePath("/inicio");
   revalidatePath("/agentes");
   return { ok: true, info: result.info };
-}
-
-export type DeleteAuditResult = { ok: boolean; error?: string; info?: string };
-
-/** Exclui uma entrada específica da trilha, apenas para superadmin. */
-export async function deleteAuditEvent(logId: string): Promise<DeleteAuditResult> {
-  await requireSuperadmin();
-
-  if (typeof logId !== "string" || !logId.trim()) {
-    return { ok: false, error: "Entrada de log inválida." };
-  }
-
-  const deleted = await deleteAuditLog(logId);
-  if (!deleted) return { ok: false, error: "Esta entrada já não existe." };
-
-  revalidatePath("/admin/logs");
-  return { ok: true, info: "Entrada excluída." };
 }
 
 /* ------------------------------------------------------------------ *
