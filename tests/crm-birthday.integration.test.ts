@@ -1,0 +1,246 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { BirthdayContact } from "@/modules/crm/birthday-delivery";
+
+const mocks = vi.hoisted(() => ({
+  loadBirthdayContact: vi.fn(),
+  prepareBirthdayDelivery: vi.fn(),
+  send: vi.fn(),
+}));
+
+vi.mock("@/modules/crm/birthday-delivery", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/modules/crm/birthday-delivery")>(),
+  loadBirthdayContact: mocks.loadBirthdayContact,
+  prepareBirthdayDelivery: mocks.prepareBirthdayDelivery,
+}));
+
+const testUrl = process.env.CRM_TEST_DATABASE_URL?.trim();
+const loopback = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+describe.skipIf(!testUrl)("Lembretes de aniversário do CRM no PostgreSQL", () => {
+  const tenantId = `crm-birthday-${randomUUID()}`;
+  const otherTenantId = `crm-birthday-disabled-${randomUUID()}`;
+  const scheduledTenantId = `crm-birthday-scheduled-${randomUUID()}`;
+  let prisma: typeof import("@/lib/prisma").prisma | undefined;
+  let scanBirthdayReminders: typeof import("@/modules/crm/birthday-worker").scanBirthdayReminders;
+
+  beforeAll(async () => {
+    const target = new URL(testUrl!);
+    const databaseName = decodeURIComponent(target.pathname.slice(1));
+    if (
+      !["postgres:", "postgresql:"].includes(target.protocol) ||
+      !loopback.has(target.hostname) ||
+      !/(?:^|[_-])(test|teste|sandbox|lab)(?:$|[_-])/i.test(databaseName)
+    ) {
+      throw new Error("CRM_TEST_DATABASE_URL deve apontar para um PostgreSQL local de teste.");
+    }
+    if (process.env.DATABASE_URL) {
+      const app = new URL(process.env.DATABASE_URL);
+      if (
+        loopback.has(app.hostname) &&
+        (target.port || "5432") === (app.port || "5432") &&
+        target.pathname === app.pathname
+      ) {
+        throw new Error("A base do teste de CRM precisa ser distinta de DATABASE_URL.");
+      }
+    }
+    vi.stubEnv("DATABASE_URL", testUrl);
+    ({ prisma } = await import("@/lib/prisma"));
+    ({ scanBirthdayReminders } = await import("@/modules/crm/birthday-worker"));
+  });
+
+  afterAll(async () => {
+    try {
+      await prisma?.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId, scheduledTenantId] } } });
+    } finally {
+      await prisma?.$disconnect();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("envia uma vez após as 9h locais e mantém respostas incertas fora da fila", async () => {
+    const db = prisma!;
+    const config = {
+      enabled: true,
+      text: "Feliz aniversário!",
+      metaTemplate: null,
+      metaConsentConfirmed: false,
+    };
+    await db.tenant.createMany({ data: [
+      { id: tenantId, name: "CRM de teste", crmEnabled: true, planKey: "PRO" },
+      { id: otherTenantId, name: "CRM desligado", crmEnabled: false, planKey: "PRO" },
+    ] });
+    const agent = await db.agent.create({
+      data: { tenantId, enabled: false, isPrimary: true, birthdayReminderConfig: config },
+    });
+    await db.agent.create({
+      data: { tenantId: otherTenantId, isPrimary: true, birthdayReminderConfig: config },
+    });
+
+    const phone = "5514987650001";
+    const birthday = "2000-02-29";
+    await db.lead.create({ data: { tenantId: otherTenantId, phone, birthDate: birthday } });
+    const lead = await db.lead.create({ data: { tenantId, phone, birthDate: birthday } });
+    const unknown = await db.lead.create({
+      data: { tenantId, phone: "5514987650002", birthDate: birthday },
+    });
+    const differentDay = await db.lead.create({
+      data: { tenantId, phone: "5514987650003", birthDate: "2000-02-28" },
+    });
+    const invalidBirthDate = await db.lead.create({
+      data: { tenantId, phone: "5514987650004", birthDate: "2001-02-29" },
+    });
+    const channel = await db.whatsappInstance.create({
+      data: { tenantId, provider: "evolution", externalId: `qr-${tenantId}`, status: "disconnected" },
+    });
+    const contacts = new Map<string, BirthdayContact>();
+    for (const contact of [lead, unknown]) {
+      const conversation = await db.conversation.create({
+        data: {
+          tenantId, agentId: agent.id, leadId: contact.id,
+          whatsappProvider: "evolution", whatsappInstanceId: channel.id,
+        },
+      });
+      contacts.set(contact.id, {
+        leadId: contact.id, phone: contact.phone, name: contact.name, conversation, hasWhatsappHistory: true,
+      });
+    }
+    mocks.loadBirthdayContact.mockImplementation((id, contact) =>
+      id === tenantId ? contacts.get(contact.id) ?? null : null,
+    );
+    mocks.send.mockImplementation(async (leadId) => {
+      if (leadId === unknown.id) throw new Error("Sem confirmação");
+      return `message-${leadId}`;
+    });
+    mocks.prepareBirthdayDelivery.mockImplementation((_id, contact: BirthdayContact) => ({
+      provider: "evolution",
+      instanceId: channel.id,
+      externalId: channel.externalId,
+      leadId: contact.leadId,
+      phone: contact.phone,
+      conversationId: contact.conversation?.id ?? null,
+      content: config.text,
+      send: () => mocks.send(contact.leadId),
+    }));
+
+    const due = new Date("2028-02-29T12:00:00Z");
+    await scanBirthdayReminders(due);
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.loadBirthdayContact.mock.calls.map(([id]) => id)).not.toContain(tenantId);
+    expect(mocks.loadBirthdayContact.mock.calls.map(([id]) => id)).not.toContain(otherTenantId);
+
+    await db.agent.update({ where: { id: agent.id, tenantId }, data: { enabled: true } });
+    await scanBirthdayReminders(due);
+    expect(mocks.send).not.toHaveBeenCalled();
+
+    await db.whatsappInstance.update({ where: { id: channel.id, tenantId }, data: { status: "connected" } });
+    mocks.loadBirthdayContact.mockClear();
+    await scanBirthdayReminders(new Date("2028-02-29T11:59:00Z"));
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.loadBirthdayContact.mock.calls.map(([id]) => id)).not.toContain(tenantId);
+    await Promise.all([scanBirthdayReminders(due), scanBirthdayReminders(due)]);
+    await scanBirthdayReminders(new Date("2028-02-29T13:00:00Z"));
+    expect(mocks.send.mock.calls.map(([id]) => id).sort()).toEqual([lead.id, unknown.id].sort());
+    expect(mocks.loadBirthdayContact.mock.calls.map(([, contact]) => contact.id)).not.toContain(differentDay.id);
+    expect(mocks.loadBirthdayContact.mock.calls.map(([, contact]) => contact.id)).not.toContain(invalidBirthDate.id);
+
+    const dispatches = await db.reminderDispatch.findMany({
+      where: { tenantId, sourceKey: { startsWith: "birthday:" } },
+      select: { state: true, messageId: true },
+    });
+    expect(dispatches).toHaveLength(2);
+    expect(dispatches).toEqual(expect.arrayContaining([
+      { state: "sent", messageId: `message-${lead.id}` },
+      { state: "unknown", messageId: null },
+    ]));
+    expect(await db.reminderDispatch.count({ where: { tenantId: otherTenantId } })).toBe(0);
+    expect(await db.message.count({
+      where: { conversation: { tenantId, leadId: lead.id }, whatsappMessageId: `message-${lead.id}` },
+    })).toBe(1);
+
+    mocks.loadBirthdayContact.mockClear();
+    await scanBirthdayReminders(new Date("2029-02-28T12:00:00Z"));
+    expect(mocks.loadBirthdayContact.mock.calls.map(([, contact]) => contact.id)).not.toContain(lead.id);
+    expect(mocks.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("respeita o dia e o minuto de cada agente e reserva o ano do aniversário na virada", async () => {
+    vi.clearAllMocks();
+    const db = prisma!;
+    const tenantId = scheduledTenantId;
+    const config = { enabled: true, text: "Feliz aniversário!", metaTemplate: null, metaConsentConfirmed: false };
+    const earlyConfig = { ...config, dayOffset: -2, sendTime: "15:47" };
+    const lateConfig = { ...config, dayOffset: 2, sendTime: "23:59" };
+    await db.tenant.create({ data: { id: tenantId, name: "CRM de teste com agendamento", crmEnabled: true, planKey: "PRO" } });
+    const earlyAgent = await db.agent.create({ data: { tenantId, isPrimary: true, birthdayReminderConfig: earlyConfig } });
+    const lateAgent = await db.agent.create({ data: { tenantId, birthdayReminderConfig: lateConfig } });
+    const channel = await db.whatsappInstance.create({
+      data: { tenantId, provider: "evolution", externalId: `qr-${tenantId}`, status: "connected" },
+    });
+    async function createContact(agentId: string, phone: string, birthDate: string): Promise<BirthdayContact> {
+      const lead = await db.lead.create({ data: { tenantId, phone, birthDate } });
+      const conversation = await db.conversation.create({
+        data: { tenantId, agentId, leadId: lead.id, whatsappProvider: "evolution", whatsappInstanceId: channel.id },
+      });
+      return { leadId: lead.id, phone, name: lead.name, conversation, hasWhatsappHistory: true };
+    }
+    const early = await createContact(earlyAgent.id, "5514987650011", "2000-01-02");
+    const late = await createContact(lateAgent.id, "5514987650012", "2000-12-31");
+    const wrongAgent = await createContact(lateAgent.id, "5514987650013", "2000-01-02");
+    const contacts = [early, late, wrongAgent];
+    mocks.loadBirthdayContact.mockImplementation((id, contact) => id === tenantId
+      ? contacts.find((known) => known.leadId === contact.id) ?? null : null);
+    mocks.send.mockImplementation(async (leadId) => `message-${leadId}`);
+    let closeDayDuringPrep = false;
+    mocks.prepareBirthdayDelivery.mockImplementation((_id, contact: BirthdayContact) => {
+      if (closeDayDuringPrep && contact.leadId === late.leadId) vi.setSystemTime(new Date("2029-01-03T03:00:00Z"));
+      return {
+        provider: "evolution",
+        instanceId: channel.id,
+        externalId: channel.externalId,
+        leadId: contact.leadId,
+        conversationId: contact.conversation?.id ?? null,
+        content: config.text,
+        send: () => mocks.send(contact.leadId),
+      };
+    });
+
+    await scanBirthdayReminders(new Date("2028-12-31T18:46:00Z"));
+    expect(mocks.send).not.toHaveBeenCalled();
+    await scanBirthdayReminders(new Date("2028-12-31T18:47:00Z"));
+    expect(mocks.send.mock.calls.map(([id]) => id)).toEqual([early.leadId]);
+
+    // Passar o envio de dezembro para o dia do aniversário não duplica a ocorrência.
+    await db.agent.update({
+      where: { tenantId, id: earlyAgent.id },
+      data: { birthdayReminderConfig: { ...earlyConfig, dayOffset: 0, sendTime: "09:00" } },
+    });
+    await scanBirthdayReminders(new Date("2029-01-02T12:00:00Z"));
+    await scanBirthdayReminders(new Date("2029-01-03T02:58:00Z"));
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+
+    const lateDue = new Date("2029-01-03T02:59:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      closeDayDuringPrep = true;
+      vi.setSystemTime(lateDue);
+      await scanBirthdayReminders();
+      expect(mocks.prepareBirthdayDelivery.mock.calls.some(([, contact]) => contact.leadId === late.leadId)).toBe(true);
+      expect(mocks.send).toHaveBeenCalledTimes(1);
+    } finally {
+      closeDayDuringPrep = false;
+      vi.useRealTimers();
+    }
+    await scanBirthdayReminders(lateDue);
+    expect(mocks.send.mock.calls.map(([id]) => id)).toEqual([early.leadId, late.leadId]);
+    const rows = await db.reminderDispatch.findMany({
+      where: { tenantId, sourceKey: { startsWith: "birthday:" } },
+      select: { messageId: true, startsAt: true },
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows).toEqual(expect.arrayContaining([
+      { messageId: `message-${early.leadId}`, startsAt: new Date("2029-01-01T00:00:00Z") },
+      { messageId: `message-${late.leadId}`, startsAt: new Date("2028-01-01T00:00:00Z") },
+    ]));
+  });
+});

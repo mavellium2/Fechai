@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { BIRTHDAY_REMINDER_SOURCE_PREFIX } from "@/modules/scheduling/reminder-dispatch";
 import type { ContextEvent } from "./contact-context";
 
 type SentMessage = { id: string; conversationId: string; role: string; createdAt: Date; whatsappMessageId?: string | null };
@@ -23,7 +24,7 @@ export async function loadAutomatedSendEvents(tenantId: string, messages: readon
     const [reminders, broadcasts] = await Promise.all([
       prisma.reminderDispatch.findMany({
         where: { tenantId, messageId: { not: null }, OR: [{ acceptedAt: window }, { claimedAt: window }, { createdAt: window }] },
-        select: { messageId: true },
+        select: { messageId: true, sourceKey: true },
       }),
       prisma.broadcastRecipient.findMany({
         where: { campaign: { tenantId }, whatsappMessageId: { not: null }, sentAt: window },
@@ -37,7 +38,9 @@ export async function loadAutomatedSendEvents(tenantId: string, messages: readon
       byKey.delete(key!);
       events.push({ kind, conversationId: message.conversationId, messageId: message.id, createdAt: message.createdAt });
     };
-    for (const r of reminders) add(r.messageId, "contact_reminder");
+    for (const r of reminders) {
+      add(r.messageId, r.sourceKey.startsWith(BIRTHDAY_REMINDER_SOURCE_PREFIX) ? "contact_birthday" : "contact_reminder");
+    }
     for (const b of broadcasts) add(b.whatsappMessageId, "contact_campaign");
     return events;
   } catch {

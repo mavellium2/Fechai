@@ -109,17 +109,24 @@ describe("lembretes e disparos reconhecidos pelo id da operação", () => {
     { id: "m2", conversationId: "c2", role: "assistant", createdAt: at(5), whatsappMessageId: "wa-broadcast" },
     { id: "m3", conversationId: "c3", role: "assistant", createdAt: at(6), whatsappMessageId: "wa-human" },
     { id: "m4", conversationId: "c4", role: "user", createdAt: at(6), whatsappMessageId: "wa-reminder-2" },
+    { id: "m5", conversationId: "c5", role: "assistant", createdAt: at(6), whatsappMessageId: "wa-birthday" },
   ];
   it("casa pelo id do WhatsApp, só da conta, sem texto", async () => {
-    db.reminderDispatch.findMany.mockResolvedValue([{ messageId: "wa-reminder" }, { messageId: "wa-reminder-2" }, { messageId: "elsewhere" }]);
+    db.reminderDispatch.findMany.mockResolvedValue([
+      { messageId: "wa-reminder", sourceKey: "appointment:1" },
+      { messageId: "wa-reminder-2", sourceKey: "appointment:2" },
+      { messageId: "elsewhere", sourceKey: "clinicorp:3" },
+      { messageId: "wa-birthday", sourceKey: "birthday:4" },
+    ]);
     db.broadcastRecipient.findMany.mockResolvedValue([{ whatsappMessageId: "wa-broadcast" }]);
     const events = await loadAutomatedSendEvents("t", sent, start, end);
     expect(events).toEqual([
       { kind: "contact_reminder", conversationId: "c1", messageId: "m1", createdAt: at(4) },
+      { kind: "contact_birthday", conversationId: "c5", messageId: "m5", createdAt: at(6) },
       { kind: "contact_campaign", conversationId: "c2", messageId: "m2", createdAt: at(5) },
     ]);
     expect(db.reminderDispatch.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "t" });
-    expect(db.reminderDispatch.findMany.mock.calls[0][0].select).toEqual({ messageId: true });
+    expect(db.reminderDispatch.findMany.mock.calls[0][0].select).toEqual({ messageId: true, sourceKey: true });
     expect(db.broadcastRecipient.findMany.mock.calls[0][0].where).toMatchObject({ campaign: { tenantId: "t" } });
     expect(db.broadcastRecipient.findMany.mock.calls[0][0].select).toEqual({ whatsappMessageId: true });
   });

@@ -19,7 +19,7 @@ export type ContactContext = keyof typeof CONTACT_CONTEXT_LABEL;
  */
 export const PATIENT_CONTEXTS: readonly ContactContext[] = ["inbound_new", "inbound_existing"];
 /** Operações que registram a finalidade pelo id da mensagem (`contact-context-events.ts`). */
-export const PURPOSE_KINDS = ["contact_reminder", "contact_campaign", "contact_followup"] as const;
+export const PURPOSE_KINDS = ["contact_reminder", "contact_campaign", "contact_followup", "contact_birthday"] as const;
 const purposeKinds = new Set<string>(PURPOSE_KINDS);
 export type ContextMessage = ActivityMessage & { id?: string; contactCreatedAt?: Date; beforeWindow?: ActivityMessage & { id?: string } };
 export type ContextContact = { id: string; messages: readonly ContextMessage[]; firstMessage?: ContextMessage | null };
@@ -85,6 +85,7 @@ export function summarizeContactContexts(input: {
     if (purpose === "contact_reminder") context = "outbound_reminder";
     else if (purpose === "contact_campaign") context = "outbound_campaign";
     else if (purpose === "contact_followup") context = "outbound_followup";
+    else if (purpose === "contact_birthday") context = "outbound_agent";
     else if (continued) context = "continued";
     else if (first.role === "user" && lifetime && lifetime.createdAt <= first.createdAt) {
       context = lifetime.role === "user" && inside(lifetime.createdAt)

@@ -16,6 +16,7 @@ import { scanIcloudHealth } from "../../src/modules/scheduling/icloud-health";
 import { scanWhatsappHistoryRecovery } from "../../src/modules/whatsapp/history-recovery-worker";
 import { scanHandoffSla } from "../../src/modules/crm/handoff-sla";
 import { scanAutoReturn } from "../../src/modules/crm/handoff-auto-return";
+import { scanBirthdayReminders } from "../../src/modules/crm/birthday-worker";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
 
 // Worker de mensagens no tempo. Follow-up/lembretes rodam na cadência comercial
@@ -39,6 +40,8 @@ const HEALTH_QUEUE = "whatsapp-health";
 const CLINICORP_REMINDER_QUEUE = "clinicorp-reminders";
 const KNOWLEDGE_GAP_QUEUE = "knowledge-gaps";
 const SATISFACTION_QUEUE = "satisfaction-surveys";
+const BIRTHDAY_REMINDER_QUEUE = "birthday-reminders";
+const BIRTHDAY_REMINDER_EVERY_MS = 60_000;
 const FOLLOWUP_EVERY_MS =
   Number(process.env.FOLLOWUP_SCAN_EVERY_MINUTES ?? 15) * 60_000;
 const REMINDER_EVERY_MS =
@@ -131,6 +134,25 @@ async function main() {
     { connection, concurrency: 1 },
   );
   handoffSlaWorker.on("failed", (job, err) => console.error(`[transbordo] job ${job?.id} falhou`, err));
+  const birthdayReminderQueue = new Queue(BIRTHDAY_REMINDER_QUEUE, { connection });
+  await birthdayReminderQueue.setGlobalConcurrency(1);
+  await birthdayReminderQueue.upsertJobScheduler(
+    "birthday-reminders-scheduler",
+    { every: BIRTHDAY_REMINDER_EVERY_MS },
+    { name: "birthday-reminders" },
+  );
+  const birthdayReminderWorker = new Worker(
+    BIRTHDAY_REMINDER_QUEUE,
+    async () => {
+      const result = await scanBirthdayReminders();
+      if (result.sent || result.unknown) {
+        console.log(`[aniversariantes] contas=${result.tenants} contatos=${result.scanned} enviados=${result.sent} incertos=${result.unknown}`);
+      }
+      return result;
+    },
+    { connection, concurrency: 1 },
+  );
+  birthdayReminderWorker.on("failed", () => console.error("[aniversariantes] Falha na varredura de lembretes."));
   const bitrixQueue = new Queue("bitrix-crm-sync", { connection });
   await bitrixQueue.setGlobalConcurrency(1);
   await bitrixQueue.upsertJobScheduler("bitrix-sync-scheduler", { every: 30_000 }, { name: "bitrix-sync" });
@@ -321,6 +343,7 @@ async function main() {
       `pesquisa de satisfação a cada ${SATISFACTION_EVERY_MS / 60000} min; ` +
       `Calendário da Apple a cada ${ICLOUD_EVERY_MS / 1000} s; ` +
       `prazo do transbordo a cada ${HANDOFF_SLA_EVERY_MS / 1000} s; ` +
+      `lembretes de aniversário a cada ${BIRTHDAY_REMINDER_EVERY_MS / 60000} min; ` +
       `saúde do WhatsApp a cada ${HEALTH_EVERY_MS / 60000} min`,
   );
 }

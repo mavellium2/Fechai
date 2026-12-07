@@ -6,7 +6,7 @@ Configure os agentes que atendem no WhatsApp e teste as respostas antes de publi
 |---|---|
 | Menu e rotas | Agentes · `/agentes`, `/agentes/[id]` |
 | Acesso | Produto habilitado no painel, operações na conta da sessão |
-| Dados | `Agent`, `TenantAction` |
+| Dados | `Agent`, `TenantAction`, `Lead.birthDate`, `ReminderDispatch` |
 | Entrada no motor | [orchestrator.ts](../../../src/modules/agent-engine/orchestrator.ts) |
 
 ## Arquivos desta pasta
@@ -19,6 +19,7 @@ Configure os agentes que atendem no WhatsApp e teste as respostas antes de publi
 2. Habilidades ocupam vagas por agente e usam `TenantAction.config`. O catálogo define as chaves.
 3. A transferência marca a conversa para a equipe, registra a espera e avisa o grupo interno quando configurada. A clínica escolhe se a IA continua respondendo ou pausa enquanto aguarda.
 4. O sandbox roda sem cota de atendimento, funciona com o agente desligado e simula os efeitos de agenda.
+5. A opção CRM aparece em contas ativas com o CRM habilitado. Cada agente tem sua própria configuração de mensagem de aniversário.
 
 [Motor e contratos completos](../../../src/modules/agent-engine/README.md) · [Base de conhecimento](../base-de-conhecimento/_index.md)
 

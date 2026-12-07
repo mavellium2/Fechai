@@ -29,6 +29,10 @@ Há um segundo modelo, ainda sem tela: `Opportunity` em funis com `Pipeline.kind
 
 Desativar preserva o pipeline e as transições. Ao liberar novamente, o processo preenche os leads que ainda estão sem etapa. Leads com `Lead.isTest` ou `Conversation.isTest` ficam fora do preenchimento e da visão do CRM.
 
+## Aniversários
+
+`Lead.birthDate` guarda a data de nascimento preenchida na ficha de Contatos em `AAAA-MM-DD` e pode ficar vazio. O lembrete em **Agentes → CRM** calcula a data de envio a partir do dia e do mês de nascimento e respeita o opt-out registrado na ficha ou na conversa, inclusive nas grafias equivalentes do celular. O histórico e os recibos reaproveitam `ReminderDispatch`. A chave usa o ano do aniversário e o telefone dentro da conta. Nos relatórios, o envio conta como abordagem automática do agente. [Regras de envio](../../../workers/follow-up-worker/README.md) · [Configuração do agente](../../atendimento/agentes/telas.md)
+
 ## Ficha do lead
 
 - Cidade, procedimento e motivo informado pelo contato vêm do `ConversationInsight` da conversa vinculada na mesma conta. A leitura usa o que já foi registrado. Motivo comercial da equipe vem da transição para Perdido e desqualificação vem do lead.
