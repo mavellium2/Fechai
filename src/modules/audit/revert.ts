@@ -1,5 +1,4 @@
 import { Prisma, type AuditLog } from "@prisma/client";
-import { getImpersonation } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { systemScope } from "@/lib/tenant-scope";
@@ -146,10 +145,7 @@ export async function revertAuditLog(
   if (typeof logId !== "string" || !logId.trim()) {
     return { ok: false, error: "Evento não encontrado." };
   }
-  const [context, impersonation] = await Promise.all([
-    requestContext().catch(() => null),
-    getImpersonation().catch(() => null),
-  ]);
+  const context = await requestContext().catch(() => null);
 
   try {
     return await prisma.$transaction(async (db): Promise<RevertResult> => {
@@ -189,7 +185,7 @@ export async function revertAuditLog(
         actorId: actor.id,
         actorEmail: actor.email,
         actorRole: "SUPERADMIN",
-        impersonated: Boolean(impersonation),
+        impersonated: false,
         event: "admin.revert",
         kind: AUDIT_EVENTS["admin.revert"].kind,
         targetType: log.targetType,

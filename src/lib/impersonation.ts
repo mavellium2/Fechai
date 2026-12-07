@@ -1,113 +1,89 @@
-import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 
-/**
- * Personificação: o superadmin "entra" como um usuário/cliente e vê o painel
- * como ele. O estado vive num cookie curto, assinado com AUTH_SECRET — só quem
- * tem o secret pode criar um token válido, e a criação acontece apenas numa
- * Server Action protegida por requireSuperadmin(). A sessão JWT em si nunca é
- * trocada; os guards (src/lib/session.ts) consultam este cookie e sobrepõem o
- * tenantId/role para quem é SUPERADMIN de verdade.
- */
+export const SUPPORT_ACCESS_TTL_MS = 30 * 60 * 1000;
 
-const COOKIE_NAME = "fechai_impersonation";
-const COOKIE_TTL_SECONDS = 30 * 60;
+const COOKIE_NAME = "fechai_support_access";
+const COOKIE_PATH = "/admin";
 
-export type Impersonation = {
-  userId: string;
-  email: string;
-  role: string;
+type SupportAccess = {
+  actorId: string;
   tenantId: string;
-  /** Papel na equipe do usuário personificado (SEG-03). Ausente em cookie antigo. */
-  teamRole?: string;
-  /** Permissões extras do usuário personificado. */
-  extraPermissions?: string[];
-  /**
-   * Instante de expiração, DENTRO do payload assinado. O `maxAge` do cookie
-   * não serve para isso: ele é uma instrução ao navegador, e quem captura o
-   * cookie simplesmente não a obedece — sem este campo, um cookie de
-   * personificação vazado valeria para sempre.
-   */
-  exp?: number;
+  accessId: string;
+  expiresAt: Date;
 };
 
-/**
- * Segredo de assinatura. Antes era `process.env.AUTH_SECRET ?? ""`, e o fallback
- * era o problema: sem a variável, o HMAC passava a usar chave vazia — conhecida
- * por qualquer um — e a verificação continuava "passando", sem nenhum sinal de
- * que a proteção havia sumido. Como o NextAuth v5 aceita tanto `AUTH_SECRET`
- * quanto `NEXTAUTH_SECRET`, uma instalação com só a segunda logava normalmente
- * enquanto a personificação ficava forjável.
- *
- * Agora lança, como em `lib/crypto`: falhar alto na hora é melhor que degradar
- * em silêncio numa função de autorização.
- */
-function secret(): string {
-  const value = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET;
-  if (!value || value.length < 32) {
-    throw new Error(
-      "AUTH_SECRET ausente ou curta demais (mínimo 32 caracteres) — " +
-        "personificação desabilitada. Gere uma com: openssl rand -base64 32",
-    );
-  }
-  return value;
-}
-
-function hmac(value: string) {
-  return createHmac("sha256", secret()).update(value).digest("hex");
-}
-
-function encode(payload: Impersonation) {
-  const raw = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  return `${raw}.${hmac(raw)}`;
-}
-
-function decode(value: string): Impersonation | null {
-  const [raw, sig] = value.split(".");
-  if (!raw || !sig) return null;
-
-  let expected: Buffer;
-  try {
-    expected = Buffer.from(hmac(raw), "hex");
-  } catch {
-    // Segredo mal configurado: nenhum cookie é válido. Não derruba a página —
-    // quem chama trata como "não está personificando".
-    return null;
-  }
-
-  const actual = Buffer.from(sig, "hex");
-  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
-
-  try {
-    const payload = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Impersonation;
-    // Assinatura boa, prazo vencido: recusa. Cookie antigo sem `exp` também sai
-    // de circulação, em vez de virar uma exceção permanente à regra.
-    if (typeof payload.exp !== "number" || payload.exp <= Date.now()) return null;
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
-export async function setImpersonation(data: Impersonation) {
-  // O prazo entra no payload assinado e no cookie: o primeiro é o que vale,
-  // o segundo só evita que o navegador guarde lixo já vencido.
-  const payload: Impersonation = { ...data, exp: Date.now() + COOKIE_TTL_SECONDS * 1000 };
-  (await cookies()).set(COOKIE_NAME, encode(payload), {
+function cookieOptions() {
+  return {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "strict" as const,
     secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: COOKIE_TTL_SECONDS,
+    path: COOKIE_PATH,
+  };
+}
+
+function hmac(raw: string): Buffer {
+  const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("AUTH_SECRET ausente ou curta demais para o acesso de suporte.");
+  }
+  return createHmac("sha256", secret).update("fechai-support-access-v1:").update(raw).digest();
+}
+
+function isValidId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-zA-Z0-9_-]{1,150}$/.test(value);
+}
+
+function isValidExpiry(exp: unknown, now: number): exp is number {
+  return typeof exp === "number" && Number.isInteger(exp) && exp > now && exp <= now + SUPPORT_ACCESS_TTL_MS;
+}
+
+/** Cookie exclusivo da área administrativa, vinculado ao ator e ao acesso auditado. */
+export async function setSupportAccess(access: SupportAccess): Promise<void> {
+  const { actorId, tenantId, accessId, expiresAt } = access;
+  const exp = expiresAt.getTime();
+  const now = Date.now();
+  if (!isValidId(actorId) || !isValidId(tenantId) || !isValidId(accessId) || !isValidExpiry(exp, now)) {
+    throw new Error("Acesso de suporte inválido.");
+  }
+
+  const raw = Buffer.from(JSON.stringify({ mode: "readonly", actorId, tenantId, accessId, exp })).toString("base64url");
+  (await cookies()).set(COOKIE_NAME, `${raw}.${hmac(raw).toString("hex")}`, {
+    ...cookieOptions(),
+    expires: expiresAt,
+    maxAge: Math.ceil((exp - now) / 1000),
   });
 }
 
-export async function clearImpersonation() {
-  (await cookies()).delete(COOKIE_NAME);
+export async function getSupportAccess(actorId: string): Promise<SupportAccess | null> {
+  if (!isValidId(actorId)) return null;
+  const value = (await cookies()).get(COOKIE_NAME)?.value;
+  if (!value || value.length > 1024) return null;
+
+  const [raw, signature, ...extra] = value.split(".");
+  if (!raw || !/^[a-zA-Z0-9_-]+$/.test(raw) || !signature || !/^[0-9a-f]{64}$/.test(signature) || extra.length) {
+    return null;
+  }
+
+  try {
+    if (!timingSafeEqual(hmac(raw), Buffer.from(signature, "hex"))) return null;
+    const payload = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+    if (
+      payload?.mode !== "readonly" ||
+      Object.keys(payload).length !== 5 ||
+      payload.actorId !== actorId ||
+      !isValidId(payload.tenantId) ||
+      !isValidId(payload.accessId) ||
+      !isValidExpiry(payload.exp, Date.now())
+    ) {
+      return null;
+    }
+    return { actorId, tenantId: payload.tenantId, accessId: payload.accessId, expiresAt: new Date(payload.exp) };
+  } catch {
+    return null;
+  }
 }
 
-export async function getImpersonation(): Promise<Impersonation | null> {
-  const value = (await cookies()).get(COOKIE_NAME)?.value;
-  if (!value) return null;
-  return decode(value);
+export async function clearSupportAccess(): Promise<void> {
+  (await cookies()).set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
 }

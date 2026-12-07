@@ -44,7 +44,9 @@ describe("download CSV do histórico da clínica", () => {
 
   it("exporta todas as páginas dos filtros, sem cache e com células protegidas", async () => {
     mocks.list.mockResolvedValueOnce({ rows: [row], nextCursor: "proxima-pagina" });
-    mocks.list.mockResolvedValueOnce({ rows: [{ ...row, actorLabel: "Segunda página" }], nextCursor: null });
+    mocks.list.mockResolvedValueOnce({ rows: [{
+      ...row, actorLabel: "Suporte Mavellium", supportDetail: { reason: "=Motivo informado no atendimento", ticket: "OP-19" },
+    }], nextCursor: null });
     const result = await download();
     expect(result.status).toBe(200);
     expect(result.headers.get("cache-control")).toBe("private, no-store");
@@ -52,7 +54,9 @@ describe("download CSV do histórico da clínica", () => {
     const csv = await result.text();
     expect(csv).toContain('"Data e hora (UTC)"');
     expect(csv).toContain(`"' +Equipe; ""Filial"" Sul"`);
-    expect(csv).toContain("Segunda página");
+    expect(csv).toContain("Suporte Mavellium");
+    expect(csv).toContain('"\'=Motivo informado no atendimento"');
+    expect(csv).toContain('"OP-19"');
     expect(csv.split("\r\n")).toHaveLength(4);
     expect(mocks.requirePermission).toHaveBeenCalledWith("auditoria:ver");
     expect(mocks.list).toHaveBeenNthCalledWith(1, scope, { pessoa: "suporte", cursor: undefined });

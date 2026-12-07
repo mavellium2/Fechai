@@ -1,8 +1,17 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGzip, gunzipSync } from "node:zlib";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { clearSupportAccess, getSupportAccess, setSupportAccess, SUPPORT_ACCESS_TTL_MS } from "@/lib/impersonation";
+
+const cookies = vi.hoisted(() => ({ values: new Map<string, string>(), set: vi.fn() }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) => ({ value: cookies.values.get(name) }),
+    set: cookies.set,
+  }),
+}));
 
 /**
  * Testes das funções de segurança que são puras — criptografia e limites.
@@ -84,53 +93,81 @@ describe("Criptografia dos backups (scripts/backup-crypto.ts)", () => {
   });
 });
 
-describe("Assinatura do cookie de personificação", () => {
-  // Replica a regra de src/lib/impersonation.ts (que não pode ser importado
-  // aqui: puxa next/headers). O teste em tests/autorizacao.test.ts garante que
-  // o arquivo real mantém estas propriedades.
-  const SEGREDO = "s".repeat(40);
-  const hmac = (v: string, s = SEGREDO) => createHmac("sha256", s).update(v).digest("hex");
-  const encode = (p: object, s = SEGREDO) => {
-    const raw = Buffer.from(JSON.stringify(p), "utf8").toString("base64url");
-    return `${raw}.${hmac(raw, s)}`;
-  };
-  const decode = (value: string, s = SEGREDO) => {
-    const [raw, sig] = value.split(".");
-    if (!raw || !sig) return null;
-    const esperado = Buffer.from(hmac(raw, s), "hex");
-    const recebido = Buffer.from(sig, "hex");
-    if (esperado.length !== recebido.length || !timingSafeEqual(esperado, recebido)) return null;
-    const p = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
-    if (typeof p.exp !== "number" || p.exp <= Date.now()) return null;
-    return p;
-  };
+describe("Cookie de acesso de suporte (SEG-19)", () => {
+  const secret = "s".repeat(40);
+  const cookieName = "fechai_support_access";
+  const access = { actorId: "admin-1", tenantId: "t-1", accessId: "access-1" };
 
-  const valido = { userId: "u1", email: "a@b.c", role: "OWNER", tenantId: "t1" };
-
-  it("aceita cookie válido e dentro do prazo", () => {
-    expect(decode(encode({ ...valido, exp: Date.now() + 60_000 }))).toMatchObject({ tenantId: "t1" });
+  beforeEach(() => {
+    cookies.values.clear();
+    cookies.set.mockReset().mockImplementation((name: string, value: string) => cookies.values.set(name, value));
+    vi.stubEnv("AUTH_SECRET", secret);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
   });
 
-  it("recusa cookie expirado", () => {
-    expect(decode(encode({ ...valido, exp: Date.now() - 1 }))).toBeNull();
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
-  it("recusa cookie sem prazo", () => {
-    expect(decode(encode(valido))).toBeNull();
+  it("vincula o acesso ao superadmin e restringe o cookie à área administrativa", async () => {
+    const data = { ...access, expiresAt: new Date(Date.now() + SUPPORT_ACCESS_TTL_MS) };
+    await setSupportAccess(data);
+    await expect(getSupportAccess(access.actorId)).resolves.toEqual(data);
+    await expect(getSupportAccess("admin-2")).resolves.toBeNull();
+    expect(cookies.set).toHaveBeenLastCalledWith(cookieName, expect.any(String), expect.objectContaining({
+      path: "/admin", httpOnly: true, sameSite: "strict", expires: data.expiresAt, maxAge: 1800,
+    }));
+
+    await clearSupportAccess();
+    expect(cookies.set).toHaveBeenLastCalledWith(cookieName, "", expect.objectContaining({ path: "/admin", maxAge: 0 }));
+    await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
   });
 
-  it("recusa assinatura de outro segredo", () => {
-    const forjado = encode({ ...valido, tenantId: "vitima", exp: Date.now() + 60_000 }, "x".repeat(40));
-    expect(decode(forjado)).toBeNull();
+  it("limita o acesso a 30 minutos e aplica o vencimento assinado", async () => {
+    const expiresAt = new Date(Date.now() + SUPPORT_ACCESS_TTL_MS);
+    await expect(setSupportAccess({ ...access, expiresAt: new Date(expiresAt.getTime() + 1) })).rejects.toThrow();
+    await setSupportAccess({ ...access, expiresAt });
+    vi.setSystemTime(expiresAt);
+    await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
   });
 
-  it("recusa payload adulterado (troca de tenant)", () => {
-    const token = encode({ ...valido, exp: Date.now() + 60_000 });
-    const [, sig] = token.split(".");
-    const outro = Buffer.from(
-      JSON.stringify({ ...valido, tenantId: "vitima", exp: Date.now() + 60_000 }),
-      "utf8",
-    ).toString("base64url");
-    expect(decode(`${outro}.${sig}`)).toBeNull();
+  it("recusa cookies adulterados ou assinados com outro segredo", async () => {
+    const exp = Date.now() + 60_000;
+    await setSupportAccess({ ...access, expiresAt: new Date(exp) });
+    const original = cookies.values.get(cookieName)!;
+    const [, signature] = original.split(".");
+    const changed = Buffer.from(JSON.stringify({ ...access, mode: "readonly", tenantId: "t-2", exp })).toString("base64url");
+    for (const value of [`${changed}.${signature}`, `${original}.extra`, `${original}z`]) {
+      cookies.values.set(cookieName, value);
+      await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
+    }
+    cookies.values.set(cookieName, original);
+    vi.stubEnv("AUTH_SECRET", "a".repeat(40));
+    await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
+    vi.stubEnv("AUTH_SECRET", "curto");
+    await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
+  });
+
+  it("recusa o cookie antigo e exige modo de leitura e prazo mesmo em payload assinado", async () => {
+    const exp = Date.now() + 60_000;
+    const legacy = Buffer.from(JSON.stringify({ userId: "u-1", role: "OWNER", tenantId: "t-1", exp })).toString("base64url");
+    const signature = createHmac("sha256", secret).update(legacy).digest("hex");
+    cookies.values.set("fechai_impersonation", `${legacy}.${signature}`);
+    await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
+
+    for (const payload of [
+      { ...access, exp },
+      { ...access, mode: "write", exp },
+      { ...access, mode: "readonly" },
+      { ...access, mode: "readonly", exp: Date.now() + SUPPORT_ACCESS_TTL_MS + 1 },
+      { ...access, mode: "readonly", exp, role: "OWNER" },
+    ]) {
+      const raw = Buffer.from(JSON.stringify(payload)).toString("base64url");
+      const signature = createHmac("sha256", secret).update("fechai-support-access-v1:").update(raw).digest("hex");
+      cookies.values.set(cookieName, `${raw}.${signature}`);
+      await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
+    }
   });
 });

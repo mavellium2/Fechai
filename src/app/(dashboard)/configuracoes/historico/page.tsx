@@ -55,6 +55,11 @@ export default async function TenantHistoryPage({ searchParams }: {
                   <td className="px-2 py-3"><div>{row.actorLabel}</div><div className="text-xs text-white/60">{row.roleLabel}</div></td>
                   <td className="px-2 py-3">
                     <div className="font-medium text-white">{row.eventLabel}</div>
+                    {row.supportDetail && (
+                      <p className="mt-1 text-xs text-white/70">
+                        Chamado {row.supportDetail.ticket} · {row.supportDetail.reason}
+                      </p>
+                    )}
                     {row.changes.length > 0 && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer">Ver alterações</summary>

@@ -32,7 +32,6 @@ vi.mock("@/lib/require-product", () => ({
   requireProductAccess: vi.fn(async () => ({ session: session(), roles: { usesProduct: true, isAffiliate: false } })),
 }));
 vi.mock("@/auth", () => ({ auth: vi.fn(async () => session()) }));
-vi.mock("@/lib/impersonation", () => ({ getImpersonation: vi.fn(async () => null), setImpersonation: vi.fn(), clearImpersonation: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers()),

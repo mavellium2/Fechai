@@ -4,14 +4,11 @@ import { requireOwner } from "@/lib/session";
 import { hasPermission, sessionCan, sessionTeamRole, type Grantee, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { signOut } from "@/auth";
-import { clearImpersonation } from "@/lib/impersonation";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
 import { Button } from "@/components/ui/button";
 import { PanelShell } from "@/components/shell/PanelShell";
 import { UsageBeacon } from "@/components/shell/UsageBeacon";
-import { ImpersonationBanner } from "@/components/shell/ImpersonationBanner";
-import { stopImpersonation } from "@/app/(admin)/actions";
 import type { NavItem } from "@/components/shell/ShellNav";
 
 /**
@@ -82,13 +79,11 @@ export const metadata: Metadata = {
 
 async function signOutAction() {
   "use server";
-  await clearImpersonation();
   await signOut({ redirectTo: "/login" });
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireOwner();
-  const impersonating = session.user.impersonating ?? false;
   const tenantId = session.user.tenantId;
   const tenant = await prisma.tenant.findUnique({
     where: { id: tenantId },
@@ -104,28 +99,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <p className="mt-2 text-sm text-white/65">
             Sua conta está temporariamente suspensa. Fale com o suporte para reativá-la.
           </p>
-          {impersonating ? (
-            <form action={stopImpersonation} className="mt-6">
-              <Button variant="outline" size="sm" type="submit">
-                Sair da personificação
-              </Button>
-            </form>
-          ) : (
-            <form action={signOutAction} className="mt-6">
-              <Button variant="outline" size="sm" type="submit">
-                Sair
-              </Button>
-            </form>
-          )}
+          <form action={signOutAction} className="mt-6">
+            <Button variant="outline" size="sm" type="submit">Sair</Button>
+          </form>
         </div>
       </div>
     );
   }
 
   const me = await prisma.user.findUnique({ where: { id: session.user.id, tenantId }, select: { avatarUrl: true, mustChangePassword: true } });
-  // Senha temporária (usuário criado na tela Equipe): troca antes de usar o
-  // painel. Na personificação quem está olhando é o suporte, não a pessoa.
-  if (me?.mustChangePassword && !impersonating) redirect("/trocar-senha");
+  // Usuário criado com senha temporária troca antes de usar o painel.
+  if (me?.mustChangePassword) redirect("/trocar-senha");
 
   const roles = await getAccountRoles(session.user.id);
   const affiliateOnly = isAffiliateOnly(roles);
@@ -175,9 +159,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       userRole={session.user.role}
       signOutAction={signOutAction}
       usage={usage}
-      banner={impersonating ? <ImpersonationBanner email={session.user.email ?? ""} /> : undefined}
     >
-      {!impersonating && <UsageBeacon />}
+      <UsageBeacon />
       {children}
     </PanelShell>
   );

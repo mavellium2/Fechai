@@ -15,6 +15,7 @@ Permite ao superadmin criar, gerenciar e inspecionar clientes (menu “Clientes�
 - [Leituras e filtros](queries.md)
 - [Escritas e validação](actions.md)
 - [Padrões de implementação](patterns.md)
+- [Acesso de suporte](suporte.md)
 - [Mudanças documentadas](changelog.md)
 
 ## Para mexer neste módulo, saiba que

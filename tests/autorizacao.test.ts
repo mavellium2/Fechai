@@ -335,7 +335,7 @@ describe("Webhook do WhatsApp: falha fechada", () => {
   });
 });
 
-describe("Personificação: cookie assinado", () => {
+describe("Acesso de suporte com cookie assinado", () => {
   const src = readFileSync(path.join(ROOT, "src/lib/impersonation.ts"), "utf8");
 
   it("não aceita segredo ausente (sem fallback para string vazia)", () => {

@@ -27,7 +27,6 @@ vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).wi
   requireGuest: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: vi.fn(async () => session()) }));
-vi.mock("@/lib/impersonation", () => ({ getImpersonation: vi.fn(async () => null), setImpersonation: vi.fn(), clearImpersonation: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers()),

@@ -166,7 +166,7 @@ export async function listTenants(filters: TenantFilters = {}) {
       : DEFAULT_TENANT_PAGE_SIZE,
     include: {
       whatsappInstances: { select: { status: true } },
-      users: { select: { id: true, email: true, role: true } },
+      users: { select: { id: true, email: true, role: true, active: true } },
       prices: { select: { priceCents: true, startsOn: true } },
       // `isTest: false` aqui pelo mesmo motivo do resto do produto: o sandbox
       // não é negócio. Sem o filtro, o admin mostrava um total de leads maior
@@ -192,7 +192,7 @@ export async function getTenantAccount(tenantId: string) {
       messageLimitOverride: true, userLimitOverride: true, unitLimitOverride: true, whatsappNumberLimitOverride: true,
       priceCentsOverride: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true, crmEnabled: true, funnelsMigratedAt: true, funnelBoardEnabledAt: true,
       whatsappInstances: { select: { status: true } },
-      users: { select: { id: true, email: true, role: true } },
+      users: { select: { id: true, email: true, role: true, active: true } },
       _count: {
         select: { users: true, leads: { where: { isTest: false } }, conversations: { where: { isTest: false } } },
       },
@@ -468,7 +468,7 @@ export async function listPlatformUsers(search?: string) {
       select: {
         id: true, name: true, email: true, role: true, teamRole: true, active: true,
         lastSeenAt: true, deactivatedAt: true, avatarUrl: true, tenantId: true,
-        tenant: { select: { name: true, status: true } },
+        tenant: { select: { name: true, status: true, _count: { select: { users: { where: { role: "SUPERADMIN" } } } } } },
       },
       orderBy: [{ tenant: { name: "asc" } }, { email: "asc" }],
       take: PLATFORM_USERS_LIMIT,

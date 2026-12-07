@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
-import { getImpersonation, type Impersonation } from "@/lib/impersonation";
 import { hasPermission, sessionCan, sessionTeamRole, type Permission } from "@/lib/permissions";
 
 // Guards de sessão para Server Components / route handlers.
@@ -19,11 +18,7 @@ export function isTeamRole(value: unknown): value is TeamRoleName {
   return typeof value === "string" && (TEAM_ROLES as readonly string[]).includes(value);
 }
 
-/**
- * Quem está agindo na conta. Na personificação, `userId` é o cliente (o painel
- * aparece como ele vê) e `actorUserId` é o admin real, que é quem fica como
- * autor e responsável (SEG-08).
- */
+/** Quem está agindo na conta, a partir da identidade autenticada. */
 export type Member = {
   userId: string;
   tenantId: string;
@@ -50,47 +45,20 @@ export async function requireSession() {
   return session;
 }
 
-/** Sobreposição de sessão usada na personificação (ver impersonation.ts). */
-function withImpersonation(session: Session, imp: Impersonation): Session {
-  return {
-    ...session,
-    user: {
-      ...session.user,
-      id: imp.userId,
-      email: imp.email,
-      role: imp.role,
-      tenantId: imp.tenantId,
-      // Cookie de antes do SEG-03 não tem o papel: vale como Dono, como era.
-      teamRole: isTeamRole(imp.teamRole) ? imp.teamRole : "OWNER",
-      extraPermissions: imp.extraPermissions ?? [],
-      impersonating: true,
-      actorUserId: session.user.id,
-    },
-  };
-}
-
-/** O membro a partir da sessão já resolvida (com ou sem personificação). */
+/** O membro a partir da sessão autenticada. */
 export function memberOf(session: Session): Member {
   return {
     userId: session.user.id,
     tenantId: session.user.tenantId,
     teamRole: teamRoleOf(session),
     ...(session.user.extraPermissions?.length ? { extraPermissions: session.user.extraPermissions } : {}),
-    actorUserId: session.user.actorUserId ?? session.user.id,
-    impersonating: Boolean(session.user.impersonating),
+    actorUserId: session.user.id,
+    impersonating: false,
   };
 }
 
 export async function requireTenant() {
-  const session = await requireSession();
-  // Personificação só vale para quem é SUPERADMIN de verdade — o cookie é
-  // assinado e só uma Server Action protegida cria/edita. O resto da sessão
-  // segue a sessão real do JWT.
-  const impersonation = await getImpersonation();
-  if (impersonation && session.user.role === "SUPERADMIN") {
-    const overlay = withImpersonation(session, impersonation);
-    return { session: overlay, tenantId: impersonation.tenantId, member: memberOf(overlay) };
-  }
+  const session = await requireOwner();
   return { session, tenantId: session.user.tenantId, member: memberOf(session) };
 }
 
@@ -117,7 +85,9 @@ export async function requirePermission(permission: Permission) {
 
 /** Para quem já tem a sessão em mãos (ex.: depois de `requireProductAccess`). */
 export function assertPermission(session: Session, permission: Permission): void {
-  if (!sessionCan(session.user, permission)) throw new PermissionDeniedError(permission);
+  if (session.user.role === "SUPERADMIN" || !sessionCan(session.user, permission)) {
+    throw new PermissionDeniedError(permission);
+  }
 }
 
 /** Mesma regra para telas e layouts: sem permissão, a tela não existe (404). */
@@ -133,16 +103,10 @@ export async function requireSuperadmin() {
   return session;
 }
 
-// Área do cliente: superadmin não usa o dashboard de tenant — vai direto ao
-// painel dele. Na personificação (cookie válido) ele entra no painel do
-// cliente com a identidade sobreposta.
+// O superadmin usa a área administrativa para prestar suporte ao cliente.
 export async function requireOwner() {
   const session = await requireSession();
-  const impersonation = await getImpersonation();
-  if (session.user.role === "SUPERADMIN" && !impersonation) redirect("/admin/clientes");
-  if (impersonation && session.user.role === "SUPERADMIN") {
-    return withImpersonation(session, impersonation);
-  }
+  if (session.user.role === "SUPERADMIN") redirect("/admin/clientes");
   return session;
 }
 

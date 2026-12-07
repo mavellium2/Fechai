@@ -59,14 +59,20 @@ describe.skipIf(!testUrl)("histórico de auditoria da clínica no PostgreSQL", (
     const member: Member = { tenantId, userId: actor.id, actorUserId: actor.id, teamRole: "ADMIN", impersonating: false };
     const createdAt = new Date("2026-12-08T02:59:59.999Z");
     const enabled = { active: true, token: "segredo sintético", name: "paciente sintético" };
-    const [unitEvent, message, support] = [randomUUID(), randomUUID(), randomUUID()];
+    const [unitEvent, message, legacySupport, opened, closed] = Array.from({ length: 5 }, () => randomUUID());
+    const supportDetail = { reason: "Verificar disponibilidade da conexão", ticket: "OP-19" };
     await db.auditLog.createMany({ data: [
       { id: unitEvent, tenantId, event: "unit.updated", kind: "update", targetType: "Unit", targetId: allowed.id, actorId: actor.id,
         createdAt, ip: "192.0.2.11", before: { active: false }, after: enabled },
       { id: message, tenantId, event: "conversation.message_sent", kind: "create", actorId: actor.id,
         createdAt, meta: { unitId: allowed.id, message: "mensagem privada sintética" } },
-      { id: support, tenantId, event: "admin.impersonated", kind: "access", actorId: actor.id, actorRole: "SUPERADMIN",
+      { id: legacySupport, tenantId, event: "admin.impersonated", kind: "access", actorId: actor.id, actorRole: "SUPERADMIN",
         createdAt, actorEmail: "suporte-privado@example.test", ip: "192.0.2.99", meta: { user: "dado externo sintético" } },
+      { id: opened, tenantId, event: "admin.support_access_started", kind: "access", actorRole: "SUPERADMIN",
+        createdAt, ip: "192.0.2.99", meta: { ...supportDetail, private: "dado interno sintético" } },
+      { id: closed, tenantId, event: "admin.support_access_ended", kind: "access", actorRole: "SUPERADMIN", createdAt },
+      { tenantId, event: "admin.support_notice_failed", kind: "access", actorRole: "SUPERADMIN", createdAt },
+      { tenantId: outside, event: "admin.support_access_started", kind: "access", actorRole: "SUPERADMIN", createdAt },
       { tenantId, event: "unit.updated", kind: "update", targetType: "Unit", targetId: denied.id, createdAt },
       { tenantId, event: "team.role_changed", kind: "update", meta: { unitId: allowed.id }, createdAt },
       { tenantId, event: "unit.created", kind: "create", targetType: "Unit", targetId: allowed.id, createdAt: new Date(+createdAt + 1) },
@@ -75,16 +81,20 @@ describe.skipIf(!testUrl)("histórico de auditoria da clínica no PostgreSQL", (
     const scope = (await audit.tenantAuditScope(member))!;
     const date = { de: "2026-12-07", ate: "2026-12-07" };
     const page = await audit.listTenantAuditHistory(scope, date);
-    expect(page.rows).toHaveLength(5);
+    expect(page.rows).toHaveLength(7);
     expect(page.rows).toContainEqual(expect.objectContaining({
-      id: support, actorLabel: "Suporte Mavellium", roleLabel: "Suporte", ip: null,
+      id: legacySupport, actorLabel: "Suporte Mavellium", roleLabel: "Suporte", ip: null,
+    }));
+    expect(page.rows).toContainEqual(expect.objectContaining({
+      id: opened, actorLabel: "Suporte Mavellium", roleLabel: "Suporte", ip: null, supportDetail,
     }));
     expect(page.rows).toContainEqual(expect.objectContaining({
       id: unitEvent, actorLabel: "Equipe de teste", unitLabel: allowed.name,
       changes: [{ field: "Ativo", before: "Não", after: "Sim" }],
     }));
     expect(JSON.stringify(page)).not.toMatch(/sintético|suporte-privado|192\.0\.2\.99/);
-    expect((await audit.listTenantAuditHistory(scope, { ...date, pessoa: "suporte" })).rows.map(({ id }) => id)).toEqual([support]);
+    expect((await audit.listTenantAuditHistory(scope, { ...date, pessoa: "suporte" })).rows.map(({ id }) => id).sort())
+      .toEqual([legacySupport, opened, closed].sort());
     expect((await audit.listTenantAuditHistory(scope, { ...date, evento: "conversation.message_sent", unidade: allowed.id })).rows.map(({ id }) => id)).toEqual([message]);
     expect(await audit.tenantAuditScope({ ...member, teamRole: "AGENT" })).toBeNull();
     expect(await audit.tenantAuditScope({ ...member, teamRole: "VIEWER" })).toBeNull();

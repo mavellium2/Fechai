@@ -4,17 +4,20 @@ import { describe, expect, it, vi } from "vitest";
 
 /**
  * SEG-03: membros e papéis. A equipe sai de um helper só (que ignora
- * desativado), todo usuário novo nasce com o papel explícito e a personificação
- * guarda o admin real.
+ * desativado), todo usuário novo nasce com o papel explícito e as áreas da
+ * conta e do suporte usam guardas próprias (SEG-19).
  */
 
 const auth = vi.hoisted(() => vi.fn());
-const impersonation = vi.hoisted(() => vi.fn());
+const supportAccess = vi.hoisted(() => vi.fn());
+const recordVisit = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/auth", () => ({ auth }));
-vi.mock("@/lib/impersonation", () => ({ getImpersonation: impersonation }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn(() => { throw new Error("NEXT_REDIRECT"); }) }));
+vi.mock("@/lib/impersonation", () => ({ getSupportAccess: supportAccess }));
+vi.mock("@/modules/product-usage/track", () => ({ recordVisit }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT ${url}`); }) }));
 
-import { requireTenant } from "@/lib/session";
+import { POST as trackUsage } from "@/app/api/usage/route";
+import { assertPermission, PermissionDeniedError, requireOwner, requirePagePermission, requirePermission, requireSuperadmin, requireTenant } from "@/lib/session";
 import { teamMemberWhere } from "@/modules/team/members";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -51,33 +54,47 @@ describe("equipe da clínica (SEG-03)", () => {
   });
 });
 
+describe("telemetria do painel", () => {
+  it("contabiliza só a visita da pessoa autenticada à própria conta", async () => {
+    auth.mockResolvedValue({ user: { id: "u-1", tenantId: "t-1", role: "OWNER", teamRole: "VIEWER" } });
+    const visit = () => new Request("http://localhost/api/usage", {
+      method: "POST",
+      body: JSON.stringify({ area: "inicio", tenantId: "t-2", userId: "u-2" }),
+    });
+
+    await expect(trackUsage(visit())).resolves.toMatchObject({ status: 204 });
+    expect(recordVisit).toHaveBeenCalledExactlyOnceWith({ area: "inicio", tenantId: "t-1", userId: "u-1" });
+
+    recordVisit.mockClear();
+    auth.mockResolvedValue({ user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" } });
+    await expect(trackUsage(visit())).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
+    expect(recordVisit).not.toHaveBeenCalled();
+  });
+});
+
 describe("membro na sessão", () => {
   it("devolve o papel da pessoa logada", async () => {
     auth.mockResolvedValue({ user: { id: "u-1", tenantId: "t-1", role: "OWNER", teamRole: "AGENT" } });
-    impersonation.mockResolvedValue(null);
     const { member } = await requireTenant();
     expect(member).toEqual({ userId: "u-1", tenantId: "t-1", teamRole: "AGENT", actorUserId: "u-1", impersonating: false });
   });
 
-  it("na personificação o painel é do cliente, mas o autor é o admin real", async () => {
-    auth.mockResolvedValue({ user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" } });
-    impersonation.mockResolvedValue({ userId: "u-1", email: "dono@clinica.test", role: "OWNER", tenantId: "t-1", teamRole: "ADMIN" });
-    const { member, tenantId, session } = await requireTenant();
-    expect(tenantId).toBe("t-1");
-    expect(session.user.id).toBe("u-1");
-    expect(member).toEqual({ userId: "u-1", tenantId: "t-1", teamRole: "ADMIN", actorUserId: "admin-1", impersonating: true });
-  });
+  it("mantém a identidade do superadmin na área admin e bloqueia as guardas da conta durante o suporte", async () => {
+    const admin = { user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" }, expires: "" };
+    auth.mockResolvedValue(admin);
+    supportAccess.mockResolvedValue({ actorId: "admin-1", tenantId: "t-1", accessId: "access-1", expiresAt: new Date(Date.now() + 60_000) });
 
-  it("cookie de personificação de antes do SEG-03 vale como Dono", async () => {
-    auth.mockResolvedValue({ user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" } });
-    impersonation.mockResolvedValue({ userId: "u-1", email: "dono@clinica.test", role: "OWNER", tenantId: "t-1" });
-    const { member } = await requireTenant();
-    expect(member.teamRole).toBe("OWNER");
+    await expect(requireSuperadmin()).resolves.toBe(admin);
+    await expect(requireTenant()).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
+    await expect(requireOwner()).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
+    await expect(requirePermission("crm:operar")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
+    await expect(requirePagePermission("crm:ver")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
+    expect(() => assertPermission(admin, "crm:operar")).toThrow(PermissionDeniedError);
+    expect(supportAccess).not.toHaveBeenCalled();
   });
 
   it("papel desconhecido no token cai em Dono só para sessões antigas, nunca vira outro papel", async () => {
     auth.mockResolvedValue({ user: { id: "u-1", tenantId: "t-1", role: "OWNER" } });
-    impersonation.mockResolvedValue(null);
     const { member } = await requireTenant();
     expect(member.teamRole).toBe("OWNER");
   });

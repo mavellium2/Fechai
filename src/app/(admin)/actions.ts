@@ -9,7 +9,7 @@ import type { ActionResult } from "@/components/ui/toast/types";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { requireSuperadmin } from "@/lib/session";
-import { setImpersonation, clearImpersonation } from "@/lib/impersonation";
+import { beginSupportAccess, endSupportAccess, type SupportRequestInput } from "@/modules/admin/support-access";
 import {
   setTenantStatus,
   adminSetPlan,
@@ -915,60 +915,19 @@ export async function setAiCooldownMinutes(minutes: number): Promise<SaveResult>
 
 export type ImpersonateResult = { ok: boolean; error?: string };
 
-/**
- * Entra como um usuário (normalmente o dono da conta): grava um cookie
- * assinado que faz os guards do dashboard tratar a sessão como a do cliente.
- * Sai com stopImpersonation(). Não dá para personificar conta do admin
- * (SUPERADMIN) nem a própria conta.
- */
-export async function impersonateUser(userId: string): Promise<ImpersonateResult> {
+/** Abre a consulta técnica separada com o chamado e o motivo registrados. */
+export async function impersonateUser(input: SupportRequestInput): Promise<ImpersonateResult> {
   const session = await requireSuperadmin();
-
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) return { ok: false, error: "Usuário não encontrado." };
-  if (user.role === "SUPERADMIN") {
-    return { ok: false, error: "Não é permitido personificar uma conta do admin." };
-  }
-  if (user.tenantId === session.user.tenantId) {
-    return { ok: false, error: "Você já está na sua própria conta." };
-  }
-  const tenant = await prisma.tenant.findUnique({ where: { id: user.tenantId }, select: { status: true } });
-  if (tenant?.status === "suspended") {
-    return { ok: false, error: "Cliente suspenso — reative antes de personificar." };
-  }
-
-  // Registrado ANTES de o cookie existir: com a personificação já ativa,
-  // `resolveActor` marcaria o evento como feito dentro da conta do cliente, e
-  // o log de "entrei como fulano" apareceria como se fosse do próprio fulano.
-  await recordAudit({
-    event: "admin.impersonated",
-    target: { type: "User", id: user.id, label: user.email },
-    meta: { email: user.email },
-    tenantId: user.tenantId,
-  });
-
-  await setImpersonation({
-    userId: user.id,
-    email: user.email,
-    role: user.role,
-    tenantId: user.tenantId,
-    teamRole: user.teamRole,
-    extraPermissions: user.extraPermissions,
-  });
-  revalidatePath("/inicio");
-  redirect("/inicio");
+  const result = await beginSupportAccess({ id: session.user.id, email: session.user.email ?? null, tenantId: session.user.tenantId }, input);
+  if (!result.ok) return result;
+  redirect("/admin/suporte");
 }
 
-/** Encerra a personificação e volta ao painel do admin. */
+/** Encerra a consulta técnica e volta à lista de clientes. */
 export async function stopImpersonation() {
-  await requireSuperadmin();
-
-  await recordAudit({
-    event: "admin.impersonation_ended",
-    meta: { encerradoEm: new Date().toISOString() },
-  });
-
-  await clearImpersonation();
+  const session = await requireSuperadmin();
+  const ended = await endSupportAccess({ id: session.user.id, email: session.user.email ?? null });
+  if (!ended) redirect("/admin/suporte?encerramento=pendente");
   revalidatePath("/admin/clientes");
   redirect("/admin/clientes");
 }

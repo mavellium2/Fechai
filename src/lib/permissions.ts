@@ -6,8 +6,7 @@
  *
  * O papel é o da equipe (`User.teamRole`), não o da plataforma (`User.role`).
  * Papel desconhecido ou ausente não tem permissão nenhuma (negar por padrão).
- * O superadmin só entra no painel da clínica personificando, e aí vale o papel
- * do usuário personificado.
+ * O suporte de superadmin usa a área administrativa (SEG-19).
  */
 export const PERMISSIONS = {
   "conversas:ver": "Ver conversas e contatos",

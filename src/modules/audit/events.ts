@@ -414,6 +414,9 @@ export const AUDIT_EVENTS = {
 
   "admin.impersonated": { label: "Entrou como o cliente", kind: "access", group: "admin" },
   "admin.impersonation_ended": { label: "Saiu do modo cliente", kind: "access", group: "admin" },
+  "admin.support_access_started": { label: "Abriu o acesso de suporte", kind: "access", group: "admin" },
+  "admin.support_access_ended": { label: "Encerrou o acesso de suporte", kind: "access", group: "admin" },
+  "admin.support_notice_failed": { label: "Aviso de acesso de suporte não enviado por e-mail", kind: "access", group: "admin" },
   "admin.agent_replicated": {
     label: "Replicou um agente entre empresas",
     kind: "create",

@@ -19,7 +19,7 @@ import { loadClientSummaries } from "@/modules/client-profile/summary-service";
 import { TenantRow } from "./TenantRow";
 import { AccountsToolbar } from "./AccountsToolbar";
 
-// "Ação" é só o "Ver como": a edição fica na ficha do cliente.
+// A coluna de ação abre o acesso de suporte. A edição fica na ficha do cliente.
 const COLUMNS = [
   { key: "tenant", label: "Tenant" },
   { key: "plano", label: "Plano" },
@@ -190,7 +190,7 @@ export default async function ContasPage({
                   trialEndsAt={t.trialEndsAt ? t.trialEndsAt.toISOString() : null}
                   planIsTrial={planOf(t.planKey).trialDays != null}
                   isAdminAccount={t.users.some((u) => u.role === "SUPERADMIN")}
-                  ownerUserId={t.users.find((u) => u.role === "OWNER")?.id ?? t.users[0]?.id}
+                  supportUserId={t.users.find((u) => u.role === "OWNER" && u.active)?.id}
                   createdAt={t.createdAt.toLocaleDateString("pt-BR")}
                   counts={{
                     users: t._count.users,

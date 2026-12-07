@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => vi.fn());
 vi.mock("@/auth", () => ({ auth }));
-vi.mock("@/lib/impersonation", () => ({ getImpersonation: vi.fn(async () => null) }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(() => { throw new Error("NEXT_REDIRECT"); }),
   notFound: vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }),

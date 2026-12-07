@@ -8,7 +8,7 @@ import { parseLocalDateTime } from "@/modules/scheduling/time";
 import { unitsOfMember } from "@/modules/units/units";
 import { AUDIT_EVENTS, eventLabel } from "./events";
 
-const SUPPORT_EVENTS = ["admin.impersonated", "admin.impersonation_ended"];
+const SUPPORT_EVENTS = ["admin.impersonated", "admin.impersonation_ended", "admin.support_access_started", "admin.support_access_ended"];
 const CLINIC_EVENTS = Object.entries(AUDIT_EVENTS)
   .filter(([key, value]) => value.group !== "admin" || SUPPORT_EVENTS.includes(key))
   .map(([key]) => key);
@@ -31,6 +31,7 @@ export type TenantAuditRow = {
   unitLabel: string | null;
   ip: string | null;
   changes: { field: string; before: string; after: string }[];
+  supportDetail?: { reason: string; ticket: string };
 };
 type AuditScope = {
   member: Member;
@@ -185,11 +186,17 @@ export async function listTenantAuditHistory(scope: AuditScope, filters: TenantA
     const unitId = record.targetType === "Unit" ? record.targetId
       : UNIT_EVENTS.includes(record.event) ? object(record.meta).unitId : null;
     const unitLabel = typeof unitId === "string" ? units.get(unitId) ?? null : null;
+    const { reason, ticket } = object(record.meta);
+    const supportDetail = record.event === "admin.support_access_started"
+      && typeof reason === "string" && reason.length >= 12 && reason.length <= 300
+      && typeof ticket === "string" && /^[a-z0-9][a-z0-9._-]{0,59}$/i.test(ticket)
+      ? { reason, ticket } : undefined;
     return {
       id: record.id, createdAt: record.createdAt, eventLabel: eventLabel(record.event),
       actorLabel, roleLabel, unitLabel,
       ip: user && record.ip && isIP(record.ip) ? record.ip : null,
       changes: changesOf(record.before, record.after),
+      ...(supportDetail && { supportDetail }),
     };
   });
   const last = page.at(-1);

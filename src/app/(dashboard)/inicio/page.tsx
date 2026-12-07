@@ -16,7 +16,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Stat } from "@/components/ui/stat";
-import { shortAge } from "@/lib/format";
+import { dateLabel, shortAge, timeLabel } from "@/lib/format";
+import { latestSupportNotice, SUPPORT_HISTORY_PATH } from "@/modules/audit/support-notice";
 import { countLowRatingsToReview, listLowRatingsToReview } from "@/modules/satisfaction/queries";
 import { leadStatusLabel } from "../conversas/leadStatus";
 import { HealthStrip } from "./HealthStrip";
@@ -102,13 +103,14 @@ export default async function InicioPage({
 }: {
   searchParams: Promise<{ checkout?: string; periodo?: string }>;
 }) {
-  const { tenantId } = await requireTenant();
+  const { tenantId, member } = await requireTenant();
   const { checkout, periodo } = await searchParams;
   const days = periodo === "30" ? 30 : 7;
 
-  const [tenant, steps] = await Promise.all([
+  const [tenant, steps, supportNotice] = await Promise.all([
     prisma.tenant.findUnique({ where: { id: tenantId } }),
     getOnboardingSteps(tenantId),
+    latestSupportNotice(member),
   ]);
 
   const required = requiredSteps(steps);
@@ -117,6 +119,18 @@ export default async function InicioPage({
 
   const checkoutAlert = checkout === "success" && (
     <Alert tone="success">Pagamento recebido! Seu plano será atualizado em instantes.</Alert>
+  );
+  const supportAlert = supportNotice && (
+    <Alert title="Último acesso do Suporte Mavellium">
+      <p>
+        <time dateTime={supportNotice.createdAt.toISOString()}>
+          {dateLabel(supportNotice.createdAt)} às {timeLabel(supportNotice.createdAt)}
+        </time>
+        {" · Chamado "}{supportNotice.ticket}
+      </p>
+      <p className="break-words">{supportNotice.reason}</p>
+      <Link href={SUPPORT_HISTORY_PATH} className="underline underline-offset-4">Ver histórico de acessos</Link>
+    </Alert>
   );
 
   // ── Fase 1: a conta ainda está sendo configurada ────────────────────────────
@@ -128,6 +142,7 @@ export default async function InicioPage({
     return (
       <div className="w-full space-y-8">
         {checkoutAlert}
+        {supportAlert}
         <PageHeader
           eyebrow="início"
           title={`${greeting()}, ${tenant?.name ?? "bem-vindo"}`}
@@ -181,6 +196,7 @@ export default async function InicioPage({
   return (
     <div className="w-full space-y-6">
       {checkoutAlert}
+      {supportAlert}
 
       <PageHeader
         eyebrow="início"

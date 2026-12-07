@@ -1,6 +1,5 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getImpersonation } from "@/lib/impersonation";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { requestContext } from "@/modules/auth/attempts";
 import { diffFields, hasChanges } from "./diff";
@@ -79,7 +78,7 @@ export async function tryRecordAudit(input: RecordAuditInput): Promise<boolean> 
         actorId: actor.id,
         actorEmail: actor.email,
         actorRole: actor.role,
-        impersonated: actor.impersonated,
+        impersonated: false,
         event: input.event,
         kind: def.kind,
         targetType: input.target?.type ?? null,
@@ -164,15 +163,9 @@ type ResolvedActor = {
   email: string | null;
   role: string;
   tenantId: string | null;
-  impersonated: boolean;
 };
 
-/**
- * Quem está agindo. Personificação é resolvida aqui, e não pela sessão crua: o
- * que interessa à auditoria é que **o admin** fez aquilo na conta do cliente.
- * Registrar o dono da conta como autor de uma mudança feita pelo suporte é
- * exatamente o erro que uma trilha de auditoria existe para não cometer.
- */
+/** Identidade do ator autenticado ou informada por um fluxo de sistema. */
 async function resolveActor(explicit: RecordAuditInput["actor"]): Promise<ResolvedActor> {
   if (explicit) {
     return {
@@ -180,30 +173,23 @@ async function resolveActor(explicit: RecordAuditInput["actor"]): Promise<Resolv
       email: explicit.email ?? null,
       role: explicit.role ?? "SYSTEM",
       tenantId: null,
-      impersonated: false,
     };
   }
 
   try {
     const session = await auth();
     if (!session?.user) {
-      return { id: null, email: null, role: "SYSTEM", tenantId: null, impersonated: false };
+      return { id: null, email: null, role: "SYSTEM", tenantId: null };
     }
 
-    const impersonation =
-      session.user.role === "SUPERADMIN" ? await getImpersonation() : null;
-
     return {
-      // Ator é sempre o humano real (o admin), mesmo personificando; o tenant
-      // é o da conta em que ele está agindo.
       id: session.user.id ?? null,
       email: session.user.email ?? null,
       role: session.user.role ?? "OWNER",
-      tenantId: impersonation?.tenantId ?? session.user.tenantId ?? null,
-      impersonated: Boolean(impersonation),
+      tenantId: session.user.tenantId ?? null,
     };
   } catch {
-    return { id: null, email: null, role: "SYSTEM", tenantId: null, impersonated: false };
+    return { id: null, email: null, role: "SYSTEM", tenantId: null };
   }
 }
 
