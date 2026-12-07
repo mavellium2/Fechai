@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getImpersonation } from "@/lib/impersonation";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { requestContext } from "@/modules/auth/attempts";
 import { diffFields, hasChanges } from "./diff";
 import { AUDIT_EVENTS, eventDef, type AuditEvent } from "./events";
@@ -42,7 +43,7 @@ export type RecordAuditInput = {
    * do admin) e quando não há sessão (webhook, worker).
    */
   tenantId?: string | null;
-  /** Ator explícito para caminhos sem sessão (worker, webhook, cron). */
+  /** Ator explícito em rotinas de sistema ou para gravar só a identidade já autorizada. */
   actor?: { id?: string | null; email?: string | null; role?: string } | null;
 };
 
@@ -51,6 +52,11 @@ export type RecordAuditInput = {
  * para o console, não para o chamador.
  */
 export async function recordAudit(input: RecordAuditInput): Promise<void> {
+  await tryRecordAudit(input);
+}
+
+/** Permite que operações sensíveis exijam a gravação da trilha antes de continuar. */
+export async function tryRecordAudit(input: RecordAuditInput): Promise<boolean> {
   try {
     const def = eventDef(input.event);
     if (!def) {
@@ -58,7 +64,7 @@ export async function recordAudit(input: RecordAuditInput): Promise<void> {
       // no console e não grava, para a tabela não juntar chaves inventadas que
       // a tela não sabe rotular nem filtrar.
       console.error("[audit] evento desconhecido:", input.event);
-      return;
+      return false;
     }
 
     const actor = await resolveActor(input.actor);
@@ -87,8 +93,10 @@ export async function recordAudit(input: RecordAuditInput): Promise<void> {
         revertible: def.revertible === true,
       },
     });
-  } catch (error) {
-    console.error("[audit] não foi possível registrar o evento", input.event, error);
+    return true;
+  } catch {
+    logProtectedFailure("[audit] não foi possível registrar o evento");
+    return false;
   }
 }
 

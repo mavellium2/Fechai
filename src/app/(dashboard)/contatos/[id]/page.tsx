@@ -35,6 +35,7 @@ import { SendMessageDialog } from "../SendMessageDialog";
 import { ContactForm } from "./ContactForm";
 import { Links } from "./Links";
 import { Opportunities } from "./Opportunities";
+import { PrivacyExportForm } from "./PrivacyExportForm";
 import { RelationshipForm } from "./RelationshipForm";
 import { NoteForm, RemoveNote } from "./Notes";
 
@@ -51,13 +52,14 @@ const SECTIONS = [
   { key: "oportunidades", label: "Oportunidades", icon: "business" },
   { key: "perfil", label: "Perfil", icon: "profile" },
   { key: "ligacoes", label: "Ligações", icon: "relationship" },
+  { key: "privacidade", label: "Privacidade", icon: "security" },
 ] as const;
 
 const INTERESTS = NICHES.odontologia.specialties.map(({ value, label }) => ({ value, label }));
 
 export default async function ContatoPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ secao?: string | string[]; tipo?: string | string[] }>;
+  searchParams: Promise<{ secao?: string | string[]; tipo?: string | string[]; exportacao?: string | string[] }>;
 }) {
   const { tenantId, member } = await requirePagePermission("conversas:ver");
   const canAttend = hasPermission(member, "conversas:atender");
@@ -81,9 +83,16 @@ export default async function ContatoPage({ params, searchParams }: {
 
   const { lead } = contact;
   const name = lead.name?.trim() || "Sem nome";
+  const canExport = tenant?.status === "active" && !member.impersonating && hasPermission(member, "pacientes:lgpd");
+  const sections = SECTIONS.filter((item) => {
+    if (item.key === "oportunidades") return Boolean(contact.funnels);
+    if (item.key === "privacidade") return canExport;
+    return true;
+  });
+  const exportError = query.exportacao === "invalida" || query.exportacao === "indisponivel" ? query.exportacao : undefined;
   // `historico` é o endereço anterior da linha do tempo.
-  const asked = query.secao === "historico" ? "linha" : query.secao;
-  const section = SECTIONS.find((item) => item.key === asked && (item.key !== "oportunidades" || contact.funnels))?.key ?? "visao";
+  const asked = query.secao === "historico" ? "linha" : query.secao ?? (exportError ? "privacidade" : undefined);
+  const section = sections.find((item) => item.key === asked)?.key ?? "visao";
   const base = `/contatos/${lead.id}`;
   const referrer = contact.links.find((link) => link.kind === "referred" && !link.outgoing)?.other;
   const askedToStop = lead.conversation?.followUpReason === "stop";
@@ -104,7 +113,7 @@ export default async function ContatoPage({ params, searchParams }: {
         <SectionNav
           label="Seções do contato"
           current={section}
-          groups={[{ label: "Contato", items: SECTIONS.filter((item) => item.key !== "oportunidades" || contact.funnels)
+          groups={[{ label: "Contato", items: sections
             .map((item) => ({ ...item, href: item.key === "visao" ? base : `${base}?secao=${item.key}` })) }]}
         />
         <div className="min-w-0 space-y-4 lg:space-y-5">
@@ -163,6 +172,11 @@ export default async function ContatoPage({ params, searchParams }: {
           {section === "ligacoes" && (
             <Block title="Ligações" hint="Família, quem é responsável por quem e quem indicou.">
               <Links leadId={lead.id} links={contact.links} canAttend={canAttend} />
+            </Block>
+          )}
+          {section === "privacidade" && (
+            <Block title="Exportar dados do contato">
+              <PrivacyExportForm contactId={lead.id} error={exportError} />
             </Block>
           )}
         </div>

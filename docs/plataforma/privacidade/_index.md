@@ -3,6 +3,7 @@
 Documentação transversal do tratamento de dados no Fechai. O inventário inicial do SEG-18 registra os fluxos verificáveis no repositório e as evidências pendentes de operação, contratação e política de retenção.
 
 - [Inventário de dados e integrações](inventario.md)
+- [Exportação e atendimento ao titular](atendimento-titular.md)
 - [Roteiro de resposta a incidentes](incidentes.md)
 - [Política de privacidade pública](../../../src/app/(marketing)/privacidade/page.tsx)
 - [Permissões e isolamento](../../../src/lib/permissions.ts) · [Escopo por conta](../../../src/lib/tenant-scope.ts)

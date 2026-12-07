@@ -11,3 +11,4 @@
   - **Oportunidades** (só com o CRM com funis e `crm:ver`): abertas e encerradas, com nova, mover e editar para `crm:operar`.
   - **Perfil:** `ContactProfileFields` direto na página (quem só consulta vê os dados sem formulário), "Sobre o contato", "Pessoas atendidas", o resumo da conversa e **Relacionamento** (responsável, como chegou e **Não enviar disparos**).
   - **Ligações:** responsável por, parente e indicação, com busca do outro contato.
+  - **Privacidade:** exporta um JSON de revisão após a confirmação de que a clínica verificou a identidade do titular ou do representante. Aparece em conta ativa para quem tem `pacientes:lgpd` e acesso de leitura à ficha, fora da personificação. [Fluxo do titular](../../plataforma/privacidade/atendimento-titular.md)

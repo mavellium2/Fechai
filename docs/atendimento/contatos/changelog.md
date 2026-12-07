@@ -1,5 +1,9 @@
 # Contatos — Histórico
 
+## 2026-12-07 — Exportação individual para revisão
+
+A seção **Privacidade** na ficha baixa os dados locais selecionados do contato em JSON. A clínica confirma a verificação de identidade, revisa o arquivo e faz a entrega por canal seguro. A solicitação fica registrada na trilha. [Fluxo do titular](../../plataforma/privacidade/atendimento-titular.md)
+
 ## 2026-12-05 — Ficha do contato completa
 
 `/contatos/[id]` passou a abrir na **Visão geral** e ganhou **Linha do tempo** (antes Histórico, agora com conversa e disparos), **Oportunidades** (contas com CRM com funis) e **Ligações**. No Perfil entrou **Relacionamento**: responsável, como chegou e **Não enviar disparos**, que vale para disparos, pesquisa e follow-up ([domínio](domain.md)). Schema com acréscimos (`ContactLink`, `Lead.ownerUserId`, `optOutAt`, `optOutById`, novas origens): `db push` + `generate` nos dois processos.
