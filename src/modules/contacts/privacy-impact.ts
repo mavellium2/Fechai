@@ -3,8 +3,9 @@ import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import type { Member } from "@/lib/session";
 import { reminderSource } from "@/modules/scheduling/reminder-dispatch";
-import { appointmentWhereForUnits, leadWhereForUnits, unitsOfMember } from "@/modules/units/units";
-import { contactPrivacyWhere } from "./privacy-scope";
+import { appointmentWhereForUnits, leadWhereForUnits } from "@/modules/units/units";
+import { privacyPatientNameKey } from "./privacy-appointment";
+import { contactPrivacyWhere, readContactPrivacyUnitScope } from "./privacy-scope";
 
 const BATCH_SIZE = 250;
 
@@ -14,6 +15,8 @@ export type ContactPrivacyImpact = {
     messages: number;
     voiceReferences: number;
     appointments: number;
+    appointmentsWithUnconfirmedName: number;
+    appointmentReschedules: number;
     notes: number;
     opportunities: number;
     links: number;
@@ -22,7 +25,10 @@ export type ContactPrivacyImpact = {
     tasks: number;
     tags: number;
     stageTransitions: number;
+    adOrigins: number;
     insights: number;
+    conversationAssignments: number;
+    handoffNotices: number;
     knowledgeGapOccurrences: number;
     reportEvents: number;
     broadcastRecipients: number;
@@ -31,16 +37,6 @@ export type ContactPrivacyImpact = {
   };
   external: { whatsapp: boolean; googleCalendar: boolean; icloud: boolean; clinicorp: boolean; bitrix: boolean };
 };
-
-/** A contagem da prévia não inicializa ou altera a unidade principal. */
-async function readUnitScope(tenantId: string, member: Member) {
-  const ids = await unitsOfMember(tenantId, member.userId, member.teamRole);
-  if (!ids) return null;
-  const primary = await prisma.unit.findFirst({
-    where: { tenantId, isPrimary: true }, select: { id: true }, orderBy: { createdAt: "asc" },
-  });
-  return { ids, primaryId: primary?.id ?? "" };
-}
 
 /**
  * Conta os vínculos de uma ficha já autorizada pelo painel. A prévia devolve
@@ -52,9 +48,9 @@ export async function loadContactPrivacyImpact(
 ): Promise<ContactPrivacyImpact | null> {
   if (!tenantId || !member || member.tenantId !== tenantId || member.impersonating
     || !hasPermission(member, "conversas:ver") || !hasPermission(member, "pacientes:lgpd")) return null;
-  const units = await readUnitScope(tenantId, member);
+  const units = await readContactPrivacyUnitScope(tenantId, member);
   const { contact, conversation } = contactPrivacyWhere(tenantId, leadId, units);
-  const subject = await prisma.lead.findFirst({ where: contact, select: { originChannel: true } });
+  const subject = await prisma.lead.findFirst({ where: contact, select: { originChannel: true, name: true } });
   if (!subject) return null;
 
   const record = await prisma.conversation.findFirst({
@@ -75,8 +71,9 @@ export async function loadContactPrivacyImpact(
 
   const [
     messages, messageVoice, notes, opportunities, links, satisfactionResponses, satisfactionSurveys, surveyVoice,
-    tasks, tags, stageTransitions, insights, knowledgeGapOccurrences, reportEvents, campaignLinks,
-    whatsappMessage, bitrixLead, linked,
+    tasks, tags, stageTransitions, adOrigins, insights, conversationAssignments, handoffNotices,
+    knowledgeGapOccurrences, reportEvents, campaignLinks,
+    whatsappMessage, bitrixLead, appointmentReschedules, linked,
   ] = await Promise.all([
     prisma.message.count({ where: { conversation } }),
     prisma.message.count({ where: { conversation, audioUrl: { not: null } } }),
@@ -94,20 +91,26 @@ export async function loadContactPrivacyImpact(
     prisma.leadTask.count({ where: leadRecords }),
     prisma.leadTag.count({ where: leadRecords }),
     prisma.leadTransition.count({ where: leadRecords }),
+    prisma.leadAdOrigin.count({ where: leadRecords }),
     prisma.conversationInsight.count({ where: conversationRecords }),
+    prisma.conversationAssignment.count({ where: conversationRecords }),
+    prisma.handoffNotice.count({ where: conversationRecords }),
     prisma.knowledgeGapOccurrence.count({ where: { ...conversationRecords, gap: { tenantId } } }),
     prisma.reportEvent.count({ where: conversationRecords }),
     prisma.campaignLead.count({ where: { ...leadRecords, campaign: { tenantId } } }),
     prisma.message.findFirst({ where: { conversation, whatsappMessageId: { not: null } }, select: { id: true } }),
     prisma.bitrixSyncJob.findFirst({ where: { tenantId, kind: "lead", entityId: leadId }, select: { id: true } }),
-    readAppointmentLinks(tenantId, appointmentWhere, record?.id),
+    prisma.appointmentReschedule.count({ where: { tenantId, appointment: appointmentWhere } }),
+    readAppointmentLinks(tenantId, appointmentWhere, privacyPatientNameKey(subject.name), record?.id),
   ]);
 
   return {
     counts: {
       conversations: Number(Boolean(record)), messages, voiceReferences: messageVoice + surveyVoice,
-      appointments: linked.appointments, notes, opportunities, links, satisfactionResponses, satisfactionSurveys,
-      tasks, tags, stageTransitions, insights, knowledgeGapOccurrences, reportEvents, campaignLinks,
+      appointments: linked.appointments, appointmentsWithUnconfirmedName: linked.appointmentsWithUnconfirmedName,
+      appointmentReschedules, notes, opportunities, links, satisfactionResponses, satisfactionSurveys,
+      tasks, tags, stageTransitions, adOrigins, insights, conversationAssignments, handoffNotices,
+      knowledgeGapOccurrences, reportEvents, campaignLinks,
       broadcastRecipients: linked.broadcastRecipients, reminderDispatches: linked.reminderDispatches,
     },
     external: {
@@ -122,14 +125,14 @@ export async function loadContactPrivacyImpact(
   };
 }
 
-async function readAppointmentLinks(tenantId: string, where: Prisma.AppointmentWhereInput, conversationId?: string) {
+async function readAppointmentLinks(tenantId: string, where: Prisma.AppointmentWhereInput, registeredName: string | null, conversationId?: string) {
   const broadcast = { campaign: { tenantId }, isTest: false };
   const [broadcastRecipients, reminderDispatches] = conversationId ? await Promise.all([
     prisma.broadcastRecipient.count({ where: { ...broadcast, conversationId } }),
     prisma.reminderDispatch.count({ where: { tenantId, conversationId } }),
   ]) : [0, 0];
   const totals = {
-    appointments: 0, broadcastRecipients, reminderDispatches,
+    appointments: 0, appointmentsWithUnconfirmedName: 0, broadcastRecipients, reminderDispatches,
     googleCalendar: false, icloud: false, clinicorp: false, bitrix: false,
   };
   // Registros que já apontam para uma conversa são contados por esse vínculo.
@@ -142,7 +145,7 @@ async function readAppointmentLinks(tenantId: string, where: Prisma.AppointmentW
       where: { ...where, ...(after && { id: { gt: after } }) },
       take: BATCH_SIZE, orderBy: { id: "asc" },
       select: {
-        id: true, googleEventId: true, icloudEventUrl: true, clinicorpAppointmentId: true,
+        id: true, patientName: true, googleEventId: true, icloudEventUrl: true, clinicorpAppointmentId: true,
         clinicorpSync: { select: { tenantId: true } },
         _count: { select: { rescheduleHistory: { where: { tenantId, clinicorpAppointmentId: { not: null } } } } },
       },
@@ -151,6 +154,9 @@ async function readAppointmentLinks(tenantId: string, where: Prisma.AppointmentW
 
     const sourceKeys = [];
     for (const appointment of batch) {
+      if (!registeredName || privacyPatientNameKey(appointment.patientName) !== registeredName) {
+        totals.appointmentsWithUnconfirmedName++;
+      }
       totals.googleCalendar ||= Boolean(appointment.googleEventId);
       totals.icloud ||= Boolean(appointment.icloudEventUrl);
       totals.clinicorp ||= Boolean(appointment.clinicorpAppointmentId || appointment._count.rescheduleHistory)

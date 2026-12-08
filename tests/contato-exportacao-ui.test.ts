@@ -45,8 +45,10 @@ describe("prévia de eliminação na ficha de Contatos", () => {
   it("mostra contagens e somente as integrações detectadas", () => {
     const html = renderToStaticMarkup(createElement(PrivacyImpactPanel, { base, impact: {
       counts: {
-        conversations: 1, messages: 1234, voiceReferences: 2, appointments: 3, notes: 0,
-        opportunities: 0, links: 1, tasks: 0, tags: 0, stageTransitions: 1, insights: 0,
+        conversations: 1, messages: 1234, voiceReferences: 2, appointments: 3, appointmentsWithUnconfirmedName: 1,
+        appointmentReschedules: 0, notes: 0,
+        opportunities: 0, links: 1, tasks: 0, tags: 0, stageTransitions: 1, insights: 0, adOrigins: 0,
+        conversationAssignments: 1, handoffNotices: 1,
         knowledgeGapOccurrences: 0, reportEvents: 0, broadcastRecipients: 0, reminderDispatches: 1,
         campaignLinks: 0, satisfactionSurveys: 1, satisfactionResponses: 0,
       },
@@ -55,6 +57,9 @@ describe("prévia de eliminação na ficha de Contatos", () => {
 
     expect(html).toContain("1.234");
     expect(html).toContain("Agendamentos vinculados");
+    expect(html).toContain("Agendamentos com nome ausente ou divergente");
+    expect(html).toContain("Registros de origem por anúncio");
+    expect(html).toContain("Registros de transbordo");
     expect(html).toContain("<li>WhatsApp</li>");
     expect(html).toContain("<li>Clinicorp</li>");
     expect(html).not.toContain("Bitrix24");

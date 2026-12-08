@@ -55,6 +55,7 @@ model Tenant {
   /// O acesso de suporte a conversas e áudios exige autorização do Dono (SEG-19).
   supportConversationApprovalRequired Boolean @default(true)
   supportConversationRequests SupportConversationRequest[]
+  contactErasureRequests ContactErasureRequest[]
 
   // Cota de mensagens/mês: null = usa o teto do plano (`messagesPerMonth`).
   // Preenchido pelo superadmin em /admin/contas para dar um teto diferente do
@@ -1461,6 +1462,7 @@ model Lead {
   appointments  Appointment[]
   adOrigin      LeadAdOrigin?
   campaignLinks CampaignLead[]
+  erasureRequest ContactErasureRequest?
 
   @@unique([tenantId, id])
   @@index([ownerUserId])
@@ -2605,6 +2607,25 @@ model SupportConversationRequest {
 
   @@index([tenantId, id])
   @@index([tenantId, expiresAt])
+}
+
+enum ContactErasureReason {
+  TITULAR
+  REPRESENTANTE
+  OUTRO
+}
+
+/// Protocolo pendente da clínica. Guarda apenas o vínculo interno e o motivo categórico.
+model ContactErasureRequest {
+  tenantId    String
+  tenant      Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leadId      String
+  lead        Lead @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  protocol    String
+  reason      ContactErasureReason
+  requestedAt DateTime @default(now())
+
+  @@id([tenantId, leadId])
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

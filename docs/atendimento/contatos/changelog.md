@@ -1,5 +1,9 @@
 # Contatos — Histórico
 
+## 2026-12-08 — Protocolo de solicitação de eliminação
+
+A seção **Privacidade** passou a registrar o pedido para revisão. A ficha mostra protocolo, motivo e data. A prévia agora inclui atribuições, transbordos, origem de anúncio, remarcações e agendamentos com nome ausente ou divergente. [Solicitação de eliminação](../../plataforma/privacidade/eliminacao-titular.md)
+
 ## 2026-12-07 — Prévia de eliminação
 
 A seção **Privacidade** ganhou uma consulta de impacto com contagens do cadastro e vínculos detectados com integrações. A prévia apoia a análise de retenção, anonimização e remoção. [Prévia e decisões pendentes](../../plataforma/privacidade/eliminacao-titular.md)

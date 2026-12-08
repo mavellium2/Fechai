@@ -115,6 +115,20 @@ describe.skipIf(!testUrl)("direitos do titular no PostgreSQL", () => {
     ]);
     const conversation = await db.conversation.create({ data: { tenantId, leadId: subject.id, whatsappInstanceId: channel.id } });
     const otherConversation = await db.conversation.create({ data: { tenantId: outsider.tenantId, leadId: outside.id } });
+    await Promise.all([
+      db.leadAdOrigin.createMany({ data: [
+        { tenantId, leadId: subject.id, firstAdAt: new Date(), name: "nome do anúncio sintético" },
+        { tenantId: outsider.tenantId, leadId: outside.id, firstAdAt: new Date() },
+      ] }),
+      db.conversationAssignment.createMany({ data: [
+        { tenantId, conversationId: conversation.id, actorUserId: clinic.member.userId, via: "panel" },
+        { tenantId: outsider.tenantId, conversationId: otherConversation.id, actorUserId: outsider.member.userId, via: "panel" },
+      ] }),
+      db.handoffNotice.createMany({ data: [
+        { tenantId, conversationId: conversation.id, trigger: "agent" },
+        { tenantId: outsider.tenantId, conversationId: otherConversation.id, trigger: "agent" },
+      ] }),
+    ]);
     await db.message.createMany({ data: [
       { conversationId: conversation.id, role: "user", content: "frase do titular", audioUrl: "private:sample" },
       { conversationId: conversation.id, role: "system", content: "frase interna" },
@@ -141,6 +155,9 @@ describe.skipIf(!testUrl)("direitos do titular no PostgreSQL", () => {
       { tenantId, sourceKey: `appointment:${within.id}`, startsAt, minutesBefore: 30 },
       { tenantId: outsider.tenantId, sourceKey: `appointment:${within.id}`, startsAt, minutesBefore: 15 },
     ] });
+    await db.appointmentReschedule.create({
+      data: { tenantId, appointmentId: within.id, startsAt, endsAt, nextStartsAt: startsAt, nextEndsAt: endsAt },
+    });
     const campaign = await db.broadcastCampaign.create({ data: { tenantId, name: "envio sintético", phoneNumberId: "id", template: {} } });
     await db.broadcastRecipient.createMany({ data: [
       { campaignId: campaign.id, row: 1, phone: subject.phone, parameters: {}, content: "sem vínculo" },
@@ -161,11 +178,13 @@ describe.skipIf(!testUrl)("direitos do titular no PostgreSQL", () => {
     expect(preview).toMatchObject({
       counts: {
         conversations: 1, messages: 2, voiceReferences: 1, appointments: 1, links: 0,
+        appointmentsWithUnconfirmedName: 1, appointmentReschedules: 1,
+        adOrigins: 1, conversationAssignments: 1, handoffNotices: 1,
         satisfactionResponses: 1, satisfactionSurveys: 1, broadcastRecipients: 1, reminderDispatches: 2,
       },
       external: { whatsapp: true, icloud: true, googleCalendar: false, clinicorp: false, bitrix: false },
     });
-    expect(JSON.stringify(preview)).not.toMatch(/Pessoa sintética|frase|private:|example\.test|55119/);
+    expect(JSON.stringify(preview)).not.toMatch(/Pessoa sintética|nome do anúncio|frase|private:|example\.test|55119/);
     expect(await db.whatsappInstance.findUnique({ where: { id: legacy.id, tenantId }, select: { unitId: true } }))
       .toEqual({ unitId: null });
   }, 30_000);

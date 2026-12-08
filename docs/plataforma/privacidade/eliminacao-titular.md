@@ -1,14 +1,22 @@
-# Prévia de eliminação de dados do titular
+# Solicitação de eliminação de dados do titular
 
 A prévia do SEG-15 fica em **Contatos → ficha do contato → Privacidade**. Ela serve para a clínica estimar o trabalho de revisão antes de decidir como tratar a solicitação. A consulta usa um cadastro por vez, dentro da conta e das unidades autorizadas para a pessoa que opera a ficha, com `pacientes:lgpd`, acesso de leitura e sessão fora da personificação.
 
 A prévia lê o banco local e exibe contagens de registros e sinais de vínculos externos. Ela preserva os dados e as filas, e a conferência no serviço externo fica com a equipe responsável. Contagens de referências de áudio podem apontar para o mesmo arquivo. Uma integração sem sinal na prévia ainda pode guardar cópias, por exemplo após a remoção de um vínculo local. Gere a prévia novamente se o pedido avançar para aprovação, pois os dados podem mudar.
+
+## Registrar o protocolo
+
+Na mesma aba, escolha o motivo, confirme a verificação da identidade ou da representação e registre a solicitação. A ficha passa a exibir o protocolo, a data e o motivo. A operação registra um único protocolo por ficha e o mantém se a solicitação for reenviada.
+
+O cadastro fica disponível enquanto o pedido está em revisão. A trilha registra o protocolo e o motivo categórico no evento `privacy.contact_erasure_requested`. Use o protocolo no acompanhamento restrito da clínica, onde ficam as evidências e a decisão de tratamento.
 
 ## Preparar a solicitação
 
 1. Verifique a identidade e a representação pelo canal da clínica e registre o protocolo com acesso restrito. Identifique os cadastros, o período e os dados efetivamente abrangidos pelo pedido. [Atendimento ao titular](atendimento-titular.md)
 2. Confira cadastros alternativos e contatos que compartilham telefone. O contato que conversa pelo número pode ser o responsável por outra pessoa atendida. Revise as consultas, ligações, mensagens e notas relacionadas para distinguir os dados de cada pessoa. Use a confirmação de identidade e os vínculos dos registros em conjunto. [Domínio de Contatos](../../atendimento/contatos/domain.md)
 3. Use as linhas abaixo para encaminhar cada grupo ao responsável pelo sistema. Registre a decisão e as exceções antes de qualquer alteração. A prévia é a referência inicial para essa análise.
+
+A prévia inclui atribuições, transbordos, origem de anúncio e remarcações. A contagem de agendamentos com nome ausente ou divergente ajuda a localizar casos que precisam de identificação manual. A clínica também confere os demais agendamentos pelo vínculo e pela identidade verificada.
 
 ## Matriz para decisão
 

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { Member } from "@/lib/session";
 import { attendanceOf, parseKind, situationOf } from "@/modules/scheduling/dimensions";
 import { appointmentWhereForUnits, memberUnitScope } from "@/modules/units/units";
+import { privacyPatientNameKey } from "./privacy-appointment";
 import { contactPrivacyWhere } from "./privacy-scope";
 
 const PAGE_SIZE = 250;
@@ -35,10 +36,6 @@ async function* exportRows<T extends ExportRow>(
   return { count, pending };
 }
 
-/** A pessoa atendida pode ser outra, mesmo quando a consulta está ligada ao contato. */
-const patientKey = (name: string | null) =>
-  name?.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR") || null;
-
 export async function prepareContactPrivacyExport(
   tenantId: string, member: Member, leadId: string,
 ): Promise<ContactPrivacyExport | null> {
@@ -61,7 +58,7 @@ export async function prepareContactPrivacyExport(
     select: { updatedAt: true, closedAt: true, lastInboundAt: true, followUpReason: true },
   });
 
-  const registeredName = patientKey(lead.name);
+  const registeredName = privacyPatientNameKey(lead.name);
   const contact = { ...lead, optedOut: Boolean(lead.optOutAt) || conversation?.followUpReason === "stop" };
   async function* chunks() {
     yield "{\n\"metadata\":" + JSON.stringify({
@@ -110,7 +107,7 @@ export async function prepareContactPrivacyExport(
           attendance: true, confirmedAt: true, rescheduledAt: true, createdAt: true,
         },
       });
-    }, (row) => registeredName && patientKey(row.patientName) === registeredName ? {
+    }, (row) => registeredName && privacyPatientNameKey(row.patientName) === registeredName ? {
       startsAt: row.startsAt, endsAt: row.endsAt, status: situationOf(row), kind: parseKind(row.kind),
       attendance: attendanceOf(row), confirmedAt: row.confirmedAt, rescheduledAt: row.rescheduledAt, createdAt: row.createdAt,
     } : null);

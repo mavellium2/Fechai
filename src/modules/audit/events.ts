@@ -91,6 +91,7 @@ export const AUDIT_EVENTS = {
   // ── conversa (SEG-08): o envio fica com autor, nunca com o texto ──────
   "conversation.message_sent": { label: "Enviou uma mensagem a um contato", kind: "create", group: "contatos" },
   "contacts.privacy_export_requested": { label: "Solicitou a exportação de dados de um contato", kind: "access", group: "contatos" },
+  "privacy.contact_erasure_requested": { label: "Registrou pedido de eliminação de dados de um contato", kind: "create", group: "contatos" },
 
   // ── conta (o cliente mexendo na própria conta) ────────────────────────
   "account.created": { label: "Conta criada", kind: "create", group: "conta" },
