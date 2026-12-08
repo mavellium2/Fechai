@@ -34,7 +34,8 @@ import { dueReminders, isReminderSendDay, loadAccountScheduleConfigs, reminderDu
  * Confirmações das consultas diretas do Clinicorp. Mesmo calendário de regras
  * da agenda local; consultas espelhadas usam a fila local e a mesma chave.
  * QR sem histórico só com opt-in da conta e categoria explicitamente autorizada.
- * Canal conhecido do paciente nunca muda. Claim precede POST; resultado incerto
+ * Canal conhecido do paciente nunca muda; conversa do QR sem resposta dele ainda
+ * não firmou canal e recebe o template da Meta. Claim precede POST; resultado incerto
  * aguarda conferência e não autoriza uma segunda tentativa automática.
  */
 
@@ -107,17 +108,23 @@ async function channelsFor(tenantId: string, cfg: ScheduleConfig, preferredInsta
   return channels;
 }
 
-/** Preserva o canal do contato; primeiro QR exige a opção específica da conta. */
+/**
+ * Preserva o canal do contato; primeiro QR exige a opção específica da conta.
+ * Conversa do QR em que o paciente nunca respondeu (só disparos ou mensagens
+ * recuperadas) não firmou canal: vai pelo template da Meta, como paciente novo,
+ * em vez de ficar sem confirmação. A conversa continua do QR.
+ */
 export function chooseClinicorpReminderChannel(
   channels: Channels,
   conversation: { lastInboundAt: Date | null; whatsappProvider: string | null } | null | undefined,
   allowQr = false,
 ): Channel | null {
   if (conversation?.whatsappProvider === "meta") return channels.meta ?? null;
-  if (conversation?.whatsappProvider === "evolution") {
-    return conversation.lastInboundAt || allowQr ? channels.evolution ?? null : null;
+  if (conversation?.lastInboundAt || allowQr) {
+    // QR firmado (ou autorizado) fora do ar não migra para a Meta.
+    if (conversation?.whatsappProvider === "evolution") return channels.evolution ?? null;
+    if (channels.evolution) return channels.evolution;
   }
-  if (channels.evolution && (conversation?.lastInboundAt || allowQr)) return channels.evolution;
   return channels.meta ?? null;
 }
 

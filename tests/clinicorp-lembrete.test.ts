@@ -524,18 +524,38 @@ describe("com as duas conexões (QR e Meta) de pé", () => {
     });
   });
 
-  it("conversa do QR sem entrada não migra para Meta silenciosamente", async () => {
-    // Paciente do QR sem `lastInboundAt` (nunca escreveu) vai pela Meta, mas a
-    // conversa dele continua sendo do QR até ele responder por lá.
+  it("conversa do QR em que o paciente nunca respondeu recebe o template pela Meta", async () => {
+    // Só disparos ou mensagens recuperadas: o QR não firmou canal. A conversa
+    // continua do QR; o QR não faz primeiro contato.
     db.lead.findFirst.mockResolvedValue(contato({ lastInboundAt: null }));
-    conversations.getOrCreateConversation.mockResolvedValue({
-      lead: {}, conversation: { id: "conversa-1", whatsappProvider: "evolution" },
-    });
 
-    await scanAndSendClinicorpReminders(AGORA);
+    const result = await scanAndSendClinicorpReminders(AGORA);
 
-    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ sent: 1, firstContactSkipped: 0 });
+    expect(meta.sendBroadcastTemplate).toHaveBeenCalledOnce();
+    expect(evolution.sendMessage).not.toHaveBeenCalled();
     expect(db.conversation.update).not.toHaveBeenCalled();
+  });
+
+  it("conversa do QR sem resposta e Meta parada: fica sem canal, nunca primeiro contato pelo QR", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([QR, { ...META, status: "disconnected" }]);
+    db.lead.findFirst.mockResolvedValue(contato({ lastInboundAt: null }));
+
+    const result = await scanAndSendClinicorpReminders(AGORA);
+
+    expect(result).toMatchObject({ sent: 0, firstContactSkipped: 1 });
+    expect(evolution.sendMessage).not.toHaveBeenCalled();
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+
+  it("quem já respondeu pelo QR, com o QR parado, não migra para a Meta", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([{ ...QR, status: "disconnected" }, META]);
+    db.lead.findFirst.mockResolvedValue(contato());
+
+    const result = await scanAndSendClinicorpReminders(AGORA);
+
+    expect(result).toMatchObject({ sent: 0, firstContactSkipped: 1 });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
   });
 });
 

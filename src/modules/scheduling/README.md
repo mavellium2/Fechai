@@ -1020,7 +1020,10 @@ conversou com o número da clínica.
   Sem histórico, somente a opção explícita `clinicorpQrEnabled`, com categoria
   autorizada por ID e declaração da clínica (ver revisão de 09/10 abaixo).
 - **Duas conexões**: preserva o canal conhecido. Contato da Meta não migra para
-  QR; QR desconectado não migra para Meta. Sem canal, bloqueia com motivo.
+  QR; quem já respondeu pelo QR não migra para Meta, nem com o QR desconectado.
+  Conversa do QR em que o paciente **nunca respondeu** (só disparos ou histórico
+  recuperado) não firmou canal: recebe o template da Meta, como paciente novo, e
+  a conversa continua do QR (08/12/2026). Sem canal, bloqueia com motivo.
   Resultado incerto nunca repete, independentemente do provedor.
 
 Outras regras:
