@@ -713,3 +713,48 @@ describe("campanha que pausa os lembretes de todos (evento)", () => {
     expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
   });
 });
+
+describe("quem remarcou, desmarcou ou faltou não recebe confirmação", () => {
+  it("não envia para a consulta com a etiqueta remarcou e registra o motivo", async () => {
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", items: [consulta({ tags: ["Remarcou"] })], skipped: 0 });
+    expect(await scanAndSendClinicorpReminders(AGORA)).toMatchObject({ sent: 0, scanned: 1 });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(blockReminder).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: `clinicorp:${consulta().id}` }), expect.stringContaining("remarcou"));
+  });
+
+  it("não envia para quem desmarcou nem para quem está com status Faltou", async () => {
+    for (const item of [consulta({ tags: ["Desmarcou"] }), consulta({ statusType: "MISSED" })]) {
+      expect(await sendClinicorpConfirmation(CONTA, item, parseScheduleConfig(config), { now: AGORA })).toMatchObject({ sent: false, reason: "patient" });
+    }
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(vi.mocked(blockReminder).mock.calls.map(([, reason]) => reason)).toEqual([
+      expect.stringContaining("desmarcou"), expect.stringContaining("Faltou"),
+    ]);
+  });
+
+  it("não envia se a etiqueta foi posta depois que a confirmação foi agendada", async () => {
+    // A varredura leu a consulta sem etiqueta; a releitura antes do envio já tem.
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", items: [consulta({ tags: ["Desmarcou"] })], skipped: 0 });
+    expect(await sendClinicorpConfirmation(CONTA, consulta({ tags: [] }), parseScheduleConfig(config), { now: AGORA }))
+      .toMatchObject({ sent: false, reason: "patient", detail: expect.stringContaining("desmarcou") });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(finishReminder).toHaveBeenCalledWith(expect.anything(), "blocked", { reason: expect.stringContaining("Desmarcou") });
+    expect(db.clinicorpReminder.upsert).not.toHaveBeenCalled();
+  });
+
+  it("espera quando não deu para conferir o status da consulta", async () => {
+    expect(await sendClinicorpConfirmation(CONTA, consulta({ statusUnchecked: true }), parseScheduleConfig(config), { now: AGORA }))
+      .toMatchObject({ sent: false, reason: "patient" });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+
+  it("outras etiquetas não impedem a confirmação", async () => {
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", items: [consulta({ tags: ["Inicio tratamento-Contrat"] })], skipped: 0 });
+    expect(await scanAndSendClinicorpReminders(AGORA)).toMatchObject({ sent: 1 });
+  });
+
+  it("registrar que a equipe já tratou continua possível", async () => {
+    expect(await sendClinicorpConfirmation(CONTA, consulta({ tags: ["remarcou"] }), parseScheduleConfig(config), { now: AGORA, operation: "manual", userId: "u1" }))
+      .toEqual({ sent: false, reason: "manual" });
+  });
+});

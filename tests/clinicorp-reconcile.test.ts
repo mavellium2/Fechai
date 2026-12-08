@@ -28,6 +28,7 @@ vi.mock("@/modules/scheduling/icloud", () => icloud);
 import {
   decideReconcile,
   reconcileMirroredAppointments,
+  reminderSkipReason,
   reminderVerdict,
   resetReconcileCache,
   type MirroredAppointment,
@@ -189,6 +190,16 @@ describe("reconcileMirroredAppointments", () => {
 
     expect(result).toMatchObject({ status: "ok", moved: 0, canceled: 0 });
     expect(result.status === "ok" && result.missing.has("appt-lucimar")).toBe(true);
+    expect(db.appointment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("etiqueta remarcou no Clinicorp: aponta o motivo para o lembrete não sair", async () => {
+    rows(local(), local({ id: "appt-outra", clinicorpAppointmentId: "555" }));
+    const read = vi.fn(async () => agenda([remote({ tags: ["remarcou"] }), remote({ id: "555" })]));
+    const result = await reconcileMirroredAppointments("t1", TZ, AGORA, { read });
+
+    expect(reminderSkipReason(result, "appt-gilberto")).toContain("remarcou");
+    expect(reminderSkipReason(result, "appt-outra")).toBeNull();
     expect(db.appointment.updateMany).not.toHaveBeenCalled();
   });
 

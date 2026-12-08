@@ -842,7 +842,7 @@ Outras regras do botão:
 
 Endpoints úteis ainda não usados: `/appointment/change_status` (marcar
 comparecimento aqui refletir lá; `/appointment/status_list` já é lido pelo
-relatório mensal),
+relatório mensal e pela agenda dos lembretes),
 `/business/list_available_times` (oferecer os slots reais da clínica em vez de
 derivar do expediente configurado no fechai).
 
@@ -1069,6 +1069,28 @@ nada**: o lembrete é bloqueado com o motivo visível na agenda
 ou consulta alterada há menos de 15 min: nada é concluído e o lembrete espera a
 próxima volta. Envio explícito de uma consulta só (`target`) não espera a
 conferência. Sem schema novo. Testes: `tests/clinicorp-reconcile.test.ts`.
+
+### Remarcou, desmarcou ou faltou: sem confirmação (08/12/2026)
+
+A recepção marca no Clinicorp quem remarcou ou desmarcou com **etiquetas**
+(`tags[].Name` da consulta, ex.: "remarcou", "Desmarcou") e quem faltou com o
+**status** Faltou (`StatusId` → `Type: "MISSED"` em `/appointment/status_list`).
+`fetchAgenda` lê os dois para cada consulta (`tags`, `statusType`); a lista de
+status fica 10 min no cache, como os profissionais. `clinicorp-skip.ts` decide:
+etiqueta com remarc/desmarc/faltou (sem caixa e acento) ou status `MISSED`
+**não recebe confirmação**, e o motivo fica no disparo (`blocked`, visível na
+agenda). Vale nos dois caminhos: consultas só do Clinicorp
+(`clinicorp-reminders.ts`, na varredura e de novo na releitura logo antes do
+envio, então a etiqueta posta depois do agendamento também barra) e consultas
+espelhadas (`reconcileMirroredAppointments` devolve `skips`). Consulta com status
+mas sem a lista de status legível espera a próxima volta. `blocked` não é final:
+se a etiqueta sair, o disparo volta a valer. Registrar que a equipe já tratou
+continua possível. Sem schema novo. Testes: `tests/clinicorp-sem-confirmacao.test.ts`
+e os casos novos em `tests/clinicorp-lembrete.test.ts`.
+
+A lista de status vem dentro de `{ list: [...] }`. O relatório mensal esperava a
+lista solta e falhava com "lista de status inválida"; `clinicorpStatusRows`
+aceita os dois formatos.
 
 ### Cancelamento preservado nas observações (07/10/2026)
 

@@ -800,6 +800,19 @@ export type ClinicorpReportData = {
   statusTypes: { type: string; description: string }[];
 };
 
+/** `/appointment/status_list` devolve `{ list: [...] }`; a lista solta continua aceita. */
+function clinicorpStatusRows(data: unknown): unknown[] | null {
+  if (Array.isArray(data)) return data;
+  const list = data && typeof data === "object" ? (data as { list?: unknown }).list : undefined;
+  return Array.isArray(list) ? list : null;
+}
+
+/** Id numérico do Clinicorp como texto; fora da precisão segura vira null. */
+function clinicorpNumericId(value: unknown): string | null {
+  return typeof value === "string" && /^\d+$/.test(value) ? value
+    : typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+}
+
 /** Leitura para comparecimento, sem alterar a agenda local ou enviar mensagens. */
 export async function readClinicorpReport(tenantId: string, from: string, to: string): Promise<ClinicorpReportData> {
   let integrationState: ClinicorpIntegrationState = "unavailable";
@@ -830,12 +843,12 @@ export async function readClinicorpReport(tenantId: string, from: string, to: st
       call<unknown>(integration, "/appointment/status_list"),
     ]);
     if (!statuses.ok) return unavailable(requestError("lista de status", statuses));
-    if (!Array.isArray(statuses.data)) return unavailable("O Clinicorp não devolveu uma lista de status válida. Tente importar os dados novamente.");
-    const safeId = (value: unknown): string | null => typeof value === "string" && /^\d+$/.test(value) ? value
-      : typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+    const statusList = clinicorpStatusRows(statuses.data);
+    if (!statusList) return unavailable("O Clinicorp não devolveu uma lista de status válida. Tente importar os dados novamente.");
+    const safeId = clinicorpNumericId;
     const mapping = new Map<string, string>();
     let invalidStatuses = false;
-    for (const raw of statuses.data) {
+    for (const raw of statusList) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) { invalidStatuses = true; continue; }
       const row = raw as Record<string, unknown>;
       const id = safeId(row.id);
@@ -886,6 +899,12 @@ export type ClinicorpAgendaItem = {
   category?: string | null;
   /** Cancelada continua visível, mas não ocupa vaga nem recebe lembrete. */
   canceled?: boolean;
+  /** Nomes das etiquetas da consulta no Clinicorp (ex.: "remarcou"). */
+  tags?: string[];
+  /** Tipo do status da consulta (ex.: `MISSED` para Faltou). Null sem status. */
+  statusType?: string | null;
+  /** A consulta tem status, mas a lista de status do Clinicorp não pôde ser lida. */
+  statusUnchecked?: boolean;
 };
 
 /** Rótulo da tela para consulta sem nome — nunca vai numa mensagem ao paciente. */
@@ -1072,6 +1091,7 @@ const AGENDA_CACHE_MAX = 300;
 type AgendaCache = {
   agenda: Map<string, { at: number; ttl: number; value: Promise<ClinicorpAgenda> }>;
   professionals: Map<string, { at: number; names: Map<string, string> }>;
+  statuses: Map<string, { at: number; types: Map<string, string> }>;
 };
 
 /**
@@ -1081,14 +1101,15 @@ type AgendaCache = {
  */
 function agendaCache(): AgendaCache {
   const g = globalThis as unknown as { __clinicorpAgendaCache?: AgendaCache };
-  g.__clinicorpAgendaCache ??= { agenda: new Map(), professionals: new Map() };
+  g.__clinicorpAgendaCache ??= { agenda: new Map(), professionals: new Map(), statuses: new Map() };
+  g.__clinicorpAgendaCache.statuses ??= new Map();
   return g.__clinicorpAgendaCache;
 }
 
 /** Esquece o que foi lido de uma conta (ou de todas) — nova credencial, desconexão, testes. */
 export function clearClinicorpAgendaCache(tenantId?: string): void {
   const cache = agendaCache();
-  for (const store of [cache.agenda, cache.professionals]) {
+  for (const store of [cache.agenda, cache.professionals, cache.statuses]) {
     for (const key of [...store.keys()]) {
       if (!tenantId || key.startsWith(`${tenantId}|`)) store.delete(key);
     }
@@ -1114,6 +1135,39 @@ async function professionalNames(integration: ClinicorpIntegration): Promise<Map
   return names;
 }
 
+/**
+ * Id → tipo dos status de consulta (`MISSED` é o "Faltou"). Muda quase nunca:
+ * fica no cache como os profissionais. Falha devolve null e não entra no cache.
+ */
+async function statusTypes(integration: ClinicorpIntegration): Promise<Map<string, string> | null> {
+  const store = agendaCache().statuses;
+  const key = `${integration.tenantId}|${integration.subscriberId}`;
+  const hit = store.get(key);
+  if (hit && Date.now() - hit.at < PROFESSIONALS_CACHE_MS) return hit.types;
+
+  const res = await call<unknown>(integration, "/appointment/status_list", { timeoutMs: AGENDA_TIMEOUT_MS });
+  const rows = res.ok ? clinicorpStatusRows(res.data) : null;
+  if (!rows) return null;
+  const types = new Map<string, string>();
+  for (const raw of rows) {
+    if (!raw || typeof raw !== "object") continue;
+    const { id, Type } = raw as Record<string, unknown>;
+    const statusId = clinicorpNumericId(id);
+    if (statusId && typeof Type === "string" && Type.trim()) types.set(statusId, Type.trim());
+  }
+  store.set(key, { at: Date.now(), types });
+  return types;
+}
+
+/** Nomes das etiquetas (`tags: [{ Name }]`) de uma consulta. */
+function clinicorpTagNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((tag) => {
+    const name = tag && typeof tag === "object" ? (tag as Record<string, unknown>).Name : null;
+    return typeof name === "string" && name.trim() ? [name.trim()] : [];
+  });
+}
+
 /** A chamada de fato. Nunca rejeita: a promessa fica no cache. */
 async function fetchAgenda(
   integration: ClinicorpIntegration,
@@ -1122,13 +1176,15 @@ async function fetchAgenda(
   timeZone: string,
 ): Promise<ClinicorpAgenda> {
   try {
-    const [agenda, names] = await Promise.all([
+    const [agenda, names, statuses] = await Promise.all([
       call<unknown>(integration, "/appointment/list", {
         query: { from, to, businessId: integration.businessId ?? undefined, includeCanceled: "X" },
         timeoutMs: AGENDA_TIMEOUT_MS,
       }),
       // Só dá nome ao profissional; se falhar, as consultas aparecem sem ele.
       professionalNames(integration),
+      // Só serve para os lembretes conferirem o "Faltou"; a agenda sai sem ele.
+      statusTypes(integration).catch(() => null),
     ]);
     if (!agenda.ok) return { status: "error", error: agenda.error };
     if (!Array.isArray(agenda.data)) return { status: "error", error: "O Clinicorp não devolveu uma agenda válida." };
@@ -1152,6 +1208,7 @@ async function fetchAgenda(
       const endsAt = typeof r.toTime === "string" ? parseLocalDateTime(day, r.toTime, timeZone) : null;
 
       const professionalId = String(r.Dentist_PersonId ?? "");
+      const statusId = clinicorpNumericId(r.StatusId);
       items.push({
         id,
         startsAt,
@@ -1167,6 +1224,9 @@ async function fetchAgenda(
             ? String(r.CategoryId) : null,
         category: text(r.CategoryDescription),
         canceled: r.Canceled === "X",
+        tags: clinicorpTagNames(r.tags),
+        statusType: statusId ? statuses?.get(statusId) ?? null : null,
+        ...(statusId && !statuses ? { statusUnchecked: true } : {}),
       });
     }
     items.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());

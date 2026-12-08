@@ -19,9 +19,11 @@ import { tenantClinicorpBusinesses } from "../../src/modules/units/units";
 import {
   MISSING_IN_CLINICORP_REASON,
   reconcileMirroredAppointments,
+  reminderSkipReason,
   reminderVerdict,
   type ReconcileResult,
 } from "../../src/modules/scheduling/clinicorp-reconcile";
+import { clinicorpConfirmationSkip } from "../../src/modules/scheduling/clinicorp-skip";
 import { loadCampaignReminderOverrides, loadReminderOverrides, loadReminderPauses } from "../../src/modules/campaigns/active";
 import { activePause, pausedDue, reminderPausedBy, type ReminderPause } from "../../src/modules/campaigns/reminder-pause";
 import type { CampaignRules } from "../../src/modules/campaigns/rules";
@@ -382,6 +384,9 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
       const verdict = reminderVerdict(reconciled.get(appt.tenantId), appt.id);
       if (verdict === "wait") continue;
       if (verdict === "missing") { await blockReminder(dispatchKey, MISSING_IN_CLINICORP_REASON); continue; }
+      // Remarcou, desmarcou ou faltou no Clinicorp: não confirma.
+      const skip = reminderSkipReason(reconciled.get(appt.tenantId), appt.id);
+      if (skip) { await blockReminder(dispatchKey, skip); continue; }
     }
     const handled = await reminderAlreadyHandled(dispatchKey);
     if (handled) { await markSent(appt, closing, handled.acceptedAt); continue; }
@@ -446,6 +451,8 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
         await finishReminder(claim, "blocked", { reason: "A consulta mudou ou não pôde ser conferida no Clinicorp." });
         continue;
       }
+      const verifiedSkip = clinicorpConfirmationSkip(verified);
+      if (verifiedSkip) { await finishReminder(claim, "blocked", { reason: verifiedSkip }); continue; }
     }
     if (!target && appt.leadId && parseReminderOverride(appt.reminderOverride) === null) {
       // A conta e a consulta podem estar intactas mesmo se a regra da campanha

@@ -26,6 +26,13 @@ describe("leitura de comparecimento Clinicorp", () => {
     expect(url.searchParams.get("businessId")).toBe("123"); expect(url.searchParams.get("includeCanceled")).toBe("X");
     expect(init.headers.Authorization).toBe(`Basic ${Buffer.from("user:token").toString("base64")}`);
   });
+  it("aceita a lista de status dentro de { list }, formato atual do Clinicorp", async () => {
+    fetchMock.mockImplementation(async (url: URL) => url.pathname.endsWith("status_list")
+      ? json({ list: [{ id: 5013495510990848, Type: "MISSED", Description: "8-Faltou" }] })
+      : json([{ id: "10", StatusId: 5013495510990848, ItemType: "APPOINTMENT" }]));
+    const result = await readClinicorpReport("tenant", "2026-09-01", "2026-09-30");
+    expect(result).toMatchObject({ available: true, appointments: [{ id: "10", statusType: "MISSED", canceled: false }] });
+  });
   it("integração desligada não faz chamadas", async () => {
     db.calendarFeatures.findUnique.mockResolvedValue({ clinicorpEnabled: false });
     expect(await readClinicorpReport("tenant", "2026-09-01", "2026-09-30")).toMatchObject({ available: false, integrationState: "disabled" }); expect(fetchMock).not.toHaveBeenCalled();

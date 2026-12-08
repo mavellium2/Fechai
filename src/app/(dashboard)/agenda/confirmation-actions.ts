@@ -41,6 +41,7 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
         revalidatePath("/agenda");
         if (result.sent) return { ok: true, info: "Envio aceito pelo WhatsApp. Acompanhe a entrega na agenda." };
         if (result.reason === "manual") return { ok: true, info: "Confirmação registrada. O automático deste momento foi dispensado." };
+        if ("detail" in result && result.detail) return { ok: false, error: result.detail, code: "validation" };
         const messages: Record<string, string> = { handled: "Este lembrete já foi tratado ou exige conferência do envio anterior.",
           busy: "Este lembrete está sendo enviado. Atualize o status antes de agir.", type: "Esta categoria não foi autorizada para confirmação.",
           outside_window: "Esta confirmação só pode ser enviada no dia previsto. A confirmação da véspera não é enviada no dia da consulta.",

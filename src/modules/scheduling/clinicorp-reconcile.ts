@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { listClinicorpAgenda, type ClinicorpAgenda, type ClinicorpAgendaItem } from "./clinicorp";
+import { clinicorpConfirmationSkip } from "./clinicorp-skip";
 import { deleteEventFromGoogle, pushEventToGoogle } from "./google";
 import { deleteIcloudEvent, updateIcloudEvent } from "./icloud";
 import { dayKeyInZone, timeInZone } from "./time";
@@ -88,6 +89,8 @@ export type ReconcileResult =
       missing: Set<string>;
       /** Ids locais que não deu para conferir agora: esperar a próxima volta. */
       unverified: Set<string>;
+      /** Ids locais que não recebem confirmação (remarcou, desmarcou, faltou) → motivo. */
+      skips?: Map<string, string>;
     };
 
 /** O que a varredura de lembretes faz com uma consulta espelhada. */
@@ -97,6 +100,11 @@ export function reminderVerdict(result: ReconcileResult | undefined, appointment
   if (result.missing.has(appointmentId)) return "missing";
   if (result.unverified.has(appointmentId)) return "wait";
   return "send";
+}
+
+/** Motivo para não confirmar uma consulta espelhada, lido na mesma conferência. */
+export function reminderSkipReason(result: ReconcileResult | undefined, appointmentId: string): string | null {
+  return result?.status === "ok" ? result.skips?.get(appointmentId) ?? null : null;
 }
 
 export const MISSING_IN_CLINICORP_REASON =
@@ -158,8 +166,12 @@ async function run(
     let canceled = 0;
     const missing = new Set<string>();
     const unverified = new Set<string>();
+    const skips = new Map<string, string>();
     for (const local of locals) {
-      const decision = decideReconcile(local, byId.get(local.clinicorpAppointmentId), { readComplete, now });
+      const remote = byId.get(local.clinicorpAppointmentId);
+      const decision = decideReconcile(local, remote, { readComplete, now });
+      const skip = remote && !remote.canceled ? clinicorpConfirmationSkip(remote) : null;
+      if (skip) skips.set(local.id, skip);
       if (decision.kind === "moved") {
         if (await applyMove(tenantId, timezone, local, decision.startsAt, decision.endsAt, now)) moved++;
       } else if (decision.kind === "canceled") {
@@ -170,7 +182,7 @@ async function run(
     if (moved || canceled || missing.size) {
       console.log(`[clinicorp] conta=${tenantId} remarcadas=${moved} canceladas=${canceled} ausentes=${missing.size}`);
     }
-    return { status: "ok", moved, canceled, missing, unverified };
+    return { status: "ok", moved, canceled, missing, unverified, skips };
   } catch (err) {
     console.error("[clinicorp] conferir consultas espelhadas falhou", err);
     return { status: "unavailable", error: "Não foi possível conferir as consultas com o Clinicorp." };

@@ -10,6 +10,7 @@ import {
   listClinicorpCategories,
   type ClinicorpAgendaItem,
 } from "../../src/modules/scheduling/clinicorp";
+import { clinicorpConfirmationSkip } from "../../src/modules/scheduling/clinicorp-skip";
 import { clinicorpReminderFor, DEFAULT_REMINDER_MINUTES, isReminderTypeAllowed, renderReminder, type ScheduleConfig } from "../../src/modules/scheduling/config";
 import { metaReminderParameters } from "../../src/modules/scheduling/meta-reminder";
 import { dateInZone, dayKeyInZone, timeInZone } from "../../src/modules/scheduling/time";
@@ -239,6 +240,13 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   ])];
   const key: ReminderKey = { tenantId, sourceKey: `clinicorp:${item.id}`, startsAt: item.startsAt, minutesBefore: toSend.minutesBefore };
   const selectedSpecial = toSend === special?.reminder ? special : null;
+  // Remarcou, desmarcou ou faltou: nada sai, e o motivo fica na agenda.
+  // Registrar que a equipe já tratou continua possível.
+  const patientSkip = options.operation === "manual" ? null : clinicorpConfirmationSkip(item);
+  if (patientSkip) {
+    await blockReminder(key, patientSkip);
+    return { sent: false, reason: "patient", detail: patientSkip };
+  }
   if (!selectedSpecial && !generalAllowed) {
     await blockReminder(key, "Esta consulta não tem uma categoria autorizada para confirmação.");
     return { sent: false, reason: "type" };
@@ -299,6 +307,12 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
       clinicorpWhatsappPhone(freshItem.phone) !== phone || await isPhoneBlocked(tenantId, phone)) {
     await finishReminder(claim, "blocked", { reason: "A configuração ou a consulta mudou. Confira os dados antes do envio." });
     return { sent: false, reason: "changed" };
+  }
+  // A etiqueta pode ter sido posta depois da varredura: confere a leitura de agora.
+  const freshSkip = clinicorpConfirmationSkip(freshItem);
+  if (freshSkip) {
+    await finishReminder(claim, "blocked", { reason: freshSkip });
+    return { sent: false, reason: "patient", detail: freshSkip };
   }
   if (await campaignBlocks()) {
     await finishReminder(claim, "blocked", { reason: "Os lembretes da campanha estão suspensos ou a regra não pôde ser conferida." });

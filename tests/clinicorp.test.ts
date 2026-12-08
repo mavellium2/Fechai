@@ -555,6 +555,35 @@ describe("agenda do Clinicorp na /agenda", () => {
     expect(await list()).toEqual({ status: "off" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("lê as etiquetas e o status de cada consulta (remarcou, Faltou)", async () => {
+    fetchMock.mockImplementation(async (url: URL) =>
+      url.pathname.endsWith("/list_all_professionals") ? json([])
+        : url.pathname.endsWith("/status_list") ? json({ list: [{ id: 5013495510990848, Type: "MISSED", Description: "8-Faltou" }] })
+          : json([
+            { id: 1, AtomicDate: 20260929, fromTime: "08:00", tags: [{ id: 9, Name: "remarcou", Color: "#f00" }] },
+            { id: 2, AtomicDate: 20260929, fromTime: "09:00", StatusId: 5013495510990848 },
+            { id: 3, AtomicDate: 20260929, fromTime: "10:00" },
+          ]));
+    const result = await list();
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.items).toEqual([
+      expect.objectContaining({ id: "1", tags: ["remarcou"], statusType: null }),
+      expect.objectContaining({ id: "2", tags: [], statusType: "MISSED" }),
+      expect.objectContaining({ id: "3", tags: [], statusType: null }),
+    ]);
+    expect(result.items.some((item) => item.statusUnchecked)).toBe(false);
+  });
+
+  it("sem a lista de status, marca a consulta com status como não conferida", async () => {
+    fetchMock.mockImplementation(async (url: URL) =>
+      url.pathname.endsWith("/list_all_professionals") ? json([])
+        : url.pathname.endsWith("/status_list") ? new Response("fora", { status: 503 })
+          : json([{ id: 1, AtomicDate: 20260929, fromTime: "08:00", StatusId: 77 }, { id: 2, AtomicDate: 20260929, fromTime: "09:00" }]));
+    const result = await list();
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.items.map(({ id, statusUnchecked }) => [id, Boolean(statusUnchecked)])).toEqual([["1", true], ["2", false]]);
+  });
 });
 
 describe("recusa explícita de horário ocupado (relato da Paula)", () => {
