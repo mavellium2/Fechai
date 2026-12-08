@@ -31,7 +31,8 @@ function assigneeWhere(tenantId: string, assignee: string): Prisma.LeadWhereInpu
 }
 
 export function crmBoardWhere(tenantId: string, filters: ReturnType<typeof readCrmFilters>, search = ""): Prisma.LeadWhereInput {
-  const where = realBoardLeads(tenantId);
+  // Paciente da casa (confirmação de clínico geral) não é lead: fica em Contatos.
+  const where: Prisma.LeadWhereInput = { ...realBoardLeads(tenantId), patientSince: null };
   const and: Prisma.LeadWhereInput[] = [];
   if (filters.stages.length) where.stageId = { in: filters.stages };
   if (filters.tags.length) where.leadTags = { some: { tenantId, tagId: { in: filters.tags } } };

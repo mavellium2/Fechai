@@ -225,3 +225,17 @@ describe("agente desligado", () => {
     expect(ai.complete).not.toHaveBeenCalled();
   });
 });
+
+describe("paciente da casa (confirmação de clínico geral)", () => {
+  it("o agente não responde e a conversa vai para a equipe, sem mexer no CRM", async () => {
+    agente(true);
+    db.conversation.findUnique.mockResolvedValue({ agentPaused: false, isTest: false, lead: { patientSince: new Date("2026-12-07T13:00:00Z") } });
+
+    const r = await turno({ skipUsageCheck: true });
+
+    expect(r).toMatchObject({ status: "patient", reply: "" });
+    expect(ai.complete).not.toHaveBeenCalled();
+    expect(db.conversation.update).toHaveBeenCalledWith(expect.objectContaining({ data: { needsHuman: true, agentPaused: true } }));
+  });
+});
+

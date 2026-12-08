@@ -20,7 +20,7 @@ const db = vi.hoisted(() => ({
   whatsappInstance: { findMany: vi.fn() },
   clinicorpReminder: { deleteMany: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), upsert: vi.fn() },
   appointment: { findMany: vi.fn() },
-  lead: { findFirst: vi.fn() },
+  lead: { findFirst: vi.fn(), updateMany: vi.fn() },
   message: { create: vi.fn() },
   conversation: { update: vi.fn() },
 }));
@@ -218,6 +218,30 @@ describe("lembrete por profissional na véspera", () => {
       [model.name, ["Dra. B", "14:30"]],
       [TEMPLATE.name, ["Maria Souza", expect.any(String), "14:30"]],
     ]);
+  });
+
+  it("quem recebe a confirmação de clínico geral sem nunca ter escrito vira paciente da casa", async () => {
+    conversations.getOrCreateConversation.mockResolvedValue({ lead: { id: "lead-novo" }, conversation: { id: "conversa-nova", lastInboundAt: null } });
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ id: "110", startsAt: monday, categoryId: "2", professionalId: "100" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 1 });
+    expect(db.lead.updateMany).toHaveBeenCalledWith({ where: { tenantId: CONTA, id: "lead-novo", patientSince: null }, data: { patientSince: sunday } });
+  });
+
+  it("quem já conversou com a clínica continua lead; a avaliação não marca ninguém", async () => {
+    db.lead.findFirst.mockResolvedValue({ id: "lead-antigo", phone: "5514991406457",
+      conversation: { id: "c", lastInboundAt: new Date("2026-11-01T12:00:00Z"), whatsappProvider: "meta" } });
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ id: "110", startsAt: monday, categoryId: "2", professionalId: "100" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 1 });
+    db.lead.findFirst.mockResolvedValue(null);
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ id: "112", startsAt: monday, categoryId: "1", professionalId: "200" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 1 });
+    expect(db.lead.updateMany).not.toHaveBeenCalled();
   });
 
   it.each(["2026-12-06T12:59:00Z", "2026-12-07T13:00:00Z"])("não envia fora da janela de domingo às 10h (%s)", async (now) => {

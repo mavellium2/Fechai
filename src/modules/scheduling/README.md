@@ -1092,6 +1092,25 @@ A lista de status vem dentro de `{ list: [...] }`. O relatório mensal esperava 
 lista solta e falhava com "lista de status inválida"; `clinicorpStatusRows`
 aceita os dois formatos.
 
+### Paciente da casa: confirmação de clínico geral (08/12/2026)
+
+Quem responde à confirmação da regra por profissional (clínico geral) já é
+paciente e já está agendado: não pode ser tratado como lead novo. Depois do
+envio pela regra (`selectedSpecial`), `clinicorp-reminders.ts` grava
+`Lead.patientSince` se o contato **nunca escreveu** à clínica
+(`lastInboundAt` vazio). Quem já conversou com o agente continua lead. A marca:
+
+- tira o contato do quadro do CRM e dos funis (`crmBoardWhere`); ele segue em
+  Contatos;
+- tira do follow-up de lead (`workers/follow-up-worker/scan.ts`);
+- faz o agente não responder: a resposta vai para Precisa de você
+  (`runAgentTurn`, `status: "patient"`).
+
+É o pedido da Thalita (Instituto do Sorriso): só o lembrete, sem o agente
+responder. Um agente próprio de paciente pode entrar depois na mesma marca.
+Schema: `Lead.patientSince` (`db push` + `generate` na web e no worker).
+Testes: `tests/clinicorp-lembrete.test.ts`, `tests/agente-desligado.test.ts`.
+
 ### Cancelamento preservado nas observações (07/10/2026)
 
 `cancelAppointment` mantém ID e horário e acrescenta às observações a data/hora

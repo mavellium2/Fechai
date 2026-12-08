@@ -1426,6 +1426,11 @@ model Lead {
   /// conjunto ainda deve crescer com o que aparecer no campo, e um enum no
   /// Postgres exige migration para cada valor novo.
   disqualifiedReason String?
+  /// Paciente da casa: recebeu a confirmação de uma consulta de clínico geral
+  /// (regra por profissional do Clinicorp) sem nunca ter escrito para a
+  /// clínica. Não aparece no quadro do CRM, não recebe follow-up de lead e o
+  /// agente não responde: a resposta vai para a equipe. null = lead comum.
+  patientSince       DateTime?
 
   /// Etapa do CRM, independente do status operacional. Contas e registros
   /// ainda não provisionados podem ficar sem etapa.

@@ -346,7 +346,13 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   // Save acknowledgement before optional conversation/history writes.
   await finishReminder(claim, "sent", { provider: channel.kind, messageId, acceptedAt: now });
   try {
-    const conversation = known?.conversation ?? (await getOrCreateConversation(tenantId, phone, name || undefined)).conversation;
+    const created = known?.conversation ? null : await getOrCreateConversation(tenantId, phone, name || undefined);
+    const conversation = known?.conversation ?? created!.conversation;
+    // Confirmação de clínico geral para quem nunca escreveu à clínica: paciente
+    // da casa, não lead novo (`Lead.patientSince`). Quem já conversou segue lead.
+    if (selectedSpecial && !conversation.lastInboundAt) {
+      await prisma.lead.updateMany({ where: { tenantId, id: known?.id ?? created!.lead.id, patientSince: null }, data: { patientSince: now } });
+    }
     await setConversationChannel(tenantId, conversation, channel.kind, { onlyIfUnset: true, instanceId: channel.instanceId });
     const saved = await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: text, whatsappMessageId: messageId ?? undefined } });
     await prisma.reminderDispatch.updateMany({ where: { id: claim.id, tenantId }, data: { conversationId: conversation.id } });

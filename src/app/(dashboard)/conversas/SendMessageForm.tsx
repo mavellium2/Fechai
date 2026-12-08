@@ -43,6 +43,7 @@ const SILENT_STATUS: Record<string, string> = {
   // para o dia em que este formulário alcançar uma conversa real.
   agent_off:
     "O agente está desligado. Ligue a chave na página do agente para ele voltar a responder aos clientes.",
+  patient: "Este contato é paciente da casa (recebeu a confirmação de clínico geral): o agente não responde e a conversa vai para Precisa de você.",
   no_agent: "Esta conta ainda não tem um agente configurado para responder.",
   limit_reached: "A cota de mensagens do mês acabou.",
 };

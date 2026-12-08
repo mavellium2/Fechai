@@ -25,6 +25,10 @@ describe("filtro de responsável no Kanban", () => {
     expect(where.AND).toEqual([{ conversation: { is: { tenantId, assignedUserId: "user_1" } } }]);
   });
 
+  it("paciente da casa (confirmação de clínico geral) fica fora do quadro", () => {
+    expect(crmBoardWhere(tenantId, readCrmFilters({})).patientSince).toBeNull();
+  });
+
   it("'sem responsável' e 'humano não identificado' não se sobrepõem", () => {
     expect(crmBoardWhere(tenantId, readCrmFilters({ responsavel: "sem" })).AND)
       .toEqual([{ AND: [unassigned, { NOT: human }] }]);

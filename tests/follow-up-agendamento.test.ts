@@ -117,6 +117,7 @@ describe("follow-up com consulta marcada", () => {
       where: expect.objectContaining({
         lead: {
           optOutAt: null,
+          patientSince: null,
           appointments: {
             none: { status: { in: ["scheduled", "done"] } },
           },

@@ -200,6 +200,8 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
       lead: {
         // Opt-out registrado pela equipe na ficha do contato.
         optOutAt: null,
+        // Paciente da casa não recebe follow-up de lead.
+        patientSince: null,
         appointments: {
           none: { status: { in: ["scheduled", "done"] } },
         },

@@ -63,7 +63,8 @@ const DEFAULT_SYSTEM =
  * Quem chama decide o que fazer com o silêncio: o webhook do WhatsApp não
  * manda nada, o widget não mostra bolha, o sandbox explica o motivo na tela.
  */
-export type TurnStatus = "ok" | "agent_off" | "human_handling" | "no_agent" | "limit_reached";
+/** `patient`: paciente da casa (`Lead.patientSince`), a resposta fica com a equipe. */
+export type TurnStatus = "ok" | "agent_off" | "human_handling" | "patient" | "no_agent" | "limit_reached";
 
 export type AgentTurn = {
   reply: string;
@@ -160,10 +161,18 @@ export async function runAgentTurn(input: {
   // montar contexto para um turno que não vai gerar resposta.
   const paused = await prisma.conversation.findUnique({
     where: { tenantId, id: conversationId },
-    select: { agentPaused: true, isTest: true },
+    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true } } },
   });
   if (paused?.agentPaused) {
     return { reply: "", toolsUsed: [], status: "human_handling" };
+  }
+  // Paciente da casa (confirmação de clínico geral): o agente de agendamento não
+  // atende quem já é paciente. A resposta vai para a equipe (Precisa de você),
+  // sem mexer na etapa do CRM, onde ele não aparece.
+  if (paused?.lead?.patientSince) {
+    await prisma.conversation.update({ where: { tenantId, id: conversationId }, data: { needsHuman: true, agentPaused: true } })
+      .catch(() => null);
+    return { reply: "", toolsUsed: [], status: "patient" };
   }
 
   async function requestTeamAttention() {

@@ -307,6 +307,14 @@ agente para respondê-la, sem gravar a fala do contato de novo. O envio usa o
 mesmo número da conversa e uma trava por mensagem; falha incerta não é
 reenviada automaticamente. Conversa de teste e widget não fazem envio retroativo.
 
+**Paciente da casa (`Lead.patientSince`, 08/12/2026).** Logo depois da pausa,
+`runAgentTurn` confere se o contato é paciente da casa: recebeu a confirmação de
+clínico geral do Clinicorp sem nunca ter escrito à clínica (ver
+[Agenda](../scheduling/README.md#paciente-da-casa-confirmação-de-clínico-geral-08122026)).
+O agente de agendamento não atende: liga `needsHuman` e `agentPaused` (a conversa
+vai para Precisa de você), não move a etapa do CRM e devolve `status: "patient"`.
+Vale mesmo depois de "Reativar agente": quem atende paciente é a equipe.
+
 Mensagens `role: "assistant"` carregam `sentBy: "agent" | "human" | null`
 (`Message.sentBy`) para diferenciar quem gerou a resposta — `role` continua
 igual nos dois casos, então o histórico que `getRecentMessages` devolve para
