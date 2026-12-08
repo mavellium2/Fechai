@@ -8,6 +8,7 @@ import { useActionToast } from "@/components/ui/toast";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { formatBRL } from "@/lib/format";
 import { crmBoardHref, type CrmSearchParams } from "@/modules/crm/board-filters";
+import { pruneDeparted, type CardDeparture } from "@/modules/crm/column-paging";
 import { crmSlaLabel, crmSlaLevel, crmWaitMinutes, type CrmSlaLevel, type CrmSlaLimits } from "@/modules/crm/sla";
 import type { FunnelCard, getFunnelBoard } from "@/modules/opportunities/board";
 import { LOSS_REASON_LABELS } from "@/modules/opportunities/labels";
@@ -68,11 +69,19 @@ function Attendance({ card, column, now, sla, canAttend }: {
   );
 }
 
-/** Lista de uma coluna; os próximos lotes saem quando o fim aparece. */
-function ColumnList({ column, params, onBusy, children }: {
-  column: Column; params: CrmSearchParams; onBusy: (busy: boolean) => void; children: (cards: FunnelCard[]) => ReactNode;
+/**
+ * Lista de uma coluna; os próximos lotes saem quando o fim aparece. `departure`
+ * tira dos lotes carregados o card que acabou de sair desta coluna.
+ */
+function ColumnList({ column, params, departure, onBusy, children }: {
+  column: Column; params: CrmSearchParams; departure: CardDeparture | null; onBusy: (busy: boolean) => void; children: (cards: FunnelCard[]) => ReactNode;
 }) {
   const [extra, setExtra] = useState<FunnelCard[]>([]);
+  const [seenDeparture, setSeenDeparture] = useState(departure);
+  if (seenDeparture !== departure) {
+    setSeenDeparture(departure);
+    setExtra((current) => pruneDeparted(current, departure, column.id));
+  }
   const [cursor, setCursor] = useState(column.cursor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -136,6 +145,7 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
   const [clock, setClock] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [last, setLast] = useState<FunnelMoved | null>(null);
+  const [departure, setDeparture] = useState<CardDeparture | null>(null);
   const dragged = useRef<FunnelCard | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const { panning, handlers } = useBoardPan();
@@ -144,6 +154,7 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
 
   /** Depois de mover: guarda para desfazer e, ao ganhar a avaliação, oferece abrir o tratamento. */
   const moved = (result: FunnelMoved) => {
+    setDeparture({ id: result.card.id, from: result.from });
     setLast(result);
     if (result.funnel === "first_visit" && result.column === "starting_treatment" && funnels.some(({ key }) => key === "treatment")) {
       setDialog({ kind: "new", card: result.card, funnel: "treatment", previous: result.card.id, heading: "Abrir o tratamento?",
@@ -159,6 +170,7 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
     const result = await moveFunnelCard(previous, data);
     if (result.ok && result.moved) {
       if (request.undo) {
+        setDeparture({ id: request.card.id, from: request.card.stageId });
         setLast(null);
         return { ok: true as const, info: "Movimentação desfeita." };
       }
@@ -222,7 +234,7 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
             </div>
             <CrmLiveSearch params={params} term={searches.columns[column.id] ?? ""} name={`q_${column.id}`}
               label={`Buscar em ${column.name}`} placeholder="Buscar nesta etapa" className="mb-2 shrink-0" inputClassName="h-8 text-xs" />
-            <ColumnList key={`${column.id}:${column.cards.map(({ id }) => id).join(",")}`} column={column} params={params} onBusy={setLoadingMore}>
+            <ColumnList key={`${column.id}:${column.cards.map(({ id }) => id).join(",")}`} column={column} params={params} departure={departure} onBusy={setLoadingMore}>
               {(cards) => cards.length === 0 ? (
                 <li className="py-4 text-sm text-neutral panel:text-white/55">Ninguém nesta etapa.</li>
               ) : cards.map((card) => (

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireCrmAccess } from "@/modules/crm/access";
 import { applyCrmSearch, crmBoardWhere, listCrmUsers } from "@/modules/crm/board";
 import { CRM_COLUMN_SIZE, readCrmFilters, readCrmSearches, validCrmId, type CrmSearchParams } from "@/modules/crm/board-filters";
+import { pageAfterCursor } from "@/modules/crm/column-paging";
 import { crmOriginLabel } from "@/modules/crm/lead-origin";
 import { DEFAULT_PIPELINE_KEY } from "@/modules/crm/pipeline";
 import { serviceSituation } from "@/modules/service-queue/situation";
@@ -66,11 +67,13 @@ async function readColumn(tenantId: string, params: CrmSearchParams, stageId: st
   const [total, rows] = await Promise.all([
     prisma.opportunity.count({ where }),
     prisma.opportunity.findMany({
-      where, orderBy: [{ stageChangedAt: "desc" }, { id: "desc" }], take: CRM_COLUMN_SIZE,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), select: cardSelect(tenantId),
+      where, orderBy: [{ stageChangedAt: "desc" }, { id: "desc" }], take: cursor ? CRM_COLUMN_SIZE + 1 : CRM_COLUMN_SIZE,
+      ...(cursor ? { cursor: { id: cursor } } : {}), select: cardSelect(tenantId),
     }),
   ]);
-  return { total, cards: rows.map((row) => toCard(tenantId, userNames, row)), cursor: rows.length === CRM_COLUMN_SIZE ? rows[rows.length - 1].id : null };
+  const page = cursor ? pageAfterCursor(rows, cursor, CRM_COLUMN_SIZE)
+    : { rows, cursor: rows.length === CRM_COLUMN_SIZE ? rows[rows.length - 1].id : null };
+  return { total, cards: page.rows.map((row) => toCard(tenantId, userNames, row)), cursor: page.cursor };
 }
 
 export function listFunnels(tenantId: string) {
