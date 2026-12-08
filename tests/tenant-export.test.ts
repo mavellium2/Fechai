@@ -24,16 +24,25 @@ beforeEach(() => {
     model.findUnique.mockResolvedValue(null);
     model.findMany.mockResolvedValue([]);
   }
-  mocks.auth.mockResolvedValue({ user: { id: "admin-1", role: "SUPERADMIN" } });
+  mocks.auth.mockResolvedValue({ user: { id: "admin-1", role: "SUPERADMIN", totpVerified: true } });
   mocks.db.tenant.findUnique.mockResolvedValue({ id: "tenant-1", name: "Clínica", createdAt: new Date("2026-09-01T00:00:00Z"), crmActivationToken: "nao-exportar-preparo-crm" });
   mocks.clinicorp.mockResolvedValue({ checkAvailability: true });
 });
 
 describe("download dos dados de um tenant", () => {
-  it.each([null, { user: { role: "OWNER", tenantId: "tenant-1" } }])("recusa sessão sem permissão antes de consultar dados", async (session) => {
+  it.each([null, { user: { role: "OWNER", tenantId: "tenant-1", totpVerified: true } }])("recusa sessão sem permissão antes de consultar dados", async (session) => {
     mocks.auth.mockResolvedValue(session);
     const response = await download();
     expect(response.status).toBe(session ? 403 : 401);
+    expect(mocks.db.tenant.findUnique).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it.each([false, undefined])("recusa Superadmin sem segundo fator (%s) antes de consultar dados", async (totpVerified) => {
+    mocks.auth.mockResolvedValue({ user: { id: "admin-1", role: "SUPERADMIN", totpVerified } });
+    const response = await download();
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "Confirme a verificação em duas etapas para continuar." });
     expect(mocks.db.tenant.findUnique).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
   });
@@ -55,7 +64,13 @@ describe("download dos dados de um tenant", () => {
     mocks.db.pipeline.findMany.mockResolvedValue([pipeline]);
     mocks.db.pipelineStage.findMany.mockResolvedValue([stage]);
     mocks.db.leadTransition.findMany.mockResolvedValue([transition]);
-    mocks.db.auditLog.findMany.mockResolvedValue([{ id: "log-1", before: { apiToken: "nunca-exportar", nested: { passwordHash: "hash-secreto" } } }]);
+    mocks.db.auditLog.findMany.mockResolvedValue([{ id: "log-1", before: { apiToken: "nunca-exportar", nested: {
+      passwordHash: "hash-secreto",
+      totpSecretCiphertext: "segredo-totp-cifrado",
+      totpLastStep: 23456,
+      totpRecoveryHashes: ["hash-codigo-de-recuperacao"],
+      totpGoogleChallengeId: "desafio-oauth-pendente",
+    } } }]);
     const response = await download();
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toContain("no-store");
@@ -76,13 +91,20 @@ describe("download dos dados de um tenant", () => {
     expect(text).not.toContain("nunca-exportar");
     expect(text).not.toContain("hash-secreto");
     expect(text).not.toContain("nao-exportar-preparo-crm");
+    expect(data.auditLogs[0].before.nested).toEqual({
+      passwordHash: "[oculto]", totpSecretCiphertext: "[oculto]", totpLastStep: "[oculto]",
+      totpRecoveryHashes: "[oculto]", totpGoogleChallengeId: "[oculto]",
+    });
     expect(mocks.db.tenant.findUnique).toHaveBeenCalledWith({ where: { id: "tenant-1" }, omit: { crmActivationToken: true } });
     for (const [name, model] of Object.entries(mocks.db)) {
       for (const [args] of model.findMany.mock.calls) {
         expect(args.where).toEqual(name === "message" ? { conversation: { tenantId: "tenant-1" } } : { tenantId: "tenant-1" });
       }
     }
-    expect(mocks.db.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ omit: { passwordHash: true } }));
+    expect(mocks.db.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ omit: {
+      passwordHash: true, totpSecretCiphertext: true, totpLastStep: true,
+      totpRecoveryHashes: true, totpGoogleChallengeId: true,
+    } }));
     expect(mocks.db.teamMemberWhatsapp.findMany).toHaveBeenCalledWith(expect.objectContaining({ omit: { codeHash: true } }));
     expect(mocks.db.auditLog.findMany).toHaveBeenCalledWith(expect.objectContaining({
       omit: { integritySequence: true, integrityHash: true, integrityPrevHash: true, integrityTenantHash: true },

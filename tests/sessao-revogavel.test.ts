@@ -31,8 +31,14 @@ import {
 
 const ROOT = path.resolve(__dirname, "..");
 const state = (over: Partial<SessionState> = {}): SessionState => ({
-  active: true, sessionVersion: 3, teamRole: "OWNER", role: "OWNER", tenantId: "t-1", ...over,
+  active: true, sessionVersion: 3, teamRole: "OWNER", role: "OWNER", tenantId: "t-1",
+  totpEnabled: false, requireTotp: false, ...over,
 });
+
+const dbState = (over: Partial<SessionState> = {}) => {
+  const { totpEnabled, requireTotp, ...identity } = state(over);
+  return { ...identity, totpSecretCiphertext: totpEnabled ? "segredo cifrado sintético" : null, tenant: { requireTotp } };
+};
 
 beforeEach(() => {
   cache.clear();
@@ -62,27 +68,37 @@ describe("regra da sessão (sessionProblem)", () => {
     expect(sessionProblem({}, state({ sessionVersion: 0 }), now)).toBeNull();
     expect(sessionProblem({}, state({ sessionVersion: 1 }), now)).toBe("version");
   });
+
+  it("só mantém sessão administrativa, obrigatória ou cadastrada quando o TOTP foi verificado", () => {
+    const version = { sessionVersion: 3 };
+    const verified = { ...version, totpVerified: true };
+    expect(sessionProblem(version, state({ role: "SUPERADMIN" }), now)).toBe("totp");
+    expect(sessionProblem(verified, state({ role: "SUPERADMIN" }), now)).toBe("totp");
+    expect(sessionProblem(version, state({ requireTotp: true }), now)).toBe("totp");
+    expect(sessionProblem(version, state({ totpEnabled: true }), now)).toBe("totp");
+    expect(sessionProblem(verified, state({ role: "SUPERADMIN", totpEnabled: true }), now)).toBeNull();
+  });
 });
 
 describe("renovação do token (callback jwt)", () => {
   it("versão divergente apaga a sessão: trocou a senha no aparelho A, o B cai", async () => {
-    db.user.findUnique.mockResolvedValue(state({ sessionVersion: 4 }));
+    db.user.findUnique.mockResolvedValue(dbState({ sessionVersion: 4 }));
     expect(await renewSessionToken({ sub: "u-1", sessionVersion: 3, tenantId: "t-1" })).toBeNull();
   });
 
   it("membro desativado perde o acesso na próxima requisição", async () => {
-    db.user.findUnique.mockResolvedValue(state({ active: false }));
+    db.user.findUnique.mockResolvedValue(dbState({ active: false }));
     expect(await renewSessionToken({ sub: "u-1", sessionVersion: 3, tenantId: "t-1" })).toBeNull();
   });
 
   it("papel novo vale sem sair e entrar de novo", async () => {
-    db.user.findUnique.mockResolvedValue(state({ teamRole: "AGENT" }));
+    db.user.findUnique.mockResolvedValue(dbState({ teamRole: "AGENT" }));
     const token = await renewSessionToken({ sub: "u-1", sessionVersion: 3, tenantId: "t-1", teamRole: "OWNER", seenAt: Date.now() });
     expect(token?.teamRole).toBe("AGENT");
   });
 
   it("usa o cache por até 60 s e relê o banco depois de revogar", async () => {
-    db.user.findUnique.mockResolvedValue(state());
+    db.user.findUnique.mockResolvedValue(dbState());
     const token = { sub: "u-1", sessionVersion: 3, tenantId: "t-1", seenAt: Date.now() };
     await renewSessionToken({ ...token });
     await renewSessionToken({ ...token });
@@ -90,9 +106,17 @@ describe("renovação do token (callback jwt)", () => {
 
     expect(await revokeSessions("t-1", "u-1")).toBe(true);
     expect(db.user.updateMany).toHaveBeenCalledWith({ where: { id: "u-1", tenantId: "t-1" }, data: { sessionVersion: { increment: 1 } } });
-    db.user.findUnique.mockResolvedValue(state({ sessionVersion: 4 }));
+    db.user.findUnique.mockResolvedValue(dbState({ sessionVersion: 4 }));
     expect(await renewSessionToken({ ...token })).toBeNull();
     expect(db.user.findUnique).toHaveBeenCalledTimes(2);
+  });
+
+  it("relê o cache de antes do TOTP e jamais armazena o segredo", async () => {
+    cache.set("session-state:u-1", JSON.stringify({ tenantId: "t-1", active: true, sessionVersion: 3 }));
+    db.user.findUnique.mockResolvedValue(dbState({ role: "SUPERADMIN", totpEnabled: true }));
+    expect(await renewSessionToken({ sub: "u-1", sessionVersion: 3, tenantId: "t-1" })).toBeNull();
+    expect(db.user.findUnique).toHaveBeenCalledOnce();
+    expect(cache.get("session-state:u-1")).not.toContain("segredo");
   });
 
   it("revogar só vale para usuário da conta informada", async () => {

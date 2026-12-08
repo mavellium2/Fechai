@@ -17,6 +17,7 @@ const NAV: NavItem[] = [
   { href: "/admin/agentes", label: "Agentes", icon: "Bot" },
   { href: "/admin/logs", label: "Logs", icon: "ScrollText" },
   { href: "/admin/ia", label: "IA", icon: "Cpu" },
+  { href: "/configuracoes/seguranca", label: "Verificação em duas etapas", icon: "Settings" },
 ];
 
 /** Painel restrito: nunca indexar. */

@@ -10,6 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const session = await auth();
   if (!session?.user) return Response.json({ error: "Entre na conta para continuar." }, { status: 401 });
   if (session.user.role !== "SUPERADMIN") return Response.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
+  if (session.user.totpVerified !== true) return Response.json({ error: "Confirme a verificação em duas etapas para continuar." }, { status: 403 });
 
   const { id } = await params;
   const result = await prepareTenantExport(id);

@@ -80,7 +80,7 @@ describe("membro na sessão", () => {
   });
 
   it("mantém a identidade do superadmin na área admin e bloqueia as guardas da conta durante o suporte", async () => {
-    const admin = { user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" }, expires: "" };
+    const admin = { user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER", totpVerified: true }, expires: "" };
     auth.mockResolvedValue(admin);
     supportAccess.mockResolvedValue({ actorId: "admin-1", tenantId: "t-1", accessId: "access-1", expiresAt: new Date(Date.now() + 60_000) });
 
@@ -91,6 +91,11 @@ describe("membro na sessão", () => {
     await expect(requirePagePermission("crm:ver")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
     expect(() => assertPermission(admin, "crm:operar")).toThrow(PermissionDeniedError);
     expect(supportAccess).not.toHaveBeenCalled();
+  });
+
+  it("recusa a guarda de superadmin sem segundo fator mesmo que chegue uma sessão antiga", async () => {
+    auth.mockResolvedValue({ user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" } });
+    await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /login");
   });
 
   it("papel desconhecido no token cai em Dono só para sessões antigas, nunca vira outro papel", async () => {

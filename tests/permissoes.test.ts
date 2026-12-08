@@ -39,6 +39,7 @@ const MATRIZ: [Permission, boolean, boolean, boolean, boolean][] = [
   ["pacientes:lgpd", sim, sim, nao, nao],
   ["usuarios:gerenciar", sim, sim, nao, nao],
   ["auditoria:ver", sim, sim, nao, nao],
+  ["seguranca:propria", sim, sim, sim, sim],
   ["conta:gerenciar", sim, nao, nao, nao],
 ];
 

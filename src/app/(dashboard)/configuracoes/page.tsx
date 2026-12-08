@@ -225,6 +225,10 @@ export default async function ConfiguracoesPage({
     return (
       <Columns>
         <Block>
+          <CardTitle>Verificação em duas etapas</CardTitle>
+          <ButtonLink href="/configuracoes/seguranca" variant="outline" size="sm">Gerenciar verificação</ButtonLink>
+        </Block>
+        <Block>
           <CardTitle hint="Recomendado a cada alguns meses.">Senha</CardTitle>
           <PasswordForm />
         </Block>

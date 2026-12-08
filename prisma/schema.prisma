@@ -50,6 +50,8 @@ model Tenant {
   planKey   PlanKey  @default(FREE)
   status    String   @default("active") // active | suspended
   createdAt DateTime @default(now())
+  /// O Dono pode exigir TOTP de todos os membros da conta (SEG-12).
+  requireTotp Boolean @default(false)
 
   // Cota de mensagens/mês: null = usa o teto do plano (`messagesPerMonth`).
   // Preenchido pelo superadmin em /admin/contas para dar um teto diferente do
@@ -947,6 +949,14 @@ model User {
   /// Versão das sessões (SEG-04). Vai no JWT no login; subir o número derruba
   /// todas as sessões abertas na próxima requisição (`modules/auth/session-state.ts`).
   sessionVersion     Int       @default(0)
+  /// A chave TOTP só é persistida cifrada após confirmar o primeiro código.
+  totpSecretCiphertext String?
+  /// Último intervalo de 30 segundos aceito, para impedir o reuso de TOTP.
+  totpLastStep Int?
+  /// Hashes dos códigos de recuperação que ainda podem ser usados.
+  totpRecoveryHashes String[] @default([])
+  /// Desafio OAuth pendente, consumido ao concluir o segundo fator.
+  totpGoogleChallengeId String?
   /// "Último acesso" da tela Equipe. Gravado no máximo uma vez por hora.
   lastSeenAt         DateTime?
   tenantId     String

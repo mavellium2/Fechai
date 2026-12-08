@@ -64,6 +64,9 @@ export const AUDIT_EVENTS = {
   "auth.password_reset": { label: "Redefiniu a senha por e-mail", kind: "update", group: "auth" },
   "auth.google_linked": { label: "Vinculou a conta Google", kind: "update", group: "auth" },
   "auth.sessions_revoked": { label: "Saiu de todos os dispositivos", kind: "auth", group: "auth" },
+  "auth.totp_enabled": { label: "Ativou a verificação em duas etapas", kind: "auth", group: "auth" },
+  "auth.totp_disabled": { label: "Desativou a verificação em duas etapas", kind: "auth", group: "auth" },
+  "tenant.totp_policy_changed": { label: "Alterou a exigência de duas etapas para a equipe", kind: "update", group: "auth" },
 
   // ── equipe (SEG-06): convites, papéis e acesso de cada pessoa ─────────
   "team.invited": { label: "Convidou uma pessoa para a equipe", kind: "create", group: "equipe" },

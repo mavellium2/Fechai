@@ -42,6 +42,10 @@ const SECRET_FIELDS = new Set([
   "credentials",
   "authorization",
   "embedding",
+  "totpsecretciphertext",
+  "totplaststep",
+  "totprecoveryhashes",
+  "totpgooglechallengeid",
 ]);
 
 /**

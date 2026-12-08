@@ -9,6 +9,7 @@ declare module "next-auth" {
     extraPermissions?: string[];
     /** Versão das sessões no momento do login (SEG-04). */
     sessionVersion?: number;
+    totpVerified?: boolean;
   }
   interface Session {
     user: {
@@ -19,6 +20,8 @@ declare module "next-auth" {
       teamRole: string;
       /** Permissões da pessoa além das do papel. */
       extraPermissions?: string[];
+      sessionVersion?: number;
+      totpVerified?: boolean;
       /** true quando o superadmin está vendo o painel de outro usuário. */
       impersonating?: boolean;
       /**
@@ -38,6 +41,7 @@ declare module "next-auth/jwt" {
     extraPermissions?: string[];
     /** SEG-04: comparada com `User.sessionVersion` a cada renovação. */
     sessionVersion?: number;
+    totpVerified?: boolean;
     /** Instante do login (ms): a sessão cai depois de 7 dias mesmo em uso. */
     loginAt?: number;
     /** Último "último acesso" gravado (ms). */

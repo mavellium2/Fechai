@@ -21,12 +21,15 @@ export type SessionState = {
   extraPermissions?: string[];
   role: UserRole;
   tenantId: string;
+  totpEnabled: boolean;
+  requireTotp: boolean;
 };
 
 /** O que o token carrega para ser conferido. */
 export type SessionTokenFacts = {
   tenantId?: string;
   sessionVersion?: number;
+  totpVerified?: boolean;
   /** Instante do login, em ms. */
   loginAt?: number;
 };
@@ -42,7 +45,7 @@ export const SESSION_STATE_TTL_SECONDS = 60;
 /** "Último acesso" é gravado no máximo uma vez neste intervalo. */
 export const LAST_SEEN_EVERY_MS = 60 * 60 * 1000;
 
-export type SessionProblem = "missing" | "inactive" | "version" | "tenant" | "expired";
+export type SessionProblem = "missing" | "inactive" | "version" | "tenant" | "expired" | "totp";
 
 /**
  * Regra pura: por que este token não vale mais, ou `null` se vale. Token antigo
@@ -55,6 +58,8 @@ export function sessionProblem(token: SessionTokenFacts, state: SessionState | n
   if ((token.sessionVersion ?? 0) !== state.sessionVersion) return "version";
   if (token.tenantId && token.tenantId !== state.tenantId) return "tenant";
   if (typeof token.loginAt === "number" && now - token.loginAt > SESSION_ABSOLUTE_MS) return "expired";
+  if ((state.role === "SUPERADMIN" || state.requireTotp || state.totpEnabled)
+    && (!state.totpEnabled || token.totpVerified !== true)) return "totp";
   return null;
 }
 
@@ -83,7 +88,8 @@ function parseCached(raw: string | null): SessionState | null | undefined {
   if (raw === null) return undefined;
   try {
     const value = JSON.parse(raw) as SessionState | { missing: true };
-    return "missing" in value ? null : value;
+    if ("missing" in value) return null;
+    return typeof value.totpEnabled === "boolean" && typeof value.requireTotp === "boolean" ? value : undefined;
   } catch {
     return undefined;
   }
@@ -98,12 +104,19 @@ export async function readSessionState(userId: string): Promise<SessionState | n
   const user = await systemScope("sessão: estado do usuário do token", () =>
     prisma.user.findUnique({
       where: { id: userId },
-      select: { active: true, sessionVersion: true, teamRole: true, extraPermissions: true, role: true, tenantId: true },
+      select: {
+        active: true, sessionVersion: true, teamRole: true, extraPermissions: true, role: true, tenantId: true,
+        totpSecretCiphertext: true, tenant: { select: { requireTotp: true } },
+      },
     }),
   );
-  // Sem cache, a próxima leitura volta ao banco.
-  await withRedis(() => redis.set(cacheKey(userId), JSON.stringify(user ?? { missing: true }), "EX", SESSION_STATE_TTL_SECONDS));
-  return user;
+  let state: SessionState | null = null;
+  if (user) {
+    const { tenant, totpSecretCiphertext, ...claims } = user;
+    state = { ...claims, totpEnabled: Boolean(totpSecretCiphertext), requireTotp: tenant.requireTotp };
+  }
+  await withRedis(() => redis.set(cacheKey(userId), JSON.stringify(state ?? { missing: true }), "EX", SESSION_STATE_TTL_SECONDS));
+  return state;
 }
 
 /** Esquece o estado guardado: a próxima requisição relê o banco. */
@@ -140,7 +153,7 @@ type RenewableToken = SessionTokenFacts & {
  * sessão. Separado do `auth.ts` para ser testado sem o Auth.js.
  */
 export async function renewSessionToken<T extends RenewableToken>(token: T, now = Date.now()): Promise<T | null> {
-  if (!token.sub) return token;
+  if (!token.sub) return null;
   const state = await readSessionState(token.sub);
   if (!state || sessionProblem(token, state, now)) return null;
   token.role = state.role;

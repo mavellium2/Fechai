@@ -25,6 +25,7 @@ export const PERMISSIONS = {
   "pacientes:lgpd": "Exportar ou excluir os dados de um contato",
   "usuarios:gerenciar": "Convidar e gerenciar a equipe",
   "auditoria:ver": "Ver o histórico de auditoria",
+  "seguranca:propria": "Gerenciar a verificação em duas etapas do próprio login",
   "conta:gerenciar": "Plano, cobrança, configuração inicial e excluir a conta",
 } as const;
 
@@ -49,8 +50,8 @@ const ALL = Object.keys(PERMISSIONS) as Permission[];
 const MATRIX: Record<TeamRoleKey, readonly Permission[]> = {
   OWNER: ALL,
   ADMIN: ALL.filter((permission) => permission !== "conta:gerenciar"),
-  AGENT: ["conversas:ver", "conversas:atender", "agenda:operar", "crm:ver", "crm:operar", "perguntas:ver"],
-  VIEWER: ["conversas:ver", "crm:ver", "relatorios:ver"],
+  AGENT: ["conversas:ver", "conversas:atender", "agenda:operar", "crm:ver", "crm:operar", "perguntas:ver", "seguranca:propria"],
+  VIEWER: ["conversas:ver", "crm:ver", "relatorios:ver", "seguranca:propria"],
 };
 
 export function isTeamRoleKey(role: unknown): role is TeamRoleKey {
@@ -73,7 +74,7 @@ export function sessionTeamRole(teamRole: unknown): TeamRoleKey | "NONE" {
  * equipe sem ser Dono ou Admin poderia se promover.
  */
 export const GRANTABLE_PERMISSIONS: readonly Permission[] = ALL.filter(
-  (permission) => permission !== "conta:gerenciar" && permission !== "usuarios:gerenciar",
+  (permission) => permission !== "conta:gerenciar" && permission !== "usuarios:gerenciar" && permission !== "seguranca:propria",
 );
 
 /** O que cada permissão precisa ter junto para fazer sentido. */

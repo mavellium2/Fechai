@@ -26,7 +26,18 @@ export async function prepareTenantExport(tenantId: string) {
   if (!tenant) return null;
 
   const sources: Source[] = [
-    { name: "users", read: (cursor) => prisma.user.findMany({ where: { tenantId }, omit: { passwordHash: true }, include: { affiliate: true }, ...page(cursor) }) },
+    { name: "users", read: (cursor) => prisma.user.findMany({
+      where: { tenantId },
+      omit: {
+        passwordHash: true,
+        totpSecretCiphertext: true,
+        totpLastStep: true,
+        totpRecoveryHashes: true,
+        totpGoogleChallengeId: true,
+      },
+      include: { affiliate: true },
+      ...page(cursor),
+    }) },
     { name: "agents", read: (cursor) => prisma.agent.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "actions", read: (cursor) => prisma.tenantAction.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "knowledgeDocuments", read: (cursor) => prisma.knowledgeDocument.findMany({ where: { tenantId }, ...page(cursor) }) },

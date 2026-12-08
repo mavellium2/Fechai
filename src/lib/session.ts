@@ -100,6 +100,7 @@ export async function requirePagePermission(permission: Permission) {
 export async function requireSuperadmin() {
   const session = await requireSession();
   if (session.user.role !== "SUPERADMIN") redirect("/inicio");
+  if (session.user.totpVerified !== true) redirect("/login");
   return session;
 }
 

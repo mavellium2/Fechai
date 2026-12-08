@@ -29,6 +29,7 @@ export type AttemptReason =
   | "bad_password"
   | "no_account"
   | "invalid_payload"
+  | "totp_invalid"
   /** Freio automático de força bruta (Redis, temporário). */
   | "blocked"
   /** Bloqueio deliberado do admin (Postgres, `BlockedIp`) — motivo distinto de

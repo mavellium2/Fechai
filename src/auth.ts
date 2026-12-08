@@ -13,6 +13,8 @@ import {
 } from "@/lib/login-throttle";
 import { recordLoginAttempt, requestContext } from "@/modules/auth/attempts";
 import { isIpBlocked } from "@/modules/auth/ip-block";
+import { clearTotpChallenge, readTotpChallenge, TOTP_SETTINGS_PATH } from "@/modules/auth/totp-challenge";
+import { beginGoogleTotpChallenge, beginTotpEnrollment, totpRequired, verifyLoginTotp } from "@/modules/auth/totp-login";
 import {
   renewSessionToken,
   SESSION_IDLE_SECONDS,
@@ -29,6 +31,13 @@ class InactiveMember extends CredentialsSignin {
   code = "inactive";
 }
 
+class TotpSignInError extends CredentialsSignin {
+  constructor(code: "totp_required" | "totp_invalid" | "totp_blocked" | "totp_expired" | "totp_setup") {
+    super();
+    this.code = code;
+  }
+}
+
 /**
  * Sanidade de entrada do login — de propósito NÃO usa a política de senha
  * forte (`lib/password`). Ela vale para senha NOVA (cadastro, troca, criação
@@ -39,6 +48,7 @@ class InactiveMember extends CredentialsSignin {
 const credentialsSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  code: z.string().max(64).trim().optional(),
 });
 
 /**
@@ -81,12 +91,19 @@ const authUserSelect = {
   sessionVersion: true,
 } as const;
 
+const totpLoginSelect = {
+  ...authUserSelect,
+  totpSecretCiphertext: true,
+  totpRecoveryHashes: true,
+  tenant: { select: { requireTotp: true } },
+} as const;
+
 /** O login ainda não sabe a conta: é o próprio e-mail que diz de quem é. */
 async function findUserByEmail(email: string) {
   return systemScope("login: usuário pelo e-mail", () =>
     prisma.user.findUnique({
       where: { email: email.toLowerCase() },
-      select: { ...authUserSelect, passwordHash: true },
+      select: { ...totpLoginSelect, passwordHash: true },
     }),
   );
 }
@@ -113,7 +130,18 @@ type AuthUser = {
   teamRole: string;
   extraPermissions?: string[];
   sessionVersion: number;
+  totpVerified?: boolean;
 };
+
+function authIdentity(user: AuthUser & { email: string; name: string | null }, totpVerified: boolean) {
+  return {
+    id: user.id, email: user.email, name: user.name ?? undefined, role: user.role,
+    tenantId: user.tenantId, teamRole: user.teamRole, extraPermissions: user.extraPermissions,
+    sessionVersion: user.sessionVersion, totpVerified,
+  };
+}
+
+const TOTP_SETUP_DESTINATION = `${TOTP_SETTINGS_PATH}?ativar=1`;
 
 /** Grava no token o que vale para a sessão inteira, no momento do login. */
 function stampLogin(token: JWT, user: AuthUser, now: number): JWT {
@@ -123,6 +151,7 @@ function stampLogin(token: JWT, user: AuthUser, now: number): JWT {
   token.teamRole = user.teamRole;
   token.extraPermissions = user.extraPermissions ?? [];
   token.sessionVersion = user.sessionVersion;
+  token.totpVerified = user.totpVerified === true;
   token.loginAt = now;
   token.seenAt = now;
   void touchLastSeen(user.tenantId, user.id, new Date(now));
@@ -138,7 +167,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/login", error: "/login" },
   providers: [
     Credentials({
-      credentials: { email: {}, password: {} },
+      credentials: { email: {}, password: {}, code: {} },
       async authorize(raw) {
         const context = await requestContext();
         const parsed = credentialsSchema.safeParse(raw);
@@ -154,7 +183,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const { email, password } = parsed.data;
+        const { email, password, code } = parsed.data;
 
         // Bloqueio do admin antes de tudo: é uma decisão humana e não depende
         // de contagem nenhuma. Vem antes até do freio automático porque não há
@@ -200,28 +229,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        // Acertou: o contador zera. Sem isso, quem erra duas vezes hoje e uma
-        // amanhã acabaria bloqueado sem nunca ter sofrido ataque nenhum.
-        await clearLoginFailures(email, context.ip);
-
         // Senha certa, acesso desativado pela clínica: diz o motivo, porque só
         // chega aqui quem sabe a senha.
         if (!user.active) {
           await recordLoginAttempt({ context, email, success: false, provider: "credentials", reason: "inactive" });
           throw new InactiveMember();
         }
+        const needsTotp = totpRequired(user);
+        if (needsTotp) {
+          if (!user.totpSecretCiphertext) {
+            await beginTotpEnrollment(user);
+            throw new TotpSignInError("totp_setup");
+          }
+          if (!code) throw new TotpSignInError("totp_required");
+          if (!(await verifyLoginTotp(user, code))) {
+            await registerLoginFailure(email, context.ip);
+            await recordLoginAttempt({ context, email, success: false, provider: "credentials", reason: "totp_invalid" });
+            throw new TotpSignInError("totp_invalid");
+          }
+        }
+        await clearLoginFailures(email, context.ip);
         await recordLoginAttempt({ context, email, success: true, provider: "credentials" });
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name ?? undefined,
-          role: user.role,
-          tenantId: user.tenantId,
-          teamRole: user.teamRole,
-          extraPermissions: user.extraPermissions,
-          sessionVersion: user.sessionVersion,
-        };
+        return authIdentity(user, needsTotp);
       },
     }),
     ...(isGoogleAuthConfigured
@@ -233,6 +262,37 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             // navegador — em máquina compartilhada isso entrava na conta errada
             // sem a pessoa perceber que trocou de identidade.
             authorization: { params: { prompt: "select_account" } },
+          }),
+          Credentials({
+            id: "mfa-google",
+            credentials: { code: {} },
+            async authorize(raw) {
+              const challenge = await readTotpChallenge("google");
+              if (!challenge) throw new TotpSignInError("totp_expired");
+              const user = await prisma.user.findFirst({
+                where: {
+                  id: challenge.userId, tenantId: challenge.tenantId, active: true,
+                  sessionVersion: challenge.sessionVersion, totpGoogleChallengeId: challenge.nonce,
+                },
+                select: totpLoginSelect,
+              });
+              if (!user?.totpSecretCiphertext) throw new TotpSignInError("totp_expired");
+              const context = await requestContext();
+              const { email } = user;
+              if (await isIpBlocked(context.ip) || (await peekLoginBlock(email, context.ip)).blocked) {
+                throw new TotpSignInError("totp_blocked");
+              }
+              const code = typeof raw?.code === "string" && raw.code.length <= 64 ? raw.code.trim() : "";
+              if (!code || !(await verifyLoginTotp(user, code, challenge.nonce))) {
+                await registerLoginFailure(email, context.ip);
+                await recordLoginAttempt({ context, email, success: false, provider: "google", reason: "totp_invalid" });
+                throw new TotpSignInError("totp_invalid");
+              }
+              await clearTotpChallenge("google");
+              await clearLoginFailures(email, context.ip);
+              await recordLoginAttempt({ context, email, success: true, provider: "google" });
+              return authIdentity(user, true);
+            },
           }),
         ]
       : []),
@@ -294,6 +354,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return "/login?error=inactive";
       }
 
+      if (totpRequired(dbUser)) {
+        if ((await peekLoginBlock(email, context.ip)).blocked) return "/login?error=totp_blocked";
+        if (!dbUser.totpSecretCiphertext) {
+          await beginTotpEnrollment(dbUser);
+          return TOTP_SETUP_DESTINATION;
+        }
+        if (!(await beginGoogleTotpChallenge(dbUser))) return "/login?error=totp_expired";
+        await linkGoogleAccount(dbUser.id, dbUser.tenantId, account.providerAccountId);
+        return "/login/segundo-fator";
+      }
+
       await linkGoogleAccount(dbUser.id, dbUser.tenantId, account.providerAccountId);
       await clearLoginFailures(email, context.ip);
       await recordLoginAttempt({ context, email, success: true, provider: "google" });
@@ -306,13 +377,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // banco: `id` é o `sub` do Google e não existe role nem tenantId. Sem
       // esta releitura `session.user.id` viraria o id do Google e toda query
       // multi-tenant passaria a filtrar por um tenant que não existe.
-      if (account?.provider === GOOGLE_PROVIDER && user?.email) {
-        const dbUser = await findUserByEmail(user.email);
-        if (dbUser) {
-          token.name = dbUser.name;
-          token.email = dbUser.email;
-          return stampLogin(token, dbUser, now);
-        }
+      if (account?.provider === GOOGLE_PROVIDER) {
+        const dbUser = user?.email ? await findUserByEmail(user.email) : null;
+        if (!dbUser?.active || totpRequired(dbUser)) return null;
+        token.name = dbUser.name;
+        token.email = dbUser.email;
+        return stampLogin(token, dbUser, now);
       }
 
       if (user?.id && user.tenantId) {
@@ -323,8 +393,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           teamRole: user.teamRole ?? "OWNER",
           extraPermissions: user.extraPermissions,
           sessionVersion: user.sessionVersion ?? 0,
+          totpVerified: user.totpVerified === true,
         }, now);
       }
+      if (user) return null;
 
       // Renovação (SEG-04): confere no banco, com cache curto, se a pessoa
       // segue ativa, na mesma conta e com a mesma versão de sessão. Divergiu,
@@ -339,6 +411,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.tenantId = token.tenantId as string;
         session.user.teamRole = (token.teamRole as string | undefined) ?? "OWNER";
         session.user.extraPermissions = (token.extraPermissions as string[] | undefined) ?? [];
+        session.user.sessionVersion = token.sessionVersion ?? 0;
+        session.user.totpVerified = token.totpVerified === true;
       }
       return session;
     },

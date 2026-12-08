@@ -33,6 +33,12 @@ const MESSAGES: Record<string, string> = {
   Configuration:
     "Login com Google indisponível: falta configuração no servidor. Use e-mail e senha.",
   Verification: "Esse link já foi usado ou expirou. Peça um novo.",
+  totp_unavailable: "Não foi possível continuar a ativação. Entre de novo ou fale com o responsável pela conta.",
+  totp_required: "Informe o código do autenticador ou um código de recuperação.",
+  totp_invalid: "Esse código é inválido, já foi usado ou expirou. Tente com outro código.",
+  totp_blocked: "Muitas tentativas de verificação. Aguarde alguns minutos e tente novamente.",
+  totp_expired: "Esta verificação expirou. Volte ao login e tente novamente.",
+  login_unavailable: "Não foi possível concluir o login agora. Tente novamente.",
 };
 
 export function loginErrorMessage(code?: string | null): string | null {

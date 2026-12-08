@@ -69,6 +69,14 @@ O provider Google em `src/auth.ts` **só autentica**, nunca provisiona tenant: `
 
 Configuração: `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` (prioridade) ou `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (fallback — o mesmo cliente OAuth já usado pela integração de Google Agenda). Sem nenhum dos dois pares, o provider não é registrado e o botão some da tela (`isGoogleAuthConfigured` exportado de `src/auth.ts`).
 
+## Verificação em duas etapas (SEG-12)
+
+Quem já ativou o TOTP, superadmins e membros de clínicas com a exigência do Dono precisam concluir a verificação. O primeiro fator pode ser senha ou Google. O fluxo Google redireciona para a segunda etapa antes de emitir o JWT. Uma pessoa com ativação obrigatória recebe um desafio de cinco minutos válido apenas na tela de segurança.
+
+`src/modules/auth/totp-login.ts` aceita códigos de seis dígitos e códigos de recuperação. O Postgres faz o consumo atômico e impede reuso. O mesmo freio de login contabiliza as falhas de segundo fator. A trilha recebe o resultado, sem armazenar os códigos.
+
+O QR é gerado localmente. `ENCRYPTION_KEY` cifra o segredo TOTP. Antes de substituir essa chave, recifre `User.totpSecretCiphertext` com a chave nova preservando acesso à antiga durante a operação. Os hashes dos códigos de recuperação independem da chave.
+
 ## Rotas
 
 - `/login` — Server Component (`(guest)/login/page.tsx`) lê `?error=`/`?reset=1` e resolve `isGoogleAuthConfigured`; `LoginForm.tsx` (client) faz o submit via `next-auth/react`, mostra o aviso do freio antes do bloqueio de fato (`loginBlockStatus`) e o botão do Google (`GoogleButton.tsx`, formulário próprio com Server Action `startGoogleSignIn`).
@@ -79,12 +87,6 @@ Ambas em `src/app/(auth)/`, mas em grupos de rota diferentes: `/login`, `/cadast
 
 ## O que NÃO faz
 
-- Não expira sessões existentes ao redefinir a senha (o JWT permanece válido até expirar sozinho — ver observação abaixo).
-- Não oferece 2FA/TOTP.
 - Não permite desvincular a conta Google pela UI (só existe o vínculo, sem fluxo de remoção).
 - Não bloqueia por *device fingerprint* — só e-mail+IP e IP puro.
 - O bloqueio de IP não barra o site inteiro (só a autenticação) nem aceita faixas/CIDR — um endereço por vez.
-
-## Pendência conhecida
-
-Trocar a senha não invalida tokens JWT de sessões já abertas em outros dispositivos. Fechar isso exigiria um campo `passwordChangedAt` em `User` e uma leitura no banco a cada renovação de sessão — mudaria o custo de toda requisição autenticada. Não implementado; decisão em aberto.
