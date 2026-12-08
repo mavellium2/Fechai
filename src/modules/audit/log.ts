@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
@@ -11,11 +12,9 @@ import { redactSnapshot } from "./redact";
  *
  * Duas regras que valem para tudo aqui:
  *
- * 1. **Nunca lança.** Auditar é observação: se a gravação falhar, a ação que
- *    estava sendo auditada continua. O contrário — o cliente não conseguir
- *    salvar a persona porque um índice do log quebrou — troca um problema de
- *    observabilidade por uma indisponibilidade do produto. Mesma regra de
- *    `modules/auth/attempts.ts`.
+ * 1. **Nunca lança.** Em geral, a gravação é observação. Para operações
+ *    de autorização sensíveis, o chamador verifica o resultado e pode
+ *    cancelar a transação quando a gravação falha.
  * 2. **O chamador não monta o ator.** Quem fez, em qual conta e de qual IP sai
  *    da sessão e dos headers aqui dentro. Passar isso por parâmetro faria cada
  *    action repetir cinco linhas — e a primeira que esquecesse gravaria um log
@@ -54,8 +53,10 @@ export async function recordAudit(input: RecordAuditInput): Promise<void> {
   await tryRecordAudit(input);
 }
 
+type AuditWriter = Pick<Prisma.TransactionClient, "auditLog" | "tenant">;
+
 /** Permite que operações sensíveis exijam a gravação da trilha antes de continuar. */
-export async function tryRecordAudit(input: RecordAuditInput): Promise<boolean> {
+export async function tryRecordAudit(input: RecordAuditInput, db: AuditWriter = prisma): Promise<boolean> {
   try {
     const def = eventDef(input.event);
     if (!def) {
@@ -68,10 +69,10 @@ export async function tryRecordAudit(input: RecordAuditInput): Promise<boolean> 
 
     const actor = await resolveActor(input.actor);
     const tenantId = input.tenantId !== undefined ? input.tenantId : actor.tenantId;
-    const tenantName = tenantId ? await tenantNameOf(tenantId) : null;
+    const tenantName = tenantId ? await tenantNameOf(tenantId, db) : null;
     const context = await safeRequestContext();
 
-    await prisma.auditLog.create({
+    await db.auditLog.create({
       data: {
         tenantId: tenantId ?? null,
         tenantName,
@@ -194,9 +195,9 @@ async function resolveActor(explicit: RecordAuditInput["actor"]): Promise<Resolv
 }
 
 /** Nome do tenant congelado na linha — sobrevive à exclusão da conta. */
-async function tenantNameOf(tenantId: string): Promise<string | null> {
+async function tenantNameOf(tenantId: string, db: AuditWriter): Promise<string | null> {
   try {
-    const tenant = await prisma.tenant.findUnique({
+    const tenant = await db.tenant.findUnique({
       where: { id: tenantId },
       select: { name: true },
     });

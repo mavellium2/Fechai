@@ -2,10 +2,13 @@
 
 Em **Clientes** ou **Usuários**, o superadmin informa o chamado e a finalidade para abrir uma consulta técnica a uma conta ativa. Use o motivo para explicar o diagnóstico e mantenha dados de pacientes no canal autorizado da clínica.
 
-O acesso dura até 30 minutos e abre `/admin/suporte` em modo somente leitura, com indicadores técnicos de plano, equipe, unidades e conexões. Essa sessão mantém a identidade do superadmin. As guardas do painel da clínica continuam exigindo uma sessão da própria conta.
+O acesso dura até 30 minutos e abre `/admin/suporte` em modo somente leitura, com indicadores técnicos de plano, equipe, unidades e conexões. A sessão mantém a identidade do superadmin e restringe o painel administrativo à área de suporte até ser encerrada.
 
 - A abertura exige registro na trilha e liga o prazo, a conta e o ator ao mesmo acesso. A saída grava um evento separado e limpa o cookie. A consulta confere expiração, conta ativa e encerramento a cada carregamento.
 - O Dono tem o aviso no painel e recebe um aviso transacional por e-mail quando o provedor está disponível. O histórico da conta mostra o início, o encerramento, o chamado e o motivo com o rótulo **Suporte Mavellium**. Falha de envio fica registrada no painel administrativo.
-- O painel administrativo exige sessão com TOTP confirmado (SEG-12). Acesso a conversas e áudios mediante aprovação da clínica e elevação de escrita seguem pendentes no SEG-19.
+- O painel administrativo exige sessão com TOTP confirmado (SEG-12). O Dono recebe os pedidos de conversa em **Configurações → Acesso de suporte**, com aviso de pendência no **Início**. A exigência de aprovação vem ativa e pode ser alterada pelo Dono.
+- Cada pedido vence 24 horas após a abertura. A aprovação vale para a clínica, o atendente e o chamado. O Dono pode recusá-la ou revogá-la antes do vencimento. O servidor confere a sessão e a aprovação a cada consulta ou reprodução.
+- Uma segunda justificativa libera a alteração do nome da clínica até o fim da sessão. A liberação e a alteração ficam na trilha, com os nomes anterior e novo. A edição de mensagens fica fora da área de suporte.
+- A exportação administrativa mantém as coleções de conversa, mensagens, atribuições e transbordos vazias quando a clínica exige aprovação. A clínica continua podendo consultar os próprios dados pelas permissões do painel.
 
-A validação em homologação deve usar uma conta sintética e conferir recebimento do aviso, isolamento da conta, validade e recusa de acesso às rotas do painel da clínica. [Histórico da clínica](../logs/historico-clinica.md)
+A validação em homologação deve usar uma conta sintética e conferir recebimento do aviso, revogação durante o acesso e reprodução de áudio pelo painel. [Histórico da clínica](../logs/historico-clinica.md)

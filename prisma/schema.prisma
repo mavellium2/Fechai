@@ -52,6 +52,9 @@ model Tenant {
   createdAt DateTime @default(now())
   /// O Dono pode exigir TOTP de todos os membros da conta (SEG-12).
   requireTotp Boolean @default(false)
+  /// O acesso de suporte a conversas e áudios exige autorização do Dono (SEG-19).
+  supportConversationApprovalRequired Boolean @default(true)
+  supportConversationRequests SupportConversationRequest[]
 
   // Cota de mensagens/mês: null = usa o teto do plano (`messagesPerMonth`).
   // Preenchido pelo superadmin em /admin/contas para dar um teto diferente do
@@ -2577,6 +2580,33 @@ model BlockedIp {
   @@index([createdAt])
 }
 
+enum SupportConversationRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+  REVOKED
+}
+
+/// Estado atual do pedido para um chamado, ator de suporte e conta (SEG-19).
+/// A trilha de auditoria preserva as versões anteriores do mesmo escopo.
+model SupportConversationRequest {
+  /// Hash determinístico do tenant, ator e chamado para evitar pedidos simultâneos.
+  scopeKey    String @id
+  /// Identificador de cada pedido, renovado ao abrir novo ciclo após o prazo.
+  id          String
+  tenantId    String
+  tenant      Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actorId     String
+  ticket      String
+  reason      String
+  status      SupportConversationRequestStatus @default(PENDING)
+  requestedAt DateTime
+  expiresAt   DateTime
+
+  @@index([tenantId, id])
+  @@index([tenantId, expiresAt])
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Trilha de auditoria (o que aconteceu na plataforma)
 //
@@ -2598,8 +2628,8 @@ model BlockedIp {
 // `modules/audit/revert.ts`), para que o que apontava para ele volte a apontar.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Um evento registrado da plataforma. Escrita best-effort, como a de login:
-/// falhar ao auditar nunca pode derrubar a ação que estava sendo auditada.
+/// Um evento registrado da plataforma. Operações de autorização sensíveis
+/// podem exigir a sua gravação antes de confirmar uma mudança.
 model AuditLog {
   id String @id @default(cuid())
 

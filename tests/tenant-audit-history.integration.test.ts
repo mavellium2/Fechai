@@ -119,4 +119,31 @@ describe.skipIf(!testUrl)("histórico de auditoria da clínica no PostgreSQL", (
     expect(new Set([...first.rows, ...second.rows].map(({ id }) => id)).size).toBe(51);
     expect(second.nextCursor).toBeNull();
   });
+
+  it("identifica a decisão do Dono e mostra a edição justificada sem incluir conteúdo clínico", async () => {
+    const tenantId = await tenant();
+    const owner = await db.user.create({
+      data: { tenantId, name: "Dono da clínica", email: randomUUID() + "@example.test", passwordHash: "fixture", teamRole: "OWNER" },
+    });
+    const member: Member = { tenantId, userId: owner.id, actorUserId: owner.id, teamRole: "OWNER", impersonating: false };
+    const [approvedId, writtenId] = [randomUUID(), randomUUID()];
+    const detail = { ticket: "OP-19", reason: "Corrigir nome da clínica solicitado pela equipe" };
+    await db.auditLog.createMany({ data: [
+      { id: approvedId, tenantId, event: "admin.support_conversations_approved", kind: "access", actorId: owner.id, actorRole: "OWNER" },
+      {
+        id: writtenId, tenantId, event: "admin.support_clinic_name_updated", kind: "update", actorRole: "SUPERADMIN",
+        before: { name: "Clínica anterior", message: "conteúdo privado" }, after: { name: "Clínica nova" }, meta: detail,
+      },
+    ] });
+    const scope = (await audit.tenantAuditScope(member))!;
+    const { rows } = await audit.listTenantAuditHistory(scope, {});
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: approvedId, actorLabel: "Dono da clínica" }),
+      expect.objectContaining({
+        id: writtenId, actorLabel: "Suporte Mavellium", supportDetail: detail,
+        changes: [{ field: "Nome da clínica", before: "Clínica anterior", after: "Clínica nova" }],
+      }),
+    ]));
+    expect(JSON.stringify(rows)).not.toContain("conteúdo privado");
+  });
 });

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { PlanKey } from "@prisma/client";
 import { auth } from "@/auth";
+import { getSupportAccess } from "@/lib/impersonation";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
@@ -482,8 +483,11 @@ export async function setTenantCrmEnabled(
   if (!session?.user) {
     return { ok: false, code: "auth", error: "Sua sessão expirou. Faça login novamente." };
   }
-  if (session.user.role !== "SUPERADMIN") {
+  if (session.user.role !== "SUPERADMIN" || session.user.totpVerified !== true) {
     return { ok: false, code: "forbidden", error: "O acesso ao CRM é gerenciado pelo superadministrador." };
+  }
+  if (await getSupportAccess(session.user.id)) {
+    return { ok: false, code: "forbidden", error: "Encerre a sessão de suporte para alterar o acesso ao CRM." };
   }
   if (typeof tenantId !== "string" || !tenantId.trim() || typeof enabled !== "boolean") {
     return { ok: false, code: "validation", error: "Informe um cliente e um estado válidos para o CRM." };
@@ -917,7 +921,7 @@ export type ImpersonateResult = { ok: boolean; error?: string };
 
 /** Abre a consulta técnica separada com o chamado e o motivo registrados. */
 export async function impersonateUser(input: SupportRequestInput): Promise<ImpersonateResult> {
-  const session = await requireSuperadmin();
+  const session = await requireSuperadmin({ allowSupport: true });
   const result = await beginSupportAccess({ id: session.user.id, email: session.user.email ?? null, tenantId: session.user.tenantId }, input);
   if (!result.ok) return result;
   redirect("/admin/suporte");
@@ -925,7 +929,7 @@ export async function impersonateUser(input: SupportRequestInput): Promise<Imper
 
 /** Encerra a consulta técnica e volta à lista de clientes. */
 export async function stopImpersonation() {
-  const session = await requireSuperadmin();
+  const session = await requireSuperadmin({ allowSupport: true });
   const ended = await endSupportAccess({ id: session.user.id, email: session.user.email ?? null });
   if (!ended) redirect("/admin/suporte?encerramento=pendente");
   revalidatePath("/admin/clientes");

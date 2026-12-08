@@ -8,9 +8,20 @@ import { parseLocalDateTime } from "@/modules/scheduling/time";
 import { unitsOfMember } from "@/modules/units/units";
 import { AUDIT_EVENTS, eventLabel } from "./events";
 
-const SUPPORT_EVENTS = ["admin.impersonated", "admin.impersonation_ended", "admin.support_access_started", "admin.support_access_ended"];
+const SUPPORT_EVENTS = [
+  "admin.impersonated", "admin.impersonation_ended", "admin.support_access_started", "admin.support_access_ended",
+  "admin.support_conversations_requested", "admin.support_conversation_list_viewed", "admin.support_conversation_viewed",
+  "admin.support_audio_viewed", "admin.support_write_enabled", "admin.support_clinic_name_updated",
+];
+const OWNER_SUPPORT_EVENTS = [
+  "admin.support_conversations_approved", "admin.support_conversations_denied", "admin.support_conversations_revoked",
+  "admin.support_conversations_policy_changed",
+];
+const SUPPORT_REASON_EVENTS = new Set([
+  "admin.support_access_started", "admin.support_conversations_requested", "admin.support_write_enabled", "admin.support_clinic_name_updated",
+]);
 const CLINIC_EVENTS = Object.entries(AUDIT_EVENTS)
-  .filter(([key, value]) => value.group !== "admin" || SUPPORT_EVENTS.includes(key))
+  .filter(([key, value]) => value.group !== "admin" || SUPPORT_EVENTS.includes(key) || OWNER_SUPPORT_EVENTS.includes(key))
   .map(([key]) => key);
 const UNIT_EVENTS = CLINIC_EVENTS.filter((key) =>
   key === "conversation.message_sent" || key.startsWith("crm.") || key.startsWith("handoff."),
@@ -114,18 +125,25 @@ function object(value: Prisma.JsonValue | undefined): Prisma.JsonObject {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
-const BOOL_LABELS = { active: "Ativo", enabled: "Habilitado", syncEnabled: "Sincronização", googleEnabled: "Google Agenda", clinicorpEnabled: "Clinicorp", icloudEnabled: "Calendário da Apple" };
+const BOOL_LABELS = {
+  active: "Ativo", enabled: "Habilitado", syncEnabled: "Sincronização", googleEnabled: "Google Agenda",
+  clinicorpEnabled: "Clinicorp", icloudEnabled: "Calendário da Apple",
+  supportConversationApprovalRequired: "Exigir aprovação de suporte",
+};
 function safeValue(key: string, value: Prisma.JsonValue | undefined) {
   if (value === undefined || value === null) return "—";
   if (Object.hasOwn(BOOL_LABELS, key) && typeof value === "boolean") return value ? "Sim" : "Não";
   if (key === "teamRole" && isTeamRoleKey(value)) return TEAM_ROLE_LABELS[value];
+  if (key === "name" && typeof value === "string" && value.length <= 120) return value;
   return null;
 }
 
-function changesOf(before: Prisma.JsonValue, after: Prisma.JsonValue) {
+function changesOf(before: Prisma.JsonValue, after: Prisma.JsonValue, event: string) {
   const previous = object(before);
   const next = object(after);
-  return Object.entries({ ...BOOL_LABELS, teamRole: "Papel na equipe" }).flatMap(([key, field]) => {
+  return Object.entries({
+    ...BOOL_LABELS, teamRole: "Papel na equipe", ...(event === "admin.support_clinic_name_updated" && { name: "Nome da clínica" }),
+  }).flatMap(([key, field]) => {
     const left = safeValue(key, previous[key]);
     const right = safeValue(key, next[key]);
     return left && right && left !== right ? [{ field, before: left, after: right }] : [];
@@ -187,7 +205,7 @@ export async function listTenantAuditHistory(scope: AuditScope, filters: TenantA
       : UNIT_EVENTS.includes(record.event) ? object(record.meta).unitId : null;
     const unitLabel = typeof unitId === "string" ? units.get(unitId) ?? null : null;
     const { reason, ticket } = object(record.meta);
-    const supportDetail = record.event === "admin.support_access_started"
+    const supportDetail = SUPPORT_REASON_EVENTS.has(record.event)
       && typeof reason === "string" && reason.length >= 12 && reason.length <= 300
       && typeof ticket === "string" && /^[a-z0-9][a-z0-9._-]{0,59}$/i.test(ticket)
       ? { reason, ticket } : undefined;
@@ -195,7 +213,7 @@ export async function listTenantAuditHistory(scope: AuditScope, filters: TenantA
       id: record.id, createdAt: record.createdAt, eventLabel: eventLabel(record.event),
       actorLabel, roleLabel, unitLabel,
       ip: user && record.ip && isIP(record.ip) ? record.ip : null,
-      changes: changesOf(record.before, record.after),
+      changes: changesOf(record.before, record.after, record.event),
       ...(supportDetail && { supportDetail }),
     };
   });

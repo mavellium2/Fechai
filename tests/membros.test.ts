@@ -84,13 +84,14 @@ describe("membro na sessão", () => {
     auth.mockResolvedValue(admin);
     supportAccess.mockResolvedValue({ actorId: "admin-1", tenantId: "t-1", accessId: "access-1", expiresAt: new Date(Date.now() + 60_000) });
 
-    await expect(requireSuperadmin()).resolves.toBe(admin);
+    await expect(requireSuperadmin({ allowSupport: true })).resolves.toBe(admin);
     await expect(requireTenant()).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
     await expect(requireOwner()).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
     await expect(requirePermission("crm:operar")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
     await expect(requirePagePermission("crm:ver")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
     expect(() => assertPermission(admin, "crm:operar")).toThrow(PermissionDeniedError);
-    expect(supportAccess).not.toHaveBeenCalled();
+    await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /admin/suporte");
+    expect(supportAccess).toHaveBeenCalledExactlyOnceWith("admin-1");
   });
 
   it("recusa a guarda de superadmin sem segundo fator mesmo que chegue uma sessão antiga", async () => {

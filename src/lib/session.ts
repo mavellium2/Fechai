@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
+import { getSupportAccess } from "@/lib/impersonation";
 import { hasPermission, sessionCan, sessionTeamRole, type Permission } from "@/lib/permissions";
 
 // Guards de sessão para Server Components / route handlers.
@@ -97,10 +98,11 @@ export async function requirePagePermission(permission: Permission) {
   return context;
 }
 
-export async function requireSuperadmin() {
+export async function requireSuperadmin({ allowSupport = false } = {}) {
   const session = await requireSession();
   if (session.user.role !== "SUPERADMIN") redirect("/inicio");
   if (session.user.totpVerified !== true) redirect("/login");
+  if (!allowSupport && await getSupportAccess(session.user.id)) redirect("/admin/suporte");
   return session;
 }
 

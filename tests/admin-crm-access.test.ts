@@ -5,9 +5,11 @@ const mocks = vi.hoisted(() => ({
   changeAccess: vi.fn(),
   recordChange: vi.fn(),
   revalidatePath: vi.fn(),
+  getSupportAccess: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
+vi.mock("@/lib/impersonation", () => ({ getSupportAccess: mocks.getSupportAccess }));
 vi.mock("@/lib/redis", () => ({ redis: {} }));
 vi.mock("@/modules/crm/activation", () => ({ setCrmEnabled: mocks.changeAccess }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: vi.fn(), recordChange: mocks.recordChange }));
@@ -17,7 +19,7 @@ import { setTenantCrmEnabled } from "@/app/(admin)/actions";
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.auth.mockResolvedValue({ user: { role: "SUPERADMIN" } });
+  mocks.auth.mockResolvedValue({ user: { id: "admin-1", role: "SUPERADMIN", totpVerified: true } });
 });
 
 describe("liberação do CRM pelo admin", () => {
@@ -27,6 +29,12 @@ describe("liberação do CRM pelo admin", () => {
     await expect(setTenantCrmEnabled("conta-1", true)).resolves.toMatchObject({ ok: false, code: "auth" });
     await expect(setTenantCrmEnabled("conta-1", true)).resolves.toMatchObject({ ok: false, code: "forbidden" });
     await expect(setTenantCrmEnabled("", true)).resolves.toMatchObject({ ok: false, code: "validation" });
+    expect(mocks.changeAccess).not.toHaveBeenCalled();
+  });
+
+  it("recusa alteração normal do CRM enquanto o administrador está em suporte", async () => {
+    mocks.getSupportAccess.mockResolvedValue({ accessId: "sessao-suporte" });
+    await expect(setTenantCrmEnabled("conta-1", true)).resolves.toMatchObject({ ok: false, code: "forbidden" });
     expect(mocks.changeAccess).not.toHaveBeenCalled();
   });
 

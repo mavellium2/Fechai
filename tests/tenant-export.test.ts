@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   const names = ["tenant", "user", "agent", "tenantAction", "knowledgeDocument", "knowledgeChunk", "lead", "pipeline", "pipelineStage", "leadTransition", "tag", "leadTag", "leadTask", "leadNote", "contactLink", "opportunity", "conversation", "conversationAssignment", "handoffNotice", "teamMemberWhatsapp", "message", "appointment", "whatsappBlockedNumber", "feedback", "tenantLeadValue", "tenantAttendanceCost", "referral", "tenantProfile", "tenantProfileHistory", "clientPerson", "jobRole", "clientEvent", "tenantPrice", "clientSupplier", "clientMedia", "usageHit", "auditLog", "whatsappInstance", "calendarIntegration", "calendarFeatures"];
   return {
-    db: Object.fromEntries(names.map((name) => [name, { findUnique: vi.fn(), findMany: vi.fn() }])),
+    db: Object.fromEntries(names.map((name) => [name, { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() }])),
     auth: vi.fn(), audit: vi.fn(), clinicorp: vi.fn(),
   };
 });
@@ -25,7 +25,11 @@ beforeEach(() => {
     model.findMany.mockResolvedValue([]);
   }
   mocks.auth.mockResolvedValue({ user: { id: "admin-1", role: "SUPERADMIN", totpVerified: true } });
-  mocks.db.tenant.findUnique.mockResolvedValue({ id: "tenant-1", name: "Clínica", createdAt: new Date("2026-09-01T00:00:00Z"), crmActivationToken: "nao-exportar-preparo-crm" });
+  mocks.db.tenant.findUnique.mockResolvedValue({
+    id: "tenant-1", name: "Clínica", createdAt: new Date("2026-09-01T00:00:00Z"),
+    supportConversationApprovalRequired: false, crmActivationToken: "nao-exportar-preparo-crm",
+  });
+  mocks.db.tenant.findFirst.mockResolvedValue({ id: "tenant-1" });
   mocks.clinicorp.mockResolvedValue({ checkAvailability: true });
 });
 
@@ -119,6 +123,25 @@ describe("download dos dados de um tenant", () => {
     mocks.db.message.findMany.mockRejectedValue(new Error("banco indisponível"));
     const response = await download();
     await expect(response.text()).rejects.toThrow("Não foi possível concluir");
+  });
+
+  it("omite o conteúdo reservado sem consultar as conversas quando a clínica exige aprovação", async () => {
+    mocks.db.tenant.findUnique.mockResolvedValue({ id: "tenant-1", name: "Clínica", supportConversationApprovalRequired: true });
+    const response = await download();
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data).toMatchObject({ completed: true, conversations: [], messages: [], conversationAssignments: [], handoffNotices: [] });
+    expect(data.metadata.notes).toContain("Conversas, mensagens, atribuições e transbordos ficam reservados à consulta individual aprovada pela clínica.");
+    for (const source of ["conversation", "message", "conversationAssignment", "handoffNotice"]) {
+      expect(mocks.db[source].findMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it("interrompe o download se a clínica voltar a exigir aprovação durante a exportação", async () => {
+    mocks.db.tenant.findFirst.mockResolvedValueOnce(null);
+    const response = await download();
+    await expect(response.text()).rejects.toThrow("Não foi possível concluir");
+    expect(mocks.db.conversation.findMany).not.toHaveBeenCalled();
   });
 
   it("remove credenciais aninhadas sem truncar listas, datas, IDs ou valores", () => {

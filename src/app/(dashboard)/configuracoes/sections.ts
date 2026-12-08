@@ -12,7 +12,7 @@ export type SettingsIcon = Extract<SectionIcon, "profile" | "security" | "plan" 
 export type SettingsItem = { key: string; href: string; label: string; icon: SettingsIcon };
 export type SettingsGroup = { label: string; items: SettingsItem[] };
 
-export function settingsAccess(who: Parameters<typeof hasPermission>[0], affiliateOnly: boolean, historyAvailable = false) {
+export function settingsAccess(who: Parameters<typeof hasPermission>[0], affiliateOnly: boolean, accountActive = false) {
   const product = !affiliateOnly;
   const serviceArea = product && hasPermission(who, "agentes:configurar");
   const integrations = product && hasPermission(who, "integracoes:gerenciar");
@@ -24,7 +24,12 @@ export function settingsAccess(who: Parameters<typeof hasPermission>[0], affilia
     status: product,
     atendimento: serviceArea || integrations,
   };
-  return { serviceArea, integrations, team, audit: product && historyAvailable && hasPermission(who, "auditoria:ver"), sections };
+  return {
+    serviceArea, integrations, team,
+    audit: product && accountActive && hasPermission(who, "auditoria:ver"),
+    supportApprovals: product && accountActive && hasPermission(who, "conta:gerenciar"),
+    sections,
+  };
 }
 
 export function settingsGroups(access: ReturnType<typeof settingsAccess>): SettingsGroup[] {
@@ -40,6 +45,7 @@ export function settingsGroups(access: ReturnType<typeof settingsAccess>): Setti
         ...section("perfil", "Perfil", "profile"),
         ...section("seguranca", "Segurança", "security"),
         ...section("plano", "Plano e uso", "plan"),
+        ...(access.supportApprovals ? [{ key: "acesso-suporte", label: "Acesso de suporte", icon: "security" as const, href: "/configuracoes/acesso-suporte" }] : []),
         ...(access.audit ? [{ key: "historico", label: "Histórico", icon: "timeline" as const, href: "/configuracoes/historico" }] : []),
         ...(access.team
           ? [

@@ -3,6 +3,7 @@ import { isSecretField, REDACTED } from "@/modules/audit/redact";
 import { getClinicorpStatus } from "@/modules/scheduling/clinicorp";
 
 const PAGE_SIZE = 500;
+const CONVERSATION_SOURCES = new Set(["conversations", "messages", "conversationAssignments", "handoffNotices"]);
 
 /** Mesma proteção da auditoria, sem cortar textos, listas ou configurações. */
 export function exportJson(value: unknown): string {
@@ -24,6 +25,7 @@ const page = (cursor?: string) => ({
 export async function prepareTenantExport(tenantId: string) {
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, omit: { crmActivationToken: true } });
   if (!tenant) return null;
+  const includeConversations = tenant.supportConversationApprovalRequired === false;
 
   const sources: Source[] = [
     { name: "users", read: (cursor) => prisma.user.findMany({
@@ -100,7 +102,9 @@ export async function prepareTenantExport(tenantId: string) {
       format: "fechai-tenant-export", version: 2, exportedAt: new Date().toISOString(),
       tenantId, timezoneForDates: "UTC (ISO 8601); fusos de atendimento estão nas configurações",
       notes: [
-        "Inclui todo o histórico disponível no banco, inclusive testes e registros arquivados, sem limite de quantidade.",
+        includeConversations
+          ? "Inclui todo o histórico disponível no banco, inclusive testes e registros arquivados, sem limite de quantidade."
+          : "Conversas, mensagens, atribuições e transbordos ficam reservados à consulta individual aprovada pela clínica.",
         "Senhas, tokens, chaves, sessões de autenticação e vetores de embeddings não são exportados.",
         "Mensagens com áudio têm o indicador hasAudio. Arquivos da base de conhecimento são referenciados por URL.",
         "Agenda externa e logs do servidor não são consultados. Dados podem mudar durante a leitura.",
@@ -114,7 +118,14 @@ export async function prepareTenantExport(tenantId: string) {
       yield `,\n${JSON.stringify(source.name)}:[`;
       let cursor: string | undefined;
       let count = 0;
-      while (true) {
+      const conversationSource = CONVERSATION_SOURCES.has(source.name);
+      while (!conversationSource || includeConversations) {
+        if (conversationSource) {
+          const allowed = await prisma.tenant.findFirst({
+            where: { id: tenantId, supportConversationApprovalRequired: false }, select: { id: true },
+          });
+          if (!allowed) throw new Error("A política de acesso às conversas mudou durante a exportação.");
+        }
         const rows = await source.read(cursor);
         for (const row of rows) {
           yield (count++ ? ",\n" : "\n") + exportJson(row);

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { clearSupportAccess, getSupportAccess, setSupportAccess, SUPPORT_ACCESS_TTL_MS } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +17,7 @@ const inputSchema = z.object({
 
 export type SupportRequestInput = z.input<typeof inputSchema>;
 type Actor = { id: string; email: string | null };
+type AuditReader = Pick<Prisma.TransactionClient, "auditLog">;
 type StartResult = { ok: true } | { ok: false; error: string };
 
 /** Chamado pela ação que confere a sessão real de superadmin. */
@@ -64,11 +66,11 @@ export async function beginSupportAccess(actor: Actor & { tenantId: string }, in
   return { ok: true };
 }
 
-export async function currentSupportAccess(actorId: string) {
+export async function currentSupportAccess(actorId: string, db: AuditReader = prisma) {
   const access = await getSupportAccess(actorId);
   if (!access) return null;
 
-  const records = await prisma.auditLog.findMany({
+  const records = await db.auditLog.findMany({
     where: {
       tenantId: access.tenantId, actorId, targetType: "SupportAccess", targetId: access.accessId,
       event: { in: ["admin.support_access_started", "admin.support_access_ended"] },

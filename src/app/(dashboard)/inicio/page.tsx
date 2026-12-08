@@ -17,6 +17,8 @@ import { FilterTabs } from "@/components/ui/filter-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Stat } from "@/components/ui/stat";
 import { dateLabel, shortAge, timeLabel } from "@/lib/format";
+import { hasPermission } from "@/lib/permissions";
+import { hasPendingSupportConversationRequest } from "@/modules/admin/support-conversation-access";
 import { latestSupportNotice, SUPPORT_HISTORY_PATH } from "@/modules/audit/support-notice";
 import { countLowRatingsToReview, listLowRatingsToReview } from "@/modules/satisfaction/queries";
 import { leadStatusLabel } from "../conversas/leadStatus";
@@ -107,10 +109,13 @@ export default async function InicioPage({
   const { checkout, periodo } = await searchParams;
   const days = periodo === "30" ? 30 : 7;
 
-  const [tenant, steps, supportNotice] = await Promise.all([
+  const [tenant, steps, supportNotice, supportRequestPending] = await Promise.all([
     prisma.tenant.findUnique({ where: { id: tenantId } }),
     getOnboardingSteps(tenantId),
     latestSupportNotice(member),
+    !member.impersonating && member.actorUserId === member.userId && hasPermission(member, "conta:gerenciar")
+      ? hasPendingSupportConversationRequest(tenantId).catch(() => false)
+      : false,
   ]);
 
   const required = requiredSteps(steps);
@@ -119,6 +124,12 @@ export default async function InicioPage({
 
   const checkoutAlert = checkout === "success" && (
     <Alert tone="success">Pagamento recebido! Seu plano será atualizado em instantes.</Alert>
+  );
+  const supportRequestAlert = supportRequestPending && (
+    <Alert title="Pedido de acesso do suporte">
+      <p>O Suporte Mavellium aguarda sua aprovação para consultar conversas e áudios.</p>
+      <Link href="/configuracoes/acesso-suporte" className="underline underline-offset-4">Revisar pedidos</Link>
+    </Alert>
   );
   const supportAlert = supportNotice && (
     <Alert title="Último acesso do Suporte Mavellium">
@@ -142,6 +153,7 @@ export default async function InicioPage({
     return (
       <div className="w-full space-y-8">
         {checkoutAlert}
+        {supportRequestAlert}
         {supportAlert}
         <PageHeader
           eyebrow="início"
@@ -196,6 +208,7 @@ export default async function InicioPage({
   return (
     <div className="w-full space-y-6">
       {checkoutAlert}
+      {supportRequestAlert}
       {supportAlert}
 
       <PageHeader
