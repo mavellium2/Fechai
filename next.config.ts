@@ -60,7 +60,9 @@ const nextConfig: NextConfig = {
     },
   },
   // O Chromium do PDF do relatório mensal roda fora do bundle.
-  serverExternalPackages: ["playwright-core"],
+  // unzipper (via exceljs) tem um require opcional de @aws-sdk/client-s3 que o
+  // bundler tenta resolver; em require nativo ele só carrega se for usado.
+  serverExternalPackages: ["playwright-core", "exceljs", "unzipper"],
   poweredByHeader: false, // não anunciar "X-Powered-By: Next.js"
   // Endereço antigo da tela Clientes do admin, para favoritos e links já enviados.
   async redirects() {
