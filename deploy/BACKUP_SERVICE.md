@@ -1,146 +1,61 @@
-# Backup como systemd service (teto duro de CPU/RAM) — fechai
+# Backup cifrado do Fechai e da Evolution
 
-Mesmo padrão do projeto janus (`deploy/janus-backup.service`), adaptado para o fechai.
+Um ciclo gera `app.sql.gz.enc`, `evolution.sql.gz.enc` e `manifest.json.enc`. Os dumps são comprimidos e cifrados em streaming antes de gravar no disco. O manifesto cifrado contém a data, o tamanho e o SHA-256 de cada dump. O envio valida os hashes e publica o manifesto por último em cada destino. Para recuperar um ciclo, selecione um diretório que tenha os três objetos.
 
-Garante que o backup **nunca** passe de 50% de 1 vCPU nem de 512 MB de RAM,
-independente de carga. O limite é no cgroup do serviço → cobre `node` + `gzip`.
-(`pg_dump` roda no container do Postgres via `docker exec`, limitado por
-`nice`/`ionice` já embutidos — ver nota no fim.)
+O daemon roda às **02:00 UTC** todos os dias. Nas segundas usa o mesmo conjunto para a cópia semanal e, no dia 1, para a mensal. A confirmação de sucesso exige o conjunto completo no storage externo e o sinal recebido pelo monitor.
 
-O que o daemon faz (`scripts/backup-daemon.ts`, `node-cron`):
+## Preparar o storage e o monitor
 
-- **Diário às 02:00** → `fechai-daily-*.sql.gz`, mantém os **3** mais recentes;
-- **Todo dia 1 às 04:00** → `fechai-monthly-*.sql.gz`, mantém **1**;
-- No boot roda um `manual` (a menos que `BACKUP_ON_BOOT=false`), retenção de 10;
-- Sempre com `pg_dump --format=plain` em **streaming** para `gzip -1` (RAM ~constante,
-  nada de jogar o dump inteiro na memória — lição vinda da auditoria do janus).
+1. Crie um bucket privado em infraestrutura separada da VPS. Instale o Node.js 22 e o AWS CLI v2 no host. O serviço usa o AWS CLI para envios pequenos e multipart. [Uploads multipart no S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html)
+2. Crie uma credencial de envio dedicada. Em S3, dê `s3:PutObject` e `s3:AbortMultipartUpload` apenas nos objetos em `arn:aws:s3:::SEU_BUCKET/fechai/*`. A equipe de recuperação usa uma credencial separada para listar e baixar. [Permissões para multipart](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html#mpuAndPermissions)
+3. Aplique [a configuração de lifecycle](fechai-backup-lifecycle.json) no bucket dedicado com uma identidade de infraestrutura. Revise as regras no provedor antes de aplicar. O lifecycle configura 7 dias em `fechai/daily/`, 28 em `fechai/weekly/`, 186 em `fechai/monthly/` e 30 em `fechai/manual/`. A janela mensal preserva pelo menos seis cópias se o agendamento rodar. As regras de expiração são ajustáveis com a decisão do SEG-16. Provedores compatíveis com S3 podem exigir a configuração pelo próprio painel. [Regras de lifecycle do Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html)
+4. Configure fora da VPS um check de intervalo de **24 horas**, com **2 horas de tolerância**, e associe o e-mail e o canal da equipe. Use a URL de ping como `BACKUP_HEARTBEAT_URL`. O daemon envia a confirmação depois do envio e marca falhas pelo endpoint `/fail`. O check independente alerta após 26 horas sem um ciclo confirmado. [Configuração do Healthchecks.io](https://healthchecks.io/docs/configuring_checks/) · [Protocolo de ping](https://healthchecks.io/docs/http_api/)
 
-> **Importante:** na VPS o Node é instalado via **nvm** e não há `node_modules`
-> no host. Os passos abaixo resolvem isso. Faça **uma vez**.
+## Configurar o serviço
 
-## 1. Pré-requisitos no host (uma vez)
+Confira o caminho do projeto, o Node usado pelo serviço e os containers com `docker compose ps`. O container da Evolution precisa ser o Postgres dedicado, `evolution-postgres`, e o da aplicação precisa ser o Postgres do Fechai.
+
+Preencha `/etc/fechai/backup.env` com acesso restrito, por exemplo dono `root` e modo `0600`. Defina `BACKUP_PG_CONTAINER` e `BACKUP_EVOLUTION_PG_CONTAINER` nesse arquivo para usar os mesmos nomes no serviço e no teste manual. Use `DATABASE_URL` para o Fechai e as credenciais `EVOLUTION_DB_USER`, `EVOLUTION_DB_PASSWORD` e `EVOLUTION_DB_NAME` que a Evolution já usa. Para um laboratório com conexões diretas, configure `BACKUP_EVOLUTION_DATABASE_URL` e deixe `BACKUP_EVOLUTION_PG_CONTAINER` vazio. [Modelo de variáveis](../.env.example)
+
+- Gere `BACKUP_ENCRYPTION_KEY` com `openssl rand -base64 32`. Guarde a cópia de recuperação e as chaves antigas no cofre da Mavellium, fora da VPS e do bucket. Quem restaura precisa da chave da época do backup.
+- Configure `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID` e `BACKUP_S3_SECRET_ACCESS_KEY`. Use `BACKUP_S3_ENDPOINT` para um provedor compatível e `BACKUP_S3_SESSION_TOKEN` para credenciais temporárias, quando aplicável.
+- Configure `BACKUP_ALERT_EMAIL`, `RESEND_API_KEY` e `MAIL_FROM` para o e-mail. Use em `BACKUP_ALERT_WEBHOOK_URL` um webhook HTTPS que aceite POST com `{"text":"..."}`. A falha do backup aciona os destinos de forma independente.
+
+No host, instale as dependências do projeto e confirme que `/usr/local/bin/node` aponta para o executável usado pelo serviço. Instale o unit após conferir a configuração.
 
 ```bash
 cd /var/www/Fechai
-git pull origin main
-
-# instala node_modules no HOST (necessario p/ rodar o daemon fora do container)
 npm ci --include=dev
-
-# symlinks ESTAVEIS p/ o systemd nao depender do caminho do nvm
-# (descobre o node atual do nvm e linka em /usr/local/bin)
-ln -sf "$(command -v node)" /usr/local/bin/node
-ln -sf "$(command -v node)" /usr/local/bin/nodejs
-```
-
-> Se atualizar a versão do node no nvm depois, rode de novo só os dois `ln -sf`.
-
-## 2. Confirmar que NÃO há outro backup rodando
-
-```bash
-systemctl list-units --all | grep -i fechai
-pm2 list 2>/dev/null
-crontab -l 2>/dev/null; sudo crontab -l 2>/dev/null
-```
-
-(`dpkg-db-backup` é do Ubuntu, ignore.) Se achar algo do fechai, desative antes:
-- pm2: `pm2 delete <nome> && pm2 save`
-- cron: `crontab -e` e remova a linha
-
-## 3. Achar o nome REAL do container do Postgres
-
-O `.service` usa `BACKUP_PG_CONTAINER=fechai-postgres-1` como padrão, mas o nome
-depende de como o compose foi iniciado (projeto/diretorio). Confira:
-
-```bash
-docker ps --format "{{.Names}} {{.Image}}"
-```
-
-Se o container do banco do fechai tiver outro nome (ex.: `fechai_postgres_1`,
-`saas_postgres`, etc.), **edite o `BACKUP_PG_CONTAINER` no `.service` antes de instalar**.
-É obrigatório fixar o container aqui: nesta VPS há vários Postgres e a detecção
-automática por porta poderia pegar o container errado.
-
-## 4. Instalar o service
-
-```bash
-sudo cp /var/www/Fechai/deploy/fechai-backup.service /etc/systemd/system/
+sudo install -m 0644 deploy/fechai-backup.service /etc/systemd/system/fechai-backup.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now fechai-backup.service
-```
-
-> Confira também que o `DATABASE_URL` do `.env` do host aponta para o banco certo —
-> porta da publicação do Postgres do compose (`POSTGRES_HOST_PORT`, nesta VPS é
-> **5438**). O daemon lê o `.env` da pasta de trabalho e, com `BACKUP_PG_CONTAINER`
-> fixo, usa só usuário/senha/banco dele (ignora host/porta).
-
-## 5. Verificar
-
-```bash
 systemctl status fechai-backup.service
-systemctl show fechai-backup.service -p CPUQuotaPerSecUSec -p MemoryMax
-journalctl -u fechai-backup.service -n 30 --no-pager
+sudo journalctl -u fechai-backup.service -n 30 --no-pager
 ```
 
-- `CPUQuotaPerSecUSec` deve ser `500ms` (= 50%).
-- Logs devem mostrar:
-  `Agendamentos registrados: diário 02:00 (mantém 3), mensal dia 1 04:00 (mantém 1)`
-- `status` deve estar `active (running)`.
+O unit aplica `CPUQuota=50%`, `MemoryMax=512M` e `UMask=0077` ao processo local. Os `pg_dump` lançados via Docker usam `nice` e `ionice` quando disponíveis. `BACKUP_ON_BOOT=false` deixa o primeiro agendamento diário no horário previsto.
 
-## 6. Testar um backup AGORA (sem esperar 02:00) sob o mesmo teto
+## Conferir o ciclo
+
+Execute um ciclo manual controlado no ambiente de teste com os bancos e destinos de teste configurados.
 
 ```bash
-sudo BACKUP_PG_CONTAINER=fechai-postgres-1 systemd-run --scope \
-  -p CPUQuota=50% -p MemoryMax=512M \
-  --working-directory=/var/www/Fechai \
-  --setenv=BACKUP_PG_CONTAINER=fechai-postgres-1 \
+npm run backup:now
+```
+
+Para exercitar o arquivo de ambiente do systemd, use o mesmo diretório de trabalho e arquivo de configuração do serviço.
+
+```bash
+sudo systemd-run --wait --collect --working-directory=/var/www/Fechai \
+  --property=EnvironmentFile=/etc/fechai/backup.env \
+  --property=UMask=0077 --property=CPUQuota=50% --property=MemoryMax=512M \
   /usr/local/bin/node node_modules/tsx/dist/cli.mjs scripts/backup.ts manual
-
-ls -lh backups/        # deve aparecer um fechai-manual-*.sql.gz
 ```
 
-> `systemd-run --scope` não aceita `-p Nice=`; o `pg_dump` já roda com
-> `nice -19`/`ionice` embutidos, então não é necessário aqui.
+Com a credencial de recuperação, confirme os três objetos sob `fechai/manual/<ciclo>/` e confira o sinal no monitor. Em homologação, rode também com uma chave ausente para verificar o código de saída e a chegada do aviso nos dois canais. Um check de teste com intervalo curto permite validar a ausência de um ciclo sem aguardar 26 horas.
 
-Em paralelo, em outro terminal, confirme que o teto segura:
-```bash
-top -b -n1 | grep -E 'node|gzip'   # %CPU do node nao passa de ~50
-```
+## Retenção local e recuperação
 
-## Restaurar um backup
+A rotação local mantém por padrão as últimas 7 cópias diárias, 4 semanais, 6 mensais e 10 manuais. Ajuste as contagens por `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY` e `BACKUP_KEEP_MANUAL`. Um ciclo pode ocupar mais de uma categoria e usa um único diretório no disco. Até três ciclos cifrados cujo envio falhou ficam como contingência, separados das cópias confirmadas. A rotação considera os diretórios deste formato com marcador de conclusão. Faça o inventário de arquivos legados e de ciclos interrompidos antes de definir sua expiração.
 
-```bash
-cd /var/www/Fechai
-npm run db:restore backups/fechai-daily-XXXX.sql.gz
-```
-
-Aceita `.sql.gz`, `.sql` (compactado com gzip em ~/tmp) e `.dump` (via `pg_restore`).
-
-## Ajustar o teto
-
-Edite `CPUQuota` no `.service` (`100%` = 1 core; `50%` = meio core), depois:
-```bash
-sudo systemctl daemon-reload && sudo systemctl restart fechai-backup.service
-```
-
-## Notas
-
-- **`BACKUP_PG_CONTAINER`**: fixa QUAL container Postgres dumpar. Obrigatório neste
-  host, que tem vários Postgres — a detecção automática por porta pegaria o
-  container errado. Sempre que o teste manual rodar fora do service, exporte antes:
-  `export BACKUP_PG_CONTAINER=fechai-postgres-1`
-- `BACKUP_ON_BOOT=false`: não dispara dump pesado a cada restart/reboot do
-  service. Remova a linha se quiser backup no boot.
-- **Fuso horário:** o `node-cron` usa o horário do servidor — nesta VPS é **UTC**
-  (02:00 UTC = 23h em Brasília; dia 1 04:00 UTC = 01h).
-  Para rodar no fuso de Brasília, adicione `Environment=TZ=America/Sao_Paulo`
-  no `.service` e reinstale, ou ajuste os horários ("diário 02:00" vira `0 5 * * *`).
-- **Destino e retenção:** os dumps ficam em `<projeto>/backups/` (ignorado pelo
-  Git e pelo build do Docker). Daemon remove os antigos após cada dump:
-  manual 10, diário 3, mensal 1. Para colocar em outro volume/disco, mude o
-  `BACKUPS_DIR` em `scripts/backup.ts` ou aponte com um bind/symlink.
-- **`pg_dump` x teto duro:** o dump roda dentro do container do Postgres
-  (`docker exec`), fora do cgroup do service. Ele é limitado por `nice -19` +
-  `ionice -c3 idle` já embutidos no comando → cede CPU/IO sob disputa, mas
-  **não tem teto duro**. O que travava a VPS no passado (dump inteiro em RAM →
-  swap) já foi eliminado pelo streaming; isso não volta.
+Cada `.sql.gz.enc` usa o formato aceito por `npm run db:restore`. Confirme o destino antes de restaurar e use cada dump com o Postgres correspondente. A restauração de homologação deve usar bancos separados da operação. [Ambientes do Fechai](../docs/plataforma/ambientes/_index.md)

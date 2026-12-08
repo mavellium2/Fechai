@@ -50,6 +50,6 @@ Laboratório administrativo com banco isolado → **[docs/plataforma/ambientes/a
 | `npm run build` | Build de produção |
 | `npm run db:seed` | Popula superadmin + tenant de exemplo |
 | `npm run worker` | Worker de follow-up (BullMQ) |
-| `npm run backup:now` | Backup manual imediato (`pg_dump` streaming + gzip em `backups/`) |
-| `npm run backup:daemon` | Daemon de backup: diário 02:00 (mantém 3) + mensal dia 1 04:00 (mantém 1) |
-| `npm run db:restore backups/arquivo.sql.gz` | Restaura um dump (aceita `.sql.gz`, `.sql`, `.dump`) |
+| `npm run backup:now` | Backup cifrado do Fechai e da Evolution com cópia externa |
+| `npm run backup:daemon` | Ciclo diário às 02:00 UTC com retenção semanal e mensal. [Configuração](deploy/BACKUP_SERVICE.md) |
+| `npm run db:restore backups/ciclo/app.sql.gz.enc` | Restaura o dump no banco configurado |

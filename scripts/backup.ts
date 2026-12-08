@@ -1,149 +1,70 @@
-import * as fs from 'fs'
-import * as path from 'path'
-import { spawn } from 'child_process'
-import { createGzip } from 'zlib'
-import { pipeline } from 'stream/promises'
 import * as dotenv from 'dotenv'
-import { resolvePgContext } from './pg-bin'
-import {
-  ENCRYPTED_SUFFIX,
-  createEncryptStream,
-  isBackupEncryptionConfigured,
-} from './backup-crypto'
+import { isBackupEncryptionConfigured } from './backup-crypto'
+import { createBackupCycle, type BackupCycle, type BackupType } from './backup-dumps'
+import { notifyBackupFailure, reportBackupSuccess, validateBackupMonitoring } from './backup-monitor'
+import { requireBackupStorageConfiguration, uploadBackupCycle } from './backup-offsite'
+import { backupTiers, finishLocalCycle, readLocalBackupRetention } from './backup-retention'
 
-dotenv.config()
+dotenv.config({ quiet: true })
 
-const BACKUPS_DIR = path.resolve(process.cwd(), 'backups')
+export type { BackupType } from './backup-dumps'
 
-export type BackupType = 'manual' | 'daily' | 'monthly'
+const types = new Set<string>(['manual', 'daily', 'weekly', 'monthly'])
+type Stage = 'encryption' | 'configuration' | 'dump' | 'upload' | 'retention' | 'heartbeat'
 
-interface DBConfig {
-  host: string
-  port: string
-  user: string
-  password: string
-  database: string
+const stageErrors: Record<Stage, string> = {
+  encryption: 'Configure uma BACKUP_ENCRYPTION_KEY válida antes de gerar o backup.',
+  configuration: 'Confira a configuração de destino, retenção e monitoramento do backup.',
+  dump: 'Não foi possível gerar o conjunto cifrado dos bancos do Fechai e da Evolution.',
+  upload: 'O conjunto cifrado não foi confirmado no storage externo.',
+  retention: 'O conjunto foi enviado, mas a rotação local falhou.',
+  heartbeat: 'O conjunto foi enviado, mas o monitor externo não confirmou o sinal de sucesso.',
 }
 
-function parseConnectionUrl(url: string): DBConfig {
-  const parsed = new URL(url)
-  return {
-    host: parsed.hostname,
-    port: parsed.port || '5432',
-    user: parsed.username,
-    password: decodeURIComponent(parsed.password),
-    database: parsed.pathname.replace(/^\//, ''),
-  }
-}
-
-function buildFilename(type: BackupType, encrypted: boolean): string {
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-  // O sufixo .enc é o que permite ao restore saber o que fazer com o arquivo
-  // sem depender de configuração — inclusive com backups antigos, em claro.
-  return `fechai-${type}-${timestamp}.sql.gz${encrypted ? ENCRYPTED_SUFFIX : ''}`
-}
-
-function buildDumpSpawn(
-  ctx: ReturnType<typeof resolvePgContext>,
-  pgArgs: string[],
-): { command: string; args: string[] } {
-  if (ctx.mode === 'docker' && ctx.containerName) {
-    const inner =
-      'if command -v ionice >/dev/null 2>&1; then exec nice -n 19 ionice -c3 pg_dump "$@"; else exec nice -n 19 pg_dump "$@"; fi'
-    return {
-      command: 'docker',
-      args: ['exec', ctx.containerName, 'sh', '-c', inner, 'sh', ...pgArgs],
-    }
-  }
-  const bin = ctx.binPath
-    ? path.join(ctx.binPath, process.platform === 'win32' ? 'pg_dump.exe' : 'pg_dump')
-    : 'pg_dump'
-  return { command: bin, args: pgArgs }
-}
-
-export async function runBackup(type: BackupType): Promise<string> {
-  const databaseUrl = process.env.DATABASE_URL
-  if (!databaseUrl) throw new Error('DATABASE_URL não definida no ambiente')
-
-  const db = parseConnectionUrl(databaseUrl)
-
-  if (!fs.existsSync(BACKUPS_DIR)) {
-    // 0o700: só o dono lê. Um diretório de backup legível por qualquer usuário
-    // da máquina anula a cifra para quem já tem uma conta local no servidor.
-    fs.mkdirSync(BACKUPS_DIR, { recursive: true, mode: 0o700 })
-  }
-
-  const encrypt = isBackupEncryptionConfigured()
-  if (!encrypt) {
-    console.warn(
-      '[backup] BACKUP_ENCRYPTION_KEY não configurada — gravando SEM criptografia.\n' +
-        '         O arquivo conterá dados pessoais de todos os tenants em claro.\n' +
-        '         Gere uma chave com: openssl rand -base64 32',
-    )
-  }
-
-  const filename = buildFilename(type, encrypt)
-  const filepath = path.join(BACKUPS_DIR, filename)
-
-  const ctx = resolvePgContext(db.port)
-  const pgHost = ctx.mode === 'docker' ? '127.0.0.1' : db.host
-  const pgPort = ctx.mode === 'docker' ? '5432' : db.port
-  const pgArgs = [
-    `--host=${pgHost}`,
-    `--port=${pgPort}`,
-    `--username=${db.user}`,
-    `--dbname=${db.database}`,
-    '--no-password',
-    '--format=plain',
-  ]
-
-  const { command, args } = buildDumpSpawn(ctx, pgArgs)
-  const env = { ...process.env, PGPASSWORD: db.password }
-
-  const child = spawn(command, args, { env })
-
-  let stderr = ''
-  child.stderr.on('data', (chunk) => {
-    stderr += chunk.toString()
-  })
-
-  const dumpExit = new Promise<void>((resolve, reject) => {
-    child.on('error', reject)
-    child.on('close', (code) => {
-      if (code === 0) resolve()
-      else reject(new Error(`pg_dump falhou (código ${code}): ${stderr.trim()}`))
-    })
-  })
-
-  const gzip = createGzip({ level: 1 })
-  // 0o600 no próprio open: criar aberto e restringir depois deixa uma janela em
-  // que o arquivo já tem conteúdo e ainda está legível por todos.
-  const output = fs.createWriteStream(filepath, { mode: 0o600 })
-
+export async function runBackup(type: BackupType, options?: { now?: Date; directory?: string }): Promise<BackupCycle> {
+  let stage: Stage = 'encryption'
   try {
-    // Comprime e só então cifra: gzip sobre texto cifrado não reduz nada.
-    const stages = encrypt
-      ? pipeline(child.stdout, gzip, createEncryptStream(), output)
-      : pipeline(child.stdout, gzip, output)
-    await Promise.all([stages, dumpExit])
-  } catch (err) {
-    // Backup pela metade é pior que backup nenhum: some com o arquivo para
-    // ninguém confiar num dump truncado na hora do aperto.
-    if (fs.existsSync(filepath)) fs.unlinkSync(filepath)
-    throw err
-  }
+    if (!isBackupEncryptionConfigured()) throw new Error(stageErrors.encryption)
 
-  return filepath
+    stage = 'configuration'
+    if (!types.has(type)) throw new Error('Tipo de backup inválido.')
+    requireBackupStorageConfiguration()
+    validateBackupMonitoring()
+    const retention = readLocalBackupRetention()
+
+    stage = 'dump'
+    const cycle = await createBackupCycle(type, options)
+    const tiers = backupTiers(type, cycle.createdAt)
+
+    stage = 'upload'
+    try {
+      await uploadBackupCycle(cycle, tiers)
+    } catch (error) {
+      await finishLocalCycle(cycle, tiers, false, retention).catch(() => {
+        console.error('[backup] não foi possível atualizar a retenção das cópias locais pendentes')
+      })
+      throw error
+    }
+
+    stage = 'retention'
+    await finishLocalCycle(cycle, tiers, true, retention)
+    stage = 'heartbeat'
+    await reportBackupSuccess()
+    return cycle
+  } catch {
+    await notifyBackupFailure(stage).catch(() => {
+      console.error('[backup] não foi possível entregar os alertas de falha')
+    })
+    throw new Error(stageErrors[stage])
+  }
 }
 
-if (require.main === module) {
-  const type = (process.argv[2] as BackupType) || 'manual'
+if (typeof require !== 'undefined' && require.main === module) {
+  const type = (process.argv[2] ?? 'manual') as BackupType
   runBackup(type)
-    .then((filepath) => {
-      console.log(`Backup concluído: ${filepath}`)
-    })
-    .catch((err) => {
-      console.error('Erro ao executar backup:', err instanceof Error ? err.message : String(err))
-      process.exit(1)
+    .then(({ directory }) => console.log(`Backup cifrado confirmado no storage externo: ${directory}`))
+    .catch((error: Error) => {
+      console.error('[backup]', error.message)
+      process.exitCode = 1
     })
 }
