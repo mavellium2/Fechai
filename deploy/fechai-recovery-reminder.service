@@ -1,0 +1,13 @@
+[Unit]
+Description=Fechai Lembrete de ensaio de recuperação
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/var/www/Fechai
+EnvironmentFile=/etc/fechai/recovery-reminder.env
+ExecStart=/usr/local/bin/node /var/www/Fechai/node_modules/tsx/dist/cli.mjs scripts/recovery-reminder.ts
+NoNewPrivileges=true
+ProtectSystem=full
+UMask=0077

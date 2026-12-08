@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto'
-import { Transform } from 'stream'
+import type { FileHandle } from 'node:fs/promises'
+import { Readable, Transform } from 'stream'
 
 /**
  * Criptografia dos arquivos de backup.
@@ -49,6 +50,12 @@ function requireKey(): Buffer {
   return deriveKey(secret)
 }
 
+function createBackupDecipher(iv: Buffer, tag: Buffer) {
+  const decipher = createDecipheriv(ALGORITHM, requireKey(), iv)
+  decipher.setAuthTag(tag)
+  return decipher
+}
+
 /**
  * Transform de cifra para entrar no pipeline do backup. O IV vai à frente do
  * conteúdo e a tag de autenticação ao final — a tag só existe depois que todo o
@@ -94,23 +101,18 @@ export function createEncryptStream(): Transform {
 /**
  * Decifra um backup inteiro em memória.
  *
- * Em memória, e não em stream, porque a tag de autenticação está nos últimos 16
- * bytes: só dá para validá-la depois de ler o arquivo todo. Isso é uma
- * propriedade desejável na restauração — um backup adulterado falha ANTES de
- * qualquer byte tocar o banco, em vez de restaurar metade e abortar.
+ * Útil para arquivos pequenos, como o manifesto. Para dumps, use o
+ * decifrador em streaming com saída privada antes de tocar o banco.
  */
 export function decryptBackup(payload: Buffer): Buffer {
   if (payload.length < IV_BYTES + TAG_BYTES) {
     throw new Error('Arquivo de backup corrompido: menor que o cabeçalho mínimo.')
   }
 
-  const key = requireKey()
   const iv = payload.subarray(0, IV_BYTES)
   const tag = payload.subarray(payload.length - TAG_BYTES)
   const data = payload.subarray(IV_BYTES, payload.length - TAG_BYTES)
-
-  const decipher = createDecipheriv(ALGORITHM, key, iv)
-  decipher.setAuthTag(tag)
+  const decipher = createBackupDecipher(iv, tag)
 
   try {
     return Buffer.concat([decipher.update(data), decipher.final()])
@@ -120,6 +122,29 @@ export function decryptBackup(payload: Buffer): Buffer {
       'Não foi possível decifrar o backup: BACKUP_ENCRYPTION_KEY incorreta ou arquivo corrompido.',
     )
   }
+}
+
+/**
+ * Fluxo de um dump cifrado. A saída é provisória até o stream terminar e o
+ * GCM conferir a tag. O chamador só usa os dados depois desse passo.
+ */
+export async function openBackupDecipher(input: FileHandle) {
+  const { size } = await input.stat()
+  if (size < IV_BYTES + TAG_BYTES) throw new Error('Arquivo de backup corrompido: menor que o cabeçalho mínimo.')
+
+  const iv = Buffer.alloc(IV_BYTES)
+  const tag = Buffer.alloc(TAG_BYTES)
+  const header = await input.read(iv, 0, IV_BYTES, 0)
+  const footer = await input.read(tag, 0, TAG_BYTES, size - TAG_BYTES)
+  if (header.bytesRead !== IV_BYTES || footer.bytesRead !== TAG_BYTES) {
+    throw new Error('Arquivo de backup corrompido: cabeçalho ou tag incompletos.')
+  }
+
+  const decipher = createBackupDecipher(iv, tag)
+  const ciphertext = size === IV_BYTES + TAG_BYTES
+    ? Readable.from([])
+    : input.createReadStream({ start: IV_BYTES, end: size - TAG_BYTES - 1, autoClose: false })
+  return { ciphertext, decipher }
 }
 
 export function isEncryptedBackup(filename: string): boolean {

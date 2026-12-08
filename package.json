@@ -24,6 +24,7 @@
     "whatsapp:webhooks": "tsx scripts/fix-evolution-webhooks.ts",
     "backup:daemon": "tsx scripts/backup-daemon.ts",
     "backup:now": "tsx scripts/backup.ts manual",
+    "backup:drill": "tsx scripts/restore-drill.ts",
     "db:restore": "tsx scripts/restore.ts",
     "postinstall": "prisma generate"
   },

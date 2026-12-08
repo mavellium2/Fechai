@@ -23,7 +23,7 @@ O painel local usa a porta `3001`. Veja as variáveis em [`.env.example`](../../
 
 - Deploy e serviços Docker. [Guia de produção](../../../README.docker.md)
 - Fila de follow-up, lembretes e demais tarefas periódicas. [Worker](../../../workers/follow-up-worker/README.md)
-- Backup e restauração do banco. [Serviço de backup](../../../deploy/BACKUP_SERVICE.md)
+- Backup e recuperação dos bancos. [Serviço de backup](../../../deploy/BACKUP_SERVICE.md) · [Runbook de recuperação](../../RECUPERACAO.md)
 
 O web e o worker usam o mesmo schema Prisma. Mudança de schema requer aplicar `db push` na base do ambiente e disponibilizar o client gerado por `prisma generate` para os dois processos. O fluxo de deploy está no guia de produção.
 
