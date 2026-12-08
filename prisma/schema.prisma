@@ -1088,6 +1088,8 @@ model Agent {
   personaDraft        Json? // respostas cruas do wizard, para reeditar
   /// Definições opcionais das variáveis que o agente extrai durante a conversa.
   variableDefinitions Json?
+  /// Automação de aniversário do CRM. Null mantém o envio desligado.
+  birthdayReminderConfig Json?
   /// Agente que atende o número de WhatsApp da conta. Enquanto o WhatsApp for
   /// um por conta (ver CHANGELOG), exatamente um agente é o principal.
   isPrimary           Boolean    @default(false)

@@ -104,7 +104,10 @@ describe("consultas do operacional", () => {
       // Lembrete sem resposta do paciente.
       m("f1", "unreplied", "assistant", null, 7, 0, "wa-reminder-2"),
     ]);
-    db.reminderDispatch.findMany.mockResolvedValue([{ messageId: "wa-reminder" }, { messageId: "wa-reminder-2" }]);
+    db.reminderDispatch.findMany.mockResolvedValue([
+      { messageId: "wa-reminder", sourceKey: "clinicorp:1" },
+      { messageId: "wa-reminder-2", sourceKey: "clinicorp:2" },
+    ]);
     patientStarted({
       ai: { at: date(2) }, mixed: { at: date(3) }, team: { at: date(4), role: "assistant", sentBy: "human" },
       reminder: { at: date(5), role: "assistant", sentBy: "human" }, silent: { at: date(6) }, unreplied: { at: date(7), role: "assistant", sentBy: null },

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "../../lib/prisma";
 
 export type ReminderKey = { tenantId: string; sourceKey: string; startsAt: Date; minutesBefore: number };
+export const BIRTHDAY_REMINDER_SOURCE_PREFIX = "birthday:";
 export const reminderSource = (id: string, clinicorpId?: string | null) => clinicorpId ? `clinicorp:${clinicorpId}` : `appointment:${id}`;
 const whereKey = (key: ReminderKey) => ({ tenantId_sourceKey_startsAt_minutesBefore: key });
 const terminal = ["sent", "manual", "unknown", "skipped"];

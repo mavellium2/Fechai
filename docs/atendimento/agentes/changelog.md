@@ -1,5 +1,10 @@
 # Agentes — Histórico
 
+### 2026-12-04 — Mensagem de aniversário no CRM
+
+- **Arquivos** `AgentWizard.tsx`, `BirthdayReminderSettings.tsx`, `birthday-actions.ts` e `crm/birthday-config.ts`.
+- **Impacto** Quem tem CRM ativo pode configurar no agente a felicitação para contatos com data de nascimento cadastrada. O envio começa desligado. A configuração permite escolher a data relativa ao aniversário, o horário, a mensagem e o desconto oferecido. A Meta usa um modelo aprovado com a oferta no texto ou em uma variável.
+
 ### 2026-11-25 — Comandos no grupo de transbordo
 
 - **Arquivos** `handoff.ts` (`HANDOFF_GROUP_COMMANDS = true`), `HandoffSettings.tsx`, `crm/handoff-group.ts`.

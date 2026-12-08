@@ -14,6 +14,8 @@ import { isFishAudioConfigured } from "@/modules/voice/fish";
 import { catalogVoiceByReferenceId } from "@/modules/voice/catalog";
 import type { PersonaAnswers } from "@/modules/agent-engine/persona";
 import { parseVariableDefinitions } from "@/modules/agent-engine/variables";
+import { parseBirthdayReminderConfig } from "@/modules/crm/birthday-config";
+import { getBirthdayPrimaryMetaConnection } from "@/modules/crm/birthday-delivery";
 import { AgentWizard } from "./AgentWizard";
 import { AgentsFrame } from "../AgentsFrame";
 
@@ -29,7 +31,7 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
 
   const [tenant, documents, tenantActions, agentCount, scheduleConfig, followUpConfig, handoffConfig, calendarFeatures, clinicorp, metaConnection] =
     await Promise.all([
-      prisma.tenant.findUnique({ where: { id: tenantId }, select: { planKey: true } }),
+      prisma.tenant.findUnique({ where: { id: tenantId }, select: { planKey: true, status: true, crmEnabled: true } }),
       prisma.knowledgeDocument.findMany({
         where: { tenantId, agentId: agent.id },
         orderBy: { createdAt: "desc" },
@@ -63,6 +65,12 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
   const actions = tenantActions.filter((a) => isActionAvailable(a.key));
 
   const rules = (agent.personaDraft as Partial<PersonaAnswers> | null)?.avoid ?? "";
+  const birthdayReminder = tenant?.status === "active" && tenant.crmEnabled && !agent.archived
+    ? {
+        config: parseBirthdayReminderConfig(agent.birthdayReminderConfig),
+        metaConnected: Boolean(await getBirthdayPrimaryMetaConnection(tenantId)),
+      }
+    : null;
 
   return (
     <AgentsFrame>
@@ -87,6 +95,7 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
         metaReminders={metaReminders}
         followUpConfig={followUpConfig}
         handoffConfig={handoffConfig}
+        birthdayReminder={birthdayReminder}
         listenAudio={agent.listenAudio}
         speakReplies={agent.speakReplies}
         stopOnEmoji={agent.stopOnEmoji}

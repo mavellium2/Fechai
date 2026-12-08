@@ -11,6 +11,7 @@ import { splitReminderLead } from "@/modules/scheduling/config";
 import { describeRanges, getWeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import type { FollowUpConfig } from "@/modules/follow-up/config";
 import type { HandoffConfig } from "@/modules/agent-engine/handoff-config";
+import type { BirthdayReminderConfig } from "@/modules/crm/birthday-config";
 import type { VariableDefinition } from "@/modules/agent-engine/variables";
 import { DEFAULT_VARIABLES } from "@/modules/agent-engine/variable-definitions";
 import { Switch } from "@/components/ui/switch";
@@ -28,12 +29,13 @@ import { ScheduleSettings } from "../ScheduleSettings";
 import { FollowUpSettings } from "../FollowUpSettings";
 import { HandoffSettings } from "../HandoffSettings";
 import { BehaviorSettings } from "../BehaviorSettings";
+import { BirthdayReminderSettings } from "../BirthdayReminderSettings";
 import { setActionEnabled, setAgentBehavior } from "../actions";
 import { AgentHeader, type HeaderAgent } from "./AgentHeader";
 
 type Doc = { id: string; title: string; status: string; createdAt: Date; fileUrl: string | null; fileName: string | null };
 type BehaviorKey = "listenAudio" | "speakReplies" | "stopOnEmoji";
-type ItemKey = "personalidade" | "regras" | "conhecimento" | "dados" | ActionKey | BehaviorKey;
+type ItemKey = "personalidade" | "regras" | "conhecimento" | "dados" | "crm" | ActionKey | BehaviorKey;
 type Tile = {
   key: ItemKey; label: string; caption: string; icon: LucideIcon;
   description: string; facts: [string, string][]; editLabel?: string;
@@ -50,7 +52,7 @@ const ACTION_ORDER: ActionKey[] = ["schedule_meeting", "follow_up", "handoff_hum
 export function AgentWizard({
   agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents,
   enabledKeys, planLimit, scheduleConfig, clinicorpConnected, metaReminders = false,
-  followUpConfig, handoffConfig, listenAudio, speakReplies, stopOnEmoji, voice,
+  followUpConfig, handoffConfig, birthdayReminder, listenAudio, speakReplies, stopOnEmoji, voice,
   catalogKey = null, voiceAvailable, speechBlocklist, voiceStyle, voicePrompt,
 }: {
   agent: HeaderAgent; canDelete: boolean; canDuplicate: boolean;
@@ -58,12 +60,14 @@ export function AgentWizard({
   documents: Doc[]; enabledKeys: string[]; planLimit: number; scheduleConfig: ScheduleConfig;
   clinicorpConnected: boolean; metaReminders?: boolean; followUpConfig: FollowUpConfig;
   handoffConfig: HandoffConfig; listenAudio: boolean; speakReplies: boolean; stopOnEmoji: boolean;
+  birthdayReminder: { config: BirthdayReminderConfig; metaConnected: boolean } | null;
   voice: { label: string | null; createdAt: Date | null; source: string | null } | null;
   catalogKey?: string | null; voiceAvailable: boolean; speechBlocklist: string; voiceStyle: string; voicePrompt: string;
 }) {
   const router = useRouter();
   const feedback = useSaveFeedback({ entity: "configuração do agente", gender: "f" });
-  const [selectedKey, setSelectedKey] = useState<ItemKey>("personalidade");
+  const [requestedKey, setSelectedKey] = useState<ItemKey>("personalidade");
+  const selectedKey = requestedKey === "crm" && !birthdayReminder ? "personalidade" : requestedKey;
   const [testOpen, setTestOpen] = useState(false);
   const sandbox = useRef<SandboxHandle>(null);
   const [draft, setDraft] = useState<SandboxDraft | null>(null);
@@ -114,6 +118,19 @@ export function AgentWizard({
       facts: [["Padrão", "Nome, número e endereço"], ["Personalizados", String(variableDefinitions.length)]],
       note: "Os dados são preenchidos com o que o contato informa na conversa." },
   ];
+  if (birthdayReminder) {
+    about.push({
+      key: "crm",
+      label: "CRM",
+      caption: birthdayReminder.config.enabled ? "Aniversários ligados" : "Aniversários desligados",
+      icon: Funnel,
+      description: "Configure o lembrete de aniversário dos contatos.",
+      facts: [
+        ["Lembretes de aniversário", birthdayReminder.config.enabled ? "Ligados" : "Desligados"],
+        ["Modelo Meta", birthdayReminder.config.metaTemplate?.name ?? "Nenhum selecionado"],
+      ],
+    });
+  }
 
   const actionCaptions: Record<ActionKey, string> = {
     schedule_meeting: dayLabel, follow_up: `${followUpSteps} mensagens`,
@@ -186,6 +203,7 @@ export function AgentWizard({
     if (selectedKey === "personalidade") return <PersonaForm agentId={agent.id} initial={persona} />;
     if (selectedKey === "regras") return <RulesForm agentId={agent.id} initial={rules} />;
     if (selectedKey === "dados") return <VariablesSettings agentId={agent.id} initial={variableDefinitions} />;
+    if (selectedKey === "crm" && birthdayReminder) return <BirthdayReminderSettings agentId={agent.id} {...birthdayReminder} />;
     if (selectedKey === "conhecimento") return <KnowledgeWorkspace agentId={agent.id} name={persona.agentName || agent.name} documents={documents} draft={draft} onDraft={setDraft} tested={Boolean(draft && JSON.stringify(draft) === testedDraft)} openRequest={documentRequest} onTest={() => { setTestOpen(true); if (draft) void sandbox.current?.compare(draft); }} />;
     if (selectedKey === "schedule_meeting") return <ScheduleSettings agentId={agent.id} config={scheduleConfig} clinicorpConnected={clinicorpConnected} metaReminders={metaReminders} />;
     if (selectedKey === "follow_up") return <FollowUpSettings agentId={agent.id} config={followUpConfig} />;

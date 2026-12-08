@@ -1,6 +1,6 @@
 # Agentes — Server Actions
 
-As actions de `src/app/(dashboard)/agentes/actions.ts` derivam o tenant da sessão. Operações sobre um agente verificam a posse com `requireAgent`; criação, duplicação e importação verificam a capacidade do plano.
+As actions de `src/app/(dashboard)/agentes/actions.ts` derivam o tenant da sessão. Operações sobre um agente verificam a posse com `requireAgent`. Criação, duplicação e importação verificam a capacidade do plano.
 
 | Função | Efeito e validação |
 |---|---|
@@ -17,3 +17,5 @@ As actions de `src/app/(dashboard)/agentes/actions.ts` derivam o tenant da sess�
 [Actions](../../../src/app/(dashboard)/agentes/actions.ts) · [Pacotes de agente](../../../src/modules/agent-engine/agent-package.ts) · [Sandbox](../../../src/app/api/sandbox/route.ts)
 
 - `saveHandoffConfigAction` valida o formulário com `handoffConfigSchema` (`agent-engine/handoff-form.ts`, o mesmo usado nos testes) e grava `TenantAction.config`, inclusive `whileWaiting`. Sem o campo, a IA continua respondendo.
+- `loadBirthdayTemplatesAction` e `saveBirthdayReminderAction` em `birthday-actions.ts` exigem `agentes:configurar`, agente da conta e CRM ativo. A listagem usa a Meta da unidade principal. Ao trocar o modelo ou ativar o envio, o salvamento confere a aprovação e compara o conteúdo com o que a pessoa escolheu. Para ligar o envio com modelo da Meta, a action exige confirmação de autorização dos contatos e salva a configuração em `Agent.birthdayReminderConfig`.
+- `birthdayReminderConfigSchema` valida o dia relativo ao aniversário, o horário local, o texto, a descrição do desconto e o conteúdo associado a cada variável da Meta. Configurações anteriores assumem o próprio dia, 09:00 e desconto vazio ao serem lidas.
