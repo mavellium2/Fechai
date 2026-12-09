@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/session";
+import { pendingEmailOwner } from "@/modules/auth/email-verification";
 import { sessionCan } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { PLAN_BY_KEY } from "@/modules/billing/plans";
@@ -65,8 +66,11 @@ export default async function OnboardingPage() {
   });
   if (!agent) redirect("/inicio");
 
+  const unconfirmed = await pendingEmailOwner(session.user.tenantId);
+
   return (
     <OnboardingWizard
+      unconfirmedEmail={unconfirmed?.email ?? null}
       businessName={tenant.name}
       tenantId={session.user.tenantId}
       planLabel={PLAN_BY_KEY[tenant.planKey].name}

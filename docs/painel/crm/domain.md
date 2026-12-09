@@ -44,7 +44,7 @@ Desativar preserva o pipeline e as transições. Ao liberar novamente, o process
 - A espera em Aguardando humano conta da última transição da dimensão `stage` para a etapa atual. Com menos de 15 min o selo é `ok`, de 15 a 59 min é `alert` e a partir de 60 min é `late`. Sem transição registrada fica `unknown`, sem prazo presumido. Nada disso é gravado.
 - `Conversation.whatsappInboundAt` e `whatsappInbound` guardam a última entrada privada autenticada do WhatsApp. A prova vincula provedor, instância, remetente e destinatário verificado. A idade da entrada vem do horário do provedor para a Meta. Texto livre na ficha exige uma prova completa.
 - `Tag` guarda nome e chave normalizada únicos por conta. `LeadTag` vincula etiqueta e lead usando chaves compostas que exigem a mesma conta. Remover do lead apaga o vínculo.
-- `LeadTask` pertence ao lead e à conta por chave composta. Guarda texto, prazo em UTC, responsável opcional e data da primeira conclusão. A pessoa responsável pela tarefa precisa pertencer à conta e usar o produto. A remoção do usuário tira a atribuição da tarefa.
+- `LeadTask` pertence ao lead e à conta por chave composta. Guarda texto, prazo em UTC, canal, responsável opcional, data em que saiu dos pendentes e o resultado (feito ou cancelado); é o [próximo contato](../../atendimento/contatos/domain.md#próximo-contato) da ficha. A pessoa responsável pela tarefa precisa pertencer à conta e usar o produto. A remoção do usuário tira a atribuição da tarefa.
 
 ## Movimento automático
 
@@ -129,7 +129,7 @@ Adiamento, silêncio, confirmação de presença, falta, desfazer comparecimento
 | `handoff.returned_to_ai` | Devolver no painel, "#ia" no grupo, devolução automática (CRM-12) | Pessoa, `GROUP` ou Fechai |
 | `handoff.sla_alerted` | Alerta (`level: alert`) e escalonamento (`level: escalated`) do prazo | Fechai |
 | `crm.stage_changed` / `crm.lost_reason_set` | Mover o card à mão (perda leva o motivo do catálogo) | Pessoa |
-| `crm.tag_changed` / `crm.task_changed` | Etiqueta aplicada ou removida, tarefa criada ou concluída | Pessoa |
+| `crm.tag_changed` / `crm.task_changed` | Etiqueta aplicada ou removida, tarefa criada, reagendada, concluída ou cancelada | Pessoa |
 
 - **Um evento por ação:** cada caminho grava uma vez. A resposta pelo painel só grava `handoff.assumed` quando ela mesma fechou a espera (se o Assumir já tinha fechado, não repete). Mover para Perdido grava só `crm.lost_reason_set`. Devolver sem nenhum atendimento humano em curso não grava.
 - **Meta:** só ids, via (`panel`, `group`, `phone`, `auto`), ação (`claim`, `reply`, `resolve`, `identify`), tempos (`waitSeconds`, `waitedMinutes`) e rótulos (nome da etapa, da etiqueta, do motivo). **Nunca** texto de mensagem, motivo livre do transbordo, texto da tarefa ou justificativa da perda, nem telefone completo: quem assumiu pelo grupo sem estar vinculado aparece como `actorPhone: "•••• 1234"` (`maskPhone`).

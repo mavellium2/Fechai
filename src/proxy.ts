@@ -109,7 +109,7 @@ export default auth((req) => {
   // para a pessoa voltar onde estava depois de entrar.
   if (!session?.user && isProtected(nextUrl.pathname)) {
     const login = new URL("/login", nextUrl);
-    login.searchParams.set("callbackUrl", nextUrl.pathname);
+    login.searchParams.set("callbackUrl", `${nextUrl.pathname}${nextUrl.search}`);
     return captureReferral(req, NextResponse.redirect(login));
   }
 

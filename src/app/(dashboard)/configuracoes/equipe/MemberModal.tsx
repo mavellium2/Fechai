@@ -14,6 +14,7 @@ import { MemberPermissions } from "./MemberPermissions";
 import { RolesHelp } from "./RolesHelp";
 import type { MemberData } from "./TeamTable";
 import { deactivateMemberAction, deleteMemberAction, memberTiesAction, reactivateMemberAction, updateMemberAction } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 type Option = { value: string; label: string };
 export type MemberView = "edit" | "deactivate" | "delete";
@@ -144,6 +145,7 @@ function useTies(userId: string) {
 const plural = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
 function Deactivate({ member, onClose, successors }: Props) {
+  const v = useVocabulary();
   const save = useSaveFeedback({ entity: "acesso" });
   const { ties, error: loadError } = useTies(member.id);
   const reasonId = useId();
@@ -182,7 +184,7 @@ function Deactivate({ member, onClose, successors }: Props) {
         <p className="text-sm text-white/70">Não há atendimento nem tarefa aberta no CRM para transferir.</p>
       )}
       <Field label="Motivo" htmlFor={reasonId} about="Fica no histórico da pessoa.">
-        <Input {...fieldProps(reasonId)} value={reason} onChange={(e) => setReason(e.currentTarget.value)} minLength={3} maxLength={300} placeholder="Ex.: saiu da clínica" required />
+        <Input {...fieldProps(reasonId)} value={reason} onChange={(e) => setReason(e.currentTarget.value)} minLength={3} maxLength={300} placeholder={`Ex.: saiu da ${v.business}`} required />
       </Field>
       <FormFeedback error={error} />
       <div className="flex flex-wrap justify-end gap-2">

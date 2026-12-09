@@ -19,6 +19,7 @@ import {
   setIcloudToggle,
   testIcloudConnectionAction,
 } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 export type IcloudCalendarOption = { url: string; name: string };
 
@@ -61,6 +62,7 @@ export function IcloudCalendarCard({ state }: { state: IcloudState }) {
 }
 
 function IcloudConnectForm({ encryptionReady, reconnect = false }: { encryptionReady: boolean; reconnect?: boolean }) {
+  const v = useVocabulary();
   const router = useRouter();
   const id = useId();
   const [result, action, pending] = useActionState(
@@ -83,8 +85,8 @@ function IcloudConnectForm({ encryptionReady, reconnect = false }: { encryptionR
       )}
 
       <Alert tone="info">
-        O evento enviado leva o nome do paciente, o procedimento, o WhatsApp e as observações da
-        consulta para o iCloud de quem conectar. Conecte só uma conta da clínica.
+        O evento enviado leva o nome do {v.person}, o procedimento, o WhatsApp e as observações da
+        consulta para o iCloud de quem conectar. Conecte só uma conta da {v.business}.
       </Alert>
 
       <details className="rounded-surface border border-white/10 bg-white/5 p-3">
@@ -94,7 +96,7 @@ function IcloudConnectForm({ encryptionReady, reconnect = false }: { encryptionR
         <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm text-white/60">
           <li>
             Acesse <span className="text-white/80">appleid.apple.com</span> e entre com o Apple ID da
-            clínica. A <span className="text-white/80">verificação em duas etapas</span> precisa estar
+            {v.business}. A <span className="text-white/80">verificação em duas etapas</span> precisa estar
             ligada.
           </li>
           <li>Abra <span className="text-white/80">Entrar e segurança</span> e depois <span className="text-white/80">Senhas de app</span>.</li>

@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// A cobrança do e-mail confirmado tem teste próprio; aqui a conta já confirmou.
+vi.mock("@/modules/auth/email-verification", () => ({ whatsappEmailBlock: vi.fn(async () => null) }));
 vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
 // SEG-07: a conta tem só a unidade principal.
 vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());

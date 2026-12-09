@@ -12,7 +12,7 @@ import { emailHasLogin, normalizeEmail } from "./invitations";
 export type CreateMemberProblem = "email_taken" | "already_invited";
 
 export const CREATE_MEMBER_PROBLEM_MESSAGES: Record<CreateMemberProblem, string> = {
-  email_taken: "Este e-mail já tem login no fechai. Cada login é de uma clínica só: use outro e-mail para a pessoa.",
+  email_taken: "Este e-mail já tem login no fechai. Cada login é de uma conta só: use outro e-mail para a pessoa.",
   already_invited: "Já existe um convite em aberto para este e-mail. Cancele o convite na lista antes de criar o usuário.",
 };
 

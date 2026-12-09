@@ -7,6 +7,8 @@ import { getBitrixStatus } from "@/modules/bitrix/integration";
 import { AtSign, Globe, MessageCircle, ShieldCheck } from "lucide-react";
 import { requireSession, requirePagePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { pendingEmailOwner } from "@/modules/auth/email-verification";
+import { EmailConfirmationNotice } from "@/components/auth/EmailConfirmationNotice";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { metaWebhookUrl, readMetaWebhookSecrets } from "@/modules/whatsapp/meta-config";
 import { Alert } from "@/components/ui/alert";
@@ -56,7 +58,8 @@ export default async function IntegracoesPage({
 }: {
   searchParams: Promise<{ aba?: string; unidade?: string }>;
 }) {
-  const { tenantId } = await requirePagePermission("integracoes:gerenciar");
+  const { tenantId, member } = await requirePagePermission("integracoes:gerenciar");
+  const unconfirmed = member.impersonating ? null : await pendingEmailOwner(tenantId);
   const actualSession = await requireSession();
   const { aba, unidade } = await searchParams;
   // Parâmetro de URL é editável: qualquer coisa fora da lista cai em "canais".
@@ -242,6 +245,8 @@ export default async function IntegracoesPage({
         }
       />
 
+      {unconfirmed && <EmailConfirmationNotice email={unconfirmed.email} />}
+
       <FilterTabs
         options={TABS.map((t) => ({ key: t.key, label: t.label }))}
         active={tab}
@@ -297,7 +302,7 @@ export default async function IntegracoesPage({
                 key: "clinicorp",
                 name: "Clinicorp",
                 description:
-                  "Envia os horários para a agenda da clínica e consulta o que já está ocupado lá.",
+                  "Envia os horários para a sua agenda e consulta o que já está ocupado lá.",
                 enabled: features.clinicorpEnabled,
                 connected: Boolean(clinicorpRow),
                 unavailable: isEncryptionConfigured()

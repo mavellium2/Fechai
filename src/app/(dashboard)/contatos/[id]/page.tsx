@@ -27,16 +27,21 @@ import { NICHES } from "@/modules/client-profile/niches";
 import { listFunnels } from "@/modules/opportunities/board";
 import { DECLARED_ORIGINS } from "@/modules/contacts/relationship-shape";
 import { SITUATION_LABELS } from "@/modules/contacts/situation";
-import { CrmCompleteTask, CrmTaskForm } from "../../crm/CrmLeadForms";
+import { channelLabel } from "@/modules/contacts/next-contact";
+import { dayKeyInZone, timeInZone } from "@/modules/scheduling/time";
+import { CRM_TIME_ZONE } from "@/modules/crm/board-filters";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import { isReadyChannel, listWhatsappChannels } from "@/modules/whatsapp/instances";
 import { memberUnitScope } from "@/modules/units/units";
 import { SendMessageDialog } from "../SendMessageDialog";
 import { ContactForm } from "./ContactForm";
 import { Links } from "./Links";
+import { NextContact, type NextContactTask } from "./NextContact";
 import { Opportunities } from "./Opportunities";
 import { RelationshipForm } from "./RelationshipForm";
 import { NoteForm, RemoveNote } from "./Notes";
+import { inVocabulary } from "@/modules/contacts/labels";
+import { tenantVocabulary } from "@/lib/vocabulary-server";
 
 export const metadata: Metadata = { title: "Contato" };
 
@@ -67,6 +72,7 @@ export default async function ContatoPage({ params, searchParams }: {
     memberUnitScope(tenantId, member),
     prisma.tenant.findUnique({ where: { id: tenantId }, select: { crmEnabled: true, status: true } }),
   ]);
+  const vocabulary = await tenantVocabulary(tenantId);
   const showCrm = Boolean(tenant?.crmEnabled && tenant.status === "active" && hasPermission(member, "crm:ver"));
   const canOperate = showCrm && hasPermission(member, "crm:operar");
   const [contact, channels] = await Promise.all([
@@ -116,7 +122,7 @@ export default async function ContatoPage({ params, searchParams }: {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="break-words font-display text-xl font-semibold text-white">{name}</h2>
                 {contact.situation
-                  ? <Badge tone={contact.situation === "patient_active" ? "success" : "iris"}>{SITUATION_LABELS[contact.situation]}</Badge>
+                  ? <Badge tone={contact.situation === "patient_active" ? "success" : "iris"}>{inVocabulary(SITUATION_LABELS[contact.situation], vocabulary)}</Badge>
                   : <Badge tone={status.tone}>{status.label}</Badge>}
                 {(lead.optOutAt || askedToStop) && <Badge tone="warn">Não enviar disparos</Badge>}
               </div>
@@ -303,37 +309,20 @@ function Overview({ contact, base, users, funnels, showCrm, canOperate, name }: 
   contact: ContactProfile; base: string; users: { id: string; name: string }[];
   funnels: Awaited<ReturnType<typeof listFunnels>>; showCrm: boolean; canOperate: boolean; name: string;
 }) {
-  const [next, ...others] = contact.tasks;
+  const tasks: NextContactTask[] = contact.tasks.map((task) => ({
+    id: task.id, text: task.text, channel: task.channel, assignedUserId: task.assignedUserId ?? "",
+    dueAt: `${dayKeyInZone(task.dueAt, CRM_TIME_ZONE)}T${timeInZone(task.dueAt, CRM_TIME_ZONE)}`,
+    when: dateTimeLabel(task.dueAt), overdue: task.dueAt < new Date(),
+    channelName: channelLabel(task.channel), assignee: task.assignee, opportunity: task.opportunity?.title ?? null,
+  }));
   const open = contact.opportunities.filter(({ stage }) => stage.outcome === "open");
   const recent = contact.history.slice(0, 5);
   return (
     <>
       {showCrm && (
-        <Block title="Próximo contato" hint="A tarefa pendente mais próxima deste contato.">
-          <div className="space-y-4">
-            {!next ? <p className="text-sm text-white/60">Sem próximo passo marcado.</p> : (
-              <ul className="divide-y divide-white/10">
-                {[next, ...others].map((task, index) => (
-                  <li key={task.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
-                    <div className="min-w-0 flex-1 basis-56">
-                      <p className={index ? "break-words text-sm text-white/80" : "break-words text-sm font-medium text-white"}>{task.text}</p>
-                      <p className="text-xs text-white/55">
-                        <time dateTime={task.dueAt.toISOString()}>{dateTimeLabel(task.dueAt)}</time> · {task.assignee ?? "Sem responsável"}
-                        {task.dueAt < new Date() && <span className="text-warn"> · atrasado</span>}
-                      </p>
-                    </div>
-                    {canOperate && <CrmCompleteTask leadId={contact.lead.id} taskId={task.id} label={task.text} />}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {canOperate && (
-              <details>
-                <summary className="w-fit cursor-pointer text-sm text-signal hover:underline">Marcar um contato</summary>
-                <div className="mt-3"><CrmTaskForm leadId={contact.lead.id} users={users} /></div>
-              </details>
-            )}
-          </div>
+        <Block title="Próximo contato" hint="O que está marcado com este contato. Ao concluir ou cancelar, deixe o seguinte definido.">
+          <NextContact leadId={contact.lead.id} tasks={tasks} users={users} canOperate={canOperate}
+            optedOut={Boolean(contact.lead.optOutAt) || contact.lead.conversation?.followUpReason === "stop"} />
         </Block>
       )}
       {contact.funnels && (

@@ -92,6 +92,7 @@ describe.skipIf(!testUrl)("quadro com funis no PostgreSQL", () => {
     const task = await prisma.leadTask.findFirstOrThrow({ where: { tenantId: a.tenantId, leadId: person.id } });
     expect(task.text).toContain("Preço");
     expect(task.dueAt.toISOString()).toBe("2099-03-10T12:00:00.000Z");
+    expect(task.opportunityId).toBe((await a.current(person.id)).id);
     expect(await prisma.conversation.findFirstOrThrow({ where: { id: conversation.id, tenantId: a.tenantId } }))
       .toMatchObject({ agentPaused: true, assignedUserId: a.userId });
 

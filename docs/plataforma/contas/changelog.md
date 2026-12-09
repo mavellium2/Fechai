@@ -1,5 +1,25 @@
 # Cadastro e onboarding — Histórico
 
+## 2026-12-09 — Quem entra por convite, retomada e ficha preenchida
+
+E-mail que já tem conta, e-mail convidado e a função Recepção não criam empresa. O cadastro retoma de onde parou e pode mandar um lembrete por WhatsApp (desligado sem `SIGNUP_FOLLOWUP_TENANT_ID`). Na tela 4 da clínica só “quem responde o WhatsApp” e “maior dor” são obrigatórias. As respostas preenchem a ficha do cliente. Modelo novo `SignupDraft`: `db push` + `generate` na web e no worker.
+
+## 2026-12-09 — Aceite, autorização e proteção contra conta falsa
+
+Aceite dos Termos e da Privacidade com data e versão, autorização de contato por WhatsApp, Cloudflare Turnstile e confirmação de e-mail cobrada antes de conectar o WhatsApp.
+
+## 2026-12-09 — Perguntas por tipo de negócio
+
+Clínica, imobiliária e demais negócios passam a responder perguntas próprias (equipe, rotina, origem dos clientes e maior dor). CNPJ, endereço completo, segundo telefone e a escolha de afiliado saíram da tela.
+
+## 2026-12-09 — Tipo de negócio abre o cadastro
+
+O primeiro passo pergunta qual é o negócio (Clínica odontológica, Imobiliária ou Outro) e grava em `Tenant.businessSegment`. Substitui a lista de segmentos que ficava no fim.
+
+## 2026-12-09 — Primeiro passo identifica a pessoa
+
+O passo 1 do cadastro passou a pedir nome, e-mail, senha, telefone e função, para sabermos quem criou a conta. O nome do negócio foi para o passo 2.
+
 ## 2026-12-02 — Regras do cadastro no guia da área
 
 Validação de CNPJ, campos “Outro”, preenchimento por CEP e estados do campo de cidade passaram do `AGENTS.md` para as páginas de domínio, ações e padrões.

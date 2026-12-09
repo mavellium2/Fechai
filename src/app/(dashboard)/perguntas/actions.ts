@@ -38,7 +38,7 @@ async function requireGapResponder(): Promise<{ tenantId: string; actor: GapActo
   if (!allowed) {
     return {
       error: mavellium
-        ? "Nesta conta a fila é respondida pela clínica."
+        ? "Nesta conta a fila é respondida pela sua equipe."
         : "Nesta conta a fila é respondida pela Mavellium.",
     };
   }

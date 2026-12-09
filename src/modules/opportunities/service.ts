@@ -76,7 +76,7 @@ export async function moveOpportunity({ tenantId, userId, opportunityId, expecte
     if (!changed.count) return { status: "conflict" };
     const label = paused ? LOSS_REASON_LABELS[pause!.reason] : undefined;
     if (dueAt) {
-      await db.leadTask.create({ data: { tenantId, leadId: opportunity.leadId, dueAt, assignedUserId: userId,
+      await db.leadTask.create({ data: { tenantId, leadId: opportunity.leadId, opportunityId: opportunity.id, dueAt, assignedUserId: userId,
         text: `Retomar ${opportunity.title}: ${label}${note ? ` — ${note}` : ""}`.slice(0, CRM_TASK_MAX) } });
     }
     await syncLeadStage(db, { tenantId, userId, leadId: opportunity.leadId, opportunityId: opportunity.id,

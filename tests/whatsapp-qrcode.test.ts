@@ -31,6 +31,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const emailBlock = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/modules/auth/email-verification", () => ({ whatsappEmailBlock: emailBlock }));
 vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "tenant-1" })) }));
 // SEG-07: a conta tem só a unidade principal.
 vi.mock("@/modules/units/units", async () => (await import("./helpers/units-mock")).unitsMock());
@@ -198,5 +200,12 @@ describe("QR com a API oficial da Meta também conectada", () => {
     await connectWhatsapp();
 
     expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("E-mail por confirmar", () => {
+  it("não gera QR enquanto a conta não confirma o e-mail", async () => {
+    emailBlock.mockResolvedValueOnce("Confirme seu e-mail.");
+    expect(await connectWhatsapp()).toEqual({ ok: false, error: "Confirme seu e-mail." });
   });
 });

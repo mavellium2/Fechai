@@ -11,7 +11,7 @@ export function humanMessageAuthor(message: AuthoredMessage, authors: Record<str
   const name = message.sentByUserId ? authors[message.sentByUserId] ?? "Pessoa da equipe" : null;
   switch (message.sentVia) {
     case "phone":
-      return `${name ?? "Não identificado"} · pelo celular da clínica`;
+      return `${name ?? "Não identificado"} · direto pelo celular`;
     case "support":
       return SUPPORT_AUTHOR;
     case "broadcast":

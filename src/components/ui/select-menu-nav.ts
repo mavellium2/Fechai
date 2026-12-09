@@ -44,3 +44,23 @@ export function lastEnabledIndex(options: { disabled?: boolean }[]): number {
   }
   return 0;
 }
+
+const searchText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+/**
+ * Busca do menu pelo rótulo ou pela dica, sem diferenciar acento e caixa. Quem
+ * começa com o texto vem antes de quem só o contém.
+ */
+export function filterOptions<T extends { label: string; hint?: string }>(options: T[], query: string): T[] {
+  const wanted = searchText(query);
+  if (!wanted) return options;
+  const rank = (option: T) => {
+    const texts = [option.label, option.hint ?? ""].map(searchText);
+    return texts.some((text) => text.startsWith(wanted)) ? 0 : texts.some((text) => text.includes(wanted)) ? 1 : 2;
+  };
+  return options
+    .map((option) => ({ option, score: rank(option) }))
+    .filter(({ score }) => score < 2)
+    .sort((a, b) => a.score - b.score)
+    .map(({ option }) => option);
+}

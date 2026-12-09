@@ -1,4 +1,5 @@
 import { isGoogleAuthConfigured } from "@/auth";
+import { safeCallbackUrl } from "@/modules/auth/callback-url";
 import { errorSuggestsSignup, loginErrorMessage } from "@/modules/auth/login-errors";
 import { LoginForm } from "./LoginForm";
 
@@ -11,13 +12,14 @@ import { LoginForm } from "./LoginForm";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; reset?: string; convite?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string; convite?: string; callbackUrl?: string }>;
 }) {
-  const { error, reset, convite } = await searchParams;
+  const { error, reset, convite, callbackUrl } = await searchParams;
 
   return (
     <LoginForm
       googleEnabled={isGoogleAuthConfigured}
+      callbackUrl={safeCallbackUrl(callbackUrl)}
       initialError={loginErrorMessage(error)}
       suggestSignup={errorSuggestsSignup(error)}
       notice={reset === "1" ? "Senha alterada. Entre com ela para continuar." : convite === "1" ? "Acesso criado. Entre com o e-mail do convite e a senha que você escolheu." : null}

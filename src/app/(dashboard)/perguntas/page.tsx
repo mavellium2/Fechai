@@ -54,7 +54,7 @@ export default async function PerguntasPage({ searchParams }: { searchParams: Pr
   ]);
   const canAnswer = masked ? mavelliumAnswers(settings.responders) : clinicAnswers(settings.responders);
   const readOnlyReason = masked
-    ? "Nesta conta a fila é respondida pela clínica."
+    ? "Nesta conta a fila é respondida pela sua equipe."
     : "Nesta conta a fila é respondida pela Mavellium. A resposta aparece aqui assim que for aprovada.";
 
   return (

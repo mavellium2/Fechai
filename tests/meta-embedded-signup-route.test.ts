@@ -16,6 +16,8 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rate }));
+// A cobrança do e-mail confirmado tem teste próprio; aqui a conta já confirmou.
+vi.mock("@/modules/auth/email-verification", () => ({ whatsappEmailBlock: vi.fn(async () => null) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/modules/whatsapp/embedded-signup", () => ({
   startEmbeddedSignup: mocks.start,

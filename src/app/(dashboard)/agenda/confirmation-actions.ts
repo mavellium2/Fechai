@@ -45,7 +45,7 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
         const messages: Record<string, string> = { handled: "Este lembrete já foi tratado ou exige conferência do envio anterior.",
           busy: "Este lembrete está sendo enviado. Atualize o status antes de agir.", type: "Esta categoria não foi autorizada para confirmação.",
           outside_window: "Esta confirmação só pode ser enviada no dia previsto. A confirmação da véspera não é enviada no dia da consulta.",
-          phone: "Confira o telefone e a lista de bloqueados.", stop: "Este contato não pode receber a confirmação.", channel: "Conecte o canal do paciente ou habilite as confirmações do Clinicorp pelo QR.",
+          phone: "Confira o telefone e a lista de bloqueados.", stop: "Este contato não pode receber a confirmação.", channel: "Conecte o canal deste contato ou habilite as confirmações do Clinicorp pelo QR.",
           unknown: "O envio ficou sem confirmação. Confira o WhatsApp antes de enviar novamente." };
         return { ok: false, error: messages[result.reason] ?? "Não foi possível enviar esta confirmação. Confira o status na agenda.", code: "validation" };
       }
@@ -60,6 +60,6 @@ export async function appointmentConfirmationAction(_previous: ActionResult | nu
     const status = await prisma.reminderDispatch.findFirst({ where: { tenantId, sourceKey, startsAt }, orderBy: { updatedAt: "desc" }, select: { state: true, reason: true } });
     if (status?.state === "sent") return { ok: true, info: "Envio aceito pelo WhatsApp. Acompanhe a entrega na agenda." };
     if (status?.state === "manual") return { ok: true, info: "Confirmação registrada. O automático deste momento foi dispensado." };
-    return { ok: false, error: status?.reason ?? (appt.remindersSent.length ? "Este momento de confirmação já foi tratado." : "Não foi possível enviar. Confira as configurações e o canal do paciente."), code: "validation" };
+    return { ok: false, error: status?.reason ?? (appt.remindersSent.length ? "Este momento de confirmação já foi tratado." : "Não foi possível enviar. Confira as configurações e o canal deste contato."), code: "validation" };
   } catch { return { ok: false, error: "Não foi possível concluir a confirmação. Confira o status antes de tentar novamente.", code: "server" }; }
 }

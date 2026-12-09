@@ -32,13 +32,11 @@ Consumidores: `src/app/api/register/route.ts` (fluxo grátis), webhook do Stripe
 
 ## Qualificação do lead no `/cadastro`
 
-O formulário público exige, além de e-mail/senha/nome do negócio: **CPF ou CNPJ**, **telefone**, **data de nascimento**, **gênero**, **cidade/UF**, **segmento do negócio** e **como conheceu o fechai**. Telefone secundário é o único opcional. A regra é atender à pergunta "quem são os donos de negócio que assinam o fechai" — por isso os dados **pessoais** (documento, telefones, nascimento, gênero) ficam no `User` e os do **negócio** (cidade, UF, segmento, origem) ficam no `Tenant`.
+A tela pergunta o tipo de negócio, quem é a pessoa (nome, e-mail, senha, telefone, função), as perguntas do tipo escolhido (`modules/signup/questions.ts`) e como conheceu o fechai. Dados da **pessoa** ficam no `User`; os do **negócio** no `Tenant` (`city`, `state`, `businessSegment`, `referralSource`, `signupAnswers`) e no `TenantProfile` (nicho, especialidades, modelo de atendimento).
 
-Validação, máscaras e as listas de opções moram em `src/lib/br-lead.ts` — uma fonte só, porque o formulário (client) e `/api/register` (server) precisam concordar; duas cópias deixariam passar no cliente o que o servidor rejeita. Inclui os dígitos verificadores de CPF e CNPJ (módulo 11) e a idade mínima de 18 anos, checada na rota.
+Telefones são gravados **só com dígitos** (`onlyDigits`).
 
-CPF/CNPJ e telefones são gravados **só com dígitos** (`onlyDigits`); a máscara é aplicada na digitação e na exibição, nunca no armazenamento.
-
-> Todos os campos são `String?`/`DateTime?` no schema: contas criadas antes desta mudança e as criadas pelo admin em `/admin/clientes` (que não passam pelo formulário público) ficam com `null`. Não houve backfill.
+> Todos os campos são opcionais no schema: contas antigas e as criadas pelo admin ficam com `null`. Não houve backfill.
 
 ## Política de senha forte
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { whatsappEmailBlock } from "@/modules/auth/email-verification";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/session";
@@ -102,7 +103,10 @@ const instanceKey = (tenantId: string, provider: "evolution" | "meta", unitId: s
  * respondido pelo número em que escreveu (ver `modules/whatsapp/instances.ts`).
  */
 export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectResult> {
-  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const context = await requirePermission("integracoes:gerenciar");
+  const { tenantId } = context;
+  const unconfirmed = await whatsappEmailBlock(context);
+  if (unconfirmed) return { ok: false, error: unconfirmed };
   const unitId = await resolveUnitId(tenantId, String(formData.get("unitId") ?? "") || null);
   if (!(await tenantCanUseMetaWhatsapp(tenantId))) {
     return { ok: false, error: META_WHATSAPP_NOT_ENABLED };
@@ -205,7 +209,10 @@ export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectR
 
 /** Revalida credenciais Meta preservadas depois de um disconnect local. */
 export async function reconnectMetaWhatsapp(requestedUnit?: string): Promise<MetaConnectResult> {
-  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const context = await requirePermission("integracoes:gerenciar");
+  const { tenantId } = context;
+  const unconfirmed = await whatsappEmailBlock(context);
+  if (unconfirmed) return { ok: false, error: unconfirmed };
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   if (!(await tenantCanUseMetaWhatsapp(tenantId))) {
     return { ok: false, error: META_WHATSAPP_NOT_ENABLED };
@@ -251,7 +258,10 @@ export async function reconnectMetaWhatsapp(requestedUnit?: string): Promise<Met
 }
 
 export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectResult> {
-  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const context = await requirePermission("integracoes:gerenciar");
+  const { tenantId } = context;
+  const unconfirmed = await whatsappEmailBlock(context);
+  if (unconfirmed) return { ok: false, error: unconfirmed };
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   const primary = await ensurePrimaryUnit(tenantId);
   if (!(await isEvolutionEnabled(tenantId))) {

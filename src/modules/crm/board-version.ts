@@ -13,7 +13,7 @@ export async function crmBoardVersion(tenantId: string) {
     prisma.leadAdOrigin.aggregate({ where: { tenantId }, _max: { createdAt: true } }),
     prisma.tag.aggregate({ where: { tenantId }, _max: { createdAt: true } }),
     prisma.leadTag.aggregate({ where: { tenantId }, _count: { _all: true }, _max: { createdAt: true } }),
-    prisma.leadTask.aggregate({ where: { tenantId }, _max: { createdAt: true, completedAt: true } }),
+    prisma.leadTask.aggregate({ where: { tenantId }, _max: { updatedAt: true } }),
     prisma.opportunity.aggregate({ where: { tenantId }, _max: { updatedAt: true }, _count: { _all: true } }),
   ]);
   return createHash("sha256").update(JSON.stringify([leads._count._all, leads._max.updatedAt, stage, change,

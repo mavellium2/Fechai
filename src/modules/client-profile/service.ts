@@ -17,12 +17,12 @@ export async function getClientProfile(tenantId: string) {
       where: { id: tenantId },
       select: {
         id: true, name: true, planKey: true, status: true, createdAt: true, ...ADDRESS_SELECT,
-        businessSegment: true, profile: true,
+        businessSegment: true, profile: true, signupAnswers: true, referralSource: true, referralSourceOther: true,
         users: {
           where: { tenantId, teamRole: "OWNER" },
           orderBy: { createdAt: "asc" },
           take: 1,
-          select: { document: true },
+          select: { document: true, whatsappOptInAt: true, termsAcceptedAt: true },
         },
       },
     }),

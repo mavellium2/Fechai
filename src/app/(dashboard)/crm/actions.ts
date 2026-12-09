@@ -7,7 +7,8 @@ import type { ActionResult } from "@/components/ui/toast/types";
 import { requireCrmSession } from "@/modules/crm/access";
 import { CRM_TAG_MAX, CRM_TASK_MAX, validCrmId, type CrmSearchParams } from "@/modules/crm/board-filters";
 import { listCrmBoardCards, type CrmBoardCard } from "@/modules/crm/board";
-import { editCrmLead, parseCrmTaskDue } from "@/modules/crm/lead-detail-actions";
+import { editCrmLead, parseCrmTaskDue, type TaskInput } from "@/modules/crm/lead-detail-actions";
+import { isContactChannel } from "@/modules/contacts/next-contact";
 import { editContactProfile, readContactProfileForm } from "@/modules/crm/contact-profile";
 import { setLeadStage } from "@/modules/crm/lead-stage";
 import { claimCrmConversation } from "@/modules/crm/assignments";
@@ -246,9 +247,11 @@ export async function saveCrmLead(_previous: ActionResult | null, form: FormData
     const result = await editCrmLead(session.user.tenantId, leadId, edit, session.user.id);
     if (result !== "ok") return { ok: false, code: "forbidden", error: "O lead, a etiqueta, a tarefa ou a pessoa selecionada não está disponível." };
     revalidatePath("/crm");
+    revalidatePath("/contatos");
+    revalidatePath(`/contatos/${leadId}`);
     return { ok: true, info: {
       addTag: "Etiqueta aplicada.", newTag: "Etiqueta aplicada.", removeTag: "Etiqueta removida.",
-      createTask: "Tarefa criada.", completeTask: "Tarefa concluída.",
+      createTask: "Tarefa criada.", completeTask: "Tarefa concluída.", rescheduleTask: "Tarefa reagendada.", cancelTask: "Tarefa cancelada.",
     }[edit.kind] };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
@@ -271,18 +274,32 @@ function readEdit(form: FormData): Parameters<typeof editCrmLead>[2] | { error: 
       : { error: `Informe um nome de até ${CRM_TAG_MAX} caracteres.` };
   }
   if (operation === "createTask") {
-    const value = form.get("text");
-    const text = typeof value === "string" ? value.trim() : "";
-    const dueAt = parseCrmTaskDue(form.get("dueAt"));
-    const assignee = form.get("assignedUserId");
-    if (!text || text.length > CRM_TASK_MAX) return { error: `Descreva a tarefa em até ${CRM_TASK_MAX} caracteres.` };
-    if (!dueAt) return { error: "Informe uma data e hora válidas para a tarefa." };
-    if (assignee && !validCrmId(assignee)) return { error: "Selecione uma pessoa responsável válida." };
-    return { kind: operation, text, dueAt, assignedUserId: validCrmId(assignee) ? assignee : null };
+    const task = readTask(form, "");
+    return "error" in task ? task : { kind: operation, ...task };
   }
-  if (operation === "completeTask") {
+  if (operation === "rescheduleTask" || operation === "completeTask" || operation === "cancelTask") {
     const taskId = form.get("taskId");
-    return validCrmId(taskId) ? { kind: operation, taskId } : { error: "Selecione uma tarefa." };
+    if (!validCrmId(taskId)) return { error: "Selecione uma tarefa." };
+    if (operation === "rescheduleTask") {
+      const task = readTask(form, "");
+      return "error" in task ? task : { kind: operation, taskId, ...task };
+    }
+    if (form.get("scheduleNext") !== "on") return { kind: operation, taskId };
+    const next = readTask(form, "next.");
+    return "error" in next ? next : { kind: operation, taskId, next };
   }
   return { error: "Operação inválida." };
+}
+
+function readTask(form: FormData, prefix: string): TaskInput | { error: string } {
+  const value = form.get(`${prefix}text`);
+  const text = typeof value === "string" ? value.trim() : "";
+  const dueAt = parseCrmTaskDue(form.get(`${prefix}dueAt`));
+  const assignee = form.get(`${prefix}assignedUserId`);
+  const channel = form.get(`${prefix}channel`) ?? "other";
+  if (!text || text.length > CRM_TASK_MAX) return { error: `Descreva a tarefa em até ${CRM_TASK_MAX} caracteres.` };
+  if (!dueAt) return { error: "Informe uma data e hora válidas para a tarefa." };
+  if (assignee && !validCrmId(assignee)) return { error: "Selecione uma pessoa responsável válida." };
+  if (!isContactChannel(channel)) return { error: "Selecione um canal válido." };
+  return { text, dueAt, assignedUserId: validCrmId(assignee) ? assignee : null, channel };
 }
