@@ -146,7 +146,8 @@ function readStored(): Saved | null {
   }
 }
 
-function withoutPassword(form: FormState): DraftForm {
+/** O que pode ser guardado: tudo menos a senha e a confirmação. */
+function draftOf(form: FormState): DraftForm {
   const rest: Partial<FormState> = { ...form };
   delete rest.password;
   delete rest.passwordConfirm;
@@ -211,7 +212,7 @@ export function CadastroForm({ turnstileSiteKey, resumed }: { turnstileSiteKey: 
   useEffect(() => {
     if (index === 0 || phase !== "idle") return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ form: withoutPassword(form), step: index, token: draftToken, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ form: draftOf(form), step: index, token: draftToken, savedAt: Date.now() }));
     } catch { /* navegador sem armazenamento: só não retoma */ }
   }, [form, index, draftToken, phase]);
 
@@ -319,7 +320,7 @@ export function CadastroForm({ turnstileSiteKey, resumed }: { turnstileSiteKey: 
       const res = await fetch("/api/register/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ form: withoutPassword(form), step, token: draftToken, turnstileToken: robotToken ?? undefined }),
+        body: JSON.stringify({ form: draftOf(form), step, token: draftToken, turnstileToken: robotToken ?? undefined }),
       });
       const data = await res.json().catch(() => ({}));
       return res.ok ? data : { error: data.error };
