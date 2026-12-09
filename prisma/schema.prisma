@@ -56,6 +56,7 @@ model Tenant {
   supportConversationApprovalRequired Boolean @default(true)
   supportConversationRequests SupportConversationRequest[]
   contactErasureRequests ContactErasureRequest[]
+  retentionPolicy RetentionPolicy?
 
   // Cota de mensagens/mês: null = usa o teto do plano (`messagesPerMonth`).
   // Preenchido pelo superadmin em /admin/contas para dar um teto diferente do
@@ -2626,6 +2627,17 @@ model ContactErasureRequest {
   requestedAt DateTime @default(now())
 
   @@id([tenantId, leadId])
+}
+
+/// Prazos de simulação da clínica. Nulo deixa a categoria fora da contagem.
+model RetentionPolicy {
+  tenantId         String   @id
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversationDays Int?
+  audioDays        Int?
+  auditDays        Int?
+  revision         Int      @default(0)
+  lastPreviewAt    DateTime?
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -60,6 +60,11 @@ export default async function TenantHistoryPage({ searchParams }: {
                         Chamado {row.supportDetail.ticket} · {row.supportDetail.reason}
                       </p>
                     )}
+                    {row.retentionSummary && (
+                      <ul className="mt-1 space-y-1 text-xs text-white/70" aria-label="Resumo da simulação">
+                        {row.retentionSummary.map((item) => <li key={item}>{item}</li>)}
+                      </ul>
+                    )}
                     {row.changes.length > 0 && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer">Ver alterações</summary>

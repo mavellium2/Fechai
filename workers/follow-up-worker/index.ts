@@ -3,6 +3,7 @@ import { scanAndSendFollowUps } from "./scan";
 import { scanAndSendReminders } from "./reminders";
 import { scanAndSendClinicorpReminders } from "./clinicorp-reminders";
 import { scanSatisfactionSurveys } from "./satisfaction";
+import { scanRetentionPreviews } from "./retention-preview";
 import { scanWhatsappHealth } from "../../src/modules/whatsapp/health";
 import { scanBroadcasts } from "../../src/modules/broadcasts/worker";
 import { touchBroadcastWorker } from "../../src/modules/broadcasts/health";
@@ -76,6 +77,19 @@ async function main() {
   // O worker varre todas as contas por definição: é processo de sistema para o
   // escopo obrigatório por conta (SEG-02, ver src/lib/tenant-scope.ts).
   markSystemProcess("worker");
+  const retentionQueue = new Queue("retention-preview", { connection });
+  await retentionQueue.setGlobalConcurrency(1);
+  await retentionQueue.upsertJobScheduler(
+    "retention-preview-daily", { pattern: "0 6 * * *", tz: "UTC" },
+    { name: "retention-preview", opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, removeOnComplete: 7, removeOnFail: 14 } },
+  );
+  const retentionWorker = new Worker("retention-preview", async () => {
+    const result = await scanRetentionPreviews();
+    if (result.scanned) console.log(`[retenção] contas=${result.scanned} simuladas=${result.recorded} falhas=${result.failed}`);
+    if (result.failed) throw new Error("Há simulações de retenção pendentes.");
+    return result;
+  }, { connection, concurrency: 1 });
+  retentionWorker.on("failed", () => console.error("[retenção] job de simulação falhou"));
   const historyQueue = new Queue("whatsapp-history-recovery", { connection });
   await historyQueue.setGlobalConcurrency(1);
   await historyQueue.upsertJobScheduler("history-recovery-scheduler", { every: 10_000 }, { name: "recover-history" });

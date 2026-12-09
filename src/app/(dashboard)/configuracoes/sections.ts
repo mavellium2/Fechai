@@ -17,6 +17,7 @@ export function settingsAccess(who: Parameters<typeof hasPermission>[0], affilia
   const serviceArea = product && hasPermission(who, "agentes:configurar");
   const integrations = product && hasPermission(who, "integracoes:gerenciar");
   const team = product && hasPermission(who, "usuarios:gerenciar");
+  const manageActiveAccount = product && accountActive && hasPermission(who, "conta:gerenciar");
   const sections: Record<SettingsSectionKey, boolean> = {
     perfil: true,
     seguranca: true,
@@ -27,7 +28,8 @@ export function settingsAccess(who: Parameters<typeof hasPermission>[0], affilia
   return {
     serviceArea, integrations, team,
     audit: product && accountActive && hasPermission(who, "auditoria:ver"),
-    supportApprovals: product && accountActive && hasPermission(who, "conta:gerenciar"),
+    supportApprovals: manageActiveAccount,
+    retention: manageActiveAccount,
     sections,
   };
 }
@@ -46,6 +48,7 @@ export function settingsGroups(access: ReturnType<typeof settingsAccess>): Setti
         ...section("seguranca", "Segurança", "security"),
         ...section("plano", "Plano e uso", "plan"),
         ...(access.supportApprovals ? [{ key: "acesso-suporte", label: "Acesso de suporte", icon: "security" as const, href: "/configuracoes/acesso-suporte" }] : []),
+        ...(access.retention ? [{ key: "retencao", label: "Retenção de dados", icon: "security" as const, href: "/configuracoes/retencao" }] : []),
         ...(access.audit ? [{ key: "historico", label: "Histórico", icon: "timeline" as const, href: "/configuracoes/historico" }] : []),
         ...(access.team
           ? [

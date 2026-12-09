@@ -9,7 +9,7 @@ export function SettingsNav({ groups }: { groups: SettingsGroup[] }) {
   const pathname = usePathname();
   const requested = useSearchParams().get("secao");
   const keys = groups.flatMap((group) => group.items.map((item) => item.key));
-  const route = ["equipe", "unidades", "historico", "acesso-suporte"].find((key) => pathname.startsWith(`/configuracoes/${key}`));
+  const route = ["equipe", "unidades", "historico", "acesso-suporte", "retencao"].find((key) => pathname.startsWith(`/configuracoes/${key}`));
   const current = route
     ? route
     : requested && keys.includes(requested)

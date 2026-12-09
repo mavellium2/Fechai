@@ -21,7 +21,8 @@ function cell(value: string) {
 function line(row: TenantAuditRow) {
   const changes = row.changes.map(({ field, before, after }) => `${field}: ${before} → ${after}`).join(" | ");
   return [row.createdAt.toISOString(), row.actorLabel, row.roleLabel, row.eventLabel,
-    row.unitLabel ?? "", row.ip ?? "", changes, row.supportDetail?.ticket ?? "", row.supportDetail?.reason ?? ""]
+    row.unitLabel ?? "", row.ip ?? "", changes, row.supportDetail?.ticket ?? "", row.supportDetail?.reason ?? "",
+    row.retentionSummary?.join(" | ") ?? ""]
     .map(cell).join(";") + "\r\n";
 }
 
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
   if (!first) return new Response("Não foi possível preparar o CSV.", { status: 503, headers });
 
   const chunks = async function* () {
-    yield "\uFEFF" + ["Data e hora (UTC)", "Pessoa", "Papel", "Evento", "Unidade", "IP", "Alterações", "Chamado", "Motivo de suporte"].map(cell).join(";") + "\r\n";
+    yield "\uFEFF" + ["Data e hora (UTC)", "Pessoa", "Papel", "Evento", "Unidade", "IP", "Alterações", "Chamado", "Motivo de suporte", "Simulação de retenção"].map(cell).join(";") + "\r\n";
     let page = first;
     for (;;) {
       yield page.rows.map(line).join("");

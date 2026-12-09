@@ -4,6 +4,7 @@ import { isCalendarDate } from "@/lib/calendar-date";
 import { hasPermission, isTeamRoleKey, TEAM_ROLE_LABELS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import type { Member } from "@/lib/session";
+import { RETENTION_PREVIEW_LABELS } from "@/modules/privacy/retention-shape";
 import { parseLocalDateTime } from "@/modules/scheduling/time";
 import { unitsOfMember } from "@/modules/units/units";
 import { AUDIT_EVENTS, eventLabel } from "./events";
@@ -43,6 +44,7 @@ export type TenantAuditRow = {
   ip: string | null;
   changes: { field: string; before: string; after: string }[];
   supportDetail?: { reason: string; ticket: string };
+  retentionSummary?: string[];
 };
 type AuditScope = {
   member: Member;
@@ -204,7 +206,16 @@ export async function listTenantAuditHistory(scope: AuditScope, filters: TenantA
     const unitId = record.targetType === "Unit" ? record.targetId
       : UNIT_EVENTS.includes(record.event) ? object(record.meta).unitId : null;
     const unitLabel = typeof unitId === "string" ? units.get(unitId) ?? null : null;
-    const { reason, ticket } = object(record.meta);
+    const meta = object(record.meta);
+    const { reason, ticket } = meta;
+    const retentionSummary = record.event === "privacy.retention_preview_completed" && meta.mode === "preview"
+      ? Object.entries(RETENTION_PREVIEW_LABELS).flatMap(([field, label]) => {
+          const count = meta[field];
+          return typeof count === "number" && Number.isSafeInteger(count) && count >= 0
+            ? [`${label} · ${count.toLocaleString("pt-BR")}`]
+            : [];
+        })
+      : [];
     const supportDetail = SUPPORT_REASON_EVENTS.has(record.event)
       && typeof reason === "string" && reason.length >= 12 && reason.length <= 300
       && typeof ticket === "string" && /^[a-z0-9][a-z0-9._-]{0,59}$/i.test(ticket)
@@ -215,6 +226,7 @@ export async function listTenantAuditHistory(scope: AuditScope, filters: TenantA
       ip: user && record.ip && isIP(record.ip) ? record.ip : null,
       changes: changesOf(record.before, record.after, record.event),
       ...(supportDetail && { supportDetail }),
+      ...(retentionSummary.length > 0 && { retentionSummary }),
     };
   });
   const last = page.at(-1);

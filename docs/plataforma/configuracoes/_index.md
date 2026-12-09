@@ -30,3 +30,4 @@ Gerencia dados da conta, senha, papéis, equipe, unidades, uso do plano, área d
 - [Afiliados](../afiliados/_index.md)
 - [Planos e cobrança](../cobranca/_index.md)
 - [Qualidade dos leads](../../resultados/qualidade-dos-leads/_index.md)
+- [Simulação de retenção](../privacidade/simulacao-retencao.md)

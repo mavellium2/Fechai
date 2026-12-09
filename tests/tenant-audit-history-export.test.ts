@@ -62,4 +62,14 @@ describe("download CSV do histórico da clínica", () => {
     expect(mocks.list).toHaveBeenNthCalledWith(1, scope, { pessoa: "suporte", cursor: undefined });
     expect(mocks.list).toHaveBeenNthCalledWith(2, scope, { pessoa: "suporte", cursor: "proxima-pagina" });
   });
+
+  it("exporta o resumo de retenção em uma coluna própria", async () => {
+    mocks.list.mockResolvedValueOnce({
+      rows: [{ ...row, retentionSummary: ["Conversas inativas · 12", "Referências de áudio · 8"] }],
+      nextCursor: null,
+    });
+    const csv = await (await download()).text();
+    expect(csv).toContain('"Simulação de retenção"');
+    expect(csv).toContain('"Conversas inativas · 12 | Referências de áudio · 8"');
+  });
 });

@@ -5,6 +5,7 @@ Documentação transversal do tratamento de dados no Fechai. O inventário inici
 - [Inventário de dados e integrações](inventario.md)
 - [Exportação e atendimento ao titular](atendimento-titular.md)
 - [Solicitação de eliminação, prévia e decisões de retenção](eliminacao-titular.md)
+- [Simulação de retenção por clínica](simulacao-retencao.md)
 - [Roteiro de resposta a incidentes](incidentes.md)
 - [Política de privacidade pública](../../../src/app/(marketing)/privacidade/page.tsx)
 - [Permissões e isolamento](../../../src/lib/permissions.ts) · [Escopo por conta](../../../src/lib/tenant-scope.ts)
