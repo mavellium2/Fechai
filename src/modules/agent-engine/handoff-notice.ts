@@ -1,6 +1,7 @@
 import type { HandoffAssumedVia } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { leadOfConversation, recordCrmTrail } from "@/modules/crm/trail";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Aviso de transbordo (CRM-06): o registro de cada espera da equipe, do momento
@@ -75,8 +76,8 @@ export async function openHandoffNotice(input: {
       });
     }
     return result;
-  } catch (error) {
-    console.error("[handoff] falha ao registrar o aviso de transbordo", error);
+  } catch {
+    logProtectedFailure("[handoff] falha ao registrar o aviso de transbordo");
     return null;
   }
 }
@@ -92,8 +93,8 @@ export async function recordHandoffNoticeSent(
       where: { id: noticeId, tenantId },
       data: { groupId: sent.groupId, messageId: sent.messageId, sentAt: sent.at ?? new Date() },
     });
-  } catch (error) {
-    console.error("[handoff] aviso enviado sem registro da mensagem", error);
+  } catch {
+    logProtectedFailure("[handoff] aviso enviado sem registro da mensagem");
   }
 }
 
@@ -136,8 +137,8 @@ export async function closeHandoffNoticesTimed(
     });
     const since = open.reduce<Date | null>((first, { createdAt }) => (!first || createdAt < first ? createdAt : first), null);
     return { closed: closed.count, since: closed.count ? since : null };
-  } catch (error) {
-    console.error("[handoff] falha ao fechar o aviso de transbordo", error);
+  } catch {
+    logProtectedFailure("[handoff] falha ao fechar o aviso de transbordo");
     return { closed: 0, since: null };
   }
 }
@@ -159,8 +160,8 @@ export async function markHandoffFirstReply(tenantId: string, conversationId: st
       where: { id: latest.id, tenantId, firstReplyAt: null, createdAt: { lte: at } },
       data: { firstReplyAt: at },
     });
-  } catch (error) {
-    console.error("[handoff] 1ª resposta do transbordo não registrada", error);
+  } catch {
+    logProtectedFailure("[handoff] 1ª resposta do transbordo não registrada");
   }
 }
 
@@ -189,8 +190,8 @@ export async function returnHandoffNotices(
       data: { status: "returned", closedAt: at, returnedVia: via },
     });
     return returned.count;
-  } catch (error) {
-    console.error("[handoff] falha ao devolver o aviso de transbordo", error);
+  } catch {
+    logProtectedFailure("[handoff] falha ao devolver o aviso de transbordo");
     return 0;
   }
 }
@@ -210,8 +211,8 @@ export async function transferHandoffNotice(tenantId: string, conversationId: st
     if (latest?.status !== "assumed") return false;
     const changed = await prisma.handoffNotice.updateMany({ where: { id: latest.id, tenantId, status: "assumed" }, data: { assignedUserId: userId } });
     return changed.count > 0;
-  } catch (error) {
-    console.error("[handoff] falha ao transferir o aviso de transbordo", error);
+  } catch {
+    logProtectedFailure("[handoff] falha ao transferir o aviso de transbordo");
     return false;
   }
 }
@@ -229,8 +230,8 @@ export async function latestSentHandoffNotice(tenantId: string, conversationId: 
       select: { id: true, groupId: true, messageId: true },
     });
     return notice?.groupId && notice.messageId ? { id: notice.id, groupId: notice.groupId, messageId: notice.messageId } : null;
-  } catch (error) {
-    console.error("[handoff] falha ao ler o aviso de transbordo", error);
+  } catch {
+    logProtectedFailure("[handoff] falha ao ler o aviso de transbordo");
     return null;
   }
 }
@@ -253,8 +254,8 @@ export async function identifyPhoneHandoff(tenantId: string, conversationId: str
       data: { assignedUserId: userId },
     });
     return changed.count > 0;
-  } catch (error) {
-    console.error("[handoff] falha ao identificar quem respondeu pelo celular", error);
+  } catch {
+    logProtectedFailure("[handoff] falha ao identificar quem respondeu pelo celular");
     return false;
   }
 }
@@ -277,8 +278,8 @@ export async function autoReturnTurnInstruction(tenantId: string, conversationId
       select: { id: true },
     });
     return answered ? "" : AUTO_RETURN_INSTRUCTION;
-  } catch (error) {
-    console.error("[handoff] instrução da devolução automática indisponível", error);
+  } catch {
+    logProtectedFailure("[handoff] instrução da devolução automática indisponível");
     return "";
   }
 }

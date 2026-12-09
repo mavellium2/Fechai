@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
 import { loadBusinessCalendar, slaMinutes, type HandoffSla } from "./handoff-sla";
 import { reflectHandoffInGroup, replyPendingAfterReturn, returnConversationToAi } from "./handoff-panel";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Devolução automática para a IA (CRM-12).
@@ -81,8 +82,8 @@ async function scanAllAccounts(now: Date): Promise<AutoReturnScan> {
       where: { autoReturnHours: { not: null }, tenant: { crmEnabled: true, status: "active" } },
       select: { tenantId: true, autoReturnHours: true, autoReturnBusinessHoursOnly: true, autoReturnHumanStage: true },
     });
-  } catch (error) {
-    console.error("[crm] devolução automática: varredura falhou", error);
+  } catch {
+    logProtectedFailure("[crm] devolução automática: varredura falhou");
     return result;
   }
 
@@ -135,8 +136,8 @@ async function scanAllAccounts(now: Date): Promise<AutoReturnScan> {
         await reflectHandoffInGroup(tenantId, notice.conversationId, autoReturnGroupText(config.hours));
         await replyPendingAfterReturn(tenantId, notice.conversationId, returned.agentId);
       }
-    } catch (error) {
-      console.error("[crm] devolução automática: conta não processada", tenantId, error);
+    } catch {
+      logProtectedFailure("[crm] devolução automática: conta não processada");
     }
   }
   return result;

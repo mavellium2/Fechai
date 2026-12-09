@@ -4,6 +4,7 @@ import { partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
 import { sendToInternalGroup } from "./group";
 import { clinicAnswers, mavelliumAnswers, parseGapSettings, type GapSettings } from "./settings";
 import { MANAGER_ROLES, teamMemberWhere } from "@/modules/team/members";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Avisos da fila — rodam no worker (`workers/follow-up-worker`), nunca no
@@ -94,8 +95,8 @@ async function deliver(tenantId: string, settings: GapSettings, subject: string,
     try {
       // Grupo é do número conectado por QR code (a Meta não tem grupos).
       if (await sendToInternalGroup(tenantId, settings.groupId, text)) delivered = true;
-    } catch (err) {
-      console.error("[knowledge-gaps] aviso no grupo falhou", tenantId, err);
+    } catch {
+      logProtectedFailure("[knowledge-gaps] aviso no grupo falhou");
     }
   }
   return delivered;
@@ -140,8 +141,8 @@ export async function sendGapNotices(now = new Date()): Promise<number> {
     try {
       const subject = fresh.length === 1 ? "Pergunta nova sem resposta no agente" : `${fresh.length} perguntas novas sem resposta no agente`;
       if (await deliver(tenantId, s, subject, formatGapNotice(fresh, link ? `${link}/perguntas` : null))) notices++;
-    } catch (err) {
-      console.error("[knowledge-gaps] aviso não enviado", tenantId, err);
+    } catch {
+      logProtectedFailure("[knowledge-gaps] aviso não enviado");
     }
   }
   return notices;
@@ -194,8 +195,8 @@ export async function sendGapDigests(now = new Date()): Promise<number> {
         oldestHours: oldest ? (now.getTime() - oldest.firstAskedAt.getTime()) / 3_600_000 : null,
       }, link ? `${link}/perguntas` : null);
       if (await deliver(row.tenantId, s, `Resumo do dia: ${row._count._all} ${row._count._all === 1 ? "pergunta" : "perguntas"} sem resposta`, text)) digests++;
-    } catch (err) {
-      console.error("[knowledge-gaps] resumo diário não enviado", row.tenantId, err);
+    } catch {
+      logProtectedFailure("[knowledge-gaps] resumo diário não enviado");
     }
   }
   return digests;
@@ -255,16 +256,16 @@ export async function sendAdminGapDigest(now = new Date()): Promise<boolean> {
 
 /** Uma volta do worker. Cada parte com o próprio `try`: uma falha não cala as outras. */
 export async function scanKnowledgeGaps(now = new Date()): Promise<{ notices: number; digests: number; admin: boolean }> {
-  const notices = await sendGapNotices(now).catch((err) => {
-    console.error("[knowledge-gaps] avisos falharam", err);
+  const notices = await sendGapNotices(now).catch(() => {
+    logProtectedFailure("[knowledge-gaps] avisos falharam");
     return 0;
   });
-  const digests = await sendGapDigests(now).catch((err) => {
-    console.error("[knowledge-gaps] resumos falharam", err);
+  const digests = await sendGapDigests(now).catch(() => {
+    logProtectedFailure("[knowledge-gaps] resumos falharam");
     return 0;
   });
-  const admin = await sendAdminGapDigest(now).catch((err) => {
-    console.error("[knowledge-gaps] resumo da Mavellium falhou", err);
+  const admin = await sendAdminGapDigest(now).catch(() => {
+    logProtectedFailure("[knowledge-gaps] resumo da Mavellium falhou");
     return false;
   });
   return { notices, digests, admin };

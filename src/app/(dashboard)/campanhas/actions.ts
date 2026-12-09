@@ -16,6 +16,7 @@ import {
   type CampaignAllowed,
   type CampaignStatus,
 } from "@/modules/campaigns/status";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Actions de campanha. Regras que valem para todas:
@@ -66,8 +67,8 @@ const invalid = (fieldErrors: CampaignFieldErrors): Result => ({
 async function attempt<T>(task: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false }> {
   try {
     return { ok: true, value: await task() };
-  } catch (error) {
-    console.error("[campanhas] falha ao gravar", error);
+  } catch {
+    logProtectedFailure("[campanhas] falha ao gravar");
     return { ok: false };
   }
 }

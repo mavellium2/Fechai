@@ -1,5 +1,6 @@
 import type { TeamRole, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { redis } from "@/lib/redis";
 import { systemScope } from "@/lib/tenant-scope";
 
@@ -171,7 +172,7 @@ export async function renewSessionToken<T extends RenewableToken>(token: T, now 
 export async function touchLastSeen(tenantId: string, userId: string, now = new Date()): Promise<void> {
   try {
     await prisma.user.updateMany({ where: { id: userId, tenantId }, data: { lastSeenAt: now } });
-  } catch (error) {
-    console.error("[auth] não foi possível registrar o último acesso", error);
+  } catch {
+    logProtectedFailure("[auth] não foi possível registrar o último acesso");
   }
 }

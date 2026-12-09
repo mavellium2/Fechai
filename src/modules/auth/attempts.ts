@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { systemScope } from "@/lib/tenant-scope";
 
 /**
@@ -74,8 +75,8 @@ export async function recordLoginAttempt(input: {
         reason: input.reason ?? null,
       },
     });
-  } catch (error) {
-    console.error("[auth] não foi possível registrar a tentativa de login:", error);
+  } catch {
+    logProtectedFailure("[auth] não foi possível registrar a tentativa de login");
   }
 
   await echoToAuditLog(input);
@@ -126,7 +127,7 @@ async function echoToAuditLog(input: {
       tenantId: user.tenantId,
       actor: { id: user.id, email: user.email, role: user.role },
     });
-  } catch (error) {
-    console.error("[auth] não foi possível espelhar o login na auditoria:", error);
+  } catch {
+    logProtectedFailure("[auth] não foi possível espelhar o login na auditoria");
   }
 }

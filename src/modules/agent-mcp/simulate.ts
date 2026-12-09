@@ -6,6 +6,7 @@ import { runAgentTurn, type TurnStatus } from "@/modules/agent-engine/orchestrat
 import { maskText } from "@/modules/knowledge-gaps/mask";
 import { McpRateLimitedError, McpToolError } from "./errors";
 import { proposalPromptOverride } from "./proposals";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Simulação de conversa pelo MCP (escopo `simulate`).
@@ -163,9 +164,9 @@ async function runTurns(params: {
       // Calado (agente sem resposta, IA fora do ar): os próximos turnos não
       // teriam o que o primeiro não teve.
       if (turn.status !== "ok") break;
-    } catch (error) {
+    } catch {
       // Detalhe técnico só no log; o cliente recebe o status.
-      console.error("[agent-mcp] turno de simulação falhou", error);
+      logProtectedFailure("[agent-mcp] turno de simulação falhou");
       turns.push({ user: safe(message), reply: "", toolsUsed: [], status: "error" });
       break;
     }

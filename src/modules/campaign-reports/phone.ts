@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * O relatório pode ser mandado a este número pelo QR code da clínica? Não, se ele
@@ -22,8 +23,8 @@ export async function isPhoneRefused(tenantId: string, phone: string): Promise<b
       select: { whatsappProvider: true, followUpReason: true, lead: { select: { optOutAt: true } } },
     });
     return conversations.some((c) => c.followUpReason === "stop" || c.lead?.optOutAt || c.whatsappProvider === "meta");
-  } catch (err) {
-    console.error("[campanhas] não foi possível conferir o número do destino", err);
+  } catch {
+    logProtectedFailure("[campanhas] não foi possível conferir o número do destino");
     return true;
   }
 }

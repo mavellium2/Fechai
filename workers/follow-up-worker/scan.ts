@@ -1,5 +1,6 @@
 import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
 import { prisma } from "../../src/lib/prisma";
+import { logProtectedFailure } from "../../src/lib/protected-log";
 import { loadFollowUpOff, loadTenantsWithCampaign } from "../../src/modules/campaigns/active";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
 import { agentRepliesOn, findWhatsappChannel } from "../../src/modules/whatsapp/instances";
@@ -248,11 +249,11 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
     try {
       followUpOff = await loadFollowUpOff(tenantIds, convos.map((c) => c.leadId), now);
     } catch {
-      console.error("[follow-up] campanhas indisponíveis; contas com campanha ficam sem envio nesta volta");
+      logProtectedFailure("[follow-up] campanhas indisponíveis; contas com campanha ficam sem envio nesta volta");
       try {
         silencedTenants = await loadTenantsWithCampaign(tenantIds, now);
       } catch {
-        console.error("[follow-up] não foi possível saber quais contas têm campanha; sem enviar nesta volta");
+        logProtectedFailure("[follow-up] não foi possível saber quais contas têm campanha; sem enviar nesta volta");
         return { scanned: convos.length, sent: 0 };
       }
     }
@@ -321,7 +322,7 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
     try {
       keyId = await provider.sendMessage(instance.externalId, c.lead.phone, composed.text);
     } catch {
-      console.error("[follow-up] falha ao enviar");
+      logProtectedFailure("[follow-up] falha ao enviar");
       continue;
     }
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Como um lead entra numa campanha. Ordem da spec: anúncio → disparo →
@@ -55,8 +56,8 @@ export async function attributeLead(input: {
       skipDuplicates: true,
     });
     return { created: result.count > 0 };
-  } catch (err) {
-    console.error("[campanhas] atribuição não gravada", input.campaignId, input.leadId, err);
+  } catch {
+    logProtectedFailure("[campanhas] atribuição não gravada");
     return { created: false };
   }
 }
@@ -92,8 +93,8 @@ export async function attributeByAd(input: {
     for (const campaignId of new Set(ads.map((ad) => ad.campaignId))) {
       await attributeLead({ tenantId: input.tenantId, campaignId, leadId: input.leadId, source: "anuncio", at: input.at });
     }
-  } catch (err) {
-    console.error("[campanhas] atribuição por anúncio falhou", input.leadId, err);
+  } catch {
+    logProtectedFailure("[campanhas] atribuição por anúncio falhou");
   }
 }
 
@@ -114,8 +115,8 @@ export async function attributeByBroadcast(input: {
     if (campaign.endsAt && campaign.endsAt < input.at) return;
     if (await isTestLead(input.tenantId, input.leadId)) return;
     await attributeLead({ tenantId: input.tenantId, campaignId: campaign.id, leadId: input.leadId, source: "disparo", at: input.at });
-  } catch (err) {
-    console.error("[campanhas] atribuição por disparo falhou", input.leadId, err);
+  } catch {
+    logProtectedFailure("[campanhas] atribuição por disparo falhou");
   }
 }
 
@@ -171,7 +172,7 @@ export async function attributeByKeyword(input: {
       if (inbound > 1) continue;
       await attributeLead({ tenantId: input.tenantId, campaignId: campaign.id, leadId: input.leadId, source: "palavra_chave", at: now });
     }
-  } catch (err) {
-    console.error("[campanhas] atribuição por palavra-chave falhou", input.leadId, err);
+  } catch {
+    logProtectedFailure("[campanhas] atribuição por palavra-chave falhou");
   }
 }

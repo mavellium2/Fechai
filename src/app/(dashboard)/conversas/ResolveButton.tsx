@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Undo2, Play } from "lucide-react";
-import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { useSaveFeedback } from "@/components/ui/toast/use-save-feedback";
 import { resolveConversation, reopenConversation, setConversationAgentPaused } from "./actions";
@@ -28,15 +27,13 @@ export function ResolveButton({
   const reactivate = agentPaused || !agentAvailable;
 
   async function run() {
-    const status = reactivate ? "agent_resumed" : needsHuman ? "resolved" : "reopened";
-    const res = await save.run(() =>
+    await save.run(() =>
       reactivate
         ? setConversationAgentPaused(conversationId, false)
         : needsHuman
           ? resolveConversation(conversationId)
           : reopenConversation(conversationId),
     );
-    if (res.ok) posthog.capture("conversation_status_changed", { status });
   }
 
   return (

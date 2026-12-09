@@ -9,6 +9,7 @@ import { reflectHandoffInGroup } from "./handoff-panel";
 import { crmDurationLabel } from "./sla";
 import { recordCrmTrail } from "./trail";
 import { MANAGER_ROLES, teamMemberWhere } from "@/modules/team/members";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Prazo do transbordo (CRM-10).
@@ -151,8 +152,8 @@ async function scanAllNotices(now: Date): Promise<HandoffSlaScan> {
       select: { id: true, tenantId: true, conversationId: true, createdAt: true, alertedAt: true, escalatedAt: true,
         conversation: { select: { leadId: true } } },
     });
-  } catch (error) {
-    console.error("[crm] prazo do transbordo: varredura falhou", error);
+  } catch {
+    logProtectedFailure("[crm] prazo do transbordo: varredura falhou");
     return result;
   }
 
@@ -195,8 +196,8 @@ async function scanAllNotices(now: Date): Promise<HandoffSlaScan> {
         }
       }
       if (escalated.length && sla.escalateByEmail) await emailOwners(tenantId, escalated, sla);
-    } catch (error) {
-      console.error("[crm] prazo do transbordo: conta não processada", tenantId, error);
+    } catch {
+      logProtectedFailure("[crm] prazo do transbordo: conta não processada");
     }
   }
   return result;

@@ -7,6 +7,7 @@ import {
   markReferralChurned,
   recordCommissionForPayment,
 } from "@/modules/affiliates/service";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 // Webhook do Stripe. Precisa do corpo cru (req.text) para validar a assinatura.
 export async function POST(req: Request) {
@@ -86,8 +87,8 @@ export async function POST(req: Request) {
       default:
         break;
     }
-  } catch (err) {
-    console.error("[stripe webhook] erro ao processar", event.type, err);
+  } catch {
+    logProtectedFailure("[stripe webhook] erro ao processar");
     return NextResponse.json({ error: "Falha ao processar evento" }, { status: 500 });
   }
 

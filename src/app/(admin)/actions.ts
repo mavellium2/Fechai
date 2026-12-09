@@ -44,6 +44,7 @@ import { setCrmEnabled } from "@/modules/crm/activation";
 
 import { recordUsage } from "@/modules/ai/usage";
 import { buildAgentPackage, createAgentFromPackage } from "@/modules/agent-engine/transfer";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export type AdminAgentCopyResult = {
   ok: boolean;
@@ -496,8 +497,8 @@ export async function setTenantCrmEnabled(
   let result: Awaited<ReturnType<typeof setCrmEnabled>>;
   try {
     result = await setCrmEnabled(tenantId, enabled);
-  } catch (error) {
-    console.error("[admin] falha ao alterar acesso ao CRM", error);
+  } catch {
+    logProtectedFailure("[admin] falha ao alterar acesso ao CRM");
     return { ok: false, code: "server", error: "Não foi possível salvar o acesso ao CRM. Tente novamente." };
   }
 

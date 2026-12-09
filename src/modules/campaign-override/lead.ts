@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { broadcastPhoneVariants } from "@/modules/broadcasts/phone";
 import { normalizeAdCode, parseOverrideRules, type OverrideRules } from "./config";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Quem é "lead da campanha" enquanto a regra provisória vale (URG-01).
@@ -127,8 +128,8 @@ export async function resolveCampaignLeadMatches(tenantId: string, leadIds: stri
 export async function campaignLeadMatches(tenantId: string, leadIds: string[], now: Date = new Date()): Promise<Map<string, CampaignLeadMatch>> {
   try {
     return await resolveCampaignLeadMatches(tenantId, leadIds, now);
-  } catch (err) {
-    console.error("[campanha-override] não foi possível resolver os leads da campanha", tenantId, err instanceof Error ? err.message : "erro");
+  } catch {
+    logProtectedFailure("[campanha-override] não foi possível resolver os leads da campanha");
     return new Map();
   }
 }

@@ -6,6 +6,7 @@ import { withCreatedAt } from "@/modules/broadcasts/template-log";
 import { ConnectMetaCard } from "../ConnectMetaCard";
 import { TemplateLibrary } from "./TemplateLibrary";
 import { DisparosNav } from "../DisparosNav";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export const metadata: Metadata = { title: "Modelos de mensagem" };
 
@@ -25,8 +26,8 @@ export default async function ModelosPage() {
   let loadError: string | null = null;
   try {
     templates = await withCreatedAt(tenantId, await connection.provider.listManagedTemplates());
-  } catch (error) {
-    console.error("[modelos] falha ao listar modelos da Meta", error);
+  } catch {
+    logProtectedFailure("[modelos] falha ao listar modelos da Meta");
     loadError = "Não foi possível consultar os modelos na Meta agora.";
   }
   return <TemplateLibrary initial={templates} initialError={loadError} />;

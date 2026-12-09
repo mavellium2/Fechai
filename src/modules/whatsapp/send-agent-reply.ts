@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { speakReply } from "@/modules/voice/reply";
 import { storeVoiceMessage } from "@/modules/voice/storage";
 import type { WhatsAppProvider } from "./provider";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** Entrega uma resposta já gerada pelo agente, tanto no webhook quanto na retomada. */
 export async function sendAgentReply(input: {
@@ -91,8 +92,8 @@ async function sendCampaignMedia(input: {
         fileName: item.name,
         mime: item.mime,
       });
-    } catch (error) {
-      console.error("[whatsapp] arquivo da campanha não enviado", input.conversationId, item.assetId, error);
+    } catch {
+      logProtectedFailure("[whatsapp] arquivo da campanha não enviado");
     }
   }
 }

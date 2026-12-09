@@ -23,6 +23,7 @@ import { agendaUnit, type AgendaUnit } from "@/modules/units/units";
 import {
   deleteIcloudEvent, hasIcloudConflict, listIcloudBusyBlocks, pushEventToIcloud, updateIcloudEvent, type IcloudSyncResult,
 } from "./icloud";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Leitura e escrita da agenda. Toda query filtra por tenantId (regra do
@@ -240,8 +241,8 @@ async function unitOfContact(tenantId: string, conversationId?: string | null, l
       select: { whatsappInstance: { select: { unitId: true } } },
     });
     return conversation?.whatsappInstance?.unitId ?? null;
-  } catch (error) {
-    console.error("[agenda] unidade da conversa indisponível", error);
+  } catch {
+    logProtectedFailure("[agenda] unidade da conversa indisponível");
     return null;
   }
 }

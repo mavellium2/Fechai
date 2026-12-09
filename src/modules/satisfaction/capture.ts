@@ -5,6 +5,7 @@ import { isLowRating, type SurveySettings } from "./settings";
 import { getSurveySettings } from "./settings-store";
 import { isOptOutText, parseRating } from "./rating";
 import { OPEN_STATUSES, SURVEY_WINDOW_HOURS } from "./eligibility";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Captura a resposta do contato à pesquisa, **no webhook, fora do turno do
@@ -44,8 +45,8 @@ const HOUR = 3_600_000;
 async function say(input: SurveyReplyInput, text: string): Promise<string | null> {
   try {
     return await input.provider.sendMessage(input.externalId, input.phone, text);
-  } catch (err) {
-    console.error("[satisfaction] resposta da pesquisa não enviada", err);
+  } catch {
+    logProtectedFailure("[satisfaction] resposta da pesquisa não enviada");
     return null;
   }
 }
@@ -53,14 +54,14 @@ async function say(input: SurveyReplyInput, text: string): Promise<string | null
 async function note(tenantId: string, surveyId: string, data: { followMsgId?: string; thanksMsgId?: string }) {
   await prisma.satisfactionSurvey
     .update({ where: { id: surveyId, tenantId }, data })
-    .catch((e) => console.error("[satisfaction] id da mensagem não registrado", surveyId, e));
+    .catch(() => logProtectedFailure("[satisfaction] id da mensagem não registrado"));
 }
 
 export async function handleSurveyReply(input: SurveyReplyInput): Promise<{ handled: boolean }> {
   try {
     return await capture(input);
-  } catch (err) {
-    console.error("[satisfaction] falha ao capturar a resposta", err);
+  } catch {
+    logProtectedFailure("[satisfaction] falha ao capturar a resposta");
     return { handled: false };
   }
 }

@@ -8,6 +8,7 @@ import { conversationAgendaUnit } from "@/modules/agent-engine/agenda-unit";
 import { findLeadCampaign } from "./active";
 import { describeAllowedSlots } from "./rules";
 import { campaignSlotsContext } from "./slots";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * O que a campanha acrescenta ao turno do agente: a frase de recusa fora da
@@ -52,8 +53,8 @@ export async function campaignSlotsForTool(ctx: ToolContext, cfg: ScheduleConfig
           }
         : undefined,
     });
-  } catch (err) {
-    console.error("[campanhas] vagas da campanha indisponíveis", err);
+  } catch {
+    logProtectedFailure("[campanhas] vagas da campanha indisponíveis");
     return `Não consegui conferir as vagas agora. As opções da campanha são: ${describeAllowedSlots(campaign.rules)}. Não confirme horário sem conferir.`;
   }
 }
@@ -122,6 +123,6 @@ export async function queueCampaignMedia(ctx: ToolContext, args: Record<string, 
       where: { campaignId: campaign.campaign.id, leadId: ctx.leadId, tenantId: ctx.tenantId },
       data: { sentAssetIds: { push: asset.id } },
     })
-    .catch((err) => console.error("[campanhas] envio de arquivo não registrado", err));
+    .catch(() => logProtectedFailure("[campanhas] envio de arquivo não registrado"));
   return `O arquivo "${asset.name}" será enviado logo depois da sua resposta. Pode mencioná-lo.`;
 }

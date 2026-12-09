@@ -12,6 +12,7 @@ import { campaignRefusalReply, campaignSlotsForTool } from "@/modules/campaigns/
 import { findLeadCampaign } from "@/modules/campaigns/active";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
 import { checkCampaignSlot } from "@/modules/campaigns/slots";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const DEFAULT_AVAILABILITY_SEARCH_DAYS = 14;
 const MAX_AVAILABILITY_SEARCH_DAYS = 14;
@@ -36,8 +37,8 @@ export async function offerAlternativeSlots(
     ctx.replyOverride = alternatives.length
       ? `Esse horário está ocupado. Encontrei estas opções disponíveis:\n${alternatives.map((at) => `• ${formatInZone(at, cfg.timezone)}`).join("\n")}\nQual fica melhor para você?`
       : "Esse horário está ocupado e não encontrei outra opção livre nos próximos 14 dias a partir dessa data. Você prefere que eu consulte uma data mais adiante?";
-  } catch (err) {
-    console.error("[tools] consulta de alternativas falhou", err);
+  } catch {
+    logProtectedFailure("[tools] consulta de alternativas falhou");
   }
   return ctx.replyOverride;
 }
@@ -228,8 +229,8 @@ export async function freeSlotsHint(ctx: Pick<ToolContext, "tenantId" | "convers
     return slots.length
       ? ` Livres no mesmo dia: ${slots.map((s) => timeInZone(s, cfg.timezone)).join(", ")}. Ofereça somente um destes, ou use list_available_slots para outros dias.`
       : " Não há horário livre nesse dia. Use list_available_slots para os próximos dias antes de sugerir outro.";
-  } catch (err) {
-    console.error("[tools] horários livres falhou", err);
+  } catch {
+    logProtectedFailure("[tools] horários livres falhou");
     return " Use list_available_slots antes de sugerir outro horário.";
   }
 }

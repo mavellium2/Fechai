@@ -134,8 +134,9 @@ export async function summarizeConversation(
     text = await completeBackgroundText(messages);
   } catch (err) {
     if (!isAiError(err)) throw err;
-    console.error("[summary] IA indisponível ao resumir", err.code);
-    return { ok: false, error: err.userMessage };
+    const { code, userMessage } = err;
+    console.error("[summary] IA indisponível ao resumir", code);
+    return { ok: false, error: userMessage };
   }
 
   const { summary, values } = splitSummaryAndVariables(text, missing);

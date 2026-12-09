@@ -13,6 +13,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** Teto por conta. Existe para conter engano de colar uma lista inteira, não
  *  para racionar: quem bloqueia mais que isso está querendo outra coisa
@@ -85,8 +86,8 @@ export async function isPhoneBlocked(tenantId: string, phone: string): Promise<b
       select: { id: true },
     });
     return Boolean(hit);
-  } catch (err) {
-    console.error("[whatsapp blocklist] falha ao consultar bloqueio", err);
+  } catch {
+    logProtectedFailure("[whatsapp blocklist] falha ao consultar bloqueio");
     return false;
   }
 }

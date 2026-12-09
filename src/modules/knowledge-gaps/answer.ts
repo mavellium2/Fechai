@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { ingestDocument, updateDocument } from "@/modules/knowledge-base/repository";
 import { resumeGapContacts, type ResumeAuthor, type ResumeSummary } from "./resume";
 import { answerDocumentContent, answerDocumentTitle, MAX_ANSWER, MAX_RESUME_MESSAGE } from "./text";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** Quem respondeu. `role` separa a clínica da Mavellium no histórico e no relatório. */
 export type GapActor = { id: string; label: string; role: "clinic" | "mavellium" };
@@ -96,8 +97,8 @@ export async function approveGapAnswer(input: {
       documentId = doc.id;
       docStatus = doc.status;
     }
-  } catch (err) {
-    console.error("[knowledge-gaps] falha ao gravar a resposta na base", err);
+  } catch {
+    logProtectedFailure("[knowledge-gaps] falha ao gravar a resposta na base");
     return { ok: false, error: "Não foi possível salvar a resposta na base agora. Tente de novo." };
   }
 

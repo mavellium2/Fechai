@@ -24,6 +24,7 @@ import { leadOfConversation, recordCrmTrail, secondsBetween } from "@/modules/cr
 import { transcribeAudio } from "@/modules/ai/transcribe";
 import { MAX_TTS_CHARS, isFishAudioConfigured, synthesize } from "@/modules/voice/fish";
 import { toSpeech } from "@/modules/voice/speech-text";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 type Result = { ok: boolean; error?: string; info?: string };
 
@@ -291,8 +292,8 @@ export async function sendRecordedAudioMessage(
   let text: string | null = null;
   try {
     text = await transcribeAudio(buffer.toString("base64"), mime);
-  } catch (err) {
-    console.error("[conversas] falha ao transcrever áudio gravado", err);
+  } catch {
+    logProtectedFailure("[conversas] falha ao transcrever áudio gravado");
   }
 
   const res = await sendManualReply(tenantId, conversationId, text ?? "🎙️ Áudio enviado", {

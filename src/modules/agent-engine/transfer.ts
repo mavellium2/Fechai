@@ -7,6 +7,7 @@ import { catalogVoiceByReferenceId, findCatalogVoice } from "@/modules/voice/cat
 import type { AgentPackage } from "./agent-package";
 import { AGENT_PACKAGE_FORMAT, AGENT_PACKAGE_VERSION } from "./agent-package";
 import { parseVariableDefinitions } from "./variables";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export type AgentTransferResult =
   | { ok: true; agentId: string; name: string; warnings: string[] }
@@ -176,11 +177,11 @@ export async function createAgentFromPackage(input: {
     }
 
     return { ok: true, agentId: created.id, name: created.name, warnings };
-  } catch (error) {
+  } catch {
     if (createdId) {
       await prisma.agent.deleteMany({ where: { id: createdId, tenantId: input.tenantId } });
     }
-    console.error("[agent-transfer] falha ao criar agente", error);
+    logProtectedFailure("[agent-transfer] falha ao criar agente");
     return { ok: false, error: "Não foi possível criar a cópia completa do agente." };
   }
 }

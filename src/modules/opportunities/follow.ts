@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { recordCrmTrail } from "@/modules/crm/trail";
 import { followColumn, outsideProfile, type FunnelEvent } from "./migration-map";
 import { ensureLeadOpportunities, MIGRATION_PROVIDER } from "./migration";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 type Origin = { leadId?: string | null; conversationId?: string | null; appointmentId?: string | null };
 
@@ -65,7 +66,7 @@ export async function followFunnelEvent(tenantId: string, origin: Origin, event:
     });
     await recordCrmTrail({ tenantId, leadId, event: "crm.stage_changed", actor: { kind: "system" },
       meta: { fromStage: current.stage.name, toStage: stage.name } });
-  } catch (error) {
-    console.error("[funis] acontecimento não refletido na oportunidade", event, error);
+  } catch {
+    logProtectedFailure("[funis] acontecimento não refletido na oportunidade");
   }
 }

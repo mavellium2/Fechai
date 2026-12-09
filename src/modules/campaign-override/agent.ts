@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { LeadCampaign } from "@/modules/campaigns/active";
 import { DEFAULT_RULES, type CampaignRules } from "@/modules/campaigns/rules";
 import { getCampaignOverrideForLeadStrict, resolveCampaignLeadMatches, type CampaignOverride } from "./lead";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * A regra provisória da campanha de implantes (URG-02/03) vestida de
@@ -87,8 +88,8 @@ export async function overrideSuppressesReminder(tenantId: string, leadId: strin
   try {
     const override = await getCampaignOverrideForLeadStrict(tenantId, leadId, now);
     return override !== null && startsAt.getTime() <= override.endsAt.getTime();
-  } catch (err) {
-    console.error("[campanha-override] não foi possível conferir o lead; lembrete adiado", tenantId, err instanceof Error ? err.message : "erro");
+  } catch {
+    logProtectedFailure("[campanha-override] não foi possível conferir o lead; lembrete adiado");
     return true;
   }
 }

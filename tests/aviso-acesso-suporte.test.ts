@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sendMail } from "@/lib/mail";
 import type { Member } from "@/lib/session";
 import { latestSupportNotice, notifySupportOwner } from "@/modules/audit/support-notice";
 
@@ -100,7 +101,7 @@ describe("notificação do Dono por e-mail", () => {
 
     await expect(notifySupportOwner(notice)).resolves.toBe(false);
     expect(consoleError.mock.calls).toEqual([
-      ["[mail] envio protegido recusado pelo provedor"],
+      ["[mail] envio protegido recusado pelo provedor", { httpStatus: 422 }],
       ["[suporte] não foi possível completar a notificação por e-mail"],
     ]);
   });
@@ -117,5 +118,19 @@ describe("notificação do Dono por e-mail", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(consoleLog).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("simula o envio comum em desenvolvimento sem imprimir dados nem o link de redefinição", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("RESEND_API_KEY", "");
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const text = "Linha sintética https://example.test/redefinir-senha/token-sintetico";
+
+    await expect(sendMail({ to: "contato@example.test", subject: "Assunto sintético", text, html: text }))
+      .resolves.toEqual({ ok: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(info.mock.calls).toEqual([["[mail] envio simulado em desenvolvimento"]]);
   });
 });

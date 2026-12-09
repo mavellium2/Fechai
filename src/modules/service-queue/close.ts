@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { returnHandoffNotices } from "@/modules/agent-engine/handoff-notice";
 import { handoffGroupText, reflectHandoffInGroup, teamMemberName } from "@/modules/crm/handoff-panel";
 import { recordCrmTrail } from "@/modules/crm/trail";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Encerra o atendimento: sai da fila, solta o responsável e deixa a IA pronta
@@ -23,7 +24,7 @@ export async function closeConversationService({ tenantId, conversationId, userI
   if (conversation.assignedUserId) {
     await prisma.conversationAssignment.create({
       data: { tenantId, conversationId, fromUserId: conversation.assignedUserId, toUserId: null, actorUserId: userId, via: "panel", createdAt: at },
-    }).catch((error) => console.error("[fila] encerramento sem registro no histórico de responsáveis", error));
+    }).catch(() => logProtectedFailure("[fila] encerramento sem registro no histórico de responsáveis"));
   }
   // Sem isto a devolução automática poderia responder um atendimento encerrado.
   const open = await returnHandoffNotices(tenantId, conversationId, at, "panel");

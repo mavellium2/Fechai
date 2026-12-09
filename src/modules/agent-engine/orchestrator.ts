@@ -380,14 +380,15 @@ export async function runAgentTurn(input: {
     }
   } catch (err) {
     if (!isAiError(err)) throw err;
+    const { code } = err;
     // `llm` fica null quando NENHUM degrau da cadeia respondeu — o erro é da
     // cadeia inteira, não de um provedor específico.
-    console.error("[orchestrator] IA indisponível", err.code, llm?.provider);
+    console.error("[orchestrator] IA indisponível", code, llm?.provider);
 
     // Cota do provedor esgotada (ex.: limite diário de tokens): o cliente não
     // recebe NENHUMA mensagem sobre o limite — só a conversa sobe como
     // "precisa de você" e um humano assume. Nada é registrado no histórico.
-    if (err.code === "quota_exceeded") {
+    if (code === "quota_exceeded") {
       await requestTeamAttention();
       return { reply: "", toolsUsed, status: "limit_reached" };
     }
@@ -396,7 +397,7 @@ export async function runAgentTurn(input: {
     // resposta clara e a conversa é escalada em vez de morrer em silêncio.
     // A mensagem genérica promete "já avisei a equipe": sem subir a conversa,
     // ninguém ficava sabendo. Só o limite de requisições fica fora, que passa.
-    const escalate = err.code !== "rate_limit";
+    const escalate = code !== "rate_limit";
     if (escalate) {
       await requestTeamAttention();
     }
@@ -450,10 +451,7 @@ async function completeWithFallback(
     // sobrar, quem decide o que dizer ao lead é o `throw` lá embaixo.
     if (typeof provider.isConfigured === "function" && !provider.isConfigured()) {
       attempted.add(stepKey);
-      console.warn(
-        `[orchestrator] Fallback: ${step.model.provider} ${step.model.id}` +
-          `${step.credentialLabel ? ` (${step.credentialLabel})` : ""} sem credencial configurada`,
-      );
+      console.warn("[orchestrator] Fallback sem credencial configurada", step.model.provider, step.model.id);
       continue;
     }
 
@@ -466,6 +464,7 @@ async function completeWithFallback(
       return { llm: provider, result };
     } catch (err) {
       if (!isAiError(err)) throw err;
+      const { code } = err;
       lastErr = err;
       // Só quem FALHOU sai do turno. O Set vive o turno inteiro (uma chamada
       // por rodada de ferramenta): marcar também quem respondeu fazia a rodada
@@ -478,15 +477,12 @@ async function completeWithFallback(
       // seguinte gastaria a latência do mesmo erro antes de cair para a
       // próxima chave. Só para falha de cota/limite — chave inválida não
       // melhora com o tempo, e o admin precisa ver o erro para corrigir.
-      if (step.credentialId && (err.code === "quota_exceeded" || err.code === "rate_limit")) {
+      if (step.credentialId && (code === "quota_exceeded" || code === "rate_limit")) {
         const minutes = await getCooldownMinutes().catch(() => 5);
-        markCredentialCooldown(step.credentialId, minutes, err.code).catch(() => {});
+        markCredentialCooldown(step.credentialId, minutes, code).catch(() => {});
       }
 
-      console.warn(
-        `[orchestrator] Fallback: ${step.model.provider} ${step.model.id}` +
-          `${step.credentialLabel ? ` (${step.credentialLabel})` : ""} indisponível (${err.code})`,
-      );
+      console.warn("[orchestrator] Fallback indisponível", step.model.provider, step.model.id, code);
     }
   }
 

@@ -4,6 +4,7 @@ import { monthKey } from "@/modules/reports/monthly-config";
 import { computeMonthlyReport } from "@/modules/reports/monthly";
 import { generateMonthlyPdf } from "@/modules/reports/monthly-pdf";
 import { monthlyPdfFilename, monthlyPrintRedirect, printMonthlyPdf } from "@/modules/reports/monthly-print";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export const runtime = "nodejs";
 export async function GET(request: Request, { params }: { params: Promise<{ tenantId: string }> }) {
@@ -21,8 +22,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tena
     try {
       const pdf = await printMonthlyPdf(grant, new URL(request.url).origin);
       return new Response(Buffer.from(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `${disposition}; filename="${monthlyPdfFilename(report.tenantName, month, report.snapshotVersion, report.status !== "ready")}"`, "Cache-Control": "private, no-store" } });
-    } catch (error) {
-      console.error("[monthly] impressão do PDF falhou", error);
+    } catch {
+      logProtectedFailure("[monthly] impressão do PDF falhou");
       return monthlyPrintRedirect(grant);
     }
   }

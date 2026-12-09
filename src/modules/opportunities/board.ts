@@ -8,6 +8,7 @@ import { crmOriginLabel } from "@/modules/crm/lead-origin";
 import { DEFAULT_PIPELINE_KEY } from "@/modules/crm/pipeline";
 import { serviceSituation } from "@/modules/service-queue/situation";
 import { ensureLeadOpportunities } from "./migration";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const WAITING = "aguardando";
 
@@ -90,7 +91,7 @@ export async function getFunnelBoard(params: CrmSearchParams) {
   const tenantId = await requireCrmAccess();
   const observedAt = Date.now();
   // Contato que entrou depois da migração ganha a primeira avaliação aqui.
-  await ensureLeadOpportunities(tenantId).catch((error) => console.error("[funis] contatos novos sem oportunidade", error));
+  await ensureLeadOpportunities(tenantId).catch(() => logProtectedFailure("[funis] contatos novos sem oportunidade"));
   const funnels = await listFunnels(tenantId);
   const funnel = funnels.find(({ key }) => key === params.funil) ?? funnels[0];
   if (!funnel) notFound();

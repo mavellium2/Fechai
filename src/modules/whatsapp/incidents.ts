@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import type { WhatsappHealth } from "./health";
 
 /**
@@ -35,8 +36,8 @@ export async function trackWhatsappIncident(health: WhatsappHealth, now = new Da
     if (health.storedStatus !== "connected") return;
     const open = await prisma.whatsappIncident.findFirst({ where: { tenantId, provider, endedAt: null }, select: { id: true } });
     if (!open) await prisma.whatsappIncident.create({ data: { tenantId, provider, kind: health.exists ? "desconectado" : "sumiu", startedAt: now } });
-  } catch (error) {
-    console.error(`[whatsapp incidents] falha ao registrar ${tenantId}`, error);
+  } catch {
+    logProtectedFailure("[whatsapp incidents] falha ao registrar incidente");
   }
 }
 
@@ -48,7 +49,7 @@ export async function trackWhatsappIncident(health: WhatsappHealth, now = new Da
 export async function closeWhatsappIncidents(tenantId: string, provider: string, now = new Date()): Promise<void> {
   try {
     await prisma.whatsappIncident.updateMany({ where: { tenantId, provider, endedAt: null }, data: { endedAt: now } });
-  } catch (error) {
-    console.error(`[whatsapp incidents] falha ao fechar ${tenantId}`, error);
+  } catch {
+    logProtectedFailure("[whatsapp incidents] falha ao fechar incidente");
   }
 }

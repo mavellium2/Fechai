@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { deleteIcloudEvent, pushEventToIcloud, scheduleContextFor } from "./icloud";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Varredura que garante o espelho no Calendário da Apple (roda no worker, ver
@@ -90,8 +91,8 @@ export async function scanIcloudSync(now = new Date()): Promise<IcloudSyncScan> 
         else if (outcome === "stop") break;
       }
     }
-  } catch (err) {
-    console.error("[icloud] varredura de envio falhou", err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] varredura de envio falhou");
   }
   return result;
 }
@@ -134,8 +135,8 @@ async function removeLeftovers(tenantId: string, take: number, now: Date) {
         break;
       }
     }
-  } catch (err) {
-    console.error(`[icloud] limpar eventos cancelados falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] limpar eventos cancelados falhou");
   }
   return out;
 }
@@ -199,8 +200,8 @@ async function syncOne(
       return "skipped";
     }
     return "sent";
-  } catch (err) {
-    console.error(`[icloud] enviar consulta falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] enviar consulta falhou");
     return "failed";
   }
 }

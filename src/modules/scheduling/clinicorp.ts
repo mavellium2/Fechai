@@ -731,21 +731,22 @@ export async function pushAppointmentToClinicorp(
       }
       const status = row?.Status ? ` (status "${String(row.Status)}")` : "";
       const reason = clinicorpReason(res.data);
+      const { emptyBody: empty } = res;
       const detail = reason ? ` Motivo informado: "${reason}".`
-        : res.emptyBody ? ` Resposta HTTP ${res.status} sem conteúdo.`
+        : empty ? ` Resposta HTTP ${res.status} sem conteúdo.`
           : !validId ? " A resposta não contém um identificador de agendamento válido."
             : " O status retornado não confirma a criação.";
       // Nunca registre o corpo, os headers ou os valores dos campos: podem
       // conter credenciais e dados do paciente. A estrutura permite diagnosticar
       // um retorno vazio ou diferente do contrato sem expor essas informações.
       console.error("[clinicorp] criar agendamento sem confirmação", {
-        tenantId, httpStatus: res.status, emptyBody: res.emptyBody,
+        tenantId, httpStatus: res.status, emptyBody: empty,
         responseType: res.data === null ? "null" : Array.isArray(res.data) ? "array" : typeof res.data,
         ...(Array.isArray(res.data) ? { rowCount: res.data.length } : {}),
         responseFieldCount: row && typeof row === "object" ? Object.keys(row).length : 0,
         hasId: id !== undefined && id !== null, idType: typeof id, idValid: validId,
         statusProvided: Boolean(row?.Status), statusConfirmed: row?.Status === "CREATED",
-        isTest, patientProvided: Boolean(patientId), phoneProvided: Boolean(mobilePhone),
+        isTest, patientProvided: Boolean(patientId),
       });
       return await failed(`O Clinicorp respondeu sem confirmar a criação${status}.${detail} Confira a agenda da clínica antes de marcar de novo, para não duplicar.`);
     }

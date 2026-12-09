@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mail";
+import { logProtectedFailure } from "@/lib/protected-log";
 import type { WhatsAppProviderName } from "./index";
 import { channelProvider } from "./instances";
 import { getWhatsAppProviderForInstance } from "./meta-config";
@@ -179,8 +180,8 @@ export async function checkTenantWhatsapp(
   // `open`, mas nenhuma mensagem chega no fechai. A checagem é idempotente:
   // Evolution lê a configuração atual e só faz POST quando precisa reparar.
   if (provider.name === "evolution" && live.reachable && live.exists) {
-    await provider.ensureWebhook(instance.externalId).catch((err) =>
-      console.error(`[whatsapp health] falha ao garantir webhook de ${tenantId}`, err),
+    await provider.ensureWebhook(instance.externalId).catch(() =>
+      logProtectedFailure("[whatsapp health] falha ao garantir webhook"),
     );
   }
 
@@ -235,7 +236,7 @@ export async function checkTenantWhatsapp(
         where: { id: instance.id, tenantId },
         data: { status: live.status },
       })
-      .catch((err) => console.error(`[whatsapp health] falha ao sincronizar ${tenantId}`, err));
+      .catch(() => logProtectedFailure("[whatsapp health] falha ao sincronizar o estado"));
   }
 
   return {
@@ -352,10 +353,11 @@ export async function scanWhatsappHealth(now = new Date()): Promise<{
 
       const email = row.tenant.users[0]?.email;
       const tenantName = row.tenant.name;
-      console.warn(
-        `[whatsapp health] ${tenantName} (${row.tenantId}, ${health.provider}): ${health.verdict}` +
-          (health.silentHours !== null ? ` — ${Math.floor(health.silentHours)}h sem mensagem` : ""),
-      );
+      console.warn("[whatsapp health] conexão requer atenção", {
+        provider: health.provider,
+        verdict: health.verdict,
+        silentHours: health.silentHours === null ? null : Math.floor(health.silentHours),
+      });
 
       if (!email) continue;
       const { subject, text } = alertText(tenantName, health);
@@ -374,8 +376,8 @@ export async function scanWhatsappHealth(now = new Date()): Promise<{
           .update({ where: { id: row.tenantId }, data: { whatsappHealthAlertAt: now } })
           .catch(() => {});
       }
-    } catch (err) {
-      console.error(`[whatsapp health] falha ao checar ${row.tenantId}`, err);
+    } catch {
+      logProtectedFailure("[whatsapp health] falha ao checar a conexão");
     }
   }
 

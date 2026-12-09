@@ -64,18 +64,10 @@ function graphUrl(path: string): string {
 }
 
 async function metaError(label: string, res: Response): Promise<Error> {
-  const raw = await res.text().catch(() => "");
-  let detail = raw.slice(0, 300);
-  try {
-    const json = JSON.parse(raw) as MetaErrorBody;
-    const code = json.error?.code ? ` (código ${json.error.code})` : "";
-    detail = `${json.error?.message ?? detail}${code}`;
-  } catch {
-    // Corpo não JSON: a amostra limitada acima é mais útil que esconder tudo.
-  }
-  return new Error(
-    `${label} falhou (${res.status})${detail ? `: ${detail}` : ""}`,
-  );
+  const response = (await res.json().catch(() => null)) as MetaErrorBody | null;
+  const code = response?.error?.code;
+  const numericCode = typeof code === "number" && Number.isSafeInteger(code) ? ` (código ${code})` : "";
+  return new Error(`${label} falhou (${res.status})${numericCode}`);
 }
 
 /** Adapter da API oficial da Meta (WhatsApp Business Platform / Cloud API). */

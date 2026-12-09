@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { ManagedTemplate } from "./template-draft";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Guarda quando o modelo foi criado pelo fechai (a Meta não informa).
@@ -16,8 +17,8 @@ export async function recordTemplateCreated(
       create: { tenantId, metaTemplateId, name },
       update: {},
     });
-  } catch (error) {
-    console.error("[modelos] falha ao registrar data de criação", error);
+  } catch {
+    logProtectedFailure("[modelos] falha ao registrar data de criação");
   }
 }
 
@@ -33,8 +34,8 @@ export async function withCreatedAt(
     });
     const dates = new Map(logs.map((l) => [l.metaTemplateId, l.createdAt.toISOString()]));
     return templates.map((t) => ({ ...t, createdAt: dates.get(t.id) ?? null }));
-  } catch (error) {
-    console.error("[modelos] falha ao ler datas de criação", error);
+  } catch {
+    logProtectedFailure("[modelos] falha ao ler datas de criação");
     return templates.map((t) => ({ ...t, createdAt: null }));
   }
 }

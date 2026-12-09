@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { deleteFromBunny } from "@/lib/bunny";
 import { chunkText } from "./chunk";
 import { embedTexts, isEmbeddingConfigured } from "./embeddings";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 function toVectorLiteral(vec: number[]): string {
   return `[${vec.join(",")}]`;
@@ -41,8 +42,8 @@ export async function ingestDocument(input: {
   let embeddings: number[][] | null = null;
   try {
     embeddings = await embedTexts(chunks);
-  } catch (err) {
-    console.error("[knowledge-base] falha ao gerar embeddings", err);
+  } catch {
+    logProtectedFailure("[knowledge-base] falha ao gerar embeddings");
   }
 
   for (let i = 0; i < chunks.length; i++) {
@@ -125,8 +126,8 @@ export async function updateDocument(
   let embeddings: number[][] | null = null;
   try {
     embeddings = await embedTexts(chunks);
-  } catch (err) {
-    console.error("[knowledge-base] falha ao gerar embeddings (edição)", err);
+  } catch {
+    logProtectedFailure("[knowledge-base] falha ao gerar embeddings (edição)");
   }
 
   for (let i = 0; i < chunks.length; i++) {

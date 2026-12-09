@@ -12,6 +12,7 @@ import {
   buildEvent, eventUid, localDayRange, parseBusyBlocks, parseIcsOccurrences, type BusyBlock, type IcloudEventInput,
 } from "./ical";
 import { dayKeyInZone } from "./time";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Espelho opcional no Calendário da Apple (iCloud, por CalDAV).
@@ -331,8 +332,8 @@ export async function moveIcloudEvents(tenantId: string): Promise<void> {
     });
     for (const row of rows) await deleteIcloudEvent(tenantId, row.icloudEventUrl, row.id);
     await resetIcloudEventUrls(tenantId);
-  } catch (err) {
-    console.error("[icloud] mover eventos falhou", err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] mover eventos falhou");
   }
 }
 
@@ -393,8 +394,8 @@ export async function pushEventToIcloud(
     console.error(`[icloud] enviar evento falhou tenant=${tenantId} http=${res.status} tipo=${res.kind}`);
     await recordOutcome(tenantId, { ok: false, op: "send", kind: res.kind, status: res.status });
     return { status: "failed", reason: failureReason(res.kind) };
-  } catch (err) {
-    console.error(`[icloud] enviar evento falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] enviar evento falhou");
     return { status: "failed", reason: "transient" };
   }
 }
@@ -424,8 +425,8 @@ export async function updateIcloudEvent(
     console.error(`[icloud] atualizar evento falhou tenant=${tenantId} http=${res.status} tipo=${res.kind}`);
     await recordOutcome(tenantId, { ok: false, op: "update", kind: res.kind, status: res.status });
     return { status: "failed", reason: failureReason(res.kind) };
-  } catch (err) {
-    console.error(`[icloud] atualizar evento falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] atualizar evento falhou");
     return { status: "failed", reason: "transient" };
   }
 }
@@ -463,8 +464,8 @@ export async function deleteIcloudEvent(tenantId: string, url: string | null, ap
     console.error(`[icloud] remover evento falhou tenant=${tenantId} http=${res.status} tipo=${res.kind}`);
     await recordOutcome(tenantId, { ok: false, op: "remove", kind: res.kind, status: res.status });
     return false;
-  } catch (err) {
-    console.error(`[icloud] remover evento falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] remover evento falhou");
     return false;
   }
 }
@@ -560,8 +561,8 @@ export async function listIcloudBusyBlocks(
       await recordOutcome(tenantId, { ok: false, op: "read", kind: "rejected", status: 0 });
     }
     return blocks;
-  } catch (err) {
-    console.error(`[icloud] listar agenda do dia falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] listar agenda do dia falhou");
     return null;
   }
 }
@@ -602,8 +603,8 @@ export async function hasIcloudConflict(
     const lists = await Promise.all(days.map((d) => listIcloudBusyBlocks(tenantId, d, timeZone, ignoreUid)));
     if (lists.some((l) => l === null)) return null;
     return lists.flat().some((b) => b !== null && startsAt < b.endsAt && endsAt > b.startsAt);
-  } catch (err) {
-    console.error(`[icloud] consultar agenda falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] consultar agenda falhou");
     return null;
   }
 }
@@ -656,8 +657,8 @@ export async function checkIcloudCalendar(tenantId: string): Promise<IcloudHealt
       return "calendar";
     }
     return "unreachable";
-  } catch (err) {
-    console.error(`[icloud] checar conexão falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] checar conexão falhou");
     return "unreachable";
   }
 }
@@ -771,8 +772,8 @@ async function fetchAgenda(
     items.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
     if (items.length > AGENDA_MAX_OCCURRENCES) { items.length = AGENDA_MAX_OCCURRENCES; truncated = true; }
     return { agenda: { status: "ok", items, skipped, truncated, fetchedAt: Date.now() }, ctags };
-  } catch (err) {
-    console.error(`[icloud] ler agenda do período falhou tenant=${integration.tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] ler agenda do período falhou");
     return fail("Não foi possível ler a agenda do Calendário da Apple.");
   }
 }
@@ -837,8 +838,8 @@ export async function listIcloudAgenda(
     // Falha fica pouco: o pulso seguinte já tenta de novo.
     if (result.agenda.status !== "ok") entry.ttl = AGENDA_ERROR_CACHE_MS;
     return result.agenda;
-  } catch (err) {
-    console.error(`[icloud] ler agenda do período falhou tenant=${tenantId}`, err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] ler agenda do período falhou");
     return { status: "error", error: "Não foi possível ler a agenda do Calendário da Apple." };
   }
 }

@@ -18,6 +18,7 @@ import {
   createManualCrmLead, deleteManualCrmLead, normalizeCrmName, normalizeCrmPhone,
 } from "@/modules/crm/manual-leads";
 import { recordAudit, recordDeletion } from "@/modules/audit/log";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** `moved`: a etapa mudou agora. `stale`: a tela estava desatualizada, repetir o mesmo movimento não adianta. */
 export type CrmMoveResult = ActionResult & { moved?: boolean; stale?: boolean };
@@ -50,7 +51,7 @@ export async function moveCrmCard(_previous: ActionResult | null, form: FormData
     return { ok: true, moved: result === "moved", info: result === "moved" ? "Lead movido." : "O lead já está nessa etapa." };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
-    console.error("[crm] falha ao mover card", error);
+    logProtectedFailure("[crm] falha ao mover card");
     return { ok: false, code: "server", error: "Não foi possível mover o lead. Tente novamente." };
   }
 }
@@ -73,7 +74,7 @@ export async function loadMoreCrmCards(params: CrmSearchParams, stageId: string,
     return { ok: true, ...result };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, error: "Você não tem acesso ao CRM." };
-    console.error("[crm] falha ao carregar mais cards", error);
+    logProtectedFailure("[crm] falha ao carregar mais cards");
     return { ok: false, error: "Não foi possível carregar mais leads. Tente novamente." };
   }
 }
@@ -123,7 +124,7 @@ export async function createCrmLead(_previous: ActionResult | null, form: FormDa
     };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
-    console.error("[crm] falha ao adicionar lead", error);
+    logProtectedFailure("[crm] falha ao adicionar lead");
     return { ok: false, code: "server", error: "Não foi possível adicionar o lead. Tente novamente." };
   }
 }
@@ -160,7 +161,7 @@ export async function deleteCrmLead(_previous: ActionResult | null, form: FormDa
     return { ok: true, info: "Lead excluído." };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
-    console.error("[crm] falha ao excluir lead", error);
+    logProtectedFailure("[crm] falha ao excluir lead");
     return { ok: false, code: "server", error: "Não foi possível excluir o lead. Tente novamente." };
   }
 }
@@ -252,7 +253,7 @@ export async function saveCrmLead(_previous: ActionResult | null, form: FormData
     }[edit.kind] };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
-    console.error("[crm] falha ao atualizar detalhes do lead", error);
+    logProtectedFailure("[crm] falha ao atualizar detalhes do lead");
     return { ok: false, code: "server", error: "Não foi possível salvar. Tente novamente." };
   }
 }

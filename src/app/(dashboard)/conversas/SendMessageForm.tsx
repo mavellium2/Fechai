@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { AudioLines, ChevronDown, Send } from "lucide-react";
-import posthog from "posthog-js";
 import { Alert, FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -197,14 +196,6 @@ export function SendMessageForm({
           action={formAction}
           className="flex gap-2"
           onSubmit={() => {
-            const asAudio = asAudioRef.current?.value === "audio";
-            posthog.capture(
-              asClient
-                ? "test_client_message_submitted"
-                : asAudio
-                  ? "manual_audio_message_submitted"
-                  : "manual_message_submitted",
-            );
             // Volta para texto assim que o FormData deste envio já foi montado:
             // "áudio" vale para o clique que o pediu, e só para ele.
             queueMicrotask(() => {

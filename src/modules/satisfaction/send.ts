@@ -4,6 +4,7 @@ import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { agentRepliesOn, channelProvider, findWhatsappChannel } from "@/modules/whatsapp/instances";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import { RATING_ROWS, numberedPrompt, type SurveySettings } from "./settings";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Envia a primeira mensagem da pesquisa (a pergunta da nota). Segue a regra de
@@ -100,11 +101,11 @@ export async function sendSurvey(input: {
     } else {
       keyId = await provider.sendMessage(instance.externalId, conv.lead.phone, numberedPrompt(settings.texts.rating));
     }
-  } catch (err) {
-    console.error("[satisfaction] envio sem confirmação", survey.id, err);
+  } catch {
+    logProtectedFailure("[satisfaction] envio sem confirmação");
     await prisma.satisfactionSurvey
       .update({ where: { tenantId, id: survey.id }, data: { status: "unknown" } })
-      .catch((e) => console.error("[satisfaction] não foi possível marcar como sem confirmação", survey.id, e));
+      .catch(() => logProtectedFailure("[satisfaction] não foi possível marcar como sem confirmação"));
     return { status: "unknown", surveyId: survey.id };
   }
 
@@ -116,6 +117,6 @@ export async function sendSurvey(input: {
       where: { tenantId, id: survey.id },
       data: { status: "awaiting_rating", ...(keyId ? { ratingMsgId: keyId } : {}) },
     })
-    .catch((e) => console.error("[satisfaction] pesquisa enviada, mas não registrada", survey.id, e));
+    .catch(() => logProtectedFailure("[satisfaction] pesquisa enviada, mas não registrada"));
   return { status: "sent", surveyId: survey.id };
 }

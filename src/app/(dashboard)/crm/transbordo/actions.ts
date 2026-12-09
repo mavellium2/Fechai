@@ -9,6 +9,7 @@ import type { ActionResult } from "@/components/ui/toast/types";
 import { requireCrmSession } from "@/modules/crm/access";
 import { HANDOFF_SLA_MAX_MINUTES } from "@/modules/crm/handoff-sla";
 import { AUTO_RETURN_MAX_HOURS } from "@/modules/crm/handoff-auto-return";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const minutes = z.coerce.number().int().min(1).max(HANDOFF_SLA_MAX_MINUTES);
 const slaSchema = z.object({
@@ -60,7 +61,7 @@ export async function saveHandoffSlaSettings(_previous: ActionResult | null, for
     return { ok: true };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
-    console.error("[crm] falha ao salvar os prazos do transbordo", error);
+    logProtectedFailure("[crm] falha ao salvar os prazos do transbordo");
     return { ok: false, code: "server", error: "Não foi possível salvar. Tente novamente." };
   }
 }

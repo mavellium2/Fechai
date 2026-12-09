@@ -6,6 +6,7 @@ import { returnToAiAndReply, teamMemberName } from "./handoff-panel";
 import { attributePhoneReplies } from "./phone-reply";
 import { recordCrmTrail, secondsBetween } from "./trail";
 import { resolveGroupMember, type GroupMember } from "./team-whatsapp";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * CRM-08: o grupo de transbordo como painel da equipe. Responder ao aviso com
@@ -97,8 +98,8 @@ export async function handleHandoffGroupEvent(input: {
       ? await assumeFromGroup(tenantId, linked, member, sender?.phone ?? null)
       : await returnFromGroup(tenantId, linked, member, sender?.phone ?? null);
     if (text) await reply(provider, incoming.instanceExternalId, groupId, text, notice.messageId);
-  } catch (error) {
-    console.error("[crm] falha ao ler o comando do grupo de transbordo", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao ler o comando do grupo de transbordo");
   }
   return { handled: true };
 }
@@ -219,7 +220,7 @@ async function returnFromGroup(tenantId: string, notice: Notice, member: GroupMe
 async function reply(provider: WhatsAppProvider, externalId: string, groupId: string, text: string, quoted: string) {
   try {
     await provider.sendGroupMessage?.(externalId, groupId, text, quoted);
-  } catch (error) {
-    console.error("[crm] falha ao responder no grupo de transbordo", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao responder no grupo de transbordo");
   }
 }

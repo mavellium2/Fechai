@@ -4,7 +4,6 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useActionToast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, X } from "lucide-react";
-import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { UnsavedForm, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
 import { Field, fieldProps } from "@/components/ui/field";
@@ -107,7 +106,6 @@ export function NewAppointmentDialog({
         <UnsavedForm label="Novo agendamento" result={state} resetOnSuccess
           action={formAction}
           className="space-y-5"
-          onSubmit={() => posthog.capture("appointment_creation_submitted")}
         >
           {unitId && <input type="hidden" name="unitId" value={unitId} />}
           <Field label="Assunto" htmlFor="ag-title">

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import type { LlmUsage, ProviderKey } from "./types";
 
 /**
@@ -108,8 +109,8 @@ export async function estimateHistoricalTokens(): Promise<number> {
     `;
     const totalChars = Number(rows[0]?.total ?? 0);
     estimate = Math.round(totalChars / CHARS_PER_TOKEN);
-  } catch (err) {
-    console.error("[ai/usage] falha ao estimar uso histórico", err);
+  } catch {
+    logProtectedFailure("[ai/usage] falha ao estimar uso histórico");
   }
 
   historicalCache = { estimate, expiresAt: Date.now() + HISTORICAL_CACHE_TTL_MS };

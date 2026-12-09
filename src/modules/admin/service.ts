@@ -15,6 +15,7 @@ import {
 } from "@/modules/whatsapp/meta-config";
 import { deleteVoice } from "@/modules/voice/fish";
 import { PLANS } from "@/modules/billing/plans";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 // Funções cross-tenant do painel admin. Autorização (SUPERADMIN) é garantida
 // na rota (admin)/ via requireSuperadmin — nunca chamar fora dela.
@@ -372,8 +373,8 @@ async function releaseExternalResources(tenant: {
       // Logout, não delete: derruba a sessão do WhatsApp para o número não
       // seguir conectado a uma conta que não existe mais.
       await getWhatsAppProviderForInstance(instance).disconnect(instance.externalId);
-    } catch (err) {
-      console.error("[admin] falha ao desconectar WhatsApp da conta excluída", tenant.id, err);
+    } catch {
+      logProtectedFailure("[admin] falha ao desconectar WhatsApp da conta excluída");
     }
   }
 
@@ -383,8 +384,8 @@ async function releaseExternalResources(tenant: {
     if (agent.voiceId && agent.voiceSource !== "catalog") {
       try {
         await deleteVoice(agent.voiceId);
-      } catch (err) {
-        console.error("[admin] falha ao apagar voz da conta excluída", tenant.id, err);
+      } catch {
+        logProtectedFailure("[admin] falha ao apagar voz da conta excluída");
       }
     }
   }

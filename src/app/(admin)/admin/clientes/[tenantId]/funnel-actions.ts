@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { requireSuperadmin } from "@/lib/session";
 import { recordAudit } from "@/modules/audit/log";
 import {
@@ -20,8 +21,8 @@ type Changed = { ok: true; info: string } | Failure;
 
 const validId = (tenantId: unknown): tenantId is string => typeof tenantId === "string" && tenantId.length > 0;
 
-function failure(error: unknown): Failure {
-  console.error("[admin] falha na migração dos funis", error);
+function failure(): Failure {
+  logProtectedFailure("[admin] falha na migração dos funis");
   return { ok: false, error: "Não foi possível concluir. Nada foi gravado pela metade; tente novamente." };
 }
 
@@ -31,8 +32,8 @@ export async function previewFunnels(tenantId: string): Promise<{ ok: true; prev
   try {
     const preview = await previewFunnelMigration(tenantId);
     return typeof preview === "string" ? { ok: false, error: UNAVAILABLE[preview] } : { ok: true, preview };
-  } catch (error) {
-    return failure(error);
+  } catch {
+    return failure();
   }
 }
 
@@ -42,8 +43,8 @@ export async function applyFunnels(tenantId: string): Promise<Changed> {
   let result: Awaited<ReturnType<typeof applyFunnelMigration>>;
   try {
     result = await applyFunnelMigration(tenantId);
-  } catch (error) {
-    return failure(error);
+  } catch {
+    return failure();
   }
   if (typeof result === "string") return { ok: false, error: UNAVAILABLE[result] };
   await recordAudit({
@@ -60,8 +61,8 @@ export async function undoFunnels(tenantId: string): Promise<Changed> {
   let result: Awaited<ReturnType<typeof undoFunnelMigration>>;
   try {
     result = await undoFunnelMigration(tenantId);
-  } catch (error) {
-    return failure(error);
+  } catch {
+    return failure();
   }
   if (result === "not_migrated") return { ok: false, error: "Este cliente não está migrado." };
   if (result === "board_enabled") return { ok: false, error: "Desligue o CRM com funis antes de desfazer a migração." };
@@ -76,8 +77,8 @@ export async function toggleFunnelBoard(tenantId: string, enabled: boolean): Pro
   let result: Awaited<ReturnType<typeof setFunnelBoard>>;
   try {
     result = await setFunnelBoard(tenantId, enabled);
-  } catch (error) {
-    return failure(error);
+  } catch {
+    return failure();
   }
   if (result === "not_migrated") return { ok: false, error: "Aplique a migração antes de ligar o CRM com funis." };
   if (result !== "changed" && result !== "unchanged") return { ok: false, error: UNAVAILABLE[result] };

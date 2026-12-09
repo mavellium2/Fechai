@@ -2,6 +2,7 @@ import { blockReminder, claimReminder, finishReminder, reminderAlreadyHandled, r
 import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../src/lib/prisma";
+import { logProtectedFailure } from "../../src/lib/protected-log";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
 import { findWhatsappChannel } from "../../src/modules/whatsapp/instances";
 import {
@@ -220,7 +221,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
   // voltam a ser avaliados quando a campanha termina (os que venceram nesse
   // meio-tempo são fechados como sempre, sem envio).
   const campaignRules = await loadReminderOverrides([...configByTenant.keys()], now).catch(() => {
-    console.error("[lembretes] campanhas indisponíveis; sem enviar a leads de campanha nesta volta");
+    logProtectedFailure("[lembretes] campanhas indisponíveis; sem enviar a leads de campanha nesta volta");
     return null;
   });
   // Campanha que pausa os lembretes da conta inteira (`reminder-pause.ts`).
@@ -228,7 +229,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
   const pauses: Map<string, ReminderPause[]> | null = target
     ? new Map()
     : await loadReminderPauses([...configByTenant.keys()], now).catch(() => {
-        console.error("[lembretes] pausas de campanha indisponíveis; sem enviar nesta volta");
+        logProtectedFailure("[lembretes] pausas de campanha indisponíveis; sem enviar nesta volta");
         return null;
       });
   const configuredRules = [...configByTenant.values()]
@@ -521,7 +522,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
             }
           }
         } catch {
-          console.error("[lembrete] envio não confirmado");
+          logProtectedFailure("[lembrete] envio não confirmado");
           await finishReminder(claim, "unknown", { provider: instance.provider, reason: "O WhatsApp não confirmou o envio. Confira antes de tentar novamente." });
         }
       }

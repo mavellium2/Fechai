@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { WhatsAppProviderName } from "./index";
 import { WHATSAPP_PROVIDER_SELECT, type WhatsappProviderInstance } from "./meta-config";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Uma conta pode ter as duas conexões de pé ao mesmo tempo — a Evolution (QR
@@ -176,7 +177,7 @@ export async function setConversationChannel(
     });
   } catch (err) {
     if (setExactIfUnset && err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") return;
-    console.error("[whatsapp] não foi possível registrar o canal da conversa", conversation.id, err);
+    logProtectedFailure("[whatsapp] não foi possível registrar o canal da conversa");
   }
 }
 
@@ -206,7 +207,7 @@ export async function stampLegacyConversations(tenantId: string): Promise<void> 
       },
       data: { whatsappProvider: rows[0].provider },
     });
-  } catch (err) {
-    console.error("[whatsapp] não foi possível marcar as conversas antigas", tenantId, err);
+  } catch {
+    logProtectedFailure("[whatsapp] não foi possível marcar as conversas antigas");
   }
 }

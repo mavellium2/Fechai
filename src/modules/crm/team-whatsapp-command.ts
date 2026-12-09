@@ -1,6 +1,7 @@
 import { rateLimit } from "@/lib/rate-limit";
 import type { IncomingMessage, WhatsAppProvider } from "@/modules/whatsapp/provider";
 import { confirmTeamWhatsappLink, learnTeamMemberLid, parseTeamLinkCommand, type ConfirmTeamLinkResult } from "./team-whatsapp";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const REPLIES: Record<ConfirmTeamLinkResult["status"], (name?: string) => string> = {
   verified: (name) => `Pronto, ${name}: este WhatsApp agora está ligado ao seu usuário no Fechai.`,
@@ -65,8 +66,8 @@ export async function handleTeamLinkCommand(input: {
       await learnTeamMemberLid(tenantId, sender.phone, sender.lid);
     }
     await reply(input, REPLIES[result.status](result.status === "verified" ? result.name : undefined));
-  } catch (error) {
-    console.error("[crm] falha ao confirmar o WhatsApp de alguém da equipe", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao confirmar o WhatsApp de alguém da equipe");
   }
   return { handled: true };
 }
@@ -76,7 +77,7 @@ async function reply(input: { incoming: IncomingMessage; provider: WhatsAppProvi
   if (!incoming.isGroup) return;
   try {
     await provider.sendGroupMessage?.(incoming.instanceExternalId, `${incoming.fromPhone}@g.us`, text);
-  } catch (error) {
-    console.error("[crm] falha ao responder o #vincular no grupo", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao responder o #vincular no grupo");
   }
 }

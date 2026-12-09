@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { cleanQuestion } from "@/modules/knowledge-gaps/text";
 import { parseDoubtCategory, parseLossCategory } from "./categories";
 import { cleanCity, normalizeCity } from "./city";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Registro do que o agente entendeu da conversa (tool `record_lead_insight`).
@@ -98,8 +99,8 @@ export async function recordLeadInsight(input: RecordInsightInput): Promise<Reco
       });
     }
     return { status: "saved", fields };
-  } catch (error) {
-    console.error("[lead-insights] registro não gravado", error);
+  } catch {
+    logProtectedFailure("[lead-insights] registro não gravado");
     return { status: "failed", fields: [] };
   }
 }

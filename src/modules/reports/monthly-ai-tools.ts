@@ -9,6 +9,7 @@ import { parseScheduleConfig } from "@/modules/scheduling/config";
 import { monthlyWindow } from "./monthly-config";
 import type { MonthlyReport } from "./monthly";
 import { ATTENDED_LABEL, BUCKET_LABEL, SCHEDULED_LABEL, bucketReason, type AppointmentAttended, type AppointmentEvidence, type AppointmentScheduled } from "./monthly-evidence";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /*
  * Ferramentas do assistente do relatório mensal: SOMENTE LEITURA.
@@ -207,8 +208,8 @@ export function createMonthlyAiToolbox(ctx: { tenantId: string; report: MonthlyR
           });
         }
       }
-    } catch (error) {
-      console.error("[monthly-ai-tools] consulta falhou", error);
+    } catch {
+      logProtectedFailure("[monthly-ai-tools] consulta falhou");
       return JSON.stringify({ erro: "A consulta falhou. Responda sem este dado e diga que não foi possível consultá-lo." });
     }
   }

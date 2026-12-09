@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { appendMessage } from "@/modules/agent-engine/conversation";
 import type { WhatsAppProvider } from "./provider";
+import { logProtectedFailure } from "@/lib/protected-log";
 export { isBlockButton } from "./block-button";
 
 /**
@@ -34,13 +35,13 @@ export async function handleBlockButton(input: {
     try {
       const id = await input.provider.sendMessage(input.externalId, input.phone, CONFIRMATION);
       await appendMessage(input.conversationId, "assistant", CONFIRMATION, "human", id ?? undefined);
-    } catch (err) {
+    } catch {
       // O pedido já está registrado; a confirmação é cortesia.
-      console.error("[whatsapp] confirmação de bloqueio não enviada", err);
+      logProtectedFailure("[whatsapp] confirmação de bloqueio não enviada");
     }
     return { handled: true };
-  } catch (err) {
-    console.error("[whatsapp] falha ao registrar o botão de bloqueio", err);
+  } catch {
+    logProtectedFailure("[whatsapp] falha ao registrar o botão de bloqueio");
     return { handled: false };
   }
 }

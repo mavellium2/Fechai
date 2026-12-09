@@ -12,6 +12,7 @@ import {
   LOSS_REASON_LABELS, OPPORTUNITY_NOTE_MAX, OPPORTUNITY_TITLE_MAX, parseBRLToCents,
 } from "@/modules/opportunities/labels";
 import { createOpportunity, moveOpportunity, updateOpportunity, type Pause } from "@/modules/opportunities/service";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** `moved`: a etapa mudou agora, com o necessário para a tela oferecer desfazer. */
 export type FunnelMoveResult = ActionResult & { moved?: { funnel: string; column: string | null; leadId: string } };
@@ -32,7 +33,7 @@ async function operator() {
 
 function failure(error: unknown, text: string): ActionResult {
   if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso ao CRM." };
-  console.error(`[funis] ${text}`, error);
+  logProtectedFailure("[funis] falha ao executar operação no quadro");
   return { ok: false, code: "server", error: `${text} Tente novamente.` };
 }
 
@@ -115,7 +116,7 @@ export async function loadMoreFunnelCards(params: CrmSearchParams, stageId: stri
     return { ok: true, ...await listFunnelCards({ tenantId: session.user.tenantId, params, stageId, cursor }) };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, error: "Você não tem acesso ao CRM." };
-    console.error("[funis] falha ao carregar mais cards", error);
+    logProtectedFailure("[funis] falha ao carregar mais cards");
     return { ok: false, error: "Não foi possível carregar mais. Tente novamente." };
   }
 }

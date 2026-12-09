@@ -17,6 +17,7 @@ import {
   mediaFileProblem,
   mediaMime,
 } from "@/modules/broadcasts/media";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const NOT_CONNECTED =
   "Conecte a API oficial da Meta em Integrações para criar modelos.";
@@ -33,8 +34,8 @@ export async function listMessageTemplates(): Promise<
       ok: true,
       templates: await withCreatedAt(tenantId, await connection.provider.listManagedTemplates()),
     };
-  } catch (error) {
-    console.error("[modelos] falha ao listar modelos da Meta", error);
+  } catch {
+    logProtectedFailure("[modelos] falha ao listar modelos da Meta");
     return {
       ok: false,
       error: "Não foi possível consultar os modelos na Meta. Tente de novo em instantes.",
@@ -68,7 +69,7 @@ export async function uploadTemplateExample(
     return { ok: true, handle };
   } catch (error) {
     if (error instanceof MetaTemplateRejected) return { ok: false, error: error.message };
-    console.error("[modelos] falha ao enviar exemplo de mídia", error);
+    logProtectedFailure("[modelos] falha ao enviar exemplo de mídia");
     return { ok: false, error: "A Meta não recebeu o arquivo agora. Tente de novo em instantes." };
   }
 }
@@ -141,7 +142,7 @@ export async function createMessageTemplate(
     if (error instanceof MetaTemplateRejected) {
       return { ok: false, code: "validation", error: error.message };
     }
-    console.error("[modelos] falha ao criar modelo na Meta", error);
+    logProtectedFailure("[modelos] falha ao criar modelo na Meta");
     return {
       ok: false,
       code: "server",

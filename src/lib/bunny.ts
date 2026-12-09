@@ -1,5 +1,7 @@
 // Cliente da BunnyCDN (Storage Zone dedicada do fechai). Mesmo padrão usado no
 // projeto janus: PUT direto no host de storage, leitura pela pull zone.
+import { logProtectedFailure } from "./protected-log";
+
 type UploadResult = { ok: true; url: string } | { ok: false; error: string };
 
 function readConfig() {
@@ -42,9 +44,6 @@ function decoded(path: string): string {
     return path;
   }
 }
-
-/** Sem quebra de linha, para um valor de fora não forjar outra linha no log. */
-const oneLine = (value: string) => value.replace(/[\r\n]+/g, " ");
 
 /** A zona de áudio é independente e não tem Pull Zone. */
 export async function uploadPrivateBunnyAudio(path: string, body: Buffer, contentType: string): Promise<boolean> {
@@ -92,10 +91,13 @@ export async function deleteBunnyTenantAudio(tenantId: string): Promise<void> {
         signal: AbortSignal.timeout(20_000),
       });
       await response.body?.cancel();
-      if (!response.ok && response.status !== 404) throw new Error();
+      if (!response.ok && response.status !== 404) {
+        logProtectedFailure("[bunny] falha ao remover originais de áudio da conta excluída", response.status);
+        return;
+      }
       if (config === legacy && legacy) await purgeBunnyUrl(`https://${legacy.pullZone}/${path}`);
     } catch {
-      console.error("[bunny] falha ao remover originais de áudio da conta excluída");
+      logProtectedFailure("[bunny] falha ao remover originais de áudio da conta excluída");
     }
   }));
 }
@@ -149,12 +151,14 @@ export async function deleteFromBunny(path: string): Promise<void> {
   if (!target) return;
 
   try {
-    await fetch(`https://${config.host}/${config.storageZone}/${target}`, {
+    const response = await fetch(`https://${config.host}/${config.storageZone}/${target}`, {
       method: "DELETE",
       headers: { AccessKey: config.accessKey },
     });
-  } catch (err) {
-    console.error("[bunny] falha ao remover arquivo", oneLine(target), err);
+    await response.body?.cancel().catch(() => {});
+    if (!response.ok && response.status !== 404) logProtectedFailure("[bunny] falha ao remover arquivo", response.status);
+  } catch {
+    logProtectedFailure("[bunny] falha ao remover arquivo");
   }
 }
 
@@ -180,9 +184,10 @@ export async function purgeBunnyUrl(url: string): Promise<void> {
       signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
-      console.error("[bunny] falha ao purgar cache", oneLine(url), response.status);
+      logProtectedFailure("[bunny] falha ao purgar cache", response.status);
     }
-  } catch (err) {
-    console.error("[bunny] falha ao purgar cache", oneLine(url), err);
+    await response.body?.cancel().catch(() => {});
+  } catch {
+    logProtectedFailure("[bunny] falha ao purgar cache");
   }
 }

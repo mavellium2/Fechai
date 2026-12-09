@@ -151,8 +151,8 @@ describe("Evolution.sendDocument", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("propaga a falha do provedor", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500, text: async () => "erro interno", json: async () => ({}) }) as unknown as Response));
-    await expect((await provider()).sendDocument("tenant_x", "5511987654321", doc)).rejects.toThrow("sendMedia falhou (500)");
+  it("propaga o status da falha do provedor sem carregar o corpo no erro", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Paciente Exemplo 5511987654321", { status: 500 })));
+    await expect((await provider()).sendDocument("tenant_x", "5511987654321", doc)).rejects.toThrow(/^Evolution sendMedia falhou \(500\)$/);
   });
 });

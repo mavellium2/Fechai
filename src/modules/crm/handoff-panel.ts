@@ -13,6 +13,7 @@ import { moveLeadToStage } from "./automatic-stage";
 import { recordCrmTrail } from "./trail";
 import { teamMemberWhere } from "@/modules/team/members";
 import { whereCan } from "@/lib/permissions";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * CRM-07: transferir e devolver para a IA pelo painel, e o reflexo de cada
@@ -61,8 +62,8 @@ export async function reopenHandoffAfterRelease(tenantId: string, conversationId
     const text = handoffGroupText.released(await teamMemberName(tenantId, actorUserId));
     const messageId = await provider.sendGroupMessage(instance.externalId, previous.groupId, text, previous.messageId);
     await recordHandoffNoticeSent(tenantId, notice.id, { groupId: previous.groupId, messageId });
-  } catch (error) {
-    console.error("[crm] falha ao reabrir a espera da conversa liberada", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao reabrir a espera da conversa liberada");
   }
 }
 
@@ -81,8 +82,8 @@ export async function reflectHandoffInGroup(tenantId: string, conversationId: st
     if (!provider.sendGroupMessage || !provider.isConfigured()) return false;
     await provider.sendGroupMessage(instance.externalId, notice.groupId, text, notice.messageId);
     return true;
-  } catch (error) {
-    console.error("[crm] falha ao refletir o atendimento no grupo do WhatsApp", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao refletir o atendimento no grupo do WhatsApp");
     return false;
   }
 }
@@ -184,7 +185,7 @@ export async function returnConversationToAi(input: {
   if (conversation.assignedUserId && actorUserId && !conversation.isTest) {
     await prisma.conversationAssignment.create({
       data: { tenantId, conversationId, fromUserId: conversation.assignedUserId, toUserId: null, actorUserId, via, createdAt: at },
-    }).catch((error) => console.error("[crm] devolução sem registro no histórico de responsáveis", error));
+    }).catch(() => logProtectedFailure("[crm] devolução sem registro no histórico de responsáveis"));
   }
   const returned = await returnHandoffNotices(tenantId, conversationId, at, via);
   // Trilha (CRM-11): só quando havia atendimento humano para encerrar.

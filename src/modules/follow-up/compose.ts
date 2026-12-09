@@ -6,6 +6,7 @@ import { sanitizeUnresolvedPlaceholders } from "@/modules/agent-engine/reply-san
 import { completeBackgroundText } from "@/modules/agent-engine/summary";
 import { DEFAULT_AGENT_TIMEZONE, nowLabel, transcriptStamp } from "@/modules/agent-engine/time-context";
 import { MAX_FOLLOWUP_MESSAGE_LENGTH } from "./config";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Follow-up escrito pela IA (etapa com `ai: true`).
@@ -101,7 +102,7 @@ export async function composeFollowUp(input: {
       .trim();
     return text ? { text, byAi: true } : fallback;
   } catch (err) {
-    if (!isAiError(err)) console.error("[follow-up] falha ao compor pela IA", input.conversationId, err);
+    if (!isAiError(err)) logProtectedFailure("[follow-up] falha ao compor pela IA");
     return fallback;
   }
 }

@@ -47,6 +47,11 @@ function unwrapEphemeralMessage(message: EvolutionMessageContent | undefined) {
   return message?.ephemeralMessage ? undefined : message;
 }
 
+async function evolutionHttpError(operation: string, response: Response): Promise<Error> {
+  await response.body?.cancel().catch(() => {});
+  return new Error(`Evolution ${operation} falhou (${response.status})`);
+}
+
 // Adapter da Evolution API (self-hosted). Docs variam por versão; os endpoints
 // abaixo seguem a v2 (/instance/create, /instance/connect, /message/sendText).
 export class EvolutionProvider implements WhatsAppProvider {
@@ -263,9 +268,7 @@ export class EvolutionProvider implements WhatsAppProvider {
       body: JSON.stringify({ number: toPhone, audio: audio.base64 }),
     });
     if (!res.ok) {
-      throw new Error(
-        `Evolution sendWhatsAppAudio falhou (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`,
-      );
+      throw await evolutionHttpError("sendWhatsAppAudio", res);
     }
     const data = (await res.json()) as { key?: { id?: string } };
     return data.key?.id ?? null;
@@ -291,9 +294,7 @@ export class EvolutionProvider implements WhatsAppProvider {
       },
     );
     if (!res.ok) {
-      throw new Error(
-        `Evolution sendText para grupo falhou (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`,
-      );
+      throw await evolutionHttpError("sendText para grupo", res);
     }
     const data = (await res.json()) as { key?: { id?: string } };
     return data.key?.id ?? null;
@@ -325,9 +326,7 @@ export class EvolutionProvider implements WhatsAppProvider {
       30_000,
     );
     if (!res.ok) {
-      throw new Error(
-        `Evolution sendMedia falhou (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`,
-      );
+      throw await evolutionHttpError("sendMedia", res);
     }
     const data = (await res.json()) as { key?: { id?: string } };
     return data.key?.id ?? null;
@@ -362,7 +361,7 @@ export class EvolutionProvider implements WhatsAppProvider {
       30_000,
     );
     if (!res.ok) {
-      throw new Error(`Evolution sendMedia falhou (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      throw await evolutionHttpError("sendMedia", res);
     }
     const data = (await res.json()) as { key?: { id?: string } };
     return data.key?.id ?? null;
@@ -378,9 +377,7 @@ export class EvolutionProvider implements WhatsAppProvider {
       20_000,
     );
     if (!res.ok) {
-      throw new Error(
-        `Evolution fetchAllGroups falhou (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`,
-      );
+      throw await evolutionHttpError("fetchAllGroups", res);
     }
     const data = (await res.json()) as unknown;
     if (!Array.isArray(data)) throw new Error("Evolution fetchAllGroups devolveu uma resposta inesperada");
@@ -431,11 +428,9 @@ export class EvolutionProvider implements WhatsAppProvider {
       body: JSON.stringify({ webhook }),
     });
     if (!res.ok) {
-      throw new Error(
-        `Evolution webhook/set falhou (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`,
-      );
+      throw await evolutionHttpError("webhook/set", res);
     }
-    console.warn(`[evolution] webhook da instância ${externalId} foi reparado automaticamente`);
+    console.warn("[evolution] webhook da instância foi reparado automaticamente");
     return true;
   }
 

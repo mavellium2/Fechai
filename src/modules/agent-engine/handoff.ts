@@ -10,6 +10,7 @@ import {
 import type { WhatsAppGroup } from "@/modules/whatsapp/provider";
 import { openHandoffNotice, recordHandoffNoticeSent, type HandoffTrigger } from "./handoff-notice";
 import { parseHandoffConfig, type HandoffConfig } from "./handoff-config";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export type GroupListResult =
   | { ok: true; groups: WhatsAppGroup[] }
@@ -62,8 +63,8 @@ export async function listWhatsAppGroups(tenantId: string): Promise<GroupListRes
       return { ok: false, reason: "failed", error: "Não foi possível buscar os grupos do WhatsApp agora." };
     }
     return { ok: true, groups: await provider.listGroups(instance.externalId) };
-  } catch (err) {
-    console.error("[handoff] falha ao listar grupos do WhatsApp", err);
+  } catch {
+    logProtectedFailure("[handoff] falha ao listar grupos do WhatsApp");
     return { ok: false, reason: "failed", error: "Não foi possível buscar os grupos do WhatsApp agora." };
   }
 }
@@ -114,8 +115,8 @@ export async function handoffPausesAgent(tenantId: string, agentId: string | nul
   if (!agentId) return false;
   try {
     return (await getActiveHandoffConfig(tenantId, agentId))?.whileWaiting === "pause";
-  } catch (err) {
-    console.error("[handoff] falha ao ler a pausa da transferência", err);
+  } catch {
+    logProtectedFailure("[handoff] falha ao ler a pausa da transferência");
     return false;
   }
 }
@@ -221,8 +222,8 @@ export async function notifyHandoffGroup(
       }),
     );
     if (notice) await recordHandoffNoticeSent(tenantId, notice.id, { groupId: config.groupId, messageId });
-  } catch (err) {
-    console.error("[handoff] falha ao avisar a equipe no grupo do WhatsApp", err);
+  } catch {
+    logProtectedFailure("[handoff] falha ao avisar a equipe no grupo do WhatsApp");
   }
 }
 

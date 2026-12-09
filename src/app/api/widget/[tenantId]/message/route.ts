@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
 import { getOrCreateConversation } from "@/modules/agent-engine/conversation";
 import { runAgentTurn } from "@/modules/agent-engine/orchestrator";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 // Endpoint público chamado pelo widget.js (scripts/widget-template.js) instalado
 // no site do cliente — por isso CORS liberado e sem sessão/auth: quem prova
@@ -124,8 +125,8 @@ export async function POST(
     }
 
     return NextResponse.json({ reply }, { headers: CORS_HEADERS });
-  } catch (err) {
-    console.error("[widget/message]", err);
+  } catch {
+    logProtectedFailure("[widget/message]");
     return NextResponse.json(
       { error: "Não consegui responder agora." },
       { status: 500, headers: CORS_HEADERS },

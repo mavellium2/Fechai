@@ -4,6 +4,7 @@ import { activePause, pausedDue, reminderPausedBy, type ReminderPause } from "..
 import { overrideSuppressesReminder } from "../../src/modules/campaign-override/agent";
 import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
 import { prisma } from "../../src/lib/prisma";
+import { logProtectedFailure } from "../../src/lib/protected-log";
 import {
   CLINICORP_UNNAMED_PATIENT,
   listClinicorpAgendas,
@@ -144,7 +145,7 @@ export async function scanAndSendClinicorpReminders(now: Date = new Date()) {
       result.unknownTypeSkipped += counts.unknownTypeSkipped;
     } catch {
       // Uma conta com problema não pode calar os lembretes das outras.
-      console.error("[lembrete clinicorp] conta falhou");
+      logProtectedFailure("[lembrete clinicorp] conta falhou");
     }
   }
   return result;
@@ -330,7 +331,7 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
     const saved = await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: text, whatsappMessageId: messageId ?? undefined } });
     await prisma.reminderDispatch.updateMany({ where: { id: claim.id, tenantId }, data: { conversationId: conversation.id } });
     await recordMessageContext(tenantId, saved?.id, "contact_reminder");
-  } catch { console.error("[reminder] Envio aceito, mas histórico ainda não foi registrado."); }
+  } catch { logProtectedFailure("[reminder] Envio aceito, mas histórico ainda não foi registrado."); }
   await markSent(tenantId, item, already, closing, now, moved);
   return { sent: true, reason: "sent" };
 }

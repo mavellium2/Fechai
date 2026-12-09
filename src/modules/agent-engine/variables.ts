@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isSyntheticPhone } from "@/lib/format";
 import { allVariableDefinitions, DEFAULT_VARIABLES, MAX_CUSTOM_VARIABLES, type ConversationVariables, type VariableDefinition } from "./variable-definitions";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export { allVariableDefinitions, DEFAULT_VARIABLES, MAX_CUSTOM_VARIABLES } from "./variable-definitions";
 export type { ConversationVariables, VariableDefinition } from "./variable-definitions";
@@ -143,8 +144,8 @@ export async function loadEditedVariableKeys(tenantId: string, conversationId: s
       select: { editedVariables: true },
     });
     return conversation?.editedVariables ?? [];
-  } catch (err) {
-    console.error("[variables] chaves editadas pela equipe indisponíveis", err);
+  } catch {
+    logProtectedFailure("[variables] chaves editadas pela equipe indisponíveis");
     return [];
   }
 }

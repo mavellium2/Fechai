@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { planOf } from "@/modules/billing/plans";
 import { applyPersonaAnswers, personaSchema, rulesSchema } from "@/modules/agent-engine/persona-apply";
@@ -1404,7 +1405,7 @@ export async function addDocument(_prev: Result | null, formData: FormData): Pro
         fileUrl = uploaded.url;
         fileName = file.name;
       } else {
-        console.error("[knowledge-base] falha ao guardar arquivo original na CDN", uploaded.error);
+        logProtectedFailure("[knowledge-base] falha ao guardar arquivo original na CDN");
       }
     }
   } catch (err) {

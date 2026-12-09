@@ -6,22 +6,24 @@ const PRODUCT_EVENTS = {
   account_registered: ["role"],
   agent_action_toggled: ["action_key", "enabled"],
   agent_creation_submitted: [],
-  appointment_creation_submitted: [],
-  contact_creation_submitted: [],
-  conversation_agent_pause_toggled: ["paused"],
-  conversation_status_changed: ["status"],
-  conversation_summarized: ["message_count", "regenerated"],
   knowledge_document_removed: [],
   knowledge_document_submitted: ["files"],
-  manual_audio_message_submitted: [],
-  manual_message_sent: ["channel"],
-  manual_message_submitted: [],
   onboarding_completed: ["process_count"],
   plan_selected: ["plan_key", "checkout_required"],
-  test_client_message_submitted: [],
   user_logged_in: ["role"],
   widget_enabled_toggled: ["enabled"],
 } as const;
+
+const CLINICAL_PATH = /^\/(?:admin|agenda|campanhas|contatos|conversas|crm|disparos|inicio|perguntas|relatorios|whatsapp)(?:\/|$)/i;
+
+function canCaptureOnCurrentPage(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return !CLINICAL_PATH.test(decodeURIComponent(window.location.pathname));
+  } catch {
+    return false;
+  }
+}
 
 const isRole = (value: unknown): value is string => value === "OWNER" || value === "SUPERADMIN";
 // O ator do produto usa CUID. O SDK gera UUID para navegador, sessão e visitante anônimo.
@@ -30,26 +32,21 @@ const isAnalyticsId = (value: unknown): value is string =>
 
 const FIELD_CHECKS = {
   action_key: (value: unknown) => ACTION_CATALOG.some(({ key }) => key === value),
-  channel: (value: unknown) => value === "whatsapp",
   checkout_required: (value: unknown) => typeof value === "boolean",
   enabled: (value: unknown) => typeof value === "boolean",
   files: (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0,
-  message_count: (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0,
-  paused: (value: unknown) => typeof value === "boolean",
   plan_key: (value: unknown) => PLANS.some(({ key }) => key === value),
   process_count: (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0,
-  regenerated: (value: unknown) => typeof value === "boolean",
   role: isRole,
-  status: (value: unknown) => value === "agent_resumed" || value === "resolved" || value === "reopened",
 };
 
 /** O SDK acrescenta URL, título e referrer até nos eventos explícitos. Reconstrua o payload antes do envio. */
 export function filterProductEvent(event: CaptureResult | null): CaptureResult | null {
-  if (!event || !(event.event === "$identify" || Object.hasOwn(PRODUCT_EVENTS, event.event))) return null;
+  if (!event || !canCaptureOnCurrentPage() || !(event.event === "$identify" || Object.hasOwn(PRODUCT_EVENTS, event.event))) return null;
 
   const { event: name, uuid, timestamp, properties: original } = event;
   if (!isAnalyticsId(original.distinct_id)) return null;
-  const properties: Record<string, unknown> = { distinct_id: original.distinct_id };
+  const properties: Record<string, unknown> = { distinct_id: original.distinct_id, $geoip_disable: true };
   for (const key of ["$session_id", "$device_id"] as const) {
     if (isAnalyticsId(original[key])) properties[key] = original[key];
   }
@@ -71,18 +68,26 @@ export function filterProductEvent(event: CaptureResult | null): CaptureResult |
 
 export const PRODUCT_TELEMETRY_CONFIG = {
   autocapture: false,
+  mask_all_text: true,
+  mask_all_element_attributes: true,
   capture_pageview: false,
   capture_pageleave: false,
   capture_exceptions: false,
   capture_performance: false,
   disable_session_recording: true,
+  enable_recording_console_log: false,
+  session_recording: {
+    blockSelector: "#conteudo",
+    maskAllElementAttributes: true,
+    maskAllInputs: true,
+    maskTextSelector: "*",
+  },
   enable_heatmaps: false,
   advanced_disable_flags: true,
   disable_external_dependency_loading: true,
   debug: false,
   save_referrer: false,
   save_campaign_params: false,
-  ip: false,
   on_request_error: () => console.warn("[posthog] envio indisponível."),
   before_send: filterProductEvent,
 } satisfies Partial<PostHogConfig>;

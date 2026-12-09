@@ -9,6 +9,7 @@ import {
   startFreshTestConversation,
 } from "@/modules/agent-engine/conversation";
 import { runAgentTurn } from "@/modules/agent-engine/orchestrator";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Telefone sintético do chat de teste. Um por agente (`sandbox:<id>`) para
@@ -85,8 +86,8 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json({ reply, toolsUsed, status, inspection });
-  } catch (error) {
-    console.error("[sandbox] test failed", error);
+  } catch {
+    logProtectedFailure("[sandbox] test failed");
     return NextResponse.json({ error: "Não foi possível executar o teste. Verifique a configuração de IA e tente novamente." }, { status: 503 });
   }
 }

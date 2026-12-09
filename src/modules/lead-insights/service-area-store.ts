@@ -1,13 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { parseServiceArea, serviceAreaFormSchema, type ServiceArea } from "./service-area";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** Área de atendimento do tenant, ou `null` se não foi configurada (ou está ilegível). Nunca lança. */
 export async function getServiceArea(tenantId: string): Promise<ServiceArea | null> {
   try {
     const row = await prisma.tenantServiceArea.findUnique({ where: { tenantId }, select: { baseCity: true, cities: true } });
     return parseServiceArea(row);
-  } catch (error) {
-    console.error("[lead-insights] área de atendimento indisponível", error);
+  } catch {
+    logProtectedFailure("[lead-insights] área de atendimento indisponível");
     return null;
   }
 }

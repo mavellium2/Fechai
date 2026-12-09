@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { attributeByAd } from "@/modules/campaigns/attribution";
 import type { AdOrigin } from "@/modules/whatsapp/ad-origin";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export type AdOriginVia = "webhook" | "history";
 
@@ -53,8 +54,8 @@ export async function recordLeadAdOrigin(input: {
       });
     }
     return { status: "exists" };
-  } catch (err) {
-    console.error("[campanhas] origem do anúncio não gravada", leadId, err);
+  } catch {
+    logProtectedFailure("[campanhas] origem do anúncio não gravada");
     return { status: "failed" };
   }
 }

@@ -6,6 +6,7 @@ import { isReminderTypeAllowed, type ScheduleConfig } from "@/modules/scheduling
 import { dayKeyInZone, timeInZone } from "@/modules/scheduling/time";
 import { loadAccountScheduleConfigs, remindersFor, staleReminders } from "../../../workers/follow-up-worker/reminders";
 import { resolveCampaignLeadMatches } from "./lead";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Lista para a recepção (URG-04, só leitura): consultas futuras de leads da
@@ -110,9 +111,9 @@ export async function listRescheduleCandidates(
   try {
     cfg = (await loadAccountScheduleConfigs(tenantId)).get(tenantId);
     campaigns = await loadReminderOverrides([tenantId], now);
-  } catch (err) {
+  } catch {
     readable = false;
-    console.error("[campanha-override] não foi possível ler a configuração de lembretes", err instanceof Error ? err.message : "erro");
+    logProtectedFailure("[campanha-override] não foi possível ler a configuração de lembretes");
   }
 
   return outside.map((a) => ({

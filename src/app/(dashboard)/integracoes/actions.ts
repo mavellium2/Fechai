@@ -49,6 +49,7 @@ import {
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { recordAudit, recordChange } from "@/modules/audit/log";
 import { reopenUnblockedRecipients } from "@/modules/broadcasts/unblock";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 type ConnectResult = {
   ok: boolean;
@@ -138,8 +139,8 @@ export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectR
     let warning: string | undefined;
     try {
       await provider.ensureWebhook(phoneNumberId);
-    } catch (err) {
-      console.error("[whatsapp meta] não foi possível inscrever o app no WABA", err);
+    } catch {
+      logProtectedFailure("[whatsapp meta] não foi possível inscrever o app no WABA");
       warning =
         "As credenciais foram validadas, mas a inscrição automática no WABA falhou. " +
         "Confira se o token tem whatsapp_business_management e assine o campo messages no painel da Meta.";
@@ -227,8 +228,8 @@ export async function reconnectMetaWhatsapp(requestedUnit?: string): Promise<Met
 
   try {
     const profile = await provider.getPhoneProfile(instance.metaPhoneNumberId ?? undefined);
-    await provider.ensureWebhook(instance.externalId ?? "").catch((err) => {
-      console.error("[whatsapp meta] falha ao reinscrever WABA", err);
+    await provider.ensureWebhook(instance.externalId ?? "").catch(() => {
+      logProtectedFailure("[whatsapp meta] falha ao reinscrever WABA");
     });
     await prisma.whatsappInstance.update({
       where: instanceKey(tenantId, "meta", unitId),
@@ -307,11 +308,11 @@ export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectRe
     if (existing?.externalId && !pulaLogout) {
       try {
         await provider.disconnect(existing.externalId);
-      } catch (err) {
+      } catch {
         // Sessão já limpa devolve erro, e isso é exatamente o estado que
         // queríamos — seguir para o QR é o certo. Falha real também não pode
         // travar aqui: sem QR a pessoa não tem o que fazer nesta tela.
-        console.error("[whatsapp] logout antes de gerar QR falhou", err);
+        logProtectedFailure("[whatsapp] logout antes de gerar QR falhou");
       }
     }
 
@@ -322,7 +323,7 @@ export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectRe
     // Checar antes é barato e transforma o beco sem saída em criar de novo.
     let externalId = existing?.externalId ?? null;
     if (externalId && liveState?.reachable && !liveState.exists) {
-      console.warn(`[whatsapp] instância ${externalId} não existe mais — recriando`);
+      console.warn("[whatsapp] instância indisponível; recriando");
       externalId = null;
     }
 
@@ -345,8 +346,8 @@ export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectRe
     // passo, e o script `whatsapp:webhooks` conserta em lote.
     try {
       await provider.ensureWebhook(res.externalId);
-    } catch (err) {
-      console.error("[whatsapp] falha ao configurar webhook da instância", err);
+    } catch {
+      logProtectedFailure("[whatsapp] falha ao configurar webhook da instância");
     }
 
     // Conta que só tinha a Meta ganha a segunda conexão agora: as conversas de
@@ -437,7 +438,7 @@ export async function disconnectWhatsapp(requested: string, requestedUnit?: stri
     await provider.disconnect(instance.externalId);
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
-    console.error(`[whatsapp] falha ao desconectar no provedor ${provider.name}`, err);
+    logProtectedFailure("[whatsapp] falha ao desconectar no provedor");
 
     // A sessão já ter caído NÃO é erro para quem clicou: a pessoa queria o
     // número fora do ar, e ele está. Antes a tela devolvia o erro cru do

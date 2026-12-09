@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** Observação best-effort: relatórios nunca derrubam o atendimento/webhook. */
 export async function recordReportEvent(input: {
@@ -17,7 +18,7 @@ export async function recordReportEvent(input: {
       create: { tenantId: input.tenantId, conversationId: conversation.id, kind: input.kind,
         procedure: input.procedure?.trim().slice(0, 100) || null, dedupKey },
     });
-  } catch (error) {
-    console.error("[reports] evento não registrado", error);
+  } catch {
+    logProtectedFailure("[reports] evento não registrado");
   }
 }
