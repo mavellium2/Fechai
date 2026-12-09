@@ -90,6 +90,7 @@ export default async function ContatoPage({ params, searchParams }: {
   const name = lead.name?.trim() || "Sem nome";
   const canManagePrivacy = tenant?.status === "active" && !member.impersonating
     && member.actorUserId === member.userId && hasPermission(member, "pacientes:lgpd");
+  const canReviewErasure = canManagePrivacy && (member.teamRole === "OWNER" || member.teamRole === "ADMIN");
   const sections = SECTIONS.filter((item) => {
     if (item.key === "oportunidades") return Boolean(contact.funnels);
     if (item.key === "privacidade") return canManagePrivacy;
@@ -201,8 +202,11 @@ export default async function ContatoPage({ params, searchParams }: {
                 </Block>
               </div>
               <Block title="Solicitação de eliminação">
-                <PrivacyErasurePanel key={lead.id} leadId={lead.id} request={erasureRequest && {
+                <PrivacyErasurePanel key={lead.id} leadId={lead.id} canReview={canReviewErasure}
+                  hasPreview={Boolean(privacyImpact)} request={erasureRequest && {
                   ...erasureRequest, requestedAt: erasureRequest.requestedAt.toISOString(),
+                  reviewedAt: erasureRequest.reviewedAt?.toISOString() ?? null,
+                  reviewReference: canReviewErasure ? erasureRequest.reviewReference : null,
                 }} />
               </Block>
             </>

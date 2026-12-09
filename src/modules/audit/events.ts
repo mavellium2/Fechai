@@ -92,6 +92,7 @@ export const AUDIT_EVENTS = {
   "conversation.message_sent": { label: "Enviou uma mensagem a um contato", kind: "create", group: "contatos" },
   "contacts.privacy_export_requested": { label: "Solicitou a exportação de dados de um contato", kind: "access", group: "contatos" },
   "privacy.contact_erasure_requested": { label: "Registrou pedido de eliminação de dados de um contato", kind: "create", group: "contatos" },
+  "privacy.contact_erasure_reviewed": { label: "Registrou decisão sobre pedido de eliminação", kind: "update", group: "contatos" },
   "privacy.retention_policy_saved": { label: "Alterou prazos da simulação de retenção", kind: "update", group: "conta" },
   "privacy.retention_preview_completed": { label: "Executou a simulação diária de retenção", kind: "access", group: "conta" },
 

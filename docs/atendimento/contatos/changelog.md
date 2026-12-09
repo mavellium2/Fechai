@@ -1,5 +1,9 @@
 # Contatos — Histórico
 
+## 2026-12-09 — Revisão dos pedidos de eliminação
+
+Dono e Admin podem registrar a aprovação ou devolver o pedido para revisão. A ficha mantém o protocolo e mostra a situação atual. A auditoria acompanha cada decisão, e os dados do titular permanecem disponíveis nessa fase. A atualização acrescenta colunas ao protocolo. Aplique `prisma db push` e gere o client usado pelo web e pelo worker. [Registrar a decisão](../../plataforma/privacidade/eliminacao-titular.md#registrar-a-decisão)
+
 ## 2026-12-08 — Protocolo de solicitação de eliminação
 
 A seção **Privacidade** passou a registrar o pedido para revisão. A ficha mostra protocolo, motivo e data. A prévia agora inclui atribuições, transbordos, origem de anúncio, remarcações e agendamentos com nome ausente ou divergente. [Solicitação de eliminação](../../plataforma/privacidade/eliminacao-titular.md)

@@ -8,7 +8,15 @@ A prévia lê o banco local e exibe contagens de registros e sinais de vínculos
 
 Na mesma aba, escolha o motivo, confirme a verificação da identidade ou da representação e registre a solicitação. A ficha passa a exibir o protocolo, a data e o motivo. A operação registra um único protocolo por ficha e o mantém se a solicitação for reenviada.
 
-O cadastro fica disponível enquanto o pedido está em revisão. A trilha registra o protocolo e o motivo categórico no evento `privacy.contact_erasure_requested`. Use o protocolo no acompanhamento restrito da clínica, onde ficam as evidências e a decisão de tratamento.
+O cadastro fica disponível durante a revisão e depois de registrar a decisão. A trilha registra o protocolo e o motivo categórico no evento `privacy.contact_erasure_requested`. Use o protocolo no acompanhamento restrito da clínica, onde ficam as evidências e a decisão de tratamento.
+
+## Registrar a decisão
+
+1. O Dono ou o Admin gera a prévia na aba **Privacidade**, confere o escopo do pedido e verifica a decisão no registro restrito da clínica.
+2. Para registrar a aprovação, informe o código da decisão, como `PRIV-123`, e confirme a revisão. Para devolver, selecione a pendência ou registre a retirada de uma aprovação já feita. Guarde os documentos e dados do titular no registro restrito.
+3. Depois de resolver uma pendência, confira a prévia novamente e registre a nova decisão no mesmo protocolo. Se outra pessoa mudar a decisão enquanto a ficha estiver aberta, atualize a página antes de prosseguir.
+
+A aprovação registra a decisão da clínica. A execução da eliminação terá um fluxo próprio. O evento `privacy.contact_erasure_reviewed` registra as situações anterior e atual, o motivo categórico de devolução e a revisão do protocolo. A referência interna fica na ficha para Dono e Admin. A gravação da situação e a da auditoria ocorrem na mesma transação.
 
 ## Preparar a solicitação
 

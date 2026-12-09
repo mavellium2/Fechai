@@ -2616,15 +2616,33 @@ enum ContactErasureReason {
   OUTRO
 }
 
-/// Protocolo pendente da clínica. Guarda apenas o vínculo interno e o motivo categórico.
+enum ContactErasureReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum ContactErasureReturnReason {
+  IDENTITY_PENDING
+  SCOPE_PENDING
+  RETENTION_PENDING
+  REVOKED
+}
+
+/// Protocolo e decisão da clínica. A aprovação não aciona a eliminação.
 model ContactErasureRequest {
-  tenantId    String
-  tenant      Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  leadId      String
-  lead        Lead @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
-  protocol    String
-  reason      ContactErasureReason
-  requestedAt DateTime @default(now())
+  tenantId        String
+  tenant          Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leadId          String
+  lead            Lead @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  protocol        String
+  reason          ContactErasureReason
+  requestedAt     DateTime @default(now())
+  status          ContactErasureReviewStatus @default(PENDING)
+  revision        Int @default(0)
+  reviewedAt      DateTime?
+  reviewReference String?
+  returnReason    ContactErasureReturnReason?
 
   @@id([tenantId, leadId])
 }
