@@ -1,6 +1,6 @@
-# Inventário técnico inicial de dados pessoais
+# Inventário técnico de dados pessoais
 
-**SEG-18 · 07/12/2026.** Levantamento do código e da documentação. Valide com Operações quais integrações estão habilitadas em cada ambiente e com Privacidade quem decide cada tratamento, sua hipótese legal, os prazos de guarda e os contratos aplicáveis.
+**SEG-18.** A planilha de 09/12/2026 detalha os fluxos, fornecedores e controles verificados no código e em fontes públicas. Operações confirma as integrações ativas e o destino de cada fluxo. O Jurídico valida os papéis, as hipóteses legais, os prazos e os contratos aplicáveis. [Planilha para revisão](inventario-seg-18.xlsx)
 
 Como hipótese de trabalho, a clínica decide as finalidades do atendimento e o Fechai executa o tratamento sob suas instruções. Cadastro, cobrança, segurança e telemetria da plataforma exigem análise própria, assim como cada integração e finalidade adicional. Uma mensagem, áudio, nota ou evento com informação de saúde associada a uma pessoa tem tratamento de dado sensível. O inventário usa essa distinção mesmo para campos de texto livre. [LGPD, arts. 5º, 6º, 11, 37 e 39](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm) · [Guia da ANPD sobre agentes de tratamento](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia-orientativo-para-definicoes-dos-agentes-de-tratamento-de-dados-pessoais-e-do-encarregado)
 
@@ -50,10 +50,12 @@ Identifique a conta e valide titular ou representante por canal controlado. Regi
 | Backup e restauração | Daemon gera um conjunto cifrado dos bancos do Fechai e da Evolution e envia ao storage S3 configurado. A retenção local padrão é de 7 diários, 4 semanais, 6 mensais e 10 manuais. | Confirmar provedor, região, credencial, cofre, lifecycle e alertas em cada ambiente. Revisar expiração por cópia e reaplicação de solicitações após restauração. [Serviço de backup](../../../deploy/BACKUP_SERVICE.md) |
 | CDN, integrações, automações e telemetria | Há operações de exclusão em fluxos específicos, como remoção de documento da base, desconexão da agenda e exclusão de voz. | Documentar prazos por provedor, objetos e cache, Redis, jobs, mídia, PDFs e logs de processadores. Validar registros mínimos para respeitar opt-out sem reativar o destinatário. |
 
+Na aba **Retenção**, registre o prazo em dias, o gatilho, as exceções, a data e a referência da decisão aprovada. As referências R01, R02 e R03 cobrem conversas, áudios e auditoria. Para um prazo distinto por classe ou ambiente, identifique esse recorte no registro aprovado. A simulação da SEG-16 usa configurações de teste. A ativação do expurgo depende das decisões registradas, da eliminação da SEG-15 e da verificação das exceções nos relatórios, na auditoria e nas cópias externas. [Simulação de retenção](simulacao-retencao.md) · [Eliminação do titular](eliminacao-titular.md)
+
 ## Evidências necessárias para concluir o inventário
 
-1. Operações registra o destino de cada fluxo por ambiente, incluindo serviços opcionais ativos, região, réplicas, logs, caches e exportações manuais. Conferir conteúdo dos payloads com dados sintéticos.
-2. Privacidade valida finalidade, hipótese legal, papéis, contratos, transferências, retenção e exceções por fluxo. Conferir em particular dados de saúde, credenciais de fallback, automações de relacionamento e telemetria.
-3. Produto e Operações nomeiam quem recebe solicitações, quem executa por sistema e quem aprova exceções. Cruzar a matriz com a política pública e realizar um exercício com dados sintéticos, incluindo retry de terceiros e restauração.
+1. Operações confirma os fluxos ativos por ambiente e a conta de cada prestador. Registra país de armazenamento e processamento, réplicas, regionalização de logs e caches, destino dos backups e expiração efetiva. Para IA, confere separadamente chat, embeddings e transcrição, inclusive alternativas em caso de falha. Registra uma referência restrita para a evidência.
+2. O Jurídico revisa os DPAs e os termos aplicáveis às contas contratadas, os papéis por fluxo e as transferências internacionais. Registra as decisões sobre retenção, guarda obrigatória e exceções. Trata também o contrato com as clínicas, o RIPD, a hipótese legal, o aviso ao paciente, o encarregado e o canal do titular.
+3. Produto e Operações definem quem atende solicitações, executa cada procedimento e aprova exceções. Conferem a política pública e exercitam os fluxos com dados sintéticos, incluindo cópias externas, filas e restauração. [Política atual](../../../src/app/(marketing)/privacidade/page.tsx)
 
-O fechamento do SEG-18 exige registrar essas evidências e aprovações com acesso restrito. A revisão deve cobrir as adições do produto que precisam ser refletidas na política pública, incluindo calendários adicionais, Bitrix24, áudio, voz, telemetria e e-mail. [Política atual](../../../src/app/(marketing)/privacidade/page.tsx)
+Os comprovantes, contratos assinados e decisões aprovadas ficam no registro restrito da organização. Para fechar a SEG-18, registre a referência da revisão jurídica e vincule as decisões de retenção à SEG-16.
