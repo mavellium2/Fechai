@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { loadReminderTemplatesAction } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 /** Valores de exemplo da prévia — a mesma forma que o worker preenche. */
 const SAMPLE = { nome: "Maria Souza", data: "terça-feira, 29 de setembro", hora: "17:45" };
@@ -39,6 +40,7 @@ export function MetaReminderTemplatePicker({
   professionalExample?: string;
   disabled?: boolean;
 }) {
+  const v = useVocabulary();
   const [templates, setTemplates] = useState<BroadcastTemplate[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export function MetaReminderTemplatePicker({
           {professionalExample === undefined ? "Contatos fora da janela de 24h da Meta" : "Modelo Meta desta regra"}
         </p>
         <p className="mt-1 text-sm text-white/60">
-          Para quem não falou com seu número nas últimas 24h (inclusive pacientes marcados direto
+          Para quem não falou com seu número nas últimas 24h (inclusive {v.people} marcados direto
           no Clinicorp), a Meta só aceita template aprovado — escolha qual usar. Sem template,
           esses contatos não recebem lembrete.
         </p>

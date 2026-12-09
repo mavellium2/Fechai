@@ -3,6 +3,7 @@
 import { signIn } from "@/auth";
 import { formatRetryAfter, peekLoginBlock } from "@/lib/login-throttle";
 import { requestContext } from "@/modules/auth/attempts";
+import { safeCallbackUrl } from "@/modules/auth/callback-url";
 import { isIpBlocked } from "@/modules/auth/ip-block";
 
 /**
@@ -10,11 +11,12 @@ import { isIpBlocked } from "@/modules/auth/ip-block";
  * `next-auth/react`) porque o redirecionamento do OAuth precisa acontecer no
  * servidor: no cliente ele viraria um fetch que o navegador não segue.
  *
- * `/inicio` serve para os dois papéis — o layout do painel já manda o
+ * Sem destino pedido, `/inicio` serve para os dois papéis — o layout do painel já manda o
  * superadmin para `/admin/clientes`.
  */
-export async function startGoogleSignIn() {
-  await signIn("google", { redirectTo: "/inicio" });
+export async function startGoogleSignIn(callbackUrl: string | null) {
+  // O argumento vem do navegador: valida de novo aqui.
+  await signIn("google", { redirectTo: safeCallbackUrl(callbackUrl) ?? "/inicio" });
 }
 
 export type LoginBlockStatus = {

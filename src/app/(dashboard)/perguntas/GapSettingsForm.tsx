@@ -14,6 +14,7 @@ import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { GroupPicker } from "../agentes/HandoffSettings";
 import { loadWhatsAppGroupsAction } from "../agentes/actions";
 import { saveGapSettingsAction } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 const LOAD_FAILED: GroupListResult = { ok: false, reason: "failed", error: "Não foi possível buscar os grupos do WhatsApp agora." };
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, "0")}:00` }));
@@ -24,6 +25,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `
  * sobrevive a um desligar/ligar (mesma regra da transferência).
  */
 export function GapSettingsForm({ settings }: { settings: GapSettings }) {
+  const v = useVocabulary();
   const [state, formAction, pending] = useActionState(saveGapSettingsAction, null);
   useActionToast(state, pending, { entity: "configuração das perguntas sem resposta", gender: "f" });
   const [mode, setMode] = useState(settings.onUnanswered);
@@ -80,7 +82,7 @@ export function GapSettingsForm({ settings }: { settings: GapSettings }) {
         />
       </Fieldset>
 
-      <Fieldset legend="Avisos para a equipe" hint={`Quem responde a fila desta conta: ${responders}. Os avisos só saem quando a clínica responde.`}>
+      <Fieldset legend="Avisos para a equipe" hint={`Quem responde a fila desta conta: ${responders}. Os avisos só saem quando a ${v.business} responde.`}>
         <div className="space-y-4">
           <ToggleRow
             label="Por e-mail"

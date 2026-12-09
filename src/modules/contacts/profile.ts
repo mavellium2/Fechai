@@ -89,7 +89,7 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
     }) : [],
     showCrm ? prisma.leadTask.findMany({
       where: { tenantId, leadId, completedAt: null }, orderBy: [{ dueAt: "asc" }, { id: "asc" }], take: HISTORY_LIMIT,
-      select: { id: true, text: true, dueAt: true, assignedUserId: true },
+      select: { id: true, text: true, dueAt: true, assignedUserId: true, channel: true, opportunity: { select: { title: true } } },
     }) : [],
     listLinks(tenantId, leadId, scope),
   ]);

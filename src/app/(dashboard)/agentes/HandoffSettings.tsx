@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { loadWhatsAppGroupsAction, saveHandoffConfigAction } from "./actions";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { FormSaveBar } from "./SaveBar";
+import { useVocabulary } from "@/components/vocabulary";
 
 const LOAD_FAILED: GroupListResult = {
   ok: false,
@@ -30,6 +31,7 @@ const LOAD_FAILED: GroupListResult = {
  * ligar a transferência.
  */
 export function HandoffSettings({ agentId, config }: { agentId: string; config: HandoffConfig }) {
+  const v = useVocabulary();
   const [state, formAction, pending] = useActionState(saveHandoffConfigAction, null);
   useActionToast(state, pending, { entity: "transferência para humano", gender: "f" });
   const [notifyGroup, setNotifyGroup] = useState(config.notifyGroup);
@@ -141,7 +143,7 @@ export function HandoffSettings({ agentId, config }: { agentId: string; config: 
             name="groupReason"
             rows={3}
             maxLength={MAX_GROUP_REASON}
-            placeholder="Ex.: quando o paciente quiser fechar o orçamento ou pedir para falar com a recepção."
+            placeholder={`Ex.: quando o ${v.person} quiser fechar o orçamento ou pedir para falar com a recepção.`}
             defaultValue={config.groupReason}
           />
         </Field>

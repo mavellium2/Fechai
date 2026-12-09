@@ -17,6 +17,7 @@ import { scanWhatsappHistoryRecovery } from "../../src/modules/whatsapp/history-
 import { scanHandoffSla } from "../../src/modules/crm/handoff-sla";
 import { scanAutoReturn } from "../../src/modules/crm/handoff-auto-return";
 import { scanBirthdayReminders } from "../../src/modules/crm/birthday-worker";
+import { scanSignupFollowUps } from "../../src/modules/signup/follow-up";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
 
 // Worker de mensagens no tempo. Follow-up/lembretes rodam na cadência comercial
@@ -246,6 +247,12 @@ async function main() {
     async () => {
       const result = await scanAndSendFollowUps();
       console.log(`[follow-up] scanned=${result.scanned} sent=${result.sent}`);
+      // Cadastro abandonado: desligado sem SIGNUP_FOLLOWUP_TENANT_ID.
+      const signups = await scanSignupFollowUps().catch((err) => {
+        console.error("[cadastro] follow-up falhou", err);
+        return 0;
+      });
+      if (signups) console.log(`[cadastro] lembretes de cadastro enviados=${signups}`);
       return result;
     },
     { connection },

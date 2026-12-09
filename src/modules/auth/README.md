@@ -69,9 +69,13 @@ O provider Google em `src/auth.ts` **só autentica**, nunca provisiona tenant: `
 
 Configuração: `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` (prioridade) ou `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (fallback — o mesmo cliente OAuth já usado pela integração de Google Agenda). Sem nenhum dos dois pares, o provider não é registrado e o botão some da tela (`isGoogleAuthConfigured` exportado de `src/auth.ts`).
 
+## Confirmação de e-mail
+
+`email-verification.ts` envia o link (token assinado em `verification-token.ts`, 7 dias) e `whatsappEmailBlock()` é chamado em toda ação que conecta um número. A página `/confirmar-email/[token]` confirma por botão, porque leitores de e-mail abrem links sozinhos.
+
 ## Rotas
 
-- `/login` — Server Component (`(guest)/login/page.tsx`) lê `?error=`/`?reset=1` e resolve `isGoogleAuthConfigured`; `LoginForm.tsx` (client) faz o submit via `next-auth/react`, mostra o aviso do freio antes do bloqueio de fato (`loginBlockStatus`) e o botão do Google (`GoogleButton.tsx`, formulário próprio com Server Action `startGoogleSignIn`).
+- `/login` — Server Component (`(guest)/login/page.tsx`) lê `?error=`/`?reset=1`/`?callbackUrl=` e resolve `isGoogleAuthConfigured`. O `callbackUrl` (gravado por `src/proxy.ts`) leva de volta à página pedida e só vale se `safeCallbackUrl()` (`callback-url.ts`) o reconhecer como caminho interno; `LoginForm.tsx` (client) faz o submit via `next-auth/react`, mostra o aviso do freio antes do bloqueio de fato (`loginBlockStatus`) e o botão do Google (`GoogleButton.tsx`, formulário próprio com Server Action `startGoogleSignIn`).
 - `/esqueci-senha` — pede e-mail, sempre responde a mesma mensagem genérica (exista ou não a conta). Rate limit próprio (`lib/rate-limit.ts`, 5/15min por IP e 3/15min por e-mail) — diferente do freio de login, que é sobre autenticação, não sobre disparo de e-mail.
 - `/redefinir-senha/[token]` — token no path, não em query string, para não vazar em `Referer`/logs de proxy. Token inválido/expirado/usado mostram a mesma tela ("este link não vale mais") — não dá pra saber qual dos três motivos, de propósito.
 
@@ -79,12 +83,11 @@ Ambas em `src/app/(auth)/`, mas em grupos de rota diferentes: `/login`, `/cadast
 
 ## O que NÃO faz
 
-- Não expira sessões existentes ao redefinir a senha (o JWT permanece válido até expirar sozinho — ver observação abaixo).
 - Não oferece 2FA/TOTP.
 - Não permite desvincular a conta Google pela UI (só existe o vínculo, sem fluxo de remoção).
 - Não bloqueia por *device fingerprint* — só e-mail+IP e IP puro.
 - O bloqueio de IP não barra o site inteiro (só a autenticação) nem aceita faixas/CIDR — um endereço por vez.
 
-## Pendência conhecida
+## Troca de senha e sessões abertas
 
-Trocar a senha não invalida tokens JWT de sessões já abertas em outros dispositivos. Fechar isso exigiria um campo `passwordChangedAt` em `User` e uma leitura no banco a cada renovação de sessão — mudaria o custo de toda requisição autenticada. Não implementado; decisão em aberto.
+Redefinir a senha, trocá-la em Configurações ou pelo admin sobe `User.sessionVersion` e derruba as sessões abertas, em todos os dispositivos, na próxima requisição (`session-state.ts`).

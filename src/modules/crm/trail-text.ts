@@ -36,7 +36,7 @@ export function trailEntry(event: TrailRow, names: Map<string, string>): { title
     case "crm.tag_changed":
       return { title: `${text("action") === "remove" ? "Etiqueta removida" : "Etiqueta aplicada"}: ${text("tag") ?? ""}`, details: `por ${actor}` };
     case "crm.task_changed":
-      return { title: text("action") === "complete" ? "Tarefa concluída" : "Tarefa criada", details: `por ${actor}` };
+      return { title: { complete: "Tarefa concluída", cancel: "Tarefa cancelada", reschedule: "Tarefa reagendada" }[text("action") ?? ""] ?? "Tarefa criada", details: `por ${actor}` };
     case "crm.contact_edited": {
       if (meta.info === true) return { title: "Informações do contato atualizadas", details: `por ${actor}` };
       const fields = (text("fields") ?? "").split(",").filter(Boolean).map((key) => `{{${key}}}`).join(", ");

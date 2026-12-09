@@ -322,7 +322,7 @@ export default async function RelatoriosPage({
               />
               <Stat
                 label="Leads novos"
-                about="Registros de contato criados no período, inclusive os criados por uma abordagem da clínica. Não representa aquisição por tráfego."
+                about="Registros de contato criados no período, inclusive os criados por uma abordagem sua. Não representa aquisição por tráfego."
                 value={String(report.kpis.leads)}
                 delta={prev ? report.kpis.leads - prev.leads : undefined}
               />
@@ -389,7 +389,7 @@ export default async function RelatoriosPage({
               <ChartPanel
                 variant="attendance"
                 title="Atendimento: IA x humano"
-                hint="Conversas que o paciente iniciou: resolvidas só pela IA contra as que tiveram uma pessoa. Abordagens da equipe, campanhas e lembretes ficam fora."
+                hint="Conversas que o contato iniciou: resolvidas só pela IA contra as que tiveram uma pessoa. Abordagens da equipe, campanhas e lembretes ficam fora."
                 attendance={report.attendance}
               />
               <ChartPanel
@@ -427,7 +427,7 @@ export default async function RelatoriosPage({
               <ChartPanel
                 variant="autonomyRate"
                 title="Resolução autônoma"
-                hint="Das conversas que o paciente iniciou e foram respondidas, quantas só o agente resolveu, sem resposta humana nem transferência registrada."
+                hint="Das conversas que o contato iniciou e foram respondidas, quantas só o agente resolveu, sem resposta humana nem transferência registrada."
                 autonomyRate={report.autonomyRate}
               />
               <ChartPanel

@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { actionBorder, actionFocus, actionText } from "./action";
 import {
+  filterOptions,
   firstEnabledIndex,
   lastEnabledIndex,
   stepIndex,
@@ -13,6 +14,8 @@ import {
 export type SelectMenuOption = {
   value: string;
   label: string;
+  /** Texto de apoio só na lista (o botão não mostra); também entra na busca. */
+  hint?: string;
   /** Contagem/etiqueta à direita do rótulo (ex.: quantas conversas). */
   badge?: React.ReactNode;
   /** Ponto colorido antes do rótulo — use um token (`bg-warn`, `bg-success`). */
@@ -92,6 +95,11 @@ type SelectMenuBaseProps = {
    * diga em algum lugar o que falta, senão o campo apagado não explica nada.
    */
   disabled?: boolean;
+  /**
+   * Campo de busca no topo do menu, para listas longas (cidades). Digitar com o
+   * menu fechado já abre filtrando.
+   */
+  searchable?: boolean;
   /** `signal` nas telas que adotaram a cor de ação; `iris` é o padrão. */
   accent?: "iris" | "signal";
 };
@@ -130,6 +138,7 @@ export function SelectMenu({
   align = "start",
   size = "default",
   disabled = false,
+  searchable = false,
   accent = "iris",
 }: SelectMenuProps) {
   const [open, setOpen] = React.useState(false);
@@ -141,6 +150,10 @@ export function SelectMenu({
   const listId = `selectmenu-${uid}`;
   const btnRef = React.useRef<HTMLButtonElement>(null);
   const listRef = React.useRef<HTMLUListElement>(null);
+  const popupRef = React.useRef<HTMLDivElement>(null);
+  const [query, setQuery] = React.useState("");
+  // O que a lista mostra: é sobre ela que o cursor anda e o Enter escolhe.
+  const visible = searchable ? filterOptions(options, query) : options;
 
   // Uma representação só para os dois modos: no simples é um conjunto de um
   // elemento. Evita ramificar em toda leitura de "está escolhido?".
@@ -149,11 +162,12 @@ export function SelectMenu({
     [value],
   );
 
-  const selectedIndex = Math.max(
-    options.findIndex((o) => selectedValues.has(o.value)),
-    0,
-  );
-  const selected = options[selectedIndex];
+  const foundIndex = options.findIndex((o) => selectedValues.has(o.value));
+  // Onde o cursor do teclado entra ao abrir.
+  const selectedIndex = Math.max(foundIndex, 0);
+  // Sem escolha, quem passou `placeholder` mostra o placeholder: exibir a
+  // primeira opção faz o campo vazio parecer preenchido.
+  const selected = foundIndex < 0 && placeholder ? undefined : options[selectedIndex];
 
   /**
    * O que o botão mostra. No múltiplo: o rótulo quando há um só, "N escolhidos"
@@ -187,7 +201,8 @@ export function SelectMenu({
     const flipUp = below < 240 && r.top > below;
 
     setPos({
-      minWidth: r.width,
+      // Campo estreito (UF) ainda precisa de um menu onde caiba a busca.
+      minWidth: searchable ? Math.max(r.width, 224) : r.width,
       // Alinhamento pela borda que o `align` pedir, preso à janela.
       ...(align === "end"
         ? { right: Math.max(8, window.innerWidth - r.right) }
@@ -196,11 +211,12 @@ export function SelectMenu({
         ? { bottom: window.innerHeight - r.top + 4, maxHeight: r.top - 16 }
         : { top: r.bottom + 4, maxHeight: below - 16 }),
     });
-  }, [align]);
+  }, [align, searchable]);
 
   const openMenu = React.useCallback(
-    (index = selectedIndex) => {
-      setActiveIndex(index);
+    (initialQuery = "") => {
+      setQuery(initialQuery);
+      setActiveIndex(initialQuery ? 0 : selectedIndex);
       place();
       setOpen(true);
     },
@@ -214,7 +230,7 @@ export function SelectMenu({
 
   const choose = React.useCallback(
     (index: number) => {
-      const opt = options[index];
+      const opt = visible[index];
       if (!opt || opt.disabled) return;
 
       if (multiple) {
@@ -234,15 +250,15 @@ export function SelectMenu({
       (onChange as (v: string) => void)(opt.value);
       closeMenu();
     },
-    [options, onChange, closeMenu, multiple, selectedValues],
+    [options, visible, onChange, closeMenu, multiple, selectedValues],
   );
 
   // Pula opções desabilitadas ao andar com as setas — parar numa opção que o
   // Enter recusa faz o teclado parecer quebrado. A lógica mora em
   // `./select-menu-nav` para ser testável sem DOM.
   const step = React.useCallback(
-    (from: number, dir: 1 | -1) => stepIndex(from, dir, options),
-    [options],
+    (from: number, dir: 1 | -1) => stepIndex(from, dir, visible),
+    [visible],
   );
 
   // Fecha ao clicar fora. Mousedown (não click) para o menu sumir junto com o
@@ -253,7 +269,7 @@ export function SelectMenu({
       const target = e.target as Node;
       if (
         !btnRef.current?.contains(target) &&
-        !listRef.current?.contains(target)
+        !popupRef.current?.contains(target)
       ) {
         closeMenu(false);
       }
@@ -294,9 +310,15 @@ export function SelectMenu({
       ) {
         e.preventDefault();
         openMenu();
+      } else if (searchable && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        openMenu(e.key);
       }
       return;
     }
+
+    // No campo de busca, espaço e Home/End são edição de texto.
+    if (searchable && [" ", "Home", "End"].includes(e.key)) return;
 
     switch (e.key) {
       case "Escape":
@@ -317,11 +339,11 @@ export function SelectMenu({
         break;
       case "Home":
         e.preventDefault();
-        setActiveIndex(firstEnabledIndex(options));
+        setActiveIndex(firstEnabledIndex(visible));
         break;
       case "End":
         e.preventDefault();
-        setActiveIndex(lastEnabledIndex(options));
+        setActiveIndex(lastEnabledIndex(visible));
         break;
       case "Enter":
       case " ":
@@ -412,13 +434,8 @@ export function SelectMenu({
       </button>
 
       {open && (
-        <ul
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          aria-multiselectable={multiple || undefined}
-          aria-label={label}
-          tabIndex={-1}
+        <div
+          ref={popupRef}
           // `fixed` + coordenadas medidas do botão, e não `absolute` dentro do
           // wrapper: assim o menu não é cortado por nenhum ancestral com
           // `overflow` — o corpo rolável de um modal, a célula de uma tabela
@@ -426,11 +443,42 @@ export function SelectMenu({
           // "Criar conta".
           style={pos}
           className={cn(
-            "fixed z-[100] max-h-72 overflow-y-auto rounded-surface border p-1 shadow-xl",
+            "fixed z-[100] flex max-h-72 flex-col overflow-hidden rounded-surface border shadow-xl",
             "border-ink/10 bg-white panel:border-white/15 panel:bg-ink",
           )}
         >
-          {options.map((o, i) => {
+          {searchable && (
+            <input
+              type="text"
+              role="searchbox"
+              autoFocus
+              autoComplete="off"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.currentTarget.value);
+                setActiveIndex(0);
+              }}
+              onKeyDown={onKeyDown}
+              aria-label={`Buscar em ${label}`}
+              aria-controls={listId}
+              aria-activedescendant={visible.length ? `${listId}-opt-${activeIndex}` : undefined}
+              placeholder="Digite para buscar"
+              className="h-10 shrink-0 border-b border-ink/10 bg-transparent px-3 text-sm text-ink placeholder:text-neutral focus:outline-none panel:border-white/10 panel:text-white"
+            />
+          )}
+          {searchable && visible.length === 0 && (
+            <p role="status" className="px-3 py-2 text-sm text-neutral">Nada encontrado.</p>
+          )}
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-multiselectable={multiple || undefined}
+          aria-label={label}
+          tabIndex={-1}
+          className="min-h-0 overflow-y-auto p-1"
+        >
+          {visible.map((o, i) => {
             const isSelected = selectedValues.has(o.value);
             const isActive = i === activeIndex;
             return (
@@ -493,7 +541,11 @@ export function SelectMenu({
                       className={cn("h-1.5 w-1.5 shrink-0 rounded-full", o.dot)}
                     />
                   )}
-                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {o.label}
+                    {o.hint && " "}
+                    {o.hint && <span className="ml-1 font-normal text-neutral panel:text-white/45">{o.hint}</span>}
+                  </span>
                   {o.badge !== undefined && (
                     <span className="shrink-0 font-mono text-micro tabular-nums text-neutral panel:text-white/45">
                       {o.badge}
@@ -504,6 +556,7 @@ export function SelectMenu({
             );
           })}
         </ul>
+        </div>
       )}
     </div>
   );

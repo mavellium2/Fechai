@@ -118,7 +118,7 @@ export async function inviteMemberAction(_prev: Result | null, formData: FormDat
   });
   revalidatePath("/configuracoes", "layout");
   return delivery.sent
-    ? { ok: true, info: `Convite enviado para ${parsed.data.email}.` }
+    ? { ok: true, info: `Convite enviado para ${parsed.data.email}. Se preferir, mande também o link.`, inviteUrl: delivery.inviteUrl }
     : { ok: true, info: "Convite criado, mas o e-mail não saiu. Copie o link e mande para a pessoa.", inviteUrl: delivery.inviteUrl };
 }
 

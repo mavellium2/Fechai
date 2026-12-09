@@ -162,6 +162,8 @@ model Tenant {
   /// Texto livre quando `businessSegment` é "outro" — null nas demais opções.
   /// "Outro" sozinho não qualifica ninguém; é este campo que diz qual.
   businessSegmentOther String?
+  /// Respostas do /cadastro sobre o negócio, por chave de `modules/signup/questions.ts`.
+  signupAnswers Json?
   referralSource       String? // como conheceu o fechai — ver REFERRAL_SOURCES
   /// Texto livre quando `referralSource` é "outro" — mesma regra do segmento.
   referralSourceOther  String?
@@ -964,6 +966,21 @@ model User {
   phoneSecondary String? // telefone secundário (opcional mesmo no cadastro novo)
   /// Foto de perfil, trocada em /configuracoes (`modules/account`). null = iniciais.
   avatarUrl      String?
+  /// Função que a pessoa disse exercer no /cadastro (`JOB_FUNCTIONS` em
+  /// `lib/br-lead.ts`). Só informa quem é; permissão é `teamRole`.
+  jobFunction      String?
+  /// Texto livre, só quando `jobFunction` é "outro".
+  jobFunctionOther String?
+  /// Aceite dos Termos e da Privacidade no /cadastro (`lib/legal.ts`).
+  termsAcceptedAt DateTime?
+  termsVersion    String?
+  /// Autorização para receber mensagens no WhatsApp; null = não autorizou.
+  whatsappOptInAt DateTime?
+  /// Confirmação de e-mail, cobrada só antes de conectar o WhatsApp
+  /// (`modules/auth/email-verification.ts`). Padrão false: conta antiga ou
+  /// criada pela equipe nunca fica pendente.
+  emailVerificationPending Boolean   @default(false)
+  emailVerifiedAt          DateTime?
 
   /// Dados pessoais que o /cadastro pedia quando aceitava pessoa física.
   /// O formulário não os coleta mais (só empresas entram, e nem nascimento nem
@@ -1553,11 +1570,31 @@ model LeadTask {
   dueAt          DateTime
   assignedUserId String?
   assignedUser   User?     @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  /// Quando saiu da lista de pendentes; `result` diz se foi feito ou cancelado.
   completedAt    DateTime?
+  /// Vazio num registro encerrado antigo quer dizer feito.
+  result         LeadTaskResult?
+  channel        LeadTaskChannel @default(other)
+  /// Negócio que gerou o lembrete, como ao parar uma oportunidade.
+  opportunityId  String?
+  opportunity    Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
   createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
 
   @@index([tenantId, leadId, dueAt])
   @@index([tenantId, completedAt, dueAt, id])
+  @@index([opportunityId])
+}
+
+enum LeadTaskChannel {
+  whatsapp
+  call
+  other
+}
+
+enum LeadTaskResult {
+  done
+  canceled
 }
 
 enum CrmStageKind {
@@ -1594,6 +1631,7 @@ model Opportunity {
   previousOpportunityId String?
   previousOpportunity   Opportunity?     @relation("OpportunityChain", fields: [previousOpportunityId], references: [id], onDelete: SetNull)
   nextOpportunities     Opportunity[]    @relation("OpportunityChain")
+  tasks                 LeadTask[]
   source                OpportunitySource @default(manual)
   /// Ponto de entrada do sistema de gestão da clínica (Clinicorp etc.).
   externalProvider      String?
@@ -3212,4 +3250,22 @@ model ClientSupplier {
 
   @@index([tenantId])
   @@index([companyId])
+}
+
+/// Cadastro começado e não terminado, de quem autorizou contato pelo WhatsApp:
+/// serve para retomar de onde parou e para um único follow-up. Sem senha.
+/// Some quando a conta é criada ou depois de 30 dias parado.
+model SignupDraft {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  name            String
+  phone           String
+  /// Respostas já dadas e a tela em que parou.
+  data            Json
+  whatsappOptInAt DateTime
+  followedUpAt    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([followedUpAt, updatedAt])
 }

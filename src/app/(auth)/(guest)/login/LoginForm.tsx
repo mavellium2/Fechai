@@ -19,11 +19,14 @@ const CREDENTIALS_ERROR = "E-mail ou senha não conferem. Confira os dados e ten
 
 export function LoginForm({
   googleEnabled,
+  callbackUrl,
   initialError,
   suggestSignup,
   notice,
 }: {
   googleEnabled: boolean;
+  /** Página pedida antes do login, já validada no servidor. */
+  callbackUrl: string | null;
   initialError: string | null;
   suggestSignup: boolean;
   notice: string | null;
@@ -76,7 +79,8 @@ export function LoginForm({
     }
 
     setPhase("done");
-    // Superadmin vai direto para o painel dele; usuário comum, para o dashboard.
+    // Volta para a página pedida; sem ela, superadmin vai para o painel dele e
+    // usuário comum para o dashboard.
     const session = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
     if (session?.user?.id) {
       posthog.identify(session.user.id, {
@@ -85,7 +89,7 @@ export function LoginForm({
       });
       posthog.capture("user_logged_in", { role: session.user.role });
     }
-    const dest = session?.user?.role === "SUPERADMIN" ? "/admin/clientes" : "/inicio";
+    const dest = callbackUrl ?? (session?.user?.role === "SUPERADMIN" ? "/admin/clientes" : "/inicio");
     setTimeout(() => {
       router.push(dest);
       router.refresh();
@@ -168,7 +172,7 @@ export function LoginForm({
             <span className="h-px flex-1 bg-ink/10" />
           </div>
 
-          <GoogleButton disabled={phase !== "idle"} />
+          <GoogleButton disabled={phase !== "idle"} callbackUrl={callbackUrl} />
 
           <p className="mt-3 text-center text-xs leading-relaxed text-neutral">
             O Google entra em contas que já existem. Ainda não tem uma? Faça o cadastro.

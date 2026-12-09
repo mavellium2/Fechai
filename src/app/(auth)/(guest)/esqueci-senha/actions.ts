@@ -30,9 +30,18 @@ export type ForgotPasswordState = {
 };
 
 export async function requestPasswordReset(
-  _prev: ForgotPasswordState,
+  prev: ForgotPasswordState,
   formData: FormData,
 ): Promise<ForgotPasswordState> {
+  const next = await sendResetLink(formData);
+
+  // Reenvio que falhou (limite ou e-mail fora do ar) continua na tela de
+  // confirmação, com o aviso nela, em vez de voltar ao formulário.
+  if (!next.ok && prev.ok && prev.email === next.email) return { ...next, ok: true };
+  return next;
+}
+
+async function sendResetLink(formData: FormData): Promise<ForgotPasswordState> {
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
 

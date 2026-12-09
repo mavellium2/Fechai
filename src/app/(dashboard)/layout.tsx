@@ -13,6 +13,8 @@ import { UsageBeacon } from "@/components/shell/UsageBeacon";
 import { ImpersonationBanner } from "@/components/shell/ImpersonationBanner";
 import { stopImpersonation } from "@/app/(admin)/actions";
 import type { NavItem } from "@/components/shell/ShellNav";
+import { contactsLabel } from "@/modules/contacts/labels";
+import { VocabularyProvider } from "@/components/vocabulary";
 
 /**
  * Telas do produto (agente de WhatsApp) — só para quem marcou "usar no meu
@@ -52,14 +54,14 @@ const NAV_CONFIG: NavItem = { href: "/configuracoes", label: "Configurações", 
  */
 function navFor(
   roles: { usesProduct: boolean; isAffiliate: boolean },
-  features: { metaEnabled: boolean; crmEnabled: boolean },
+  features: { contactsLabel: string; metaEnabled: boolean; crmEnabled: boolean },
   user: Grantee,
 ): NavItem[] {
   const can = (permission: Permission) => sessionCan(user, permission);
   const items: NavItem[] = [];
   if (roles.usesProduct) {
     for (const { permission, ...item } of NAV_PRODUTO) {
-      if (!permission || can(permission)) items.push(item);
+      if (!permission || can(permission)) items.push(item.href === "/contatos" ? { ...item, label: features.contactsLabel } : item);
     }
   }
   if (roles.usesProduct && features.crmEnabled && can("crm:ver")) items.push(NAV_CRM);
@@ -92,7 +94,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const tenantId = session.user.tenantId;
   const tenant = await prisma.tenant.findUnique({
     where: { id: tenantId },
-    select: { status: true, name: true, planKey: true, onboardingCompleted: true, metaWhatsappEnabled: true, crmEnabled: true },
+    select: { status: true, name: true, planKey: true, onboardingCompleted: true, metaWhatsappEnabled: true, crmEnabled: true, businessSegment: true, profile: { select: { niche: true } } },
   });
 
   // Conta suspensa: bloqueia o app e orienta a contatar o suporte.
@@ -153,33 +155,37 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // IA, que essa conta não gasta.
   const usage = affiliateOnly ? null : await getUsageSummary(tenantId);
 
+  const niche = tenant?.profile?.niche ?? tenant?.businessSegment;
   const navItems = navFor(roles, {
+    contactsLabel: contactsLabel(niche),
     metaEnabled: tenant?.metaWhatsappEnabled ?? false,
     crmEnabled: tenant?.status === "active" && tenant.crmEnabled,
   }, session.user);
 
   return (
-    <PanelShell
-      variant="tenant"
-      navItems={navItems}
-      // A marca leva para a primeira tela que a conta de fato tem: /inicio é
-      // do produto e não existe para quem só afilia.
-      brandHref={affiliateOnly ? "/afiliado" : "/inicio"}
-      brandSubtitle={tenant?.name ?? "seu painel"}
-      // Plano é assinatura do produto; para quem só afilia o rodapé identifica
-      // o papel, que é a informação que faz sentido ali.
-      footerLabel={affiliateOnly ? "programa de afiliados" : `plano · ${tenant?.planKey ?? "FREE"}`}
-      userLabel={session.user.email ?? ""}
-      userId={session.user.id}
-      userEmail={session.user.email}
-      avatarUrl={me?.avatarUrl ?? null}
-      userRole={session.user.role}
-      signOutAction={signOutAction}
-      usage={usage}
-      banner={impersonating ? <ImpersonationBanner email={session.user.email ?? ""} /> : undefined}
-    >
-      {!impersonating && <UsageBeacon />}
-      {children}
-    </PanelShell>
+    <VocabularyProvider niche={niche}>
+      <PanelShell
+        variant="tenant"
+        navItems={navItems}
+        // A marca leva para a primeira tela que a conta de fato tem: /inicio é
+        // do produto e não existe para quem só afilia.
+        brandHref={affiliateOnly ? "/afiliado" : "/inicio"}
+        brandSubtitle={tenant?.name ?? "seu painel"}
+        // Plano é assinatura do produto; para quem só afilia o rodapé identifica
+        // o papel, que é a informação que faz sentido ali.
+        footerLabel={affiliateOnly ? "programa de afiliados" : `plano · ${tenant?.planKey ?? "FREE"}`}
+        userLabel={session.user.email ?? ""}
+        userId={session.user.id}
+        userEmail={session.user.email}
+        avatarUrl={me?.avatarUrl ?? null}
+        userRole={session.user.role}
+        signOutAction={signOutAction}
+        usage={usage}
+        banner={impersonating ? <ImpersonationBanner email={session.user.email ?? ""} /> : undefined}
+      >
+        {!impersonating && <UsageBeacon />}
+        {children}
+      </PanelShell>
+    </VocabularyProvider>
   );
 }

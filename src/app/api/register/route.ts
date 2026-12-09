@@ -3,7 +3,6 @@ import { cookies, headers } from "next/headers";
 import bcrypt from "bcryptjs";
 import { BCRYPT_COST } from "@/lib/password";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
 import { rateLimit, formatWait } from "@/lib/rate-limit";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
 import { REFERRAL_COOKIE } from "@/modules/affiliates/config";
@@ -11,16 +10,23 @@ import { attachReferralToTenant, ensureAffiliate } from "@/modules/affiliates/se
 import { isValidPlan } from "@/modules/billing/service";
 import {
   onlyDigits,
-  isValidCnpj,
   isValidPhone,
-  isValidCep,
   BRAZILIAN_STATES,
   BUSINESS_SEGMENTS,
   REFERRAL_SOURCES,
+  JOB_FUNCTIONS,
   OTHER_VALUE,
   OTHER_DETAIL_MAX,
 } from "@/lib/br-lead";
 import { strongPassword } from "@/lib/password-schema";
+import { LEGAL_VERSION } from "@/lib/legal";
+import { passesTurnstile } from "@/lib/turnstile";
+import { sendVerificationEmail } from "@/modules/auth/email-verification";
+import { checkAnswers, flowOf } from "@/modules/signup/questions";
+import { signupProfile, signupSuppliers } from "@/modules/signup/profile";
+import { signupBlock, SIGNUP_BLOCK_MESSAGES } from "@/modules/signup/gate";
+import { deleteDraft } from "@/modules/signup/draft";
+import { fillSignupRecords } from "@/modules/signup/profile-service";
 
 /**
  * Texto livre que acompanha a opção "Outro" de segmento e de origem. Opcional
@@ -36,27 +42,22 @@ const schema = z
     // A política inteira (tamanho, classes de caractere, sequências) mora em
     // lib/password — o formulário usa exatamente a mesma função.
     password: strongPassword(),
-    name: z.string().trim().optional(),
-    // Só empresas se cadastram no fechai: o documento é CNPJ, e CPF é
-    // recusado aqui do mesmo jeito que o formulário nem oferece o caminho.
-    document: z.string().refine(isValidCnpj, "CNPJ inválido — confira os números."),
+    // Quem está criando a conta.
+    name: z.string().trim().min(2, "Informe seu nome.").max(120),
+    jobFunction: z.enum(JOB_FUNCTIONS.map((f) => f.value) as [string, ...string[]], {
+      message: "Selecione sua função.",
+    }),
+    jobFunctionOther: otherDetail,
     phone: z.string().refine(isValidPhone, "Telefone inválido — inclua o DDD."),
-    phoneSecondary: z
-      .string()
-      .optional()
-      .refine((v) => !v || isValidPhone(v), "Telefone secundário inválido — inclua o DDD."),
-    // Endereço do negócio. O CEP chega validado só no formato: quem diz se ele
-    // existe é o ViaCEP, no cliente, e um cadastro não é recusado aqui porque
-    // um serviço de terceiro não conhece um CEP novo.
-    zipCode: z.string().refine(isValidCep, "CEP inválido — são 8 dígitos."),
-    street: z.string().trim().min(1, "Informe o logradouro."),
-    addressNumber: z.string().trim().min(1, "Informe o número."),
-    complement: z.string().trim().max(120).optional(),
-    neighborhood: z.string().trim().min(1, "Informe o bairro."),
-    city: z.string().trim().min(1, "Informe a cidade"),
+    businessName: z.string().trim().min(2, "Informe o nome do negócio.").max(120),
+    city: z.string().trim().min(1, "Informe a cidade").max(120),
     state: z.enum(BRAZILIAN_STATES, { message: "Selecione um estado." }),
+    // Conferidas contra as perguntas do tipo de negócio (`checkAnswers`).
+    answers: z.record(z.string(), z.union([z.string(), z.array(z.string()).max(20)])),
+    whatsappOptIn: z.boolean().default(false),
+    turnstileToken: z.string().max(2048).optional(),
     businessSegment: z.enum(BUSINESS_SEGMENTS.map((s) => s.value) as [string, ...string[]], {
-      message: "Selecione o segmento do seu negócio.",
+      message: "Selecione qual é o seu negócio.",
     }),
     businessSegmentOther: otherDetail,
     referralSource: z.enum(REFERRAL_SOURCES.map((r) => r.value) as [string, ...string[]], {
@@ -77,6 +78,9 @@ const schema = z
       .default(["cliente"]),
   })
   .superRefine((data, ctx) => {
+    if (data.jobFunction === OTHER_VALUE && !data.jobFunctionOther) {
+      ctx.addIssue({ code: "custom", path: ["jobFunctionOther"], message: "Conte qual é a sua função." });
+    }
     // "Outro" sem o detalhe é um dado que não qualifica ninguém — a mesma
     // regra que o formulário aplica, repetida aqui porque o cliente não é
     // quem decide o que entra no banco.
@@ -84,8 +88,12 @@ const schema = z
       ctx.addIssue({
         code: "custom",
         path: ["businessSegmentOther"],
-        message: "Conte qual é o segmento.",
+        message: "Conte qual é o seu negócio.",
       });
+    }
+    const flow = flowOf(data.businessSegment);
+    if (flow && Object.keys(checkAnswers([...flow.company, ...flow.routine], data.answers).errors).length) {
+      ctx.addIssue({ code: "custom", path: ["answers"], message: "Responda todas as perguntas sobre o seu negócio." });
     }
     if (data.referralSource === OTHER_VALUE && !data.referralSourceOther) {
       ctx.addIssue({
@@ -150,16 +158,15 @@ export async function POST(req: Request) {
     email,
     password,
     name,
-    document,
+    jobFunction,
+    jobFunctionOther,
+    businessName,
     phone,
-    phoneSecondary,
-    zipCode,
-    street,
-    addressNumber,
-    complement,
-    neighborhood,
     city,
     state,
+    answers: rawAnswers,
+    whatsappOptIn,
+    turnstileToken,
     businessSegment,
     businessSegmentOther,
     referralSource,
@@ -167,29 +174,47 @@ export async function POST(req: Request) {
     roles,
   } = parsed.data;
 
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    return NextResponse.json({ error: "E-mail já cadastrado" }, { status: 409 });
+  // Antes de dizer se o e-mail existe: robô não usa o cadastro como consulta.
+  if (!(await passesTurnstile(turnstileToken, await clientIp()))) {
+    return NextResponse.json(
+      { error: "Não conseguimos confirmar que você não é um robô. Recarregue a página e tente de novo." },
+      { status: 400 },
+    );
   }
+
+  const block = await signupBlock(email, jobFunction);
+  if (block) {
+    return NextResponse.json({ error: SIGNUP_BLOCK_MESSAGES[block], block }, { status: 409 });
+  }
+
+  const flow = flowOf(businessSegment)!;
+  const { answers } = checkAnswers([...flow.company, ...flow.routine], rawAnswers);
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   const { tenant, user } = await createTenantWithOwner({
-    tenantName: name?.trim() || email.split("@")[0],
+    tenantName: businessName,
     email,
     passwordHash,
+    owner: {
+      name,
+      jobFunction,
+      jobFunctionOther: jobFunction === OTHER_VALUE ? jobFunctionOther : undefined,
+    },
     // Quem não marcou "usar no meu negócio" entra só como afiliado: o painel
     // esconde as telas do agente e o aviso de teste grátis.
     usesProduct: roles.includes("cliente"),
+    answers,
+    signup: { termsVersion: LEGAL_VERSION, whatsappOptIn },
+    profile: signupProfile({
+      segment: businessSegment,
+      segmentOther: businessSegmentOther?.trim(),
+      businessName,
+      referralSource,
+      answers,
+    }),
     lead: {
-      document: onlyDigits(document),
       phone: onlyDigits(phone),
-      phoneSecondary: phoneSecondary ? onlyDigits(phoneSecondary) : undefined,
-      zipCode: onlyDigits(zipCode),
-      street: street.trim(),
-      addressNumber: addressNumber.trim(),
-      complement: complement?.trim() || undefined,
-      neighborhood: neighborhood.trim(),
-      city: city.trim(),
+      city,
       state,
       businessSegment,
       // O detalhe só acompanha a opção "Outro": guardá-lo junto de um segmento
@@ -207,6 +232,25 @@ export async function POST(req: Request) {
   // devolver erro — isso faria o formulário dizer "não deu certo" para quem
   // acabou de ter a conta criada, e a segunda tentativa bateria em
   // "e-mail já cadastrado".
+  try {
+    await fillSignupRecords({ tenantId: tenant.id, user, jobFunction, suppliers: signupSuppliers(businessSegment, answers) });
+  } catch (err) {
+    console.error("[register] falha ao completar a ficha do cliente", err);
+  }
+
+  try {
+    await deleteDraft(email);
+  } catch (err) {
+    console.error("[register] falha ao apagar o rascunho do cadastro", err);
+  }
+
+  try {
+    const sent = await sendVerificationEmail(user);
+    if (!sent.ok) console.error("[register] confirmação de e-mail não enviada:", sent.error);
+  } catch (err) {
+    console.error("[register] falha ao enviar a confirmação de e-mail", err);
+  }
+
   const jar = await cookies();
   const refCode = jar.get(REFERRAL_COOKIE)?.value;
   if (refCode) {

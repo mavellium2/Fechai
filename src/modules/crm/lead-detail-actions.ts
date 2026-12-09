@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { dayKeyInZone, parseLocalDateTime, timeInZone } from "@/modules/scheduling/time";
 import { lockCrmAdmission } from "./admission";
@@ -5,6 +6,7 @@ import { realBoardLeads } from "./lead-scope";
 import { CRM_TIME_ZONE } from "./board-filters";
 import { recordCrmTrail } from "./trail";
 import { teamMemberWhere } from "@/modules/team/members";
+import type { ContactChannel } from "@/modules/contacts/next-contact";
 
 export function parseCrmTaskDue(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
@@ -14,12 +16,16 @@ export function parseCrmTaskDue(value: FormDataEntryValue | null) {
   return dueAt;
 }
 
+export type TaskInput = { text: string; dueAt: Date; assignedUserId: string | null; channel?: ContactChannel };
+
 type Edit =
   | { kind: "addTag"; tagId: string }
   | { kind: "newTag"; name: string }
   | { kind: "removeTag"; tagId: string }
-  | { kind: "createTask"; text: string; dueAt: Date; assignedUserId: string | null }
-  | { kind: "completeTask"; taskId: string };
+  | ({ kind: "createTask" } & TaskInput)
+  | ({ kind: "rescheduleTask"; taskId: string } & TaskInput)
+  /** Concluir ou cancelar já pode deixar o seguinte marcado, na mesma gravação. */
+  | { kind: "completeTask" | "cancelTask"; taskId: string; next?: TaskInput };
 
 type Trail = { event: "crm.tag_changed" | "crm.task_changed"; meta: Record<string, string> };
 
@@ -29,11 +35,12 @@ type Trail = { event: "crm.tag_changed" | "crm.task_changed"; meta: Record<strin
  * nome da etiqueta ou o id da tarefa (nunca o texto da tarefa).
  */
 export async function editCrmLead(tenantId: string, leadId: string, edit: Edit, actorUserId?: string) {
-  let trail: Trail | null = null;
-  const result = await applyCrmLeadEdit(tenantId, leadId, edit, (change) => { trail = change; });
-  const changed = trail as Trail | null;
-  if (result === "ok" && changed && actorUserId) {
-    await recordCrmTrail({ tenantId, leadId, event: changed.event, actor: { kind: "user", userId: actorUserId }, meta: changed.meta });
+  const trail: Trail[] = [];
+  const result = await applyCrmLeadEdit(tenantId, leadId, edit, (change) => { trail.push(change); });
+  if (result === "ok" && actorUserId) {
+    for (const change of trail) {
+      await recordCrmTrail({ tenantId, leadId, event: change.event, actor: { kind: "user", userId: actorUserId }, meta: change.meta });
+    }
   }
   return result;
 }
@@ -73,24 +80,47 @@ function applyCrmLeadEdit(tenantId: string, leadId: string, edit: Edit, onChange
         return "ok";
       }
       case "createTask": {
-        if (edit.assignedUserId && !await db.user.findFirst({
-          where: { id: edit.assignedUserId, ...teamMemberWhere(tenantId) }, select: { id: true },
-        })) return "unavailable";
-        const task = await db.leadTask.create({
-          data: { ...scope, text: edit.text, dueAt: edit.dueAt, assignedUserId: edit.assignedUserId }, select: { id: true },
-        });
-        onChange({ event: "crm.task_changed", meta: { action: "create", taskId: task.id, dueAt: edit.dueAt.toISOString() } });
+        if (!await validAssignee(db, tenantId, edit.assignedUserId)) return "unavailable";
+        await createTask(db, scope, edit, onChange);
         return "ok";
       }
-      case "completeTask": {
+      case "rescheduleTask": {
+        if (!await validAssignee(db, tenantId, edit.assignedUserId)) return "unavailable";
+        const changed = await db.leadTask.updateMany({ where: { ...scope, id: edit.taskId, completedAt: null }, data: taskData(edit) });
+        if (!changed.count) return "unavailable";
+        onChange({ event: "crm.task_changed", meta: { action: "reschedule", taskId: edit.taskId, dueAt: edit.dueAt.toISOString() } });
+        return "ok";
+      }
+      case "completeTask":
+      case "cancelTask": {
+        if (edit.next && !await validAssignee(db, tenantId, edit.next.assignedUserId)) return "unavailable";
         const task = await db.leadTask.findFirst({ where: { ...scope, id: edit.taskId }, select: { completedAt: true } });
         if (!task) return "unavailable";
-        if (!task.completedAt) {
-          const done = await db.leadTask.updateMany({ where: { ...scope, id: edit.taskId, completedAt: null }, data: { completedAt: new Date() } });
-          if (done.count) onChange({ event: "crm.task_changed", meta: { action: "complete", taskId: edit.taskId } });
-        }
+        // Quem chega depois não encerra de novo nem marca um segundo próximo contato.
+        if (task.completedAt) return "ok";
+        const canceled = edit.kind === "cancelTask";
+        const done = await db.leadTask.updateMany({
+          where: { ...scope, id: edit.taskId, completedAt: null },
+          data: { completedAt: new Date(), result: canceled ? "canceled" : "done" },
+        });
+        if (!done.count) return "ok";
+        onChange({ event: "crm.task_changed", meta: { action: canceled ? "cancel" : "complete", taskId: edit.taskId } });
+        if (edit.next) await createTask(db, scope, edit.next, onChange);
         return "ok";
       }
     }
   });
+}
+
+type Db = Prisma.TransactionClient;
+
+async function validAssignee(db: Db, tenantId: string, userId: string | null) {
+  return !userId || Boolean(await db.user.findFirst({ where: { id: userId, ...teamMemberWhere(tenantId) }, select: { id: true } }));
+}
+
+const taskData = ({ text, dueAt, assignedUserId, channel }: TaskInput) => ({ text, dueAt, assignedUserId, channel });
+
+async function createTask(db: Db, scope: { tenantId: string; leadId: string }, input: TaskInput, onChange: (change: Trail) => void) {
+  const task = await db.leadTask.create({ data: { ...scope, ...taskData(input) }, select: { id: true } });
+  onChange({ event: "crm.task_changed", meta: { action: "create", taskId: task.id, dueAt: input.dueAt.toISOString() } });
 }

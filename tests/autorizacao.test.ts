@@ -64,6 +64,8 @@ const SEM_SESSAO_JUSTIFICADO: Record<string, string> = {
     "login: freio próprio em login-throttle + registro de tentativas",
   "src/app/(auth)/(guest)/esqueci-senha/actions.ts":
     "recuperação: rate limit por IP e por e-mail, resposta idêntica em ambos os casos",
+  "src/app/(auth)/confirmar-email/actions.ts":
+    "confirmação de e-mail: autoriza pelo token assinado do link, com prazo; só tira a pendência",
   "src/app/(auth)/redefinir-senha/actions.ts":
     "redefinição: autoriza pelo token de uso único (hash no banco, com prazo)",
   "src/app/(auth)/convite/actions.ts":
@@ -268,6 +270,8 @@ describe("Rotas de API: autenticação", () => {
     "src/app/api/webhooks/stripe/route.ts": ["constructEvent"],
     "src/app/api/widget/[tenantId]/message/route.ts": ["isRateLimited", "isIpRateLimited"],
     "src/app/api/register/route.ts": ["rateLimit"],
+    // Tela 2 do /cadastro, antes de existir conta: freio por IP e Turnstile.
+    "src/app/api/register/draft/route.ts": ["rateLimit", "passesTurnstile"],
     "src/app/api/afiliados/clique/route.ts": ["trackClick"],
     // MCP do agente: token Bearer (hash no banco, revogável, com escopo) checado em
     // `handleMcpPost` antes de ler o corpo; comportamento em agent-mcp.test.ts.

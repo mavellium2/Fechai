@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, Cake, ExternalLink, MapPin } from "lucide-react";
-import { maskCep, maskCnpj, maskPhone } from "@/lib/br-lead";
+import { maskCep, maskCnpj, maskPhone, REFERRAL_SOURCES } from "@/lib/br-lead";
+import { answerLines, type Answers } from "@/modules/signup/questions";
 import { calendarDateLabel } from "@/lib/calendar-date";
 import { relativeTime } from "@/lib/format";
 import { CONTEXT_LABELS, contextText, parseContext } from "@/modules/client-profile/context";
@@ -52,6 +53,10 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
   const dates = upcomingDates(team.map((person) => ({ name: displayName(person, roles), birthDate: person.birthDate })), id.foundedOn, today);
   const since = todayInBrazil(tenant.createdAt);
   const edit = (section: string) => `${base}?secao=${section}`;
+  // O que o próprio cliente respondeu, como respondeu: a ficha pode ser editada depois.
+  const answered = answerLines(tenant.businessSegment ?? "", (tenant.signupAnswers ?? {}) as Answers);
+  const heardFrom = tenant.referralSource === "outro" ? tenant.referralSourceOther : REFERRAL_SOURCES.find((item) => item.value === tenant.referralSource)?.label;
+  const signer = tenant.users[0];
 
   const numbers = [
     {
@@ -178,6 +183,16 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
           ) : <Missing href={edit("parceiros")} action="Registrar">Objetivos, dificuldades e resultados não registrados.</Missing>}
         </Block>
       </div>
+
+      {answered.length > 0 && (
+        <Block title="Respostas do cadastro">
+          <dl className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+            {answered.map(([label, value]) => <Info key={label} label={label}>{value}</Info>)}
+            {heardFrom && <Info label="Como conheceu o Fechai">{heardFrom}</Info>}
+            {signer?.termsAcceptedAt && <Info label="Novidades e ajuda pelo WhatsApp">{signer.whatsappOptInAt ? "Autorizou" : "Não autorizou"}</Info>}
+          </dl>
+        </Block>
+      )}
 
       {INSIGHT_KEYS.map((key) => {
         const filled = insightFields(key).filter((field) => context[field.key]);

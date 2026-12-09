@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LEGAL_UPDATED_LABEL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Política de Privacidade",
@@ -7,7 +8,6 @@ export const metadata: Metadata = {
     "Como o fechai coleta, usa e protege os dados da sua conta, dos seus leads e das integrações (WhatsApp, Google Agenda, pagamento).",
 };
 
-const ATUALIZADO_EM = "5 de agosto de 2026";
 const CONTATO_EMAIL = "mavellium@gmail.com";
 
 export default function PoliticaDePrivacidadePage() {
@@ -24,7 +24,7 @@ export default function PoliticaDePrivacidadePage() {
         Política de Privacidade
       </h1>
       <p className="mt-3 font-mono text-micro uppercase tracking-[0.2em] text-white/40">
-        Última atualização: {ATUALIZADO_EM}
+        Última atualização: {LEGAL_UPDATED_LABEL}
       </p>
 
       <div className="mt-12 max-w-prose space-y-10 text-base leading-relaxed text-white/80">

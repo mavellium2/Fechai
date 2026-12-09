@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Textarea } from "@/components/ui/textarea";
+import { useVocabulary } from "@/components/vocabulary";
 
 /**
  * Lista de lembretes pré-consulta, com antecedência e texto por linha.
@@ -77,6 +78,7 @@ export function ReminderList({
   /** Prefixo dos ids, já que a lista aparece em mais de um formulário. */
   idPrefix: string;
 }) {
+  const v = useVocabulary();
   // Dois disparos no mesmo momento chegam como duas mensagens coladas. O
   // servidor recusa; aqui a linha é marcada enquanto a pessoa ainda digita,
   // que é quando dá para consertar sem perder o resto do formulário.
@@ -261,12 +263,12 @@ export function ReminderList({
 
       {/* Sem teto de quantidade: quantos lembretes o paciente aguenta é
           decisão de quem conhece a própria base. Mas quem leva o bloqueio no
-          WhatsApp é o número da clínica, e isso precisa estar escrito antes
+          WhatsApp é o número da {v.business}, e isso precisa estar escrito antes
           de acontecer — não depois. */}
       {value.length >= REMINDER_COUNT_WARNING && (
         <Alert tone="warn">
           {value.length} lembretes para a mesma consulta. Muitas mensagens seguidas costumam ser
-          marcadas como spam, e quem pode acabar bloqueado é o número da clínica.
+          marcadas como spam, e quem pode acabar bloqueado é o número da {v.business}.
         </Alert>
       )}
 
@@ -284,8 +286,8 @@ export function ReminderList({
           <p className="text-sm text-white/75">
             Acima de {REMINDER_COUNT_WARNING} avisos, o contato recebe uma sequência de mensagens
             sobre o mesmo compromisso. Quem recebe demais costuma marcar como spam ou bloquear — e
-            o bloqueio cai sobre <strong className="text-white">o número da clínica</strong>, não
-            sobre o fechai. Um número bloqueado deixa de alcançar também os outros pacientes.
+            o bloqueio cai sobre <strong className="text-white">o número da {v.business}</strong>, não
+            sobre o fechai. Um número bloqueado deixa de alcançar também os outros {v.people}.
           </p>
           <p className="text-sm text-white/60">
             Se a intenção é insistir com quem costuma faltar, costuma funcionar melhor poucos

@@ -11,3 +11,11 @@
 - **Origem** informada pela equipe (`manual`, `referral`, `instagram`, `site`, `other`) nunca substitui origem comprovada nem anúncio.
 - `ContactLink` liga duas pessoas da conta (`responsible_for`, `relative_of`, `referred`). Só um indicador por contato. Pessoa fora das unidades de quem olha não aparece.
 - `LeadNote` é a anotação da equipe no histórico: texto, autor (nome gravado junto) e data. Cai com o contato. Contato com anotação não é excluído pelo quadro do CRM.
+
+## Próximo contato
+
+É a tarefa pendente (`LeadTask` sem `completedAt`) mais próxima do contato; a lista é a mesma dos lembretes do CRM. Tem motivo, data, canal (`whatsapp`, `call`, `other`), responsável opcional e, quando nasce de uma oportunidade parada, o negócio (`opportunityId`). Ao sair dos pendentes guarda `completedAt` e `result` (`done` ou `canceled`; vazio em registro antigo quer dizer feito). Reagendar só altera pendente. Concluir ou cancelar duas vezes não encerra de novo nem cria um segundo seguinte.
+
+**Sem próximo passo** ([`loadContactList`](../../../src/modules/contacts/list.ts)): contato sem tarefa pendente que pode ser procurado, ou seja, sem opt-out (ficha ou pedido na conversa), sem número bloqueado e não marcado como fora do perfil. Ex-paciente conta. Consulta marcada na Agenda não substitui o próximo contato. O destaque considera interação (cadastro, última mensagem ou consulta passada) nos últimos 90 dias.
+
+A data do próximo contato não é copiada para o contato: a lista lê a tarefa. Executor automático e vínculo com regra chegam com a régua.

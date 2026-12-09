@@ -74,7 +74,7 @@ function stepInfo(props: Props): Record<StepId, { state: StepState; summary: str
           ? `Só ${describeAllowedSlots(rules)}${rules.reminders === "off" ? reminderOffLabel : ""}`
           : rules.reminders === "off"
             ? `Agenda normal${reminderOffLabel}`
-            : "Agenda normal da clínica") +
+            : "Sua agenda normal") +
         (rules.followUp ? "" : " · sem follow-up") +
         (rules.clinicorp.mode === "off" ? " · sem Clinicorp" : ""),
     },

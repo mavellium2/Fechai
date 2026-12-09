@@ -16,6 +16,10 @@ Quem é o cliente da Mavellium. Especificação: [SDD do perfil](../../../docs/S
 
 Só o superadmin lê e edita. O endereço (CEP a UF) fica no `Tenant`; o CEP preenche os campos pelo ViaCEP (`lib/br-address.ts`). CNAEs e dados da Receita vêm da consulta do CNPJ e ficam em `TenantProfile.cnaes` e `companyData`.
 
+## O que vem do cadastro
+
+O `/cadastro` cria o perfil já preenchido (`modules/signup/profile.ts`), o fornecedor de sistema ou atendimento e a pessoa que criou a conta. O nome de software digitado em “Outro” entra no catálogo de empresas.
+
 ## Empresas e softwares
 
 `suppliers.ts` e `suppliers-service.ts`. `SupplierCompany` vale para o sistema todo (nome único por `supplierKey`); `ClientSupplier` liga o cliente a ela em um serviço, com período e motivo da saída. Um atual por serviço: registrar outro encerra o anterior. `companyId` nulo é "não tem". Os textos livres antigos (`marketingCompany`, `trafficCompany`, `managementSystem`) continuam lidos até haver registro.

@@ -27,7 +27,7 @@ export async function getCrmLeadDetail(id: string, before?: string) {
       tasks: {
         where: { tenantId },
         orderBy: [{ completedAt: { sort: "asc", nulls: "first" } }, { dueAt: "asc" }, { id: "asc" }],
-        select: { id: true, text: true, dueAt: true, assignedUserId: true, completedAt: true },
+        select: { id: true, text: true, dueAt: true, assignedUserId: true, completedAt: true, result: true },
       },
       conversation: { select: {
         id: true, summary: true, summaryAt: true, summaryMsgCount: true, variables: true, editedVariables: true, assignedUserId: true, assignedAt: true, agentPaused: true, needsHuman: true,

@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { saveFollowUpConfigAction } from "./actions";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { SaveBar } from "./SaveBar";
+import { useVocabulary } from "@/components/vocabulary";
 
 /**
  * As esteiras da ação "Follow-up automático" e a janela de envio.
@@ -81,6 +82,7 @@ function fromDraft(seq: SequenceDraft): FollowUpSequence {
 }
 
 export function FollowUpSettings({ agentId, config }: { agentId: string; config: FollowUpConfig }) {
+  const v = useVocabulary();
   const [saved, setSaved] = useState(() => JSON.stringify({ noReply: fromDraft(toDraft(config.noReply)), declined: fromDraft(toDraft(config.declined)), window: config.window }));
   const [activeSequence, setActiveSequence] = useState<FollowUpSequenceKey>("noReply");
   const [state, formAction, pending] = useActionState(async (prev: Awaited<ReturnType<typeof saveFollowUpConfigAction>> | null, data: FormData) => {
@@ -288,7 +290,7 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
               {seq.steps.length >= MAX_FOLLOWUP_STEPS ? (
                 <p className="text-sm text-neutral panel:text-white/50">
                   Máximo de {MAX_FOLLOWUP_STEPS} mensagens por esteira — o contato não respondeu
-                  nenhuma das anteriores, e cada uma a mais é mais uma chance de a clínica ser marcada
+                  nenhuma das anteriores, e cada uma a mais é mais uma chance de a {v.business} ser marcada
                   como spam.
                 </p>
               ) : (
