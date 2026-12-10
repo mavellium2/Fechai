@@ -31,6 +31,18 @@ Use como `AUDIT_ANCHOR` o valor `SEQUENCIA:HASH` do campo `ancora` de uma verifi
 
 O verificador recalcula os selos, confere as posições, os vínculos entre eventos, a âncora fornecida e os três gatilhos. Sai com código `0` se a trilha selada estiver íntegra, `1` se detectar inconsistências e `2` em erro de uso, conexão ou instalação. Use os códigos na monitoração do ambiente. As saídas contêm contagens e hashes. Perder eventos no final da cadeia pode deixar uma cadeia internamente válida. A comparação com a âncora externa é o que detecta a perda de um trecho já conferido.
 
+## Conferir a credencial de execução
+
+Use a `DATABASE_URL` do próprio web ou worker em cada verificação. Conecte diretamente com a credencial de execução, sem assumir o papel a partir de uma sessão administrativa. Este modo do comando consulta somente o catálogo do PostgreSQL 16 ou posterior.
+
+```bash
+npx tsx scripts/verifica-integridade-auditoria.ts --papel-execucao
+```
+
+O JSON confirma leitura e inserção e indica permissões para alterar linhas, excluir, truncar, mexer nas proteções ou ignorar gatilhos. A conferência abrange permissões herdadas, `UPDATE` por coluna, papéis alcançáveis com `SET ROLE`, proprietários dos objetos da trilha e o parâmetro `session_replication_role`. Saída `0` indica os privilégios exigidos. Saída `1` indica ao menos uma divergência. Erro de configuração ou de conexão retorna `2`. O resultado pode ser guardado sem copiar dados da trilha. [Verificação de privilégios do PostgreSQL](https://www.postgresql.org/docs/16/functions-info.html#FUNCTIONS-INFO-ACCESS-TABLE)
+
+O Compose do repositório usa `POSTGRES_USER` tanto para inicializar o banco quanto para conectar o web e o worker. Confira o ambiente efetivo e separe a credencial de execução antes de tratar a proteção como verificada. Use o comando de âncora em uma conferência separada.
+
 ## Restauração e guarda
 
 Restaure em uma base vazia, preservando a ordem de schema inicial, dados e objetos pós-dados do backup. Preserve os campos do selo copiados. Confira se as funções e os gatilhos foram restaurados e valide a última âncora esperada antes de reabrir os escritores. A restauração em uma tabela com o gatilho de inclusão ativo recalcularia os selos durante a carga.

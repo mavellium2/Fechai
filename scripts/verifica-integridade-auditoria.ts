@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { parseArgs } from "node:util";
 import { prisma } from "../src/lib/prisma";
+import { verifyAuditRuntimeRole } from "./audit-runtime-role";
 
 type IntegrityResult = {
   ok: boolean;
@@ -11,12 +12,14 @@ type IntegrityResult = {
   invalid_count: bigint;
 };
 
-const usage = "Uso: npx tsx scripts/verifica-integridade-auditoria.ts [--ancora SEQUENCIA:HASH]";
+const usage = "Uso: npx tsx scripts/verifica-integridade-auditoria.ts [--ancora SEQUENCIA:HASH | --papel-execucao]";
 
 async function main(): Promise<number> {
-  let args: { ancora?: string; help?: boolean };
+  let args: { ancora?: string; "papel-execucao"?: boolean; help?: boolean };
   try {
-    args = parseArgs({ options: { ancora: { type: "string" }, help: { type: "boolean", short: "h" } } }).values;
+    args = parseArgs({
+      options: { ancora: { type: "string" }, "papel-execucao": { type: "boolean" }, help: { type: "boolean", short: "h" } },
+    }).values;
   } catch {
     console.error(usage);
     return 2;
@@ -24,6 +27,15 @@ async function main(): Promise<number> {
   if (args.help) {
     console.log(usage);
     return 0;
+  }
+  if (args["papel-execucao"]) {
+    if (args.ancora !== undefined) {
+      console.error(usage);
+      return 2;
+    }
+    const permissions = await verifyAuditRuntimeRole(prisma);
+    console.log(JSON.stringify({ execucao: permissions }));
+    return permissions.ok ? 0 : 1;
   }
 
   const match = args.ancora?.match(/^([1-9][0-9]{0,18}):([a-f0-9]{64})$/);

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { verifyAuditRuntimeRole } from "../scripts/audit-runtime-role";
 
 const testUrl = process.env.AUDIT_INTEGRITY_TEST_DATABASE_URL?.trim();
 const fixtureRollback = new Error("rollback do ensaio de integridade");
@@ -126,5 +127,52 @@ describe.skipIf(!testUrl)("proteções da trilha no PostgreSQL descartável", ()
       await tx.$executeRaw`ALTER TABLE public."AuditLog" DISABLE TRIGGER audit_log_append_only_rows`;
     })).rejects.toMatchObject({ meta: { code: "42501" } });
     expect(await db.auditLog.findUnique({ where: { id: record.id } })).toBeNull();
+  });
+
+  it("valida o papel de execução e detecta concessões por coluna e por papel assumível", async () => {
+    await expect(db.$transaction(async (tx) => {
+      await tx.$executeRaw`CREATE ROLE fechai_audit_verify_runtime NOLOGIN`;
+      await tx.$executeRaw`CREATE ROLE fechai_audit_verify_editor NOLOGIN`;
+      await tx.$executeRaw`GRANT USAGE ON SCHEMA public TO fechai_audit_verify_runtime`;
+      await tx.$executeRaw`GRANT SELECT, INSERT ON TABLE public."AuditLog" TO fechai_audit_verify_runtime`;
+
+      await tx.$executeRaw`SET LOCAL ROLE fechai_audit_verify_runtime`;
+      expect(await verifyAuditRuntimeRole(tx)).toMatchObject({ papelDireto: false, ok: false });
+      await tx.$executeRaw`SET LOCAL ROLE NONE`;
+
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION fechai_audit_verify_runtime`;
+      expect(await verifyAuditRuntimeRole(tx)).toMatchObject({
+        papelDireto: true,
+        leitura: true,
+        insercao: true,
+        podeAtualizar: false,
+        podeExcluir: false,
+        podeTruncar: false,
+        podeAlterarProtecao: false,
+        podeIgnorarGatilhos: false,
+        ok: true,
+      });
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION DEFAULT`;
+
+      await tx.$executeRaw`GRANT UPDATE ("event") ON TABLE public."AuditLog" TO fechai_audit_verify_runtime`;
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION fechai_audit_verify_runtime`;
+      expect(await verifyAuditRuntimeRole(tx)).toMatchObject({ podeAtualizar: true, ok: false });
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION DEFAULT`;
+
+      await tx.$executeRaw`REVOKE UPDATE ("event") ON TABLE public."AuditLog" FROM fechai_audit_verify_runtime`;
+      await tx.$executeRaw`GRANT TRUNCATE ON TABLE public."AuditLog" TO fechai_audit_verify_editor`;
+      await tx.$executeRaw`GRANT fechai_audit_verify_editor TO fechai_audit_verify_runtime WITH INHERIT FALSE`;
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION fechai_audit_verify_runtime`;
+      expect(await tx.$queryRaw`SELECT pg_catalog.has_table_privilege('public."AuditLog"', 'TRUNCATE') AS pode_truncar`)
+        .toEqual([{ pode_truncar: false }]);
+      expect(await verifyAuditRuntimeRole(tx)).toMatchObject({ podeAtualizar: false, podeTruncar: true, ok: false });
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION DEFAULT`;
+
+      await tx.$executeRaw`REVOKE fechai_audit_verify_editor FROM fechai_audit_verify_runtime`;
+      await tx.$executeRaw`GRANT SET ON PARAMETER session_replication_role TO fechai_audit_verify_runtime`;
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION fechai_audit_verify_runtime`;
+      expect(await verifyAuditRuntimeRole(tx)).toMatchObject({ podeTruncar: false, podeIgnorarGatilhos: true, ok: false });
+      throw fixtureRollback;
+    })).rejects.toThrow(fixtureRollback.message);
   });
 });

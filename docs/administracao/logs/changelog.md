@@ -1,5 +1,9 @@
 # Logs de auditoria — Histórico
 
+## 2026-12-10 — Verificação do papel de execução
+
+O modo `--papel-execucao` confere as permissões do web e do worker na trilha, incluindo concessões por coluna e papéis assumíveis. [Verificação da credencial](integridade.md#conferir-a-credencial-de-execução)
+
 ## 2026-12-07 — Proteção da trilha no PostgreSQL
 
 O SEG-09 adicionou gatilhos de proteção e selagem para ativação após a publicação do aplicativo compatível. O verificador read-only recalcula a cadeia dos novos eventos e confere uma âncora externa quando informada. [Ativação e verificação](integridade.md)
