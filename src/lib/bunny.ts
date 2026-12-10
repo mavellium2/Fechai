@@ -25,6 +25,10 @@ export function isBunnyConfigured(): boolean {
   return readConfig() !== null;
 }
 
+export function isPrivateBunnyAudioConfigured(): boolean {
+  return readAudioConfig() !== null;
+}
+
 /**
  * Caminho pronto para entrar numa URL. Partes do caminho vêm de ids que chegam
  * na requisição: `..`, `?` ou `#` não podem levar a chamada (que carrega a chave

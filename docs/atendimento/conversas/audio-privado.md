@@ -12,6 +12,18 @@ O áudio usado como material de campanha e a amostra enviada para clonar a voz d
 
 ## Migrar o acervo público existente
 
+O comando trabalha com uma conta por vez. Informe o ID interno da conta e use as configurações do ambiente escolhido. O inventário inicial lista apenas contagens. Ele faz leituras do banco e usa `BUNNY_PULL_ZONE` para reconhecer os caminhos legados.
+
+```sh
+npm run audio:migrar-legado -- --conta ID_DA_CONTA
+npm run audio:migrar-legado -- --conta ID_DA_CONTA --verificar
+npm run audio:migrar-legado -- --conta ID_DA_CONTA --copiar
+```
+
+`--verificar` lê as duas origens autenticadas e compara tamanho e SHA-256. `--copiar` grava na origem privada quando a leitura do destino retorna `404` e relê o arquivo antes de contar a cópia como concluída. Rode uma cópia por vez na conta após encerrar os gravadores antigos. A cópia aceita até 64 MiB por arquivo e preserva objetos privados divergentes para revisão. As referências no banco, o bloqueio público, o purge e a remoção da origem antiga seguem os passos abaixo.
+
+A saída informa `references` (referências lidas), `objects` (caminhos únicos), `duplicates` e `invalid`. Os modos com acesso à Bunny informam ainda `matching`, `copyPending`, `copied`, `sourceMissing`, `conflicts` e `failures`. Qualquer pendência retorna código de saída 1. Objetos sem referência no banco exigem comparação com o inventário autenticado do storage. Guarde a evidência antes de remover a origem legada, pois a comparação depende dos dois arquivos.
+
 1. Monte um inventário em leitura, com acesso operacional restrito. No banco, consulte `Message.audioUrl` junto de `Conversation.tenantId` e `SatisfactionSurvey.commentAudioUrl` junto da conversa e da conta. Separe URLs no domínio `BUNNY_PULL_ZONE` com caminho `voz/<conta>/<conversa>/<arquivo>`, valide os dois IDs contra o registro e deduplique por caminho. Compare com a listagem autenticada de `voz/` na zona antiga para localizar referências sem arquivo e arquivos sem referência. Não inclua URLs de registros reais em tickets ou logs. Preserve a lista apenas pelo tempo da operação.
 2. Aplique uma regra de bloqueio do caminho `/voz/` na Pull Zone antiga, incluindo seus nomes de domínio alternativos. Depois de verificar a regra em uma amostra, invalide o cache desse prefixo. A rota do painel já lê o arquivo legado pela API autenticada da origem e continua funcionando mesmo com a entrega pública bloqueada.
 3. Para cada objeto válido, baixe os bytes da **origem antiga** com a credencial da zona e suba na **origem privada** com o mesmo caminho, incluindo os diretórios. Em caso de reexecução, compare o SHA-256 antes de sobrescrever. Confirme existência, tamanho e SHA-256 por leitura da origem privada. Use somente área de trabalho com acesso restrito para arquivos temporários e apague as cópias temporárias ao terminar.

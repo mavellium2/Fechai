@@ -51,6 +51,17 @@ function storedAudioPath(reference: string) {
   }
 }
 
+export function resolveVoiceObject(input: {
+  reference: string;
+  tenantId: string;
+  conversationId: string;
+}) {
+  const path = storedAudioPath(input.reference);
+  const object = path?.match(/^voz\/([\w-]+)\/([\w-]+)\/[\w-]+\.(m4a|mp3|wav|webm|ogg)$/);
+  if (!path || !object || object[1] !== input.tenantId || object[2] !== input.conversationId) return null;
+  return { path, mime: AUDIO_TYPES[object[3] as keyof typeof AUDIO_TYPES] };
+}
+
 export async function readVoiceMessage(input: {
   reference: string;
   tenantId: string;
@@ -58,11 +69,10 @@ export async function readVoiceMessage(input: {
   range: string | null;
   signal: AbortSignal;
 }) {
-  const { reference, tenantId, conversationId, range, signal } = input;
-  const path = storedAudioPath(reference);
-  const object = path?.match(/^voz\/([\w-]+)\/([\w-]+)\/[\w-]+\.(m4a|mp3|wav|webm|ogg)$/);
-  if (!path || !object || object[1] !== tenantId || object[2] !== conversationId) return null;
-  const mime = AUDIO_TYPES[object[3] as keyof typeof AUDIO_TYPES];
+  const { reference, range, signal } = input;
+  const object = resolveVoiceObject(input);
+  if (!object) return null;
+  const { path, mime } = object;
 
   let upstream = await readBunnyAudio(path, "private", range, signal);
   // Durante a cópia, o mesmo caminho pode existir só na zona original. Leia a
