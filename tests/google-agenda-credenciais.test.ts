@@ -48,6 +48,8 @@ describe("Credenciais do Google Agenda", () => {
     await connectGoogleCalendar(integration.tenantId, "codigo");
     const { create, update } = mocks.upsert.mock.calls[0][0];
     expect(create).toMatchObject({ tenantId: integration.tenantId, accountEmail: "agenda@example.test" });
+    expect(decryptSecret(create.accessToken)).toBe("acesso");
+    expect(decryptSecret(create.refreshToken)).toBe("renovacao");
     expect(update.accessToken).not.toBe("acesso");
     expect(update.refreshToken).not.toBe("renovacao");
     expect(decryptSecret(update.accessToken)).toBe("acesso");
