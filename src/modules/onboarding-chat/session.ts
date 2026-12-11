@@ -8,7 +8,7 @@ import { WELCOME_CHOICES } from "./discovery";
 import type { ChatOptions } from "./tools";
 
 /** Só a Fase 1 por enquanto: o roteiro existe apenas para clínica odontológica. */
-export const chatOnboardingEnabled = () => process.env.ONBOARDING_CHAT === "1";
+export const chatOnboardingEnabled = () => process.env.ONBOARDING_CHAT !== "0";
 
 export type ChatMessage = { id: string; role: "user" | "assistant"; content: string; options: ChatOptions | null };
 

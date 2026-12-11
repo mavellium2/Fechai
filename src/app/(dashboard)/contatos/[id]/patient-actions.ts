@@ -26,7 +26,7 @@ export async function savePatientMark(patientId: string, field: "sex" | "relatio
   const options = field === "sex" ? SEXES : field === "relation" ? PATIENT_RELATIONS : null;
   if (typeof patientId !== "string" || typeof value !== "string" || !options || !listed(value, options)) return { ok: false, error: "Escolha uma opção da lista." };
   const { count } = await prisma.patient.updateMany({
-    where: { id: patientId, tenantId, ...(scope && { lead: leadWhereForUnits(scope) }) }, data: { [field]: value || null },
+    where: { id: patientId, tenantId, ...(scope && { lead: leadWhereForUnits(scope) }) }, data: field === "sex" ? { sex: value || null } : { relation: value || null },
   });
   if (!count) return { ok: false, error: "Paciente não encontrado." };
   revalidatePath("/contatos/[id]", "page");

@@ -1,6 +1,6 @@
 # Onboarding conversacional
 
-O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SDD](../../../docs/SDD/onboarding-conversacional.md). Está desligado por padrão (`ONBOARDING_CHAT=1`), só para clínica odontológica.
+O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SDD](../../../docs/SDD/onboarding-conversacional.md). Está ligado por padrão para clínica odontológica; `ONBOARDING_CHAT=0` volta ao wizard.
 
 | Onde | O quê |
 | --- | --- |

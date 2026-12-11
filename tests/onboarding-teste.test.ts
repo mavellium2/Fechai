@@ -93,7 +93,7 @@ beforeEach(() => {
 
 describe("rotas do teste", () => {
   it("exigem a chave, a permissão, o status de teste e respeitam o limite", async () => {
-    process.env.ONBOARDING_CHAT = "";
+    process.env.ONBOARDING_CHAT = "0";
     expect((await send(body({ text: "oi" }))).status).toBe(404);
     process.env.ONBOARDING_CHAT = "1";
 

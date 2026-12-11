@@ -452,3 +452,6 @@ Entregues atrás da mesma chave. Detalhes em [onboarding-chat](../../src/modules
 - Sem "modo de início": o agente responde a qualquer hora.
 - As fontes são lidas na própria requisição, sem job; sem planilha, subpáginas ou guarda do arquivo.
 - O follow-up não é ligado pela ficha.
+
+### Ligado por padrão (11 dez. 2026)
+O chat passa a valer sem configuração. Onde o texto acima diz `ONBOARDING_CHAT=1`, hoje só `ONBOARDING_CHAT=0` desliga.

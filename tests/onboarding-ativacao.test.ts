@@ -47,7 +47,7 @@ vi.mock("@/modules/whatsapp/instances", async (original) => ({
   listWhatsappChannels: vi.fn(async () => db.channels),
 }));
 vi.mock("@/modules/onboarding-chat/session", () => ({
-  chatOnboardingEnabled: () => process.env.ONBOARDING_CHAT === "1",
+  chatOnboardingEnabled: () => process.env.ONBOARDING_CHAT !== "0",
   toChatMessage: (m: object) => m,
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ allowed: true })) }));
@@ -95,7 +95,7 @@ beforeEach(() => {
 
 describe("porteira da rota", () => {
   it("some com a chave desligada e recusa quem não gerencia a conta", async () => {
-    vi.stubEnv("ONBOARDING_CHAT", "");
+    vi.stubEnv("ONBOARDING_CHAT", "0");
     expect((await post("activate")).status).toBe(404);
     vi.stubEnv("ONBOARDING_CHAT", "1");
     db.permission = false;
