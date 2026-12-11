@@ -86,7 +86,7 @@ describe.skipIf(!testUrl)("quadro com funis no PostgreSQL", () => {
     const other = await account();
     expect(await service.moveOpportunity({ ...move, tenantId: other.tenantId })).toEqual({ status: "not_found" });
     expect((await service.moveOpportunity({ ...move, pause: { reason: "price", note: "Vai juntar", nextContactOn: "2099-03-10" } })).status).toBe("moved");
-    expect(await service.moveOpportunity({ ...move, stageId: (await a.column("talking")).id })).toEqual({ status: "conflict" });
+    expect(await service.moveOpportunity({ ...move, stageId: (await a.column("with_ai")).id })).toEqual({ status: "conflict" });
     expect(await a.current(person.id)).toMatchObject({ lossReason: "price", lossNote: "Vai juntar" });
     expect(await a.leadKind(person.id)).toBe("lost");
     const task = await prisma.leadTask.findFirstOrThrow({ where: { tenantId: a.tenantId, leadId: person.id } });
@@ -120,7 +120,7 @@ describe.skipIf(!testUrl)("quadro com funis no PostgreSQL", () => {
     expect(list.cards).toEqual([]);
 
     await moveLeadToStage(a.tenantId, person.id, "ai", "ai", { reason: "agent_reply", key: randomUUID() });
-    expect((await a.current(person.id)).stage.systemKey).toBe("talking");
+    expect((await a.current(person.id)).stage.systemKey).toBe("with_ai");
     const appointment = await prisma.appointment.create({ data: { tenantId: a.tenantId, leadId: person.id, title: "Avaliação", startsAt: new Date(Date.now() - 7_200_000), endsAt: new Date(Date.now() - 3_600_000) } });
     await moveLeadToStage(a.tenantId, null, "scheduled", "system", { reason: "appointment_booked", key: randomUUID(), appointmentId: appointment.id });
     expect((await a.current(person.id)).stage.systemKey).toBe("scheduled");
@@ -138,7 +138,7 @@ describe.skipIf(!testUrl)("quadro com funis no PostgreSQL", () => {
     await migration.applyFunnelMigration(a.tenantId);
     await migration.setFunnelBoard(a.tenantId, true);
     const actor = { tenantId: a.tenantId, userId: a.userId };
-    const talking = await a.column("talking");
+    const talking = await a.column("with_ai");
     expect(await editCrmStages(actor, { intent: "archive", stageId: talking.id, destinationId: "" }, "first_visit")).toBe("system_stage");
     expect(await editCrmStages(actor, { intent: "create", name: "Aguardando convênio" }, "first_visit")).toBe("changed");
     const extra = await prisma.pipelineStage.findFirstOrThrow({ where: { tenantId: a.tenantId, name: "Aguardando convênio" } });

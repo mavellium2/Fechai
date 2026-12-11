@@ -101,6 +101,7 @@ export async function readTargets(db: Db, tenantId: string, now: Date, leadIds?:
     if (stage.systemKey && !stage.systemKey.startsWith(EXTRA_PREFIX)) byName.set(stageNameKey(stage.name), stage.systemKey);
   }
 
+  byName.set(stageNameKey("Em conversa"), "with_ai");
   const targets: Target[] = [];
   let skipped = 0;
   for (const lead of leads) {

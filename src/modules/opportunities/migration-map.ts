@@ -7,13 +7,13 @@ import { IDLE_LOSS_KEY } from "@/modules/lead-insights/categories";
  */
 
 export type TargetColumn =
-  | "new_interest" | "talking" | "scheduled" | "no_show" | "attended" | "starting_treatment" | "resume_later";
+  | "new_interest" | "with_ai" | "waiting_team" | "with_team" | "scheduled" | "no_show" | "attended" | "starting_treatment" | "resume_later";
 
 const BY_KIND: Record<CrmStageKind, TargetColumn> = {
   new: "new_interest",
-  ai: "talking",
-  waiting_human: "talking",
-  human: "talking",
+  ai: "with_ai",
+  waiting_human: "waiting_team",
+  human: "with_team",
   scheduled: "scheduled",
   attended: "attended",
   won: "starting_treatment",
@@ -55,9 +55,9 @@ export function lossReasonFor(key: string | null | undefined): LossReason {
 }
 
 /** Etapa do CRM atual que corresponde à coluna; é ela que alimenta os relatórios. */
-export function leadKindFor(column: string | null, attendance: "ai" | "waiting_human" | "human"): CrmStageKind | null {
+export function leadKindFor(column: string | null): CrmStageKind | null {
   const kinds: Record<TargetColumn | "quote_sent", CrmStageKind> = {
-    new_interest: "new", talking: attendance, scheduled: "scheduled", no_show: "scheduled",
+    new_interest: "new", with_ai: "ai", waiting_team: "waiting_human", with_team: "human", scheduled: "scheduled", no_show: "scheduled",
     attended: "attended", quote_sent: "attended", starting_treatment: "won", resume_later: "lost",
   };
   return column && column in kinds ? kinds[column as keyof typeof kinds] : null;
@@ -65,18 +65,23 @@ export function leadKindFor(column: string | null, attendance: "ai" | "waiting_h
 
 export type FunnelEvent = "new" | "ai" | "waiting_human" | "human" | "scheduled" | "attended" | "won" | "lost" | "booking_canceled" | "no_show" | "quote_sent";
 
-const BEFORE_BOOKING = ["new_interest", "talking"];
+/** As três colunas de atendimento: quem conversa com o contato agora. */
+export const ATTENDANCE_COLUMNS = ["with_ai", "waiting_team", "with_team"] as const;
+export type AttendanceColumn = (typeof ATTENDANCE_COLUMNS)[number];
+export const isAttendanceColumn = (column: string | null): column is AttendanceColumn => ATTENDANCE_COLUMNS.includes(column as AttendanceColumn);
+const BEFORE_BOOKING = ["new_interest", ...ATTENDANCE_COLUMNS];
 
 /**
  * Para onde um acontecimento do atendimento ou da agenda leva a primeira
  * avaliação. Só avança: quem a equipe já levou adiante não volta sozinho, e
- * trocar entre IA e pessoa não muda a coluna depois de "Em conversa".
+ * a conversa muda de coluna de atendimento conforme quem atende.
  */
 export function followColumn(current: string | null, event: FunnelEvent): TargetColumn | "quote_sent" | null {
   if (!current) return event === "scheduled" ? "scheduled" : null;
   switch (event) {
-    case "ai": case "waiting_human": case "human":
-      return current === "new_interest" ? "talking" : null;
+    case "ai": return current === "new_interest" || isAttendanceColumn(current) ? "with_ai" : null;
+    case "waiting_human": return current === "new_interest" || isAttendanceColumn(current) ? "waiting_team" : null;
+    case "human": return current === "new_interest" || isAttendanceColumn(current) ? "with_team" : null;
     case "scheduled":
       return [...BEFORE_BOOKING, "no_show", "resume_later"].includes(current) ? "scheduled" : null;
     case "attended":
@@ -84,7 +89,7 @@ export function followColumn(current: string | null, event: FunnelEvent): Target
     case "no_show":
       return current === "scheduled" ? "no_show" : null;
     case "booking_canceled":
-      return current === "scheduled" ? "talking" : null;
+      return current === "scheduled" ? "with_ai" : null;
     case "quote_sent":
       return [...BEFORE_BOOKING, "scheduled", "no_show", "attended"].includes(current) ? "quote_sent" : null;
     case "won":

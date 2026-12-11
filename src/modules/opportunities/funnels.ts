@@ -29,7 +29,9 @@ export const DENTAL_FUNNELS: FunnelSeed[] = [
     key: "first_visit", kind: "first_visit", name: "Primeira avaliação",
     stages: [
       open("new_interest", "Novo interesse", GRAY),
-      open("talking", "Em conversa", IRIS),
+      open("with_ai", "Atendimento com a IA", IRIS),
+      open("waiting_team", "Aguardando a equipe", AMBER),
+      open("with_team", "Atendimento com a equipe", BLUE),
       open("scheduled", "Avaliação agendada", CYAN),
       open("no_show", "Faltou", AMBER),
       open("attended", "Compareceu", GREEN),

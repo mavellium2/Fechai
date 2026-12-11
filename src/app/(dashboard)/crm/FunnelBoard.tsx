@@ -1,5 +1,6 @@
 "use client";
 
+import { isAttendanceColumn } from "@/modules/opportunities/migration-map";
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, GripVertical, LoaderCircle, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
@@ -53,7 +54,7 @@ function Attendance({ card, column, now, sla, canAttend }: {
     : situation === "waiting" ? "Aguardando a equipe"
       : situation === "human" ? attendant ?? "Equipe atendendo" : "Atendimento encerrado";
   const tone = situation === "waiting" ? "border-warn/50 bg-warn/15" : "border-ink/10 bg-ink/5 panel:border-white/10 panel:bg-white/10";
-  const switchable = column.systemKey === "talking" || situation === "waiting" || situation === "human";
+  const switchable = isAttendanceColumn(column.systemKey) || situation === "waiting" || situation === "human";
   return (
     <div className="mt-2 space-y-2">
       <p className={`inline-flex max-w-full items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs [overflow-wrap:anywhere] ${tone}`}>

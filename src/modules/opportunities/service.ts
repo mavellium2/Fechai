@@ -8,7 +8,8 @@ import { CRM_TASK_MAX, CRM_TIME_ZONE } from "@/modules/crm/board-filters";
 import { teamMemberWhere } from "@/modules/team/members";
 import { dayKeyInZone, parseLocalDateTime } from "@/modules/scheduling/time";
 import { isCalendarDate } from "@/lib/calendar-date";
-import { leadKindFor } from "./migration-map";
+import { attendanceColumn } from "./attendance";
+import { isAttendanceColumn, leadKindFor } from "./migration-map";
 import { LOSS_REASON_LABELS, OPPORTUNITY_NOTE_MAX } from "./labels";
 
 type Db = Prisma.TransactionClient;
@@ -55,8 +56,20 @@ export async function moveOpportunity({ tenantId, userId, opportunityId, expecte
     const from = opportunity.stage;
     if (from.id === stageId) return { status: "unchanged" };
     if (from.id !== expectedStageId) return { status: "conflict" };
-    const to = await db.pipelineStage.findFirst({ where: { id: stageId, tenantId, pipelineId: from.pipelineId, archivedAt: null }, select: stageSelect });
+    let to = await db.pipelineStage.findFirst({ where: { id: stageId, tenantId, pipelineId: from.pipelineId, archivedAt: null }, select: stageSelect });
     if (!to) return { status: "not_found" };
+    // Quem atende não muda arrastando: a coluna de atendimento segue a conversa.
+    if (from.pipeline.key === "first_visit" && isAttendanceColumn(to.systemKey)) {
+      const conversation = (await db.opportunity.findFirst({
+        where: { id: opportunity.id, tenantId },
+        select: { lead: { select: { conversation: { select: { needsHuman: true, agentPaused: true, assignedUserId: true, closedAt: true } } } } },
+      }))?.lead.conversation;
+      const real = attendanceColumn(conversation);
+      if (real && real !== to.systemKey) {
+        to = await db.pipelineStage.findFirst({ where: { tenantId, pipelineId: from.pipelineId, systemKey: real, archivedAt: null }, select: stageSelect }) ?? to;
+      }
+      if (to.id === from.id) return { status: "unchanged" };
+    }
 
     const paused = to.outcome === "lost";
     const note = pause?.note.trim() ?? "";
@@ -110,10 +123,7 @@ async function syncLeadStage(db: Db, input: {
     select: { stageId: true, updatedAt: true, conversation: { select: { needsHuman: true, agentPaused: true, assignedUserId: true } } },
   });
   if (!lead) return;
-  const conversation = lead.conversation;
-  const attendance = conversation?.needsHuman && !conversation.assignedUserId ? "waiting_human"
-    : conversation?.assignedUserId || conversation?.agentPaused ? "human" : "ai";
-  const kind = leadKindFor(input.column, attendance);
+  const kind = leadKindFor(input.column);
   if (!kind) return;
   const stage = await db.pipelineStage.findFirst({ where: { tenantId, kind, archivedAt: null, pipeline: { key: DEFAULT_PIPELINE_KEY } }, select: { id: true } });
   if (!stage) return;
