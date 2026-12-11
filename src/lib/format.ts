@@ -76,6 +76,11 @@ export function formatBRL(cents: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 }
 
+/** Para resumos: sem centavos. */
+export function formatBRLWhole(cents: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(cents / 100);
+}
+
 /**
  * Início do dia ("meia-noite") no fuso do painel, como instante UTC.
  *
@@ -141,6 +146,16 @@ export function waLink(phone: string) {
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 10) return null;
   return `https://wa.me/${digits}`;
+}
+
+/**
+ * Nome vindo de importação todo em minúsculas, só para exibir: "ana de souza" →
+ * "Ana de Souza". Quem já tem alguma maiúscula fica como está.
+ */
+export function displayName(name: string) {
+  if (name !== name.toLocaleLowerCase("pt-BR")) return name;
+  return name.replace(/\S+/g, (word, at) =>
+    at > 0 && /^(d[aeo]s?|e)$/.test(word) ? word : word.charAt(0).toLocaleUpperCase("pt-BR") + word.slice(1));
 }
 
 /** Iniciais para o avatar: primeira letra do primeiro e do último nome. */

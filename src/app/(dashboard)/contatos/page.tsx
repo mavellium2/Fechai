@@ -1,6 +1,7 @@
+import { CONTACT_TYPES } from "@/modules/contacts/types";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { UsersRound, UserPlus, UserRound, MessageSquare, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, UsersRound, UserPlus, MessageSquare, Plus } from "lucide-react";
 import { requirePagePermission } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -15,13 +16,11 @@ import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { ContactSearchForm } from "@/components/ui/contact-search-form";
 import { SendMessageDialog, type ContactRef } from "./SendMessageDialog";
-import { EditContactDialog } from "./EditContactDialog";
 import { contactStatus } from "@/modules/contacts/status";
-import { contactProfileData } from "@/modules/crm/contact-profile";
 import { conversationWhereForUnits, memberUnitScope } from "@/modules/units/units";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { dateTimeLabel } from "@/lib/format";
-import { CONTACT_TABS, loadContactList, RECENT_DAYS, type ContactListRow, type ContactTab } from "@/modules/contacts/list";
+import { dateTimeLabel, displayName, formatBRLWhole, phoneLabel } from "@/lib/format";
+import { CONTACT_TABS, loadContactList, RECENT_DAYS, VALUE_ORDERS, type ContactListRow, type ContactTab } from "@/modules/contacts/list";
 import { inVocabulary } from "@/modules/contacts/labels";
 import { vocabularyOf } from "@/lib/vocabulary";
 import { channelLabel } from "@/modules/contacts/next-contact";
@@ -33,7 +32,7 @@ const NAME_LINK = "rounded-control font-display text-sm font-semibold text-ink u
 
 function NewContactLink({ label = "Novo contato" }: { label?: string }) {
   return (
-    <ButtonLink size="sm" variant="soft" href="/contatos/novo">
+    <ButtonLink size="sm" variant="cta" className="text-ink" href="/contatos/novo">
       <Plus size={16} aria-hidden />
       {label}
     </ButtonLink>
@@ -52,7 +51,19 @@ function relativeTime(date: Date): string {
   return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
-type Params = { q?: string; aba?: string; passo?: string };
+const SITUATION_DOT = {
+  lead: "bg-iris",
+  patient_active: "bg-success",
+  patient_inactive: "border border-neutral",
+  ex_patient: "border border-neutral",
+} as const;
+
+const STATUS_DOT = { success: "bg-success", iris: "bg-iris", signal: "bg-signal", neutral: "border border-neutral" } as const;
+
+/** Colunas fixas: cabeçalho e linhas usam o mesmo molde, então nada se desloca. */
+const COLUMNS = "@4xl:grid @4xl:grid-cols-[var(--columns)] @4xl:items-center @4xl:gap-4";
+
+type Params = { q?: string; aba?: string; passo?: string; pagina?: string; ordem?: string };
 
 /** Mantém busca e filtros ao trocar um deles. */
 function listHref(params: Params) {
@@ -79,12 +90,16 @@ export default async function ContatosPage({
   const vocabulary = vocabularyOf(tenant?.profile?.niche ?? tenant?.businessSegment);
   const title = vocabulary.contacts;
   const search = (query.q ?? "").trim();
-  const tab: ContactTab = funnels ? CONTACT_TABS.find(({ key }) => key === query.aba)?.key ?? "todos" : "todos";
+  const tab: ContactTab = CONTACT_TABS.find(({ key }) => key === query.aba)?.key ?? "todos";
   const withoutNext = !showCrm ? null : query.passo === "sem" ? "recent" as const : query.passo === "sem-todos" ? "all" as const : null;
-  const filters: Params = { q: search, aba: tab === "todos" ? undefined : tab, passo: withoutNext ? query.passo : undefined };
+  const order = VALUE_ORDERS.find((value) => value === query.ordem) ?? null;
+  const filters: Params = {
+    q: search, aba: tab === "todos" ? undefined : tab, passo: withoutNext ? query.passo : undefined,
+    ordem: order ?? undefined,
+  };
 
   const [list, channels, recentConvs] = await Promise.all([
-    loadContactList({ tenantId, scope, search, showCrm, funnels, tab, withoutNext }),
+    loadContactList({ tenantId, scope, search, showCrm, funnels, tab, withoutNext, page: Number(query.pagina), order }),
     listWhatsappChannels(tenantId),
     // Sugestões: as 3 conversas mais recentes (com número real) para continuar.
     prisma.conversation.findMany({
@@ -98,11 +113,20 @@ export default async function ContatosPage({
     }),
   ]);
 
+  const history = await prisma.clinicorpIntegration.findUnique({
+    where: { tenantId }, select: { patientsFullAt: true, historyDoneAt: true, historyBefore: true },
+  });
+
   // A tela mostra conexões do recorte. O canal efetivo depende do contato.
   const connected = channels.some(
     (c) => (!scope?.ids || scope.ids.includes(c.unitId ?? scope.primaryId))
       && isReadyChannel(c) && getWhatsAppProviderForInstance(c).isConfigured(),
   );
+
+  const showOwner = showCrm || list.rows.some((row) => row.ownerName);
+  const columns = ["minmax(0,1fr)", "9rem", "7rem", "7rem", "7rem", showCrm && "12rem", showOwner && "7rem", "2.25rem"].filter(Boolean).join(" ");
+  // Abas de tipo sem ninguém não ocupam espaço (a aberta continua visível).
+  const tabs = CONTACT_TABS.filter((item) => !("type" in item) || item.key === tab || list.tabCounts[item.key] > 0);
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-4">
@@ -116,9 +140,21 @@ export default async function ContatosPage({
       />
 
       {!connected && (
-        <Alert tone="warn">
-          WhatsApp não conectado. Conecte na tela{" "}
-          <span className="font-mono uppercase">WhatsApp</span> para enviar mensagens.
+        <Alert tone="warn" className="text-ink panel:text-warn">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p>WhatsApp não conectado. Conecte para enviar mensagens.</p>
+            <ButtonLink variant="action" size="sm" href="/whatsapp">
+              <MessageSquare size={14} aria-hidden />
+              Conectar WhatsApp
+            </ButtonLink>
+          </div>
+        </Alert>
+      )}
+
+      {history?.patientsFullAt && !history.historyDoneAt && (
+        <Alert>
+          Importando o histórico antigo do Clinicorp em segundo plano
+          {history.historyBefore ? `. Já lido até ${history.historyBefore.split("-").reverse().join("/")}.` : "."}
         </Alert>
       )}
 
@@ -174,7 +210,7 @@ export default async function ContatosPage({
                       <MessageSquare size={14} aria-hidden />
                       Conversar
                     </ButtonLink>
-                    {canAttend && <SendMessageDialog contact={contact} canSend={connected} />}
+                    {canAttend && connected && <SendMessageDialog contact={contact} canSend />}
                   </div>
                 </Card>
               );
@@ -185,14 +221,11 @@ export default async function ContatosPage({
 
       <Card className="flex min-h-0 flex-col p-0">
         <div className="space-y-3 border-b border-ink/10 p-4 panel:border-white/10">
-          <ContactSearchForm path="/contatos" query={{ q: search, ...(filters.aba && { aba: filters.aba }), ...(filters.passo && { passo: filters.passo }) }} label="Buscar contato por nome ou telefone" />
-          {(funnels || showCrm) && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {funnels ? (
-                <FilterTabs label="Filtrar por situação" accent="signal" active={tab}
-                  options={CONTACT_TABS.map(({ key, label }) => ({ key, label: inVocabulary(label, vocabulary), count: list.tabCounts[key] }))}
-                  href={(key) => listHref({ ...filters, aba: key === "todos" ? undefined : key })} />
-              ) : <span />}
+          <ContactSearchForm path="/contatos" query={{ q: search, ...(filters.aba && { aba: filters.aba }), ...(filters.passo && { passo: filters.passo }), ...(order && { ordem: order }) }} label="Buscar contato por nome ou telefone" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+              <FilterTabs label="Filtrar por tipo de contato" accent="signal" active={tab}
+                options={tabs.map(({ key, label }) => ({ key, label: inVocabulary(label, vocabulary), count: list.tabCounts[key] }))}
+                href={(key) => listHref({ ...filters, aba: key === "todos" ? undefined : key })} />
               {showCrm && (
                 <ButtonLink variant={withoutNext ? "action" : "outline"} size="sm" aria-current={withoutNext ? "true" : undefined}
                   href={listHref({ ...filters, passo: withoutNext ? undefined : "sem" })}>
@@ -201,7 +234,6 @@ export default async function ContatosPage({
                 </ButtonLink>
               )}
             </div>
-          )}
           {withoutNext && (
             <p className="text-xs text-white/60">
               {withoutNext === "recent"
@@ -212,7 +244,7 @@ export default async function ContatosPage({
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <div className="@container min-h-0 flex-1 overflow-y-auto px-2 pb-2" style={{ "--columns": columns } as React.CSSProperties}>
           {list.rows.length === 0 ? (
             filters.aba || filters.passo ? (
               <EmptyState icon={UsersRound} title={withoutNext ? "Ninguém sem próximo passo aqui" : "Ninguém neste filtro"}
@@ -231,90 +263,149 @@ export default async function ContatosPage({
               />
             )
           ) : (
-            <ul className="divide-y divide-ink/5 panel:divide-white/10">
-              {list.rows.map((row) => {
-                const { lead } = row;
-                const status = contactStatus(lead.status);
-                const last = lead.conversation?.messages[0];
-                const summary = lead.conversation?.summary ?? null;
-                const contact: ContactRef = {
-                  id: lead.id,
-                  name: lead.name ?? "",
-                  phone: lead.phone,
-                  isSandbox: lead.isTest,
-                };
-                return (
-                  <li
-                    key={lead.id}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control px-2 py-3 transition-colors hover:bg-ink/[0.03] panel:hover:bg-white/5"
-                  >
-                    <div className="min-w-0 flex-1 basis-64">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`/contatos/${lead.id}`} className={NAME_LINK}>
-                          {lead.name || "Sem nome"}
-                        </Link>
-                        {row.situation
-                          ? <Badge tone={row.situation === "patient_active" ? "success" : "iris"}>{inVocabulary(SITUATION_LABELS[row.situation], vocabulary)}</Badge>
-                          : <Badge tone={status.tone}>{status.label}</Badge>}
-                      </div>
-                      <p className="mt-0.5 font-mono text-micro text-neutral panel:text-white/50">
-                        {lead.phone}
-                        {lead.whatsappName && lead.whatsappName !== lead.name && ` · no WhatsApp: ${lead.whatsappName}`}
-                      </p>
-                      {summary ? (
-                        <p className="mt-1 line-clamp-2 whitespace-pre-line text-sm leading-snug text-neutral panel:text-white/60">
-                          {summary}
+            <>
+              <div className={`sticky top-0 z-20 hidden border-b border-ink/10 bg-white px-2 py-2 text-xs font-medium text-neutral panel:border-white/10 panel:bg-ink panel:text-white/55 ${COLUMNS}`}>
+                <span>Nome</span>
+                <span>Situação</span>
+                <span>Última atividade</span>
+                <SortHeader label="Já aprovou" field="aprovado" order={order} filters={filters} />
+                <SortHeader label="Em aberto" field="aberto" order={order} filters={filters} />
+                {showCrm && <span>Próximo passo</span>}
+                {showOwner && <span>Responsável</span>}
+                <span />
+              </div>
+              <ul className="divide-y divide-ink/5 panel:divide-white/10">
+                {list.rows.map((row) => {
+                  const { lead } = row;
+                  const status = contactStatus(lead.status);
+                  const preview = lead.conversation?.summary || lead.conversation?.messages[0]?.content;
+                  // Nome digitado pela equipe vale como foi escrito.
+                  const name = !lead.name ? "Sem nome" : lead.nameEditedAt ? lead.name : displayName(lead.name);
+                  const contact: ContactRef = {
+                    id: lead.id,
+                    name: lead.name ?? "",
+                    phone: lead.phone,
+                    isSandbox: lead.isTest,
+                  };
+                  return (
+                    <li
+                      key={lead.id}
+                      className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control px-2 py-3 transition-colors hover:bg-ink/[0.03] panel:hover:bg-white/5 ${COLUMNS}`}
+                    >
+                      <div className="min-w-0 basis-full">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {/* O pseudo-elemento estende o link à linha inteira. */}
+                          <Link href={`/contatos/${lead.id}`} className={`${NAME_LINK} after:absolute after:inset-0`}>
+                            {name}
+                          </Link>
+                          {CONTACT_TYPES.filter(({ value }) => lead.types.includes(value)).map(({ value, label }) => <Badge key={value} tone="neutral">{label}</Badge>)}
+                        </div>
+                        <p className="mt-0.5 text-xs tabular-nums text-neutral panel:text-white/60">
+                          {phoneLabel(lead.phone)}
+                          {lead.whatsappName && lead.whatsappName !== lead.name && ` · no WhatsApp: ${lead.whatsappName}`}
                         </p>
-                      ) : (
-                        last && (
-                          <p className="mt-1 truncate text-sm text-neutral panel:text-white/60">
-                            {last.content}
-                          </p>
-                        )
+                        {preview && <p className="mt-1 truncate text-xs text-neutral panel:text-white/50">{preview}</p>}
+                      </div>
+
+                      <p className="flex items-center gap-2 text-sm text-ink panel:text-white/85">
+                        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${row.noHistory ? "border border-neutral" : row.situation ? SITUATION_DOT[row.situation] : STATUS_DOT[status.tone]}`} />
+                        {row.noHistory ? "Sem histórico" : row.situation ? inVocabulary(SITUATION_LABELS[row.situation], vocabulary) : status.label}
+                      </p>
+
+                      <LastActivity lead={lead} />
+
+                      <Money label="Já aprovou" cents={row.approvedCents} />
+                      <Money label="Em aberto" cents={row.openCents} />
+
+                      {showCrm && <NextStep row={row} funnels={funnels} />}
+
+                      {showOwner && (
+                        <p className="min-w-0 truncate text-sm text-neutral panel:text-white/60">
+                          <span className="@4xl:sr-only">Responsável: </span>
+                          {row.ownerName ?? "—"}
+                        </p>
                       )}
-                    </div>
 
-                    <RowFacts row={row} showCrm={showCrm} funnels={funnels} />
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono text-micro text-neutral panel:text-white/40">
-                        {lead.conversation ? relativeTime(lead.conversation.updatedAt) : "—"}
-                      </span>
-                      <ButtonLink variant="ghost" size="sm" href={`/contatos/${lead.id}`} aria-label={`Ver perfil de ${lead.name || lead.phone}`}>
-                        <UserRound size={14} aria-hidden />
-                        Perfil
-                      </ButtonLink>
-                      {canAttend && <EditContactDialog leadId={lead.id} data={contactProfileData(lead,
-                        lead.conversation?.agent?.tenantId === tenantId ? lead.conversation.agent.variableDefinitions : null)} />}
-                      {canAttend && <SendMessageDialog contact={contact} canSend={connected} />}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                      {/* Acima do link da linha, para o clique não abrir o perfil. */}
+                      <div className="relative z-10 ml-auto flex justify-end gap-2">
+                        {canAttend && connected && !lead.isTest && <SendMessageDialog contact={contact} canSend iconOnly />}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
         </div>
+        {list.pages > 1 && (
+          <nav aria-label="Páginas" className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 p-4 panel:border-white/10">
+            <p className="text-xs text-neutral panel:text-white/60">
+              {list.total.toLocaleString("pt-BR")} contatos · página {list.page} de {list.pages}
+            </p>
+            <div className="flex gap-2">
+              {list.page > 1 && <ButtonLink variant="outline" size="sm" href={listHref({ ...filters, pagina: String(list.page - 1) })}>Anterior</ButtonLink>}
+              {list.page < list.pages && <ButtonLink variant="outline" size="sm" href={listHref({ ...filters, pagina: String(list.page + 1) })}>Próxima</ButtonLink>}
+            </div>
+          </nav>
+        )}
       </Card>
     </div>
   );
 }
 
-/** Próximo contato, oportunidades abertas e responsável de cada linha. */
-function RowFacts({ row, showCrm, funnels }: { row: ContactListRow; showCrm: boolean; funnels: boolean }) {
+/** Ordena no servidor; clicar de novo inverte. Em tela estreita o cabeçalho some. */
+function SortHeader({ label, field, order, filters }: { label: string; field: "aprovado" | "aberto"; order: string | null; filters: Params }) {
+  const desc = order === field;
+  const asc = order === `${field}-asc`;
+  const Icon = desc ? ArrowDown : asc ? ArrowUp : ArrowUpDown;
   return (
-    <div className="min-w-0 basis-full space-y-0.5 text-xs text-neutral panel:text-white/60 xl:basis-72">
-      {showCrm && (row.next ? (
+    <Link href={listHref({ ...filters, ordem: desc ? `${field}-asc` : field })} scroll={false}
+      aria-label={`Ordenar por ${label}${desc ? ", do menor para o maior" : ", do maior para o menor"}`}
+      className="flex min-h-11 items-center justify-end gap-1 hover:underline">
+      {label}<Icon size={12} aria-hidden />
+    </Link>
+  );
+}
+
+function Money({ label, cents }: { label: string; cents: number }) {
+  return (
+    <p className="text-sm tabular-nums text-ink panel:text-white/85 @4xl:text-right">
+      <span className="text-xs text-neutral panel:text-white/50 @4xl:sr-only">{label}: </span>
+      {cents ? formatBRLWhole(cents) : <span className="text-neutral panel:text-white/40">—</span>}
+    </p>
+  );
+}
+
+function LastActivity({ lead }: { lead: ContactListRow["lead"] }) {
+  const value = lead.conversation
+    ? { kind: "conversa", when: relativeTime(lead.conversation.updatedAt) }
+    : lead.lastVisitAt
+      ? { kind: "consulta", when: lead.lastVisitAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) }
+      : null;
+  return (
+    <p className="text-sm tabular-nums text-ink panel:text-white/85">
+      {value?.when ?? <span className="text-neutral panel:text-white/40">—</span>}
+      {value && <span className="ml-1 text-xs text-neutral panel:text-white/50 @4xl:ml-0 @4xl:block">{value.kind}</span>}
+    </p>
+  );
+}
+
+/** Próximo contato e oportunidades abertas de cada linha. */
+function NextStep({ row, funnels }: { row: ContactListRow; funnels: boolean }) {
+  const late = row.next && row.next.dueAt < new Date();
+  return (
+    <div className="min-w-0 basis-full space-y-0.5 text-xs text-neutral panel:text-white/60">
+      {row.next ? (
         <p className="line-clamp-2 break-words text-ink panel:text-white">
-          <span className={row.next.dueAt < new Date() ? "text-warn" : undefined}>
-            {dateTimeLabel(row.next.dueAt)}{row.next.dueAt < new Date() && " (atrasado)"}
+          <span className={late ? "font-medium text-danger" : undefined}>
+            {dateTimeLabel(row.next.dueAt)}{late && " (atrasado)"}
           </span>
           {" · "}{channelLabel(row.next.channel)} · {row.next.text}
         </p>
-      ) : <p className={row.missingNext ? "text-warn" : undefined}>{row.missingNext ? "Sem próximo passo" : "Sem contato marcado"}</p>)}
-      <p className="break-words">
-        {funnels && `${row.openOpportunities} oportunidade${row.openOpportunities === 1 ? "" : "s"} aberta${row.openOpportunities === 1 ? "" : "s"} · `}
-        Responsável: {row.ownerName ?? "ninguém"}
-      </p>
+      ) : <p>{row.missingNext ? "Sem próximo passo" : "Sem contato marcado"}</p>}
+      {funnels && row.openOpportunities > 0 && (
+        <p>{row.openOpportunities} oportunidade{row.openOpportunities === 1 ? "" : "s"} aberta{row.openOpportunities === 1 ? "" : "s"}</p>
+      )}
     </div>
   );
 }

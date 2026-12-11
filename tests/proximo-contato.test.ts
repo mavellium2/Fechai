@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const db = vi.hoisted(() => ({ lead: { findMany: vi.fn() }, whatsappBlockedNumber: { findMany: vi.fn() } }));
+const db = vi.hoisted(() => ({ clinicorpRecord: { findMany: async () => [] },
+    lead: { findMany: vi.fn() }, whatsappBlockedNumber: { findMany: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 import { contactsLabel } from "@/modules/contacts/labels";
@@ -60,21 +61,21 @@ describe("sem próximo passo", () => {
   it("conta por situação e filtra pela aba", async () => {
     const list = await query({ tab: "ativos" });
     expect(ids(list)).toEqual(["8"]);
-    expect(list.tabCounts).toEqual({ todos: 8, leads: 6, ativos: 1, inativos: 1 });
+    expect(list.tabCounts).toEqual({ todos: 8, leads: 6, ativos: 1, inativos: 1, influenciadores: 0, parceiros: 0, fornecedores: 0 });
   });
 
-  it("sem CRM não mostra próximo contato; sem funis não separa por situação", async () => {
+  it("sem CRM não mostra próximo contato; sem funis só mostra a situação de quem é paciente", async () => {
     const withoutCrm = await query({ showCrm: false, funnels: false, withoutNext: "all" });
     expect(withoutCrm.rows).toHaveLength(8);
     expect(withoutCrm.rows[1]).toMatchObject({ next: null, missingNext: false, situation: null });
     expect(db.whatsappBlockedNumber.findMany).not.toHaveBeenCalled();
-    expect((await query({ funnels: false, tab: "ativos" })).rows).toHaveLength(8);
+    expect(ids(await query({ funnels: false, tab: "ativos" }))).toEqual(["8"]);
   });
 });
 
 describe("rótulos", () => {
-  it("chama de Pacientes só na odontologia", () => {
-    expect(contactsLabel("odontologia")).toBe("Pacientes");
+  it("chama de Contatos na odontologia, onde há paciente e quem não é", () => {
+    expect(contactsLabel("odontologia")).toBe("Contatos");
     expect(contactsLabel(null)).toBe("Contatos");
     expect(contactsLabel("imobiliaria")).toBe("Clientes");
     expect(contactsLabel("outro")).toBe("Clientes");

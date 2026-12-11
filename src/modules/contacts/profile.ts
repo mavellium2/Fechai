@@ -2,6 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { appointmentWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 import { effectiveAddress } from "./address";
 import { attendedPeople, buildContactHistory } from "./history";
+import { contactOverview } from "./overview";
+import { patientCards } from "./patients";
+import { contactValue } from "./value";
+import { decryptSecret } from "@/lib/crypto";
+import { cpfDigits, maskCpf } from "@/lib/cpf";
 import { contactSituation } from "./situation";
 import { broadcastPhoneVariants } from "@/modules/broadcasts/phone";
 import { saidAddress } from "./said-address";
@@ -27,13 +32,14 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
     select: {
       id: true, name: true, whatsappName: true, nameEditedAt: true, phone: true, status: true, createdAt: true,
       originChannel: true, disqualifiedAt: true, disqualifiedReason: true, optOutAt: true,
+      types: true, patientAt: true, lastVisitAt: true, importedAt: true,
       ownerUserId: true, ownerUser: { select: { name: true, email: true, tenantId: true } },
       lastName: true, sex: true, birthDate: true, zipCode: true, street: true, addressNumber: true, complement: true, neighborhood: true, city: true, state: true, addressEditedAt: true,
       adOrigin: { select: { tenantId: true, code: true, name: true } },
       stage: { select: { name: true } },
       leadTags: { where: { tenantId }, select: { tag: { select: { name: true } } } },
       conversation: { select: {
-        id: true, summary: true, variables: true, editedVariables: true, followUpReason: true,
+        id: true, summary: true, summaryAt: true, variables: true, editedVariables: true, followUpReason: true,
         insight: { select: { tenantId: true, city: true } },
         agent: { select: { tenantId: true, name: true, variableDefinitions: true } },
         messages: { where: { role: { in: ["user", "assistant"] } }, orderBy: { createdAt: "asc" }, take: 1, select: { createdAt: true } },
@@ -57,12 +63,12 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
       orderBy: { createdAt: "desc" }, select: { createdAt: true },
     }) : null,
     prisma.leadNote.findMany({ where: { tenantId, leadId }, orderBy: { createdAt: "desc" }, take: HISTORY_LIMIT,
-      select: { id: true, text: true, authorLabel: true, createdAt: true } }),
+      select: { id: true, text: true, authorLabel: true, createdAt: true, patientName: true } }),
     prisma.appointment.findMany({
       where: { tenantId, leadId, ...(scope && { AND: appointmentWhereForUnits(scope) }) },
       orderBy: { startsAt: "desc" }, take: HISTORY_LIMIT,
       select: { id: true, title: true, patientName: true, procedure: true, kind: true, startsAt: true, createdAt: true, updatedAt: true,
-        status: true, rescheduledAt: true, confirmedAt: true, attendance: true, attendanceAt: true },
+        status: true, rescheduledAt: true, confirmedAt: true, attendance: true, attendanceAt: true, source: true },
     }),
     showCrm ? prisma.leadTransition.findMany({
       where: { tenantId, leadId, dimension: "stage", ...(funnelsSince && { createdAt: { lt: funnelsSince } }) }, orderBy: { createdAt: "desc" }, take: HISTORY_LIMIT,
@@ -84,7 +90,8 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
     }),
     funnelsSince ? prisma.opportunity.findMany({
       where: { tenantId, leadId }, orderBy: [{ openedAt: "desc" }, { id: "desc" }], take: HISTORY_LIMIT,
-      select: { id: true, stageId: true, title: true, interest: true, valueCents: true, lossReason: true, lossNote: true, openedAt: true, closedAt: true, stageChangedAt: true,
+      select: { id: true, stageId: true, title: true, interest: true, valueCents: true, lossReason: true, lossNote: true, openedAt: true, closedAt: true, stageChangedAt: true, source: true,
+        ownerUserId: true, owner: { select: { name: true, email: true } },
         stage: { select: { name: true, outcome: true, systemKey: true, pipeline: { select: { key: true, name: true } } } } },
     }) : [],
     showCrm ? prisma.leadTask.findMany({
@@ -94,8 +101,21 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
     listLinks(tenantId, leadId, scope),
   ]);
 
+  const records = await prisma.clinicorpRecord.findMany({ where: { tenantId, leadId }, orderBy: { happenedAt: "desc" } });
+  const patients = await prisma.patient.findMany({
+    where: { tenantId, leadId },
+    select: { id: true, externalProvider: true, externalId: true, name: true, relation: true, birthDate: true, sex: true, email: true, howDidMeet: true, referredBy: true, cpf: true },
+  });
   const names = new Map(users.map((user) => [user.id, user.name?.trim() || user.email]));
   const said = saidAddress(tenantId, lead.conversation);
+  // Quem marcou o retorno vem da trilha: a tarefa não guarda o autor.
+  const creatorOf = (taskId: string) => {
+    const row = trail.find((item) => {
+      const meta = item.meta as { action?: string; taskId?: string } | null;
+      return item.event === "crm.task_changed" && meta?.action === "create" && meta.taskId === taskId;
+    });
+    return row?.actorId ? names.get(row.actorId) ?? null : null;
+  };
   return {
     lead: {
       ...lead,
@@ -111,17 +131,23 @@ export async function loadContactProfile(input: { tenantId: string; leadId: stri
     firstMessageAt: lead.conversation?.messages[0]?.createdAt ?? null,
     lastMessageAt: lastMessage?.createdAt ?? null,
     people: attendedPeople(appointments),
-    history: buildContactHistory({ lead, firstMessageAt: lead.conversation?.messages[0]?.createdAt ?? null, notes, appointments, transitions, trail, names, messages, broadcasts, opportunities }),
-    truncated: [notes, appointments, transitions, trail, broadcasts, opportunities].some((rows) => rows.length === HISTORY_LIMIT) || messages.length === MESSAGE_LIMIT,
+    patients: patientCards(maskedPatients(patients), records, appointments),
+    value: contactValue(records.filter(({ kind }) => kind === "orcamento"), opportunities.map((item) => ({ ...item, outcome: item.stage.outcome }))),
+    overview: contactOverview({ records, appointments, lastVisitAt: lead.lastVisitAt, patient: Boolean(lead.patientAt), now: new Date() }),
+    history: buildContactHistory({
+      records: records.slice(0, HISTORY_LIMIT),
+      lead, firstMessageAt: lead.conversation?.messages[0]?.createdAt ?? null, notes, appointments, transitions, trail, names, messages, broadcasts, opportunities }),
+    truncated: [notes, appointments, transitions, trail, broadcasts, opportunities].some((rows) => rows.length === HISTORY_LIMIT) || records.length > HISTORY_LIMIT || messages.length === MESSAGE_LIMIT,
     /// Funis de oportunidades visíveis: CRM com funis ligado e `crm:ver`.
     funnels: Boolean(funnelsSince),
     opportunities,
-    tasks: tasks.map((task) => ({ ...task, assignee: task.assignedUserId ? names.get(task.assignedUserId) ?? null : null })),
+    tasks: tasks.map((task) => ({ ...task, assignee: task.assignedUserId ? names.get(task.assignedUserId) ?? null : null, createdBy: creatorOf(task.id) })),
     links,
-    situation: funnelsSince ? contactSituation(
+    situation: funnelsSince || lead.patientAt ? contactSituation(
       opportunities.map(({ stage }) => ({ funnel: stage.pipeline.key, outcome: stage.outcome })),
-      latest([lead.createdAt, lastMessage?.createdAt, ...appointments.map(({ startsAt }) => startsAt).filter((at) => at <= new Date()), ...opportunities.map(({ stageChangedAt }) => stageChangedAt)]),
+      latest([lead.importedAt ? null : lead.createdAt, lead.lastVisitAt, lastMessage?.createdAt, ...appointments.map(({ startsAt }) => startsAt).filter((at) => at <= new Date()), ...opportunities.map(({ stageChangedAt }) => stageChangedAt)]),
       new Date(),
+      Boolean(lead.patientAt),
     ) : null,
   };
 }
@@ -146,3 +172,13 @@ async function listLinks(tenantId: string, leadId: string, scope: UnitScopeIds |
 }
 
 export type ContactProfile = NonNullable<Awaited<ReturnType<typeof loadContactProfile>>>;
+
+/** O CPF sai daqui só mascarado; o número inteiro serve para apontar cadastro repetido. */
+function maskedPatients<T extends { name: string; cpf?: string | null }>(patients: T[]) {
+  const digits = patients.map(({ cpf }) => (cpf ? cpfDigits(decryptSecret(cpf)) : null));
+  return patients.map(({ cpf, ...patient }, index) => ({
+    ...patient,
+    cpfMasked: cpf && digits[index] ? maskCpf(digits[index]) : null,
+    sameCpfAs: patients.find((__, other) => other !== index && !!digits[index] && digits[other] === digits[index])?.name ?? null,
+  }));
+}

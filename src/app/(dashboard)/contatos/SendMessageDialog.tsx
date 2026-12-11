@@ -23,9 +23,15 @@ export type ContactRef = { id: string; name: string; phone: string; isSandbox: b
 export function SendMessageDialog({
   contact,
   canSend,
+  iconOnly = false,
+  primaryLabel,
 }: {
   contact: ContactRef;
   canSend: boolean;
+  /** Só o ícone, para linhas de lista. */
+  iconOnly?: boolean;
+  /** Quando é a ação principal da tela, com este rótulo. */
+  primaryLabel?: string;
 }) {
   const [visible, setVisible] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -67,14 +73,16 @@ export function SendMessageDialog({
     <>
       <Button
         type="button"
-        variant="outline"
-        size="sm"
+        variant={primaryLabel ? "cta" : iconOnly ? "action" : "outline"}
+        size={iconOnly ? "icon" : primaryLabel ? "default" : "sm"}
+        className={primaryLabel ? "min-h-11 text-ink" : undefined}
         disabled={disabled}
-        title={disabledTitle}
+        title={disabledTitle ?? (iconOnly ? "Enviar mensagem" : undefined)}
+        aria-label={iconOnly ? `Enviar mensagem para ${name}` : undefined}
         onClick={open}
       >
         <Send size={14} aria-hidden />
-        Enviar mensagem
+        {!iconOnly && (primaryLabel ?? "Enviar mensagem")}
       </Button>
 
       {/* O formulário fica montado: fechar sem enviar não perde o rascunho. */}

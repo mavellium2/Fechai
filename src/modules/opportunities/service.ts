@@ -141,11 +141,14 @@ export async function createOpportunity({ tenantId, leadId, funnelKey, title, pr
   return { status: "created", id: created.id };
 }
 
-export async function updateOpportunity({ tenantId, opportunityId, title, interest, valueCents }: {
+export async function updateOpportunity({ tenantId, opportunityId, title, interest, valueCents, ownerUserId }: {
   tenantId: string; opportunityId: string; title: string; interest: string | null; valueCents: number | null;
+  /** `undefined` mantém o responsável atual; `null` tira. */
+  ownerUserId?: string | null;
 }): Promise<boolean> {
+  if (ownerUserId && !await prisma.user.findFirst({ where: { ...teamMemberWhere(tenantId), id: ownerUserId }, select: { id: true } })) return false;
   const { count } = await prisma.opportunity.updateMany({
-    where: { id: opportunityId, tenantId, tenant: activeBoard }, data: { title, interest, valueCents },
+    where: { id: opportunityId, tenantId, tenant: activeBoard }, data: { title, interest, valueCents, ownerUserId },
   });
   return count > 0;
 }

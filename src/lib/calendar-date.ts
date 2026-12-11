@@ -16,5 +16,11 @@ export function isPastDate(value: string, now = new Date()) {
 export const optionalPastDate = (message: string) =>
   z.string().trim().refine((value) => value === "" || isPastDate(value), message).transform((value) => value || null);
 
+/** Anos completos em `today` ("AAAA-MM-DD"). */
+export function ageOn(birthDate: string, today: string) {
+  const years = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
+}
+
 /** "1980-03-12" → "12/03/1980". */
 export const calendarDateLabel = (value: string) => value.split("-").reverse().join("/");

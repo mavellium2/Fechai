@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma";
+import { breathe } from "./clinicorp-pace";
 import type { ClinicorpIntegration } from "@prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { getCalendarFeatures } from "./features";
+import { activeSpecialties, addressOf, hoursFromAppointments, professionalNames as dentistNames, specialtiesOf, type ClinicorpClinic } from "./clinicorp-profile";
 import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, zonedTimeToUtc } from "./time";
 
 /**
@@ -55,6 +57,11 @@ async function call<T>(
     timeoutMs?: number;
   } = {},
 ): Promise<CallResult<T>> {
+  // Ambiente de teste ligado à clínica real: lê, mas não muda nada lá.
+  // `change_status` é um GET que escreve.
+  if (process.env.CLINICORP_READONLY === "1" && ((init.method && init.method !== "GET") || path === "/appointment/change_status")) {
+    return { ok: false, error: "Clinicorp em modo somente leitura neste ambiente: nada foi enviado." };
+  }
   const url = new URL(`${API_BASE}${path}`);
   url.searchParams.set("subscriber_id", cred.subscriberId);
   for (const [k, v] of Object.entries(init.query ?? {})) {
@@ -291,12 +298,48 @@ export async function listClinicorpProfessionals(
   return { ok: true, data };
 }
 
+/**
+ * O cadastro da clínica conectada, para preencher a ficha no onboarding. Cada
+ * parte vale sozinha; `null` só quando nada pôde ser lido.
+ */
+export async function readClinicorpClinic(tenantId: string, now = new Date()): Promise<ClinicorpClinic | null> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return null;
+
+  const day = (date: Date) => date.toISOString().slice(0, 10);
+  const read = async (path: string, query: Record<string, string | undefined> = {}) => {
+    const res = await call<unknown>(integration, path, { query, timeoutMs: 20_000 });
+    return res.ok ? res.data : null;
+  };
+  const [businesses, professionals, procedures, appointments] = await Promise.all([
+    read("/business/list"),
+    read("/professional/list_all_professionals"),
+    read("/procedures/list"),
+    read("/appointment/list", {
+      from: day(new Date(now.getTime() - 60 * 86_400_000)),
+      to: day(now),
+      businessId: integration.businessId ?? undefined,
+    }),
+  ]);
+  if (!businesses && !professionals && !procedures && !appointments) return null;
+
+  const priced = specialtiesOf(procedures);
+  return {
+    address: addressOf(businesses, integration.businessId),
+    dentists: dentistNames(professionals),
+    specialties: priced.length ? priced : activeSpecialties(await read("/procedures/list_specialties")),
+    hours: hoursFromAppointments(appointments),
+  };
+}
+
 async function fetchCategories(cred: ClinicorpCredentials): Promise<CallResult<ClinicorpCategory[]>> {
   const res = await call<unknown>(cred, "/appointment/list_categories");
   if (!res.ok) return res;
   if (!Array.isArray(res.data)) return { ok: false, error: "O Clinicorp não devolveu a lista de categorias." };
   const data = res.data.filter((row) => row && typeof row === "object")
-    .map((row) => ({ id: String(row.id ?? ""), name: String(row.Description ?? "") }))
+    // A documentação diz `Description`, mas há conta que devolve `Category`. O
+    // nome vai aparado porque a tela apara antes de conferir a escolha.
+    .map((row) => ({ id: String(row.id ?? ""), name: String(row.Description || row.Category || "").trim() }))
     .filter((row) => row.id && row.name);
   return { ok: true, data };
 }
@@ -894,6 +937,10 @@ export type ClinicorpAgendaItem = {
   professional: string | null;
   professionalId?: string;
   notes: string | null;
+  /** Código do paciente e o que ele contou sobre como chegou. */
+  patientId?: string | null;
+  howDidMeet?: string | null;
+  referredBy?: string | null;
   /** Metadados explícitos, quando presentes na resposta de /appointment/list. */
   categoryId?: string | null;
   category?: string | null;
@@ -1223,6 +1270,9 @@ async function fetchAgenda(
           : typeof r.CategoryId === "number" && Number.isSafeInteger(r.CategoryId) && r.CategoryId > 0
             ? String(r.CategoryId) : null,
         category: text(r.CategoryDescription),
+        patientId: clinicorpNumericId(r.Patient_PersonId) ? String(r.Patient_PersonId) : null,
+        howDidMeet: text(r.HowDidMeet)?.slice(0, 120) ?? null,
+        referredBy: text(r.IndicationSource)?.slice(0, 120) ?? null,
         canceled: r.Canceled === "X",
         tags: clinicorpTagNames(r.tags),
         statusType: statusId ? statuses?.get(statusId) ?? null : null,
@@ -1395,6 +1445,50 @@ export async function saveClinicorpCredentials(
     update: { ...encrypted, lastError: null, lastErrorAt: null },
   });
   clearClinicorpAgendaCache(tenantId);
+}
+
+/** Orçamentos de um período curto (a API recusa um ano de uma vez). Só leitura. */
+export async function listClinicorpEstimates(tenantId: string, from: string, to: string): Promise<CallResult<Record<string, unknown>[]>> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return { ok: false, error: "Clinicorp não conectado." };
+  const result = await call<unknown>(integration, "/estimates/list", {
+    query: { from, to, clinic_id: integration.businessId ?? undefined }, timeoutMs: AGENDA_TIMEOUT_MS,
+  });
+  if (!result.ok) return result;
+  return { ...result, data: Array.isArray(result.data) ? (result.data as Record<string, unknown>[]) : [] };
+}
+
+/**
+ * O cadastro de pacientes, pelo único caminho que lista muita gente: os
+ * aniversariantes de cada dia do ano. Fica de fora quem não tem data de
+ * nascimento. Só leitura.
+ */
+export async function listClinicorpRegistered(tenantId: string, now = new Date(), month?: number): Promise<CallResult<Record<string, unknown>[]>> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return { ok: false, error: "Clinicorp não conectado." };
+  const people: Record<string, unknown>[] = [];
+  // Um ano bissexto inteiro, para não pular o 29 de fevereiro.
+  const days = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(5, 10))
+    .filter((day) => !month || Number(day.slice(0, 2)) === month);
+  for (const day of days) {
+    const result = await call<unknown>(integration, "/patient/birthdays", { query: { date: `${day === "02-29" ? 2024 : now.getUTCFullYear()}-${day}` } });
+    if (!result.ok) return result;
+    if (Array.isArray(result.data)) people.push(...(result.data as Record<string, unknown>[]));
+    await breathe();
+  }
+  return { ok: true, data: people, status: 200, emptyBody: !people.length };
+}
+
+/** O cadastro de uma pessoa pelo código dela. `data` nulo: não existe mais. Só leitura. */
+export async function getClinicorpPatient(tenantId: string, externalId: string): Promise<CallResult<Record<string, unknown> | null>> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return { ok: false, error: "Clinicorp não conectado." };
+  const result = await call<unknown>(integration, "/patient/get", {
+    query: { subscriber_id: integration.subscriberId, PatientId: externalId },
+  });
+  if (!result.ok) return result;
+  const row = (Array.isArray(result.data) ? result.data[0] : result.data) as Record<string, unknown> | undefined;
+  return { ...result, data: row && String(row.PatientId) === externalId ? row : null };
 }
 
 /** Apaga a conexão. As credenciais são do cliente: sai tudo. */

@@ -3,7 +3,7 @@ import { allVariableDefinitions } from "@/modules/agent-engine/variable-definiti
 import { parseConversationVariables, parseVariableDefinitions } from "@/modules/agent-engine/variables";
 import { leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 import { lockCrmAdmission } from "./admission";
-import { realBoardLeads } from "./lead-scope";
+import { workspaceLeads } from "./lead-scope";
 import { recordCrmTrail } from "./trail";
 import { CONTACT_NAME_MAX, CONTACT_VALUE_MAX, type ContactProfileData, type ContactProfileField } from "./contact-profile-shape";
 
@@ -88,7 +88,7 @@ export async function editContactProfile(input: {
     if (via === "crm") await lockCrmAdmission(db, tenantId, "shared");
     const lead = await db.lead.findFirst({
       where: via === "crm"
-        ? { ...realBoardLeads(tenantId), id: leadId }
+        ? { ...workspaceLeads(tenantId), id: leadId }
         : { tenantId, id: leadId, isTest: false, ...(contactScope && leadWhereForUnits(contactScope)) },
       select: {
         id: true, name: true, whatsappName: true, nameEditedAt: true,

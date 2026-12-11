@@ -44,7 +44,7 @@ describe("vocabulário por nicho", () => {
   it("clínica vê pacientes; imobiliária e outros veem clientes", async () => {
     const { vocabularyOf } = await import("@/lib/vocabulary");
     const { inVocabulary } = await import("@/modules/contacts/labels");
-    expect(vocabularyOf("odontologia").contacts).toBe("Pacientes");
+    expect(vocabularyOf("odontologia").contacts).toBe("Contatos");
     expect(vocabularyOf("imobiliaria")).toMatchObject({ contacts: "Clientes", business: "imobiliária" });
     expect(vocabularyOf("outro")).toMatchObject({ contacts: "Clientes", business: "empresa" });
     expect(inVocabulary("Pacientes ativos", vocabularyOf("outro"))).toBe("Clientes ativos");

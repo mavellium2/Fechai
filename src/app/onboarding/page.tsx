@@ -7,6 +7,7 @@ import { PLAN_BY_KEY } from "@/modules/billing/plans";
 import { isStepNumber, parseDraft, FIRST_STEP } from "@/modules/tenants/onboarding-wizard";
 import { ensureTenantWidgetDeployed } from "@/lib/widget/deploy";
 import { summarizeWhatsappStatus } from "@/modules/whatsapp/instances";
+import { chatOnboardingEnabled } from "@/modules/onboarding-chat/session";
 import { OnboardingWizard } from "./OnboardingWizard";
 
 /**
@@ -16,7 +17,7 @@ import { OnboardingWizard } from "./OnboardingWizard";
  * requireOwner() já manda o SUPERADMIN para o painel dele, então o wizard
  * nunca aparece para o usuário avançado.
  */
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ modo?: string }> }) {
   const session = await requireOwner();
   // O wizard configura a conta: só quem pode (SEG-05). A equipe vai ao painel.
   if (!sessionCan(session.user, "conta:gerenciar")) redirect("/inicio");
@@ -27,6 +28,7 @@ export default async function OnboardingPage() {
       name: true,
       planKey: true,
       status: true,
+      businessSegment: true,
       onboardingCompleted: true,
       onboardingStep: true,
       onboardingDraft: true,
@@ -39,6 +41,11 @@ export default async function OnboardingPage() {
   if (tenant.onboardingCompleted) redirect("/inicio");
   // Conta suspensa não configura nada — o painel mostra o aviso e o suporte.
   if (tenant.status === "suspended") redirect("/inicio");
+  // Com o chat ligado, ele é a porta de entrada da clínica; `?modo=passos` é a
+  // saída que o próprio chat oferece.
+  if (chatOnboardingEnabled() && tenant.businessSegment === "odontologia" && (await searchParams).modo !== "passos") {
+    redirect("/onboarding/conversa");
+  }
 
   // Publica o widget.js do tenant na CDN sozinho — o snippet do passo Conectar já
   // funciona sem precisar visitar /whatsapp antes.

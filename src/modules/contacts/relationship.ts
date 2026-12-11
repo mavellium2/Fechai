@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { recordCrmTrail } from "@/modules/crm/trail";
 import { teamMemberWhere } from "@/modules/team/members";
 import { leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
-import { DECLARED_ORIGINS, linkChoice } from "./relationship-shape";
+import { canDeclareOrigin, DECLARED_ORIGINS, linkChoice } from "./relationship-shape";
 
 type Scope = UnitScopeIds | null | undefined;
 
@@ -15,27 +15,31 @@ export type SaveResult = "saved" | "unchanged" | "not_found" | "invalid";
  * Responsável, origem informada e opt-out. A origem comprovada pelo sistema
  * (anúncio, WhatsApp, widget, disparo) nunca é sobrescrita.
  */
-export async function saveRelationship({ tenantId, leadId, scope, actorUserId, ownerUserId, origin, optedOut, now = new Date() }: {
+export async function saveRelationship({ tenantId, leadId, scope, actorUserId, ownerUserId, origin, optedOut, types, patient, now = new Date() }: {
   tenantId: string; leadId: string; scope: Scope; actorUserId?: string;
-  ownerUserId: string | null; origin?: LeadOriginChannel; optedOut: boolean; now?: Date;
+  ownerUserId: string | null; origin?: LeadOriginChannel; optedOut?: boolean; types?: string[]; patient?: boolean; now?: Date;
 }): Promise<SaveResult> {
   const lead = await prisma.lead.findFirst({
     where: contactWhere(tenantId, leadId, scope),
-    select: { ownerUserId: true, originChannel: true, optOutAt: true, adOrigin: { select: { tenantId: true } } },
+    select: { ownerUserId: true, originChannel: true, optOutAt: true, types: true, patientAt: true, adOrigin: { select: { tenantId: true } } },
   });
   if (!lead) return "not_found";
   if (ownerUserId && ownerUserId !== lead.ownerUserId
     && !await prisma.user.findFirst({ where: { id: ownerUserId, ...teamMemberWhere(tenantId) }, select: { id: true } })) return "invalid";
   const changeOrigin = origin && origin !== lead.originChannel;
   if (changeOrigin && (!DECLARED_ORIGINS.includes(origin) || lead.adOrigin?.tenantId === tenantId
-    || (lead.originChannel && !DECLARED_ORIGINS.includes(lead.originChannel)))) return "invalid";
-  const changeOptOut = optedOut !== Boolean(lead.optOutAt);
-  if (!changeOrigin && !changeOptOut && ownerUserId === lead.ownerUserId) return "unchanged";
+    || !canDeclareOrigin(lead.originChannel))) return "invalid";
+  const changeOptOut = optedOut !== undefined && optedOut !== Boolean(lead.optOutAt);
+  const changeTypes = types !== undefined && types.join() !== (lead.types ?? []).join();
+  const changePatient = patient !== undefined && patient !== Boolean(lead.patientAt);
+  if (!changeOrigin && !changeOptOut && !changeTypes && !changePatient && ownerUserId === lead.ownerUserId) return "unchanged";
   await prisma.lead.update({
     where: { id: leadId, tenantId },
     data: {
       ownerUserId,
       ...(changeOrigin ? { originChannel: origin } : {}),
+      ...(changeTypes ? { types } : {}),
+      ...(changePatient ? { patientAt: patient ? now : null } : {}),
       ...(changeOptOut ? { optOutAt: optedOut ? now : null, optOutById: optedOut ? actorUserId ?? null : null } : {}),
     },
   });
@@ -43,6 +47,19 @@ export async function saveRelationship({ tenantId, leadId, scope, actorUserId, o
   if (changeOptOut && actorUserId) {
     await recordCrmTrail({ tenantId, leadId, event: "crm.opt_out_changed", actor: { kind: "user", userId: actorUserId }, meta: { optedOut } });
   }
+  return "saved";
+}
+
+/** Só o opt-out, no interruptor "Aceita disparos". */
+export async function setOptOut({ tenantId, leadId, scope, actorUserId, optedOut, now = new Date() }: {
+  tenantId: string; leadId: string; scope: Scope; actorUserId: string; optedOut: boolean; now?: Date;
+}): Promise<SaveResult> {
+  const lead = await prisma.lead.findFirst({ where: contactWhere(tenantId, leadId, scope), select: { optOutAt: true } });
+  if (!lead) return "not_found";
+  if (optedOut === Boolean(lead.optOutAt)) return "unchanged";
+  await prisma.lead.update({ where: { id: leadId, tenantId }, data: { optOutAt: optedOut ? now : null, optOutById: optedOut ? actorUserId : null } });
+  // Fica registrado com quem fez (LGPD).
+  await recordCrmTrail({ tenantId, leadId, event: "crm.opt_out_changed", actor: { kind: "user", userId: actorUserId }, meta: { optedOut } });
   return "saved";
 }
 

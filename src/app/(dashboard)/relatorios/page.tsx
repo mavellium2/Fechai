@@ -10,6 +10,7 @@ import { MonthlyReportDocument } from "./monthly-v2/MonthlyReportDocument";
 import { MonthlyReportEvidence } from "./monthly-v2/MonthlyReportEvidence";
 import { MonthPicker } from "@/components/ui/month-picker";
 import { prisma } from "@/lib/prisma";
+import { engagedLead } from "@/modules/contacts/imported";
 import {
   computeFinancialSummary,
   computePeriodReport,
@@ -147,7 +148,7 @@ export default async function RelatoriosPage({
   const { groupId, groupName } = parseGapSettings(campaignGroup);
 
   const [hasAnyData, report, financial, leadQuality, affiliateOverview] = await Promise.all([
-    affiliateOnly ? 1 : prisma.lead.count({ where: { tenantId, isTest: false } }),
+    affiliateOnly ? 1 : prisma.lead.count({ where: { tenantId, isTest: false, AND: [engagedLead] } }),
     view === "operacional" ? computePeriodReport(tenantId, range, units?.ids ? { units } : {}) : null,
     view === "financeiro" ? computeFinancialSummary(tenantId, range) : null,
     // "Agendou" segue a regra e as premissas do mensal (competência inteira herda a revisão).

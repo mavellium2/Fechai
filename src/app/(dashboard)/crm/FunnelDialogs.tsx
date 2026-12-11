@@ -115,12 +115,15 @@ export function NewOpportunityDialog({ card, funnels, funnelKey, suggestion, pre
   );
 }
 
-export function EditOpportunityDialog({ card, interests, close, openAnother }: {
+export function EditOpportunityDialog({ card, interests, close, openAnother, owners }: {
   card: OpportunityRef; interests: { value: string; label: string }[]; close: () => void; openAnother?: () => void;
+  /** Com a lista, o diálogo também escolhe o responsável. */
+  owners?: { current: string | null; users: { id: string; name: string }[] };
 }) {
   const id = useId();
   const [title, setTitle] = useState(card.title);
   const [interest, setInterest] = useState(card.interest ?? "");
+  const [owner, setOwner] = useState(owners?.current ?? "");
   const [value, setValue] = useState(card.valueCents === null ? "" : formatBRL(card.valueCents).replace(/R\$\s*/, ""));
   const [state, submit, pending] = useActionState(editOpportunity, null);
   useActionToast(state, pending, { entity: "lead", action: "update" });
@@ -142,6 +145,12 @@ export function EditOpportunityDialog({ card, interests, close, openAnother }: {
           <Input {...fieldProps(`${id}-value`)} name="value" inputMode="decimal" placeholder="1.500,00"
             value={value} onChange={(event) => setValue(event.target.value)} readOnly={pending} />
         </Field>
+        {owners && (
+          <Field label="Responsável" htmlFor={`${id}-owner`} labelId={`${id}-owner-label`} optional>
+            <SelectMenu name="ownerUserId" accent="signal" label="Responsável" labelledBy={`${id}-owner-label`} value={owner} onChange={setOwner}
+              disabled={pending} options={[{ value: "", label: "Ninguém" }, ...owners.users.map((user) => ({ value: user.id, label: user.name }))]} />
+          </Field>
+        )}
         <FormFeedback error={state?.ok === false ? state.error : undefined} />
         <div className="flex flex-wrap items-center justify-end gap-2">
           {openAnother && <Button type="button" variant="action" onClick={openAnother} disabled={pending} className="mr-auto">Nova oportunidade</Button>}

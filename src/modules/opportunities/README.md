@@ -41,6 +41,8 @@ Na ficha do cliente (**Acessos → Funis de oportunidades**), o SuperAdmin usa *
 
 **Ligar CRM com funis** (mesma seção da ficha) exige conta migrada, realinha uma última vez e grava `Tenant.funnelBoardEnabledAt`. `/crm` passa a mostrar o [quadro com funis](../../app/\(dashboard\)/crm/FunnelBoard.tsx); **Desligar** devolve o quadro anterior, que nunca deixou de ser atualizado.
 
+O quadro com funis mostra toda oportunidade de contato real (sem teste e sem `patientSince`), inclusive de importado sem `Lead.stageId`. A ficha, os lembretes e o atendimento do CRM usam o mesmo recorte (`workspaceLeads`).
+
 | Ação | Regra | Onde |
 | --- | --- | --- |
 | Mover | Só dentro do funil. Etapa `lost` exige motivo e data de hoje em diante, que vira `LeadTask` às 9h para quem moveu. | [`service.ts`](service.ts) |

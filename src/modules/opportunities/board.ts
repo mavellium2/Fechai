@@ -17,6 +17,9 @@ function leadWhere(tenantId: string, params: CrmSearchParams, stageId: string): 
   const searches = readCrmSearches(params);
   // A etapa filtrada é a do funil, não a do CRM atual.
   const base = applyCrmSearch(crmBoardWhere(tenantId, { ...filters, stages: [] }, searches.global), searches.columns[stageId] ?? "");
+  // Aqui quem coloca no quadro é a oportunidade: contato importado, sem etapa no
+  // CRM atual, aparece quando tem uma.
+  delete base.stage;
   if (params.atendimento !== WAITING) return base;
   const previous = base.AND ? (Array.isArray(base.AND) ? base.AND : [base.AND]) : [];
   return { ...base, AND: [...previous, { conversation: { is: { tenantId, needsHuman: true, assignedUserId: null } } }] };
@@ -117,6 +120,14 @@ export async function listFunnelCards({ tenantId, params, stageId, cursor }: { t
   const users = await listCrmUsers(tenantId);
   const { cards, cursor: next } = await readColumn(tenantId, params, stageId, new Map(users.map(({ id, name }) => [id, name])), cursor);
   return { cards, cursor: next };
+}
+
+/** Etapa mostrada na ficha de quem não tem primeira avaliação. */
+export async function latestStageName(tenantId: string, leadId: string): Promise<string | undefined> {
+  const opportunity = await prisma.opportunity.findFirst({
+    where: { tenantId, leadId }, orderBy: [{ openedAt: "desc" }, { id: "desc" }], select: { stage: { select: { name: true } } },
+  });
+  return opportunity?.stage.name;
 }
 
 export async function funnelBoardEnabled(tenantId: string): Promise<boolean> {

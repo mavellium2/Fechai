@@ -142,6 +142,10 @@ async function saveConversationLead(
   }
 
   if (!lead.conversation) {
+    // Paciente importado que começa a conversar passa a existir no CRM.
+    if (lead.importedAt && !lead.stageId && !lead.isTest) {
+      lead = await db.lead.update({ where: { tenantId, id: lead.id }, data: await newLeadCrmFields(db, tenantId), include: { conversation: true } });
+    }
     const conversation = await db.conversation.create({
       data: { tenantId, leadId: lead.id, isTest: lead.isTest },
     });

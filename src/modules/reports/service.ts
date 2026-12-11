@@ -16,6 +16,7 @@ import {
   costPerLeadCents as costPerLeadManual,
   reasonLabel,
 } from "@/modules/agent-engine/disqualify";
+import { engagedLead } from "@/modules/contacts/imported";
 
 /**
  * Fuso do painel para todo agrupamento por dia/hora/mês de /relatorios. Sem
@@ -45,7 +46,7 @@ export async function computeTenantReport(tenantId: string): Promise<TenantRepor
   const [conversations, leads, hotLeads, scheduled, needsHuman, followUpsSent, userMsgGroups] =
     await Promise.all([
       prisma.conversation.count({ where: { tenantId, isTest: false } }),
-      prisma.lead.count({ where: { tenantId, isTest: false } }),
+      prisma.lead.count({ where: { tenantId, isTest: false, AND: [engagedLead] } }),
       prisma.lead.count({ where: { tenantId, isTest: false, status: "hot" } }),
       prisma.lead.count({ where: { tenantId, isTest: false, status: "scheduled" } }),
       prisma.conversation.count({ where: { tenantId, isTest: false, needsHuman: true } }),
@@ -107,9 +108,9 @@ export async function computeHomeSummary(tenantId: string, days: number): Promis
       prisma.conversation.count({
         where: { tenantId, isTest: false, updatedAt: { gte: prevSince, lt: since } },
       }),
-      prisma.lead.count({ where: { tenantId, isTest: false, createdAt: { gte: since } } }),
+      prisma.lead.count({ where: { tenantId, isTest: false, createdAt: { gte: since }, AND: [engagedLead] } }),
       prisma.lead.count({
-        where: { tenantId, isTest: false, createdAt: { gte: prevSince, lt: since } },
+        where: { tenantId, isTest: false, createdAt: { gte: prevSince, lt: since }, AND: [engagedLead] },
       }),
       prisma.lead.count({ where: { tenantId, isTest: false, status: "hot" } }),
       prisma.conversation.count({ where: { tenantId, isTest: false, needsHuman: true } }),
@@ -470,7 +471,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
   const unitLeads = options.units ? leadWhereForUnits(options.units) : {};
   const unitConversations = options.units ? conversationWhereForUnits(options.units) : {};
   const unitAppointments = options.units ? appointmentWhereForUnits(options.units) : {};
-  const leadScope = { tenantId, isTest: false, ...(options.agentIds?.length ? { conversation: { ...agentScope, isTest: false } } : {}), AND: [unitLeads] };
+  const leadScope = { tenantId, isTest: false, ...(options.agentIds?.length ? { conversation: { ...agentScope, isTest: false } } : {}), AND: [unitLeads, engagedLead] };
   const conversationScope = { tenantId, isTest: false, lead: { isTest: false }, ...agentScope, AND: [unitConversations] };
   // Competência inteira: as premissas do mensal, inclusive as herdadas do último mês revisado.
   const config = options.assumptions ?? await periodAssumptions(tenantId, from, toExcl);

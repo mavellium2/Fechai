@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { LeadOriginChannel } from "@prisma/client";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { requirePermission } from "@/lib/session";
-import { linkContacts, saveRelationship, searchContactsToLink, unlinkContacts } from "@/modules/contacts/relationship";
+import { parseContactTypes } from "@/modules/contacts/types";
+import { setOptOut, linkContacts, saveRelationship, searchContactsToLink, unlinkContacts } from "@/modules/contacts/relationship";
 import { memberUnitScope } from "@/modules/units/units";
 
 type Result = { ok: boolean; error?: string; info?: string };
@@ -31,12 +32,22 @@ export async function saveContactRelationship(_prev: Result | null, form: FormDa
     tenantId, leadId: field(form, "leadId"), scope, actorUserId: userId,
     ownerUserId: field(form, "ownerUserId") || null,
     origin: Object.hasOwn(LeadOriginChannel, origin) ? origin as LeadOriginChannel : undefined,
-    optedOut: form.get("optedOut") === "on",
+    optedOut: form.has("optedOut") ? form.get("optedOut") === "on" : undefined,
+    types: parseContactTypes(form.getAll("types")),
+    patient: form.get("patient") === "on",
   });
   if (result === "not_found") return { ok: false, error: GONE };
   if (result === "invalid") return { ok: false, error: "Confira o responsável e a origem escolhidos." };
   revalidate();
   return { ok: true, info: result === "saved" ? "Relacionamento salvo." : "Nada mudou." };
+}
+
+export async function saveContactOptOut(leadId: string, optedOut: boolean): Promise<Result> {
+  const { tenantId, userId, scope } = await attendant();
+  const result = await setOptOut({ tenantId, leadId, scope, actorUserId: userId, optedOut: optedOut === true });
+  if (result === "not_found") return { ok: false, error: GONE };
+  revalidate();
+  return { ok: true };
 }
 
 const LINK_ERRORS = {

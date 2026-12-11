@@ -19,7 +19,7 @@ const PATIENT = { person: "paciente", people: "pacientes", People: "Pacientes" }
 export const DEFAULT_VOCABULARY: Vocabulary = { ...PATIENT, business: "clínica", contacts: "Contatos" };
 
 export function vocabularyOf(niche: string | null | undefined): Vocabulary {
-  if (niche === "odontologia") return { ...PATIENT, business: "clínica", contacts: "Pacientes" };
+  if (niche === "odontologia") return { ...PATIENT, business: "clínica", contacts: "Contatos" };
   if (niche === "imobiliaria") return { ...CLIENT, business: "imobiliária" };
   return niche ? { ...CLIENT, business: "empresa" } : DEFAULT_VOCABULARY;
 }

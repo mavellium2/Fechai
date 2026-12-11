@@ -9,7 +9,7 @@ import { DEFAULT_PIPELINE_KEY } from "./pipeline";
 type EventStage = CrmStageKind | "booking_canceled";
 type StageEvent = {
   reason: "agent_reply" | "handoff" | "human_assumed" | "human_reply" | "returned_to_ai" | "appointment_booked" | "appointment_attended"
-    | "appointment_canceled" | "disqualified" | "declared_loss";
+    | "appointment_canceled" | "disqualified" | "declared_loss" | "estimate_approved";
   key?: string;
   at?: Date;
   conversationId?: string;

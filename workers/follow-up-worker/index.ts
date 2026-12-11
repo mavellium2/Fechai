@@ -11,6 +11,8 @@ import { scanCampaignReports } from "../../src/modules/campaign-reports/send";
 import { runPendingHistoryImports } from "../../src/modules/campaign-reports/history-import";
 import { scanBitrixSync } from "../../src/modules/bitrix/worker";
 import { scanClinicorpSync } from "../../src/modules/scheduling/clinicorp-sync";
+import { scanClinicorpPatients } from "../../src/modules/scheduling/clinicorp-patients";
+import { scanClinicorpHistory } from "../../src/modules/scheduling/clinicorp-history";
 import { scanIcloudSync } from "../../src/modules/scheduling/icloud-sync";
 import { scanIcloudHealth } from "../../src/modules/scheduling/icloud-health";
 import { scanWhatsappHistoryRecovery } from "../../src/modules/whatsapp/history-recovery-worker";
@@ -154,6 +156,17 @@ async function main() {
     { connection, concurrency: 1 },
   );
   birthdayReminderWorker.on("failed", () => console.error("[aniversariantes] Falha na varredura de lembretes."));
+  // A cada minuto para a conta recém-conectada aparecer logo; a varredura em si
+  // só relê cada conta uma vez por dia.
+  const patientsQueue = new Queue("clinicorp-patients", { connection });
+  await patientsQueue.setGlobalConcurrency(1);
+  await patientsQueue.upsertJobScheduler("clinicorp-patients-scheduler", { every: 60_000 }, { name: "clinicorp-patients" });
+  const patientsWorker = new Worker("clinicorp-patients", async () => {
+    // Na mesma fila, um depois do outro: a leitura do dia e o histórico não se cruzam.
+    const patients = await scanClinicorpPatients();
+    return { ...patients, history: await scanClinicorpHistory() };
+  }, { connection, concurrency: 1, lockDuration: 600_000 });
+  patientsWorker.on("failed", () => console.error("[clinicorp] importação de pacientes será retomada."));
   const bitrixQueue = new Queue("bitrix-crm-sync", { connection });
   await bitrixQueue.setGlobalConcurrency(1);
   await bitrixQueue.upsertJobScheduler("bitrix-sync-scheduler", { every: 30_000 }, { name: "bitrix-sync" });

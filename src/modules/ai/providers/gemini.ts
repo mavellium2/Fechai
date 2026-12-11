@@ -18,7 +18,8 @@ const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 type GeminiPart =
   | { text: string }
-  | { functionCall: { name: string; args?: Record<string, unknown> } }
+  | { inlineData: { mimeType: string; data: string } }
+  | { functionCall: { name: string; args?: Record<string, unknown> }; thoughtSignature?: string }
   | { functionResponse: { name: string; response: Record<string, unknown> } };
 
 type GeminiContent = { role: "user" | "model"; parts: GeminiPart[] };
@@ -98,13 +99,12 @@ export class GeminiProvider implements LLMProvider {
     // O Gemini não devolve id de tool call; sintetizamos um que carrega o nome
     // para conseguir remontar o functionResponse na volta.
     const toolCalls: LlmToolCall[] = parts
-      .filter((p): p is { functionCall: { name: string; args?: Record<string, unknown> } } =>
-        "functionCall" in p,
-      )
+      .filter((p): p is Extract<GeminiPart, { functionCall: unknown }> => "functionCall" in p)
       .map((p, i) => ({
         id: `${p.functionCall.name}::${i}`,
         name: p.functionCall.name,
         arguments: p.functionCall.args ?? {},
+        signature: p.thoughtSignature,
       }));
 
     // Extração isolada, mesmo princípio do OpenAICompatProvider: a resposta em
@@ -176,15 +176,20 @@ function toGeminiContents(messages: LlmMessage[]): {
     if (m.role === "tool") {
       // id sintetizado como `nome::indice` (ver complete()).
       const name = m.toolCallId.split("::")[0] ?? "tool";
-      contents.push({
-        role: "user",
-        parts: [{ functionResponse: { name, response: { result: m.content } } }],
-      });
+      const part: GeminiPart = { functionResponse: { name, response: { result: m.content } } };
+      // Respostas de chamadas paralelas vão juntas na mesma vez do usuário.
+      const previous = contents.at(-1);
+      if (previous?.parts.every((p) => "functionResponse" in p)) previous.parts.push(part);
+      else contents.push({ role: "user", parts: [part] });
       continue;
     }
     if (m.role === "assistant" && "toolCalls" in m) {
-      const parts: GeminiPart[] = m.toolCalls.map((c) => ({
+      // O Gemini 3 recusa a requisição se a assinatura não voltar na primeira
+      // chamada da vez. Chamada feita por outro provedor (fallback no meio do
+      // turno) não tem assinatura: vai o valor que a API aceita nesse caso.
+      const parts: GeminiPart[] = m.toolCalls.map((c, i) => ({
         functionCall: { name: c.name, args: c.arguments },
+        thoughtSignature: c.signature ?? (i === 0 ? "skip_thought_signature_validator" : undefined),
       }));
       if (m.content) parts.unshift({ text: m.content });
       contents.push({ role: "model", parts });
@@ -192,7 +197,7 @@ function toGeminiContents(messages: LlmMessage[]): {
     }
     contents.push({
       role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.content }],
+      parts: [{ text: m.content }, ...(m.images ?? []).map((inlineData) => ({ inlineData }))],
     });
   }
 

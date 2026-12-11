@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { lockCrmAdmission } from "./admission";
 import { moveLeadToStage } from "./automatic-stage";
-import { realBoardLeads } from "./lead-scope";
+import { workspaceLeads } from "./lead-scope";
 import { closeHandoffNoticesTimed } from "@/modules/agent-engine/handoff-notice";
 import { handoffGroupText, reflectHandoffInGroup, reopenHandoffAfterRelease, teamMemberName } from "./handoff-panel";
 import { recordCrmTrail, secondsBetween } from "./trail";
@@ -66,7 +66,7 @@ async function finishClaim(tenantId: string, leadId: string, conversationId: str
 export async function claimCrmConversation({ tenantId, leadId, conversationId, userId }: CrmAssignee): Promise<AssumeResult> {
   const result = await prisma.$transaction(async (db) => {
     await lockCrmAdmission(db, tenantId, "shared");
-    const scope = { id: conversationId, tenantId, isTest: false, lead: { ...realBoardLeads(tenantId), id: leadId } };
+    const scope = { id: conversationId, tenantId, isTest: false, lead: { ...workspaceLeads(tenantId), id: leadId } };
     return assignIfFree(db, scope, { tenantId, conversationId, userId });
   }, { isolationLevel: "ReadCommitted" });
   if (typeof result === "string") return result;
