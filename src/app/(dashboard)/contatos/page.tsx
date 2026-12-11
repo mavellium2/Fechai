@@ -10,15 +10,14 @@ import { isReadyChannel, listWhatsappChannels } from "@/modules/whatsapp/instanc
 import { Card } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { InfoHint } from "@/components/ui/info-hint";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { ContactSearchForm } from "@/components/ui/contact-search-form";
 import { SendMessageDialog, type ContactRef } from "./SendMessageDialog";
 import { contactStatus } from "@/modules/contacts/status";
-import { conversationWhereForUnits, memberUnitScope } from "@/modules/units/units";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { memberUnitScope } from "@/modules/units/units";
 import { dateTimeLabel, displayName, formatBRLWhole, phoneLabel } from "@/lib/format";
 import { CONTACT_TABS, loadContactList, RECENT_DAYS, VALUE_ORDERS, type ContactListRow, type ContactTab } from "@/modules/contacts/list";
 import { inVocabulary } from "@/modules/contacts/labels";
@@ -98,19 +97,9 @@ export default async function ContatosPage({
     ordem: order ?? undefined,
   };
 
-  const [list, channels, recentConvs] = await Promise.all([
+  const [list, channels] = await Promise.all([
     loadContactList({ tenantId, scope, search, showCrm, funnels, tab, withoutNext, page: Number(query.pagina), order }),
     listWhatsappChannels(tenantId),
-    // Sugestões: as 3 conversas mais recentes (com número real) para continuar.
-    prisma.conversation.findMany({
-      where: { tenantId, isTest: false, ...(scope && conversationWhereForUnits(scope)) },
-      orderBy: { updatedAt: "desc" },
-      take: 3,
-      include: {
-        lead: true,
-        messages: { orderBy: { createdAt: "desc" }, take: 1 },
-      },
-    }),
   ]);
 
   const history = await prisma.clinicorpIntegration.findUnique({
@@ -156,67 +145,6 @@ export default async function ContatosPage({
           Importando o histórico antigo do Clinicorp em segundo plano
           {history.historyBefore ? `. Já lido até ${history.historyBefore.split("-").reverse().join("/")}.` : "."}
         </Alert>
-      )}
-
-      {recentConvs.length > 0 && (
-        <section aria-label="Conversas recentes">
-          <h2 className="font-display flex items-center gap-1.5 text-lg font-semibold text-ink panel:text-white">
-            Continuar conversa
-            <InfoHint label="continuar conversa">
-              Os últimos contatos que conversaram com você — mande uma mensagem ou abra a conversa.
-            </InfoHint>
-          </h2>
-          <div className="mt-3 grid gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-            {recentConvs.map((conv) => {
-              const lead = conv.lead;
-              const last = conv.messages[0];
-              const contact: ContactRef = {
-                id: lead.id,
-                name: lead.name ?? "",
-                phone: lead.phone,
-                isSandbox: lead.isTest,
-              };
-              return (
-                <Card key={conv.id} className="flex flex-col gap-3 p-4">
-                  <div className="min-w-0">
-                    <Link href={`/contatos/${lead.id}`} className={NAME_LINK}>
-                      {lead.name || "Sem nome"}
-                    </Link>
-                    <p className="mt-0.5 font-mono text-micro text-neutral panel:text-white/50">
-                      {lead.phone}
-                    </p>
-                  </div>
-                  {conv.summary ? (
-                    // O resumo ganha do "última mensagem" quando existe: numa
-                    // conversa longa, a última mensagem sozinha ("ok, obrigado")
-                    // não diz nada sobre o que o cliente quer.
-                    <div>
-                      <p className="font-mono text-micro uppercase tracking-[0.15em] text-neutral panel:text-white/50">
-                        Resumo
-                      </p>
-                      <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm leading-snug text-neutral panel:text-white/60">
-                        {conv.summary}
-                      </p>
-                    </div>
-                  ) : (
-                    last && (
-                      <p className="line-clamp-2 text-sm leading-snug text-neutral panel:text-white/60">
-                        {last.content}
-                      </p>
-                    )
-                  )}
-                  <div className="mt-auto flex flex-wrap items-center gap-2">
-                    <ButtonLink variant="outline" size="sm" href={`/conversas?id=${conv.id}`}>
-                      <MessageSquare size={14} aria-hidden />
-                      Conversar
-                    </ButtonLink>
-                    {canAttend && connected && <SendMessageDialog contact={contact} canSend />}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
       )}
 
       <Card className="flex min-h-0 flex-col p-0">

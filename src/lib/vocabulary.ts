@@ -9,11 +9,11 @@ export type Vocabulary = {
   People: "Pacientes" | "Clientes";
   business: "clínica" | "imobiliária" | "empresa";
   /** Nome da base de contatos no menu e na tela. */
-  contacts: "Pacientes" | "Clientes" | "Contatos";
+  contacts: "Contatos";
 };
 
-const CLIENT = { person: "cliente", people: "clientes", People: "Clientes", contacts: "Clientes" } as const;
-const PATIENT = { person: "paciente", people: "pacientes", People: "Pacientes" } as const;
+const CLIENT = { person: "cliente", people: "clientes", People: "Clientes", contacts: "Contatos" } as const;
+const PATIENT = { person: "paciente", people: "pacientes", People: "Pacientes", contacts: "Contatos" } as const;
 
 /** Conta antiga sem nicho: os textos de antes. */
 export const DEFAULT_VOCABULARY: Vocabulary = { ...PATIENT, business: "clínica", contacts: "Contatos" };

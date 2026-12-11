@@ -61,3 +61,9 @@ Motivos de parada do quadro novo são fixos ([`labels.ts`](labels.ts)). Atalhos 
 - Etapa `lost` ("Retomar depois", "Tratamento pausado") exige motivo e data do próximo contato quando a equipe move. Movimento automático grava o motivo `other`, sem data.
 - `externalProvider` + `externalId` são o ponto de entrada do sistema de gestão da clínica; não há integração gravando neles.
 - Lead com oportunidade aberta à mão ou por sistema externo não é excluído; a primeira avaliação criada sozinha não impede.
+
+## Ativação automática e sinais do Clinicorp
+
+Liberar o CRM no admin ("CRM do Fechai") já faz tudo (`activation.ts`): migra os funis, liga o quadro com funis e cria as oportunidades que o histórico importado indica (`signals.ts`). Não há passos separados. Conta de nicho sem funis fica só com o CRM.
+
+`signals.ts` cria no máximo uma oportunidade por contato (`externalProvider = "sinal-clinicorp"`, `externalId = leadId`): orçamento parado (Primeira avaliação › Orçamento enviado, valor = soma dos pendentes), falta sem remarcar (› Faltou) e paciente com prova (compareceu ou aprovou) sem voltar há mais de 180 dias e nada marcado (Reativação › A contatar). Cadastro sem consulta não gera nada. Quem já tem negócio aberto no funil é ignorado. O worker repete a varredura a cada hora nas contas com Clinicorp e quadro ligado.

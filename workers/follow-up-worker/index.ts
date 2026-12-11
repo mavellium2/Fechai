@@ -12,6 +12,7 @@ import { runPendingHistoryImports } from "../../src/modules/campaign-reports/his
 import { scanBitrixSync } from "../../src/modules/bitrix/worker";
 import { scanClinicorpSync } from "../../src/modules/scheduling/clinicorp-sync";
 import { scanClinicorpPatients } from "../../src/modules/scheduling/clinicorp-patients";
+import { scanSignalOpportunities } from "../../src/modules/opportunities/signals";
 import { scanClinicorpHistory } from "../../src/modules/scheduling/clinicorp-history";
 import { scanIcloudSync } from "../../src/modules/scheduling/icloud-sync";
 import { scanIcloudHealth } from "../../src/modules/scheduling/icloud-health";
@@ -164,7 +165,8 @@ async function main() {
   const patientsWorker = new Worker("clinicorp-patients", async () => {
     // Na mesma fila, um depois do outro: a leitura do dia e o histórico não se cruzam.
     const patients = await scanClinicorpPatients();
-    return { ...patients, history: await scanClinicorpHistory() };
+    const history = await scanClinicorpHistory();
+    return { ...patients, history, signals: await scanSignalOpportunities() };
   }, { connection, concurrency: 1, lockDuration: 600_000 });
   patientsWorker.on("failed", () => console.error("[clinicorp] importação de pacientes será retomada."));
   const bitrixQueue = new Queue("bitrix-crm-sync", { connection });

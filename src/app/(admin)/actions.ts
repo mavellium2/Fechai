@@ -40,6 +40,7 @@ import { revertAuditLog } from "@/modules/audit/revert";
 import { deleteAuditLog } from "@/modules/audit/delete";
 import { requestContext } from "@/modules/auth/attempts";
 import { blockIp, unblockIp, ipActivity } from "@/modules/auth/ip-block";
+import { activateCrm } from "@/modules/opportunities/activation";
 import { setCrmEnabled } from "@/modules/crm/activation";
 
 import { recordUsage } from "@/modules/ai/usage";
@@ -491,8 +492,14 @@ export async function setTenantCrmEnabled(
   }
 
   let result: Awaited<ReturnType<typeof setCrmEnabled>>;
+  let funnels = false;
   try {
-    result = await setCrmEnabled(tenantId, enabled);
+    // Liberar traz junto os funis, o quadro ligado e as oportunidades do histórico.
+    if (enabled) {
+      const activation = await activateCrm(tenantId);
+      result = activation.crm;
+      funnels = activation.funnels;
+    } else result = await setCrmEnabled(tenantId, false);
   } catch (error) {
     console.error("[admin] falha ao alterar acesso ao CRM", error);
     return { ok: false, code: "server", error: "Não foi possível salvar o acesso ao CRM. Tente novamente." };
@@ -510,6 +517,15 @@ export async function setTenantCrmEnabled(
       code: "validation",
       error: "Outra solicitação de acesso ao CRM foi iniciada para este cliente. Confira o estado atual.",
     };
+  }
+  if (funnels) {
+    await recordChange({
+      event: "admin.funnel_board_enabled",
+      target: { type: "Tenant", id: tenantId },
+      before: { funnelBoard: false },
+      after: { funnelBoard: true },
+      tenantId,
+    });
   }
   if (result === "changed") {
     await recordChange({

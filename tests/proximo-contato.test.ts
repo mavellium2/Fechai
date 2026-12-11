@@ -74,11 +74,11 @@ describe("sem próximo passo", () => {
 });
 
 describe("rótulos", () => {
-  it("chama de Contatos na odontologia, onde há paciente e quem não é", () => {
+  it("chama a base de Contatos em qualquer nicho", () => {
     expect(contactsLabel("odontologia")).toBe("Contatos");
     expect(contactsLabel(null)).toBe("Contatos");
-    expect(contactsLabel("imobiliaria")).toBe("Clientes");
-    expect(contactsLabel("outro")).toBe("Clientes");
+    expect(contactsLabel("imobiliaria")).toBe("Contatos");
+    expect(contactsLabel("outro")).toBe("Contatos");
   });
 
   it("nomeia cada mudança de tarefa na linha do tempo", () => {
