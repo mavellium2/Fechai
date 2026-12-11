@@ -341,6 +341,11 @@ describe("conexão e preferências", () => {
     expect(await listClinicorpCategories("tenant-1")).toEqual({ ok: true, data: [{ id: "1234567890125", name: "Avaliação" }] });
   });
 
+  it("lê o nome também em `Category`, aparado, como há conta que devolve", async () => {
+    fetchMock.mockResolvedValue(json([{ id: 1, Category: "Raio-x " }, { id: 2, Category: "" }]));
+    expect(await listClinicorpCategories("tenant-1")).toEqual({ ok: true, data: [{ id: "1", name: "Raio-x" }] });
+  });
+
   it("testa acesso sem criar dados nem apagar falha anterior de envio", async () => {
     expect(await testClinicorpConnection("tenant-1")).toMatchObject({ ok: true });
     expect(fetchMock).toHaveBeenCalledOnce();

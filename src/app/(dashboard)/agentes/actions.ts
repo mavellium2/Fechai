@@ -1206,7 +1206,7 @@ export async function loadReminderTemplatesAction(): Promise<
  * Categorias de agendamento do Clinicorp, para preencher os NOMES das variações
  * de duração sem digitar um por um.
  *
- * Só os nomes: `/appointment/list_categories` devolve `id`, `Description` e
+ * Só os nomes: `/appointment/list_categories` devolve `id`, `Description` (ou `Category`) e
  * `Color` — **o Clinicorp não informa a duração de cada categoria** (o único
  * tempo que a API expõe é o `SlotTime` da clínica inteira, em
  * `/group/list_subscribers_clinics`). Por isso o minuto volta vazio e quem

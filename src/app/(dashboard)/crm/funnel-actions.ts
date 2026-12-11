@@ -98,7 +98,11 @@ export async function editOpportunity(_previous: ActionResult | null, form: Form
     if (interest && !NICHES.odontologia.specialties.some((item) => item.value === interest)) return invalid("Escolha um interesse da lista.");
     const valueCents = value ? parseBRLToCents(value) : null;
     if (value && valueCents === null) return invalid("Informe o valor em reais, como 1.500,00.");
-    if (!await updateOpportunity({ tenantId: who.tenantId, opportunityId, title: name, interest: interest || null, valueCents })) return invalid(GONE);
+    // O formulário do quadro não tem o campo: sem ele, o responsável fica como está.
+    const owner = form.has("ownerUserId") ? text(form, "ownerUserId") : undefined;
+    if (owner && !validCrmId(owner)) return invalid("Escolha um responsável da lista.");
+    const ownerUserId = owner === undefined ? undefined : owner || null;
+    if (!await updateOpportunity({ tenantId: who.tenantId, opportunityId, title: name, interest: interest || null, valueCents, ownerUserId })) return invalid(GONE);
     revalidate();
     return { ok: true, info: "Oportunidade salva." };
   } catch (error) {

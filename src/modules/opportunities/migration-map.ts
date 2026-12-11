@@ -63,7 +63,7 @@ export function leadKindFor(column: string | null, attendance: "ai" | "waiting_h
   return column && column in kinds ? kinds[column as keyof typeof kinds] : null;
 }
 
-export type FunnelEvent = "new" | "ai" | "waiting_human" | "human" | "scheduled" | "attended" | "won" | "lost" | "booking_canceled" | "no_show";
+export type FunnelEvent = "new" | "ai" | "waiting_human" | "human" | "scheduled" | "attended" | "won" | "lost" | "booking_canceled" | "no_show" | "quote_sent";
 
 const BEFORE_BOOKING = ["new_interest", "talking"];
 
@@ -72,7 +72,7 @@ const BEFORE_BOOKING = ["new_interest", "talking"];
  * avaliação. Só avança: quem a equipe já levou adiante não volta sozinho, e
  * trocar entre IA e pessoa não muda a coluna depois de "Em conversa".
  */
-export function followColumn(current: string | null, event: FunnelEvent): TargetColumn | null {
+export function followColumn(current: string | null, event: FunnelEvent): TargetColumn | "quote_sent" | null {
   if (!current) return event === "scheduled" ? "scheduled" : null;
   switch (event) {
     case "ai": case "waiting_human": case "human":
@@ -85,6 +85,10 @@ export function followColumn(current: string | null, event: FunnelEvent): Target
       return current === "scheduled" ? "no_show" : null;
     case "booking_canceled":
       return current === "scheduled" ? "talking" : null;
+    case "quote_sent":
+      return [...BEFORE_BOOKING, "scheduled", "no_show", "attended"].includes(current) ? "quote_sent" : null;
+    case "won":
+      return [...BEFORE_BOOKING, "scheduled", "no_show", "attended", "quote_sent", "resume_later"].includes(current) ? "starting_treatment" : null;
     case "lost":
       return [...BEFORE_BOOKING, "scheduled", "no_show"].includes(current) ? "resume_later" : null;
     default:

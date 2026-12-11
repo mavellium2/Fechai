@@ -95,6 +95,8 @@ export async function completeOnboarding(input: { draft: unknown }): Promise<Res
       where: { tenantId, id: agent.id },
       data: {
         name: persona.agentName || tenant.name,
+        // Quem veio do onboarding por conversa chega com o agente desligado.
+        enabled: true,
         systemPrompt,
         objective: persona.objective,
         personaDraft: persona,

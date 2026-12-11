@@ -16,6 +16,8 @@ vi.mock("@/lib/prisma", () => ({
     message: { findFirst: mocks.message, findMany: mocks.messages },
     broadcastRecipient: { findMany: mocks.broadcasts },
     contactLink: { findMany: mocks.links },
+    clinicorpRecord: { findMany: async () => [] },
+    patient: { findMany: async () => [] },
   },
 }));
 

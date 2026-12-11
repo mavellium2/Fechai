@@ -1198,3 +1198,20 @@ Aceitar não torna a Evolution oficial nem elimina risco de bloqueio.
 Regressões: `qr-risk-terms.test.ts`, `weekly-availability-action.test.ts` e
 `clinicorp-lembrete.test.ts`; UI isolada verifica cancelamento, validação, erro,
 ativação após sucesso e telas desktop/mobile sem mensagens externas.
+
+## Pacientes do Clinicorp em Contatos
+
+Ao conectar, o worker (fila `clinicorp-patients`, a cada minuto) traz a base em até um minuto e depois relê cada conta uma vez por dia; se falhar, tenta de novo em uma hora. [`clinicorp-patients.ts`](./clinicorp-patients.ts) lê e grava; [`clinicorp-people.ts`](./clinicorp-people.ts) junta por telefone.
+
+| Caminho | Primeira leitura | Diária |
+| --- | --- | --- |
+| Agenda | 12 meses atrás a 3 à frente | 30 dias atrás a 3 meses à frente |
+| Orçamentos (janelas de 30 dias; a API recusa um ano) | 12 meses | 60 dias |
+| Aniversariantes, um dia por vez (não há lista de pacientes na API) | o ano inteiro | não |
+
+- Paciente (`Lead.patientAt`): compareceu, aprovou orçamento, ou está no cadastro sem movimento no período. Só marcar, faltar ou cancelar não conta.
+- Contato existente é completado pelo telefone, sem trocar nome, origem nem etapa.
+- Importado sem conversa (`Lead.importedAt`) fica fora de relatórios, CRM e Bitrix (`engagedLead`, em `contacts/imported.ts`). Ao escrever, entra no CRM como os demais.
+- Não grava data de nascimento (acionaria a mensagem de aniversário), e-mail nem anotações. Nada é enviado.
+- Desconectar apaga só as credenciais: contatos e `ClinicorpRecord` ficam.
+- Quem conversou também anda no CRM ([`clinicorp-funnel.ts`](./clinicorp-funnel.ts)): consulta marcada, comparecimento, falta, orçamento enviado e aprovado. Aprovado abre o negócio de Tratamento no quadro com funis. Só vale o que aconteceu depois de a pessoa virar contato, e cada fato move uma vez.

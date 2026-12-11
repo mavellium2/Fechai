@@ -50,7 +50,7 @@ export async function setCrmEnabled(tenantId: string, enabled: boolean): Promise
       const missing = await db.lead.findFirst({
         where: {
           tenantId, stageId: null, isTest: false,
-          OR: [{ conversation: { is: null } }, { conversation: { is: { isTest: false } } }],
+          OR: [{ conversation: { is: null }, importedAt: null }, { conversation: { is: { isTest: false } } }],
         },
         select: { id: true },
       });

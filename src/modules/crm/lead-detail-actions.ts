@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { dayKeyInZone, parseLocalDateTime, timeInZone } from "@/modules/scheduling/time";
 import { lockCrmAdmission } from "./admission";
-import { realBoardLeads } from "./lead-scope";
+import { workspaceLeads } from "./lead-scope";
 import { CRM_TIME_ZONE } from "./board-filters";
 import { recordCrmTrail } from "./trail";
 import { teamMemberWhere } from "@/modules/team/members";
@@ -48,7 +48,7 @@ export async function editCrmLead(tenantId: string, leadId: string, edit: Edit, 
 function applyCrmLeadEdit(tenantId: string, leadId: string, edit: Edit, onChange: (change: Trail) => void) {
   return prisma.$transaction(async (db) => {
     await lockCrmAdmission(db, tenantId, "shared");
-    const lead = await db.lead.findFirst({ where: { ...realBoardLeads(tenantId), id: leadId }, select: { id: true } });
+    const lead = await db.lead.findFirst({ where: { ...workspaceLeads(tenantId), id: leadId }, select: { id: true } });
     if (!lead) return "unavailable";
     const scope = { tenantId, leadId };
 

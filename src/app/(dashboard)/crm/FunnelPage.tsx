@@ -11,7 +11,7 @@ import { countEscalatedWaits, readHandoffSla } from "@/modules/crm/handoff-sla";
 import { getCrmLeadDetail, listCrmReminders, listCrmTags } from "@/modules/crm/lead-detail";
 import { crmDurationLabel } from "@/modules/crm/sla";
 import { NICHES } from "@/modules/client-profile/niches";
-import { getFunnelBoard } from "@/modules/opportunities/board";
+import { getFunnelBoard, latestStageName } from "@/modules/opportunities/board";
 import { primaryOpportunity } from "@/modules/opportunities/follow";
 import { CrmEscalationAlert } from "./CrmEscalationAlert";
 import { CrmFiltersButton, CrmFiltersPanel, CrmFiltersProvider } from "./CrmFilters";
@@ -38,7 +38,7 @@ export async function FunnelPage({ tenantId, params, readOnly, canConfigure, can
   ]);
   const { funnel, funnels, columns, filters, searches, users, observedAt, onlyWaiting, entryStageId } = board;
   const primary = detail ? await primaryOpportunity(tenantId, detail.id) : null;
-  const detailColumn = primary?.stage.name;
+  const detailColumn = primary?.stage.name ?? (detail ? await latestStageName(tenantId, detail.id) : undefined);
   const settings = `/crm/etapas?funil=${funnel.key}`;
 
   return (

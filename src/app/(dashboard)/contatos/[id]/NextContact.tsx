@@ -6,13 +6,13 @@ import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import { CrmTaskFields, CrmTaskForm, LeadForm, type TaskDefaults } from "../../crm/CrmLeadForms";
 
-export type NextContactTask = TaskDefaults & { id: string; when: string; overdue: boolean; channelName: string; assignee: string | null; opportunity: string | null };
+export type NextContactTask = TaskDefaults & { id: string; when: string; overdue: boolean; channelName: string; assignee: string | null; opportunity: string | null; createdBy?: string | null };
 type Choice = { id: string; name: string };
 type Action = { kind: "completeTask" | "rescheduleTask" | "cancelTask"; task: NextContactTask };
 
 /** O que está marcado com o contato: concluir, reagendar ou cancelar, e deixar o seguinte definido. */
-export function NextContact({ leadId, tasks, users, canOperate, optedOut }: {
-  leadId: string; tasks: NextContactTask[]; users: Choice[]; canOperate: boolean; optedOut: boolean;
+export function NextContact({ leadId, tasks, users, canOperate, optedOut, startOpen = false }: {
+  leadId: string; tasks: NextContactTask[]; users: Choice[]; canOperate: boolean; optedOut: boolean; startOpen?: boolean;
 }) {
   const [action, setAction] = useState<Action | null>(null);
   return (
@@ -28,6 +28,7 @@ export function NextContact({ leadId, tasks, users, canOperate, optedOut }: {
                 <p className="text-xs text-white/55">
                   {task.when} · {task.channelName} · {task.assignee ?? "Sem responsável"}
                   {task.opportunity && ` · ${task.opportunity}`}
+                  {task.createdBy && ` · marcado por ${task.createdBy}`}
                   {task.overdue && <span className="text-warn"> · atrasado</span>}
                 </p>
               </div>
@@ -43,8 +44,8 @@ export function NextContact({ leadId, tasks, users, canOperate, optedOut }: {
         </ul>
       )}
       {canOperate && (
-        <details open={tasks.length === 0 && !optedOut}>
-          <summary className="w-fit cursor-pointer text-sm text-signal hover:underline">Marcar um contato</summary>
+        <details key={String(startOpen)} open={startOpen}>
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-control border border-ink/15 px-4 text-sm font-medium text-ink panel:border-white/20 panel:text-white">Marcar retorno</summary>
           <div className="mt-3"><CrmTaskForm leadId={leadId} users={users} /></div>
         </details>
       )}

@@ -5,6 +5,8 @@ const db = vi.hoisted(() => ({
   conversation: { findMany: vi.fn(), create: vi.fn() },
   whatsappInstance: { findMany: vi.fn() },
   tenant: { findUnique: vi.fn() },
+  clinicorpIntegration: { findUnique: vi.fn() },
+  clinicorpRecord: { findMany: vi.fn() },
 }));
 const member = vi.hoisted(() => ({ userId: "user-1", teamRole: "AGENT", actorUserId: "user-1", impersonating: false }));
 const memberUnitScope = vi.hoisted(() => vi.fn());
@@ -39,6 +41,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   memberUnitScope.mockResolvedValue({ ids: ["principal"], primaryId: "principal" });
   db.lead.findMany.mockResolvedValue([]);
+  db.clinicorpRecord.findMany.mockResolvedValue([]);
   db.conversation.findMany.mockResolvedValue([]);
   db.whatsappInstance.findMany.mockResolvedValue([]);
 });

@@ -1,5 +1,49 @@
 # Contatos — Histórico
 
+## 2026-12-11 — Importação em ritmo baixo e "Sem histórico"
+
+A importação do Clinicorp faz até 120 chamadas por hora (`clinicorp-pace.ts`) e espera 6 horas se o limite for recusado. O cadastro inteiro saiu da primeira leitura e vem aos poucos, seguido do histórico antigo e de nascimento, e-mail e CPF de cada paciente. Só é paciente quem compareceu ou aprovou orçamento; quem está apenas no cadastro aparece como **Sem histórico** e fica fora da aba Leads.
+
+## 2026-12-11 — Valor do contato
+
+"Já aprovou" e "Em aberto" somam todos os pacientes do número (`modules/contacts/value.ts`): no topo, em Dados e na lista, com ordenação no servidor. É o valor aprovado, não o pago. Em aberto vale orçamento de até um ano sem aprovação posterior do mesmo paciente; o aviso do topo e o card do paciente usam a mesma regra.
+
+## 2026-12-11 — Ficha em três abas
+
+A ficha passou a ter Resumo (agir), Histórico (investigar) e Dados (consultar e editar), em `?aba=`; os endereços `?secao=` redirecionam. O topo mostra um aviso, na ordem de `WARNING_PRIORITY`, e cada informação só se edita em Dados. Pacientes podem ser criados no Fechai e ter vínculo marcado; anotação pode indicar o paciente. `db push` + `generate` na web e no worker.
+
+## 2026-12-11 — Pacientes do número na ficha
+
+A importação guarda código do paciente, dentista, procedimentos (dente, feito, valor) e como conheceu. A ficha mostra cada pessoa do telefone, e a recepção marca o sexo. Observações da agenda não são guardadas. O CPF é guardado cifrado, aparece só mascarado, aponta cadastro repetido no mesmo telefone e fica fora da exportação. `db push` + `generate` na web e no worker.
+
+## 2026-12-11 — Cadastro de paciente separado do telefone
+
+Modelo `Patient`: cada pessoa do cadastro do Clinicorp (código, nome, nascimento, e-mail e sexo) ligada ao contato do telefone, pois uma família pode dividir o número. CPF não é importado. Exige `db push` + `generate` na web e no worker.
+
+## 2026-12-11 — Histórico completo do Clinicorp em segundo plano
+
+Depois da primeira leitura (12 meses), o worker lê o restante aos poucos: nascimentos e, em passos de 30 dias, agenda e orçamentos até um ano seguido sem nada ([clinicorp-history.ts](../../../src/modules/scheduling/clinicorp-history.ts)). Contatos mostra o andamento. Orçamento aberto há mais de um ano deixa de contar na ficha. `ClinicorpIntegration` ganhou os campos `history*`: `db push` + `generate` na web e no worker.
+
+## 2026-12-11 — Como conheceu, separado da importação
+
+Importação não comprova origem: o contato importado aparece como não informado e a equipe escolhe no topo da ficha (indicação, Instagram, Facebook, Google, site, passou em frente ou outra). A importação aparece no Perfil. `LeadOriginChannel` ganhou `google`, `facebook` e `walk_in`: `db push` + `generate` na web e no worker.
+
+## 2026-12-11 — Resumo do contato com sinais (em teste)
+
+O topo da ficha ([ContactHeader](../../../src/app/(dashboard)/contatos/[id]/ContactHeader.tsx)) reúne identidade e ações, última e próxima consulta, orçamento e os sinais com o motivo (consulta hoje ou amanhã, sumido, faltas, dinheiro, paciente novo), com uma carinha no avatar. Substitui o aviso e os cartões separados. Regras em [overview.ts](../../../src/modules/contacts/overview.ts).
+
+## 2026-12-11 — Identificação do contato e responsável por oportunidade
+
+O topo da ficha mostra telefone (com copiar), idade e origem, sem o responsável. O responsável aparece em cada oportunidade e é escolhido em **Editar oportunidade** na ficha.
+
+## 2026-12-11 — Visão geral para a recepção
+
+A ficha abre com o aviso mais urgente (consulta hoje ou amanhã, orçamento sem resposta, falta sem remarcação ou mais de 180 dias sem consulta), a última e a próxima consulta, o orçamento e o histórico recente. O formulário de próximo contato só abre a pedido ([regras](../../../src/modules/contacts/overview.ts)).
+
+## 2026-12-11 — Lista em colunas
+
+A lista virou uma tabela de colunas fixas, com a linha inteira clicável, envio em ícone (sem botão de editar na lista), aviso do WhatsApp com botão de conexão e abas de tipo vazias ocultas ([telas](telas.md)).
+
 ## 2026-12-09 — Vocabulário por nicho no painel
 
 Clínica vê “Pacientes”; imobiliária e outros negócios veem “Clientes”, no menu, na lista, nas abas, na situação do contato e nos textos do painel (`src/lib/vocabulary.ts`, `useVocabulary` e `<Term>`). Conta sem nicho mantém os textos anteriores. Relatório mensal, mensagens do agente e telas do Clinicorp não mudaram.
