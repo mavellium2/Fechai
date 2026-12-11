@@ -1,3 +1,4 @@
+import { alignAttendance, ensureAttendanceColumns } from "./attendance";
 import type { Prisma } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -96,6 +97,8 @@ export async function getFunnelBoard(params: CrmSearchParams) {
   const tenantId = await requireCrmAccess();
   const observedAt = Date.now();
   // Contato que entrou depois da migração ganha a primeira avaliação aqui.
+  // Contas que já tinham o funil ganham as colunas de atendimento na primeira visita.
+  if (await ensureAttendanceColumns(tenantId).catch(() => false)) await alignAttendance(tenantId).catch(() => 0);
   await ensureLeadOpportunities(tenantId).catch((error) => console.error("[funis] contatos novos sem oportunidade", error));
   const funnels = await listFunnels(tenantId);
   const funnel = funnels.find(({ key }) => key === params.funil) ?? funnels[0];

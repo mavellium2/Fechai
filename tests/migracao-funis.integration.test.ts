@@ -69,7 +69,7 @@ describe.skipIf(!testUrl)("migração do CRM para os funis no PostgreSQL", () =>
     if (typeof preview === "string") throw new Error(preview);
     expect(preview).toMatchObject({ total: 7, skipped: 1, create: 7, update: 0, remove: 0, migratedAt: null });
     expect(preview.rows.map(({ from, to, count }) => [from, to, count])).toEqual([
-      ["Novo lead", "Novo interesse", 1], ["Em atendimento humano", "Em conversa", 1], ["Agendado", "Faltou", 1],
+      ["Novo lead", "Novo interesse", 1], ["Em atendimento humano", "Atendimento com a equipe", 1], ["Agendado", "Faltou", 1],
       ["orçamento enviado", "Orçamento enviado", 1], ["Fechado", "Vai iniciar tratamento", 1], ["Perdido", "Retomar depois", 1],
       ["Aguardando convênio", "Aguardando convênio", 1],
     ]);
@@ -79,7 +79,7 @@ describe.skipIf(!testUrl)("migração do CRM para os funis no PostgreSQL", () =>
     const [first, second] = await Promise.all([migration.applyFunnelMigration(tenantId), migration.applyFunnelMigration(tenantId)]);
     expect([first, second].map((result) => typeof result !== "string" && result.created).sort()).toEqual([0, 7]);
     const applied = await snapshot(tenantId);
-    expect(applied.map(({ stage }) => stage.name)).toEqual(["Novo interesse", "Em conversa", "Faltou", "Vai iniciar tratamento", "Retomar depois", "Aguardando convênio", "Orçamento enviado"]);
+    expect(applied.map(({ stage }) => stage.name)).toEqual(["Novo interesse", "Atendimento com a equipe", "Faltou", "Vai iniciar tratamento", "Retomar depois", "Aguardando convênio", "Orçamento enviado"]);
     expect(applied[4]).toMatchObject({ lossReason: "price", lossNote: "Achou caro — Vai juntar dinheiro" });
     expect(applied[4].closedAt).not.toBeNull();
     expect(await crmState(tenantId)).toEqual(before);

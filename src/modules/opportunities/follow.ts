@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { recordCrmTrail } from "@/modules/crm/trail";
-import { followColumn, outsideProfile, type FunnelEvent } from "./migration-map";
+import { followColumn, isAttendanceColumn, outsideProfile, type FunnelEvent } from "./migration-map";
+import { attendanceColumn } from "./attendance";
 import { ensureLeadOpportunities, MIGRATION_PROVIDER } from "./migration";
 
 type Origin = { leadId?: string | null; conversationId?: string | null; appointmentId?: string | null };
@@ -40,14 +41,20 @@ export async function followFunnelEvent(tenantId: string, origin: Origin, event:
     const column = current.stage.systemKey;
     // Marcado como fora do perfil sem ter avançado: sai do funil.
     if (event === "lost" && outsideProfile("ai", Boolean(lead?.disqualifiedAt))) {
-      if (current.externalProvider === MIGRATION_PROVIDER && (column === "new_interest" || column === "talking")) {
+      if (current.externalProvider === MIGRATION_PROVIDER && (column === "new_interest" || isAttendanceColumn(column))) {
         await prisma.opportunity.deleteMany({ where: { id: current.id, tenantId } });
       }
       return;
     }
-    const next = followColumn(column, event);
+    let next = followColumn(column, event);
     if (!next) return;
-    if (next === "talking" && event === "booking_canceled") {
+    // Quem atende vem da conversa, não do evento, para não errar com acontecimentos fora de ordem.
+    if (isAttendanceColumn(next)) {
+      const conversation = await prisma.conversation.findFirst({ where: { tenantId, leadId }, select: { needsHuman: true, agentPaused: true, assignedUserId: true, closedAt: true } });
+      next = attendanceColumn(conversation) ?? next;
+      if (next === column) return;
+    }
+    if (isAttendanceColumn(next) && event === "booking_canceled") {
       const another = await prisma.appointment.findFirst({ where: { tenantId, leadId, status: "scheduled", startsAt: { gt: new Date() } }, select: { id: true } });
       if (another) return;
     }

@@ -7,7 +7,7 @@ const visit = (startsAt: string, attendance = "unknown", status = "scheduled") =
 describe("regras da migração para os funis", () => {
   it("troca as etapas de atendimento por Em conversa e os termos de venda pelos da clínica", () => {
     expect(["new", "ai", "waiting_human", "human", "scheduled", "attended", "won", "lost"].map((kind) => targetColumn(kind as "new", false)))
-      .toEqual(["new_interest", "talking", "talking", "talking", "scheduled", "attended", "starting_treatment", "resume_later"]);
+      .toEqual(["new_interest", "with_ai", "waiting_team", "with_team", "scheduled", "attended", "starting_treatment", "resume_later"]);
     expect(targetColumn("scheduled", true)).toBe("no_show");
     expect(targetColumn("attended", true)).toBe("attended");
   });
