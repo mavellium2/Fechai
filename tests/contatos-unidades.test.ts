@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 describe("Contatos por unidade", () => {
-  it("aplica busca dentro do recorte e filtra as conversas recentes pela mesma unidade", async () => {
+  it("aplica busca dentro do recorte", async () => {
     await ContatosPage({ searchParams: Promise.resolve({ q: "teste" }) });
 
     const conversationScope = {
@@ -62,7 +62,7 @@ describe("Contatos por unidade", () => {
       OR: [{ conversation: { is: null } }, { conversation: { is: conversationScope } }],
       AND: { OR: [{ name: { contains: "teste", mode: "insensitive" } }, { phone: { contains: "teste" } }] },
     });
-    expect(db.conversation.findMany.mock.calls[0][0].where).toEqual({ tenantId: "tenant-1", isTest: false, ...conversationScope });
+    expect(db.conversation.findMany).not.toHaveBeenCalled();
   });
 
   it("o cadastro checa a unidade do contato resolvido pelo alias antes de completar o nome", async () => {
