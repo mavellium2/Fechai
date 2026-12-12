@@ -1,6 +1,7 @@
 const sensitiveWords = new Set([
   "phone", "telefone", "content", "conteudo", "text", "texto", "email", "jid",
   "transcript", "transcription", "prompt", "body", "payload", "json", "err", "error", "exception",
+  "url", "referrer", "stack", "cause", "password", "senha", "token",
 ]);
 
 function containsSensitiveWord(name) {
@@ -34,7 +35,7 @@ export const noSensitiveConsole = {
     function hasSensitiveValue(node) {
       if (node.type === "Identifier") return containsSensitiveWord(node.name);
       const member = memberName(node);
-      if (member && containsSensitiveWord(member)) return true;
+      if (member && (containsSensitiveWord(member) || ["name", "nome", "message"].includes(member))) return true;
       // As chaves de um objeto literal são rótulos. Somente os valores e
       // chaves calculadas são avaliados e podem carregar dados da operação.
       if (node.type === "Property") {
@@ -50,8 +51,9 @@ export const noSensitiveConsole = {
 
     return {
       CallExpression(node) {
-        if (node.callee.type === "MemberExpression" && isConsole(node.callee.object)
-          && node.arguments.some(hasSensitiveValue)) {
+        const consoleCall = node.callee.type === "MemberExpression" && isConsole(node.callee.object);
+        const protectedCall = node.callee.type === "Identifier" && node.callee.name === "logProtectedFailure";
+        if ((consoleCall || protectedCall) && node.arguments.some(hasSensitiveValue)) {
           context.report({ node, messageId: "sensitive" });
         }
       },

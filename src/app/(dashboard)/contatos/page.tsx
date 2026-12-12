@@ -54,6 +54,8 @@ export default async function ContatosPage({
   const { tenantId, member } = await requirePagePermission("conversas:ver");
   // SEG-05: quem só vê (Visualizador) não adiciona, não escreve e não edita contato.
   const canAttend = hasPermission(member, "conversas:atender");
+  const canReviewErasure = !member.impersonating && member.actorUserId === member.userId
+    && hasPermission(member, "pacientes:lgpd") && (member.teamRole === "OWNER" || member.teamRole === "ADMIN");
   const scope = await memberUnitScope(tenantId, member);
   const canAdd = canAttend && (!scope?.ids || scope.ids.includes(scope.primaryId));
   const { q = "" } = await searchParams;
@@ -111,7 +113,12 @@ export default async function ContatosPage({
         hint={canAdd
           ? "Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
           : "Contatos das unidades que você pode consultar."}
-        actions={canAdd ? <NewContactLink /> : undefined}
+        actions={canAdd || canReviewErasure ? (
+          <div className="flex flex-wrap gap-2">
+            {canReviewErasure && <ButtonLink size="sm" variant="outline" href="/contatos/eliminacoes">Eliminações</ButtonLink>}
+            {canAdd && <NewContactLink />}
+          </div>
+        ) : undefined}
       />
 
       {!connected && (

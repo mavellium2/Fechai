@@ -1,10 +1,12 @@
 import type { ConnectionOptions } from "bullmq";
 import { createProtectedQueue, createProtectedWorker } from "./protected-queue";
+import { scanAuditIntegrity } from "./audit-integrity";
 import { scanAndSendFollowUps } from "./scan";
 import { scanAndSendReminders } from "./reminders";
 import { scanAndSendClinicorpReminders } from "./clinicorp-reminders";
 import { scanSatisfactionSurveys } from "./satisfaction";
 import { scanRetentionPreviews } from "./retention-preview";
+import { scanRetentionPurges } from "./retention-purge";
 import { scanWhatsappHealth } from "../../src/modules/whatsapp/health";
 import { scanBroadcasts } from "../../src/modules/broadcasts/worker";
 import { touchBroadcastWorker } from "../../src/modules/broadcasts/health";
@@ -79,6 +81,16 @@ async function main() {
   // O worker varre todas as contas por definição: é processo de sistema para o
   // escopo obrigatório por conta (SEG-02, ver src/lib/tenant-scope.ts).
   markSystemProcess("worker");
+  if (process.env.NODE_ENV === "production" || process.env.AUDIT_ALERT_WEBHOOK_URL) {
+    const auditQueue = createProtectedQueue("audit-integrity", { connection });
+    await auditQueue.setGlobalConcurrency(1);
+    await auditQueue.upsertJobScheduler(
+      "audit-integrity-daily", { pattern: "0 5 * * *", tz: "UTC" },
+      { name: "audit-integrity", opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, removeOnComplete: 7, removeOnFail: 14 } },
+    );
+    const auditWorker = createProtectedWorker("audit-integrity", scanAuditIntegrity, { connection, concurrency: 1 });
+    auditWorker.on("failed", () => logProtectedFailure("[audit] verificação diária falhou"));
+  }
   const retentionQueue = createProtectedQueue("retention-preview", { connection });
   await retentionQueue.setGlobalConcurrency(1);
   await retentionQueue.upsertJobScheduler(
@@ -88,10 +100,12 @@ async function main() {
   const retentionWorker = createProtectedWorker("retention-preview", async () => {
     const result = await scanRetentionPreviews();
     if (result.scanned) console.log(`[retenção] contas=${result.scanned} simuladas=${result.recorded} falhas=${result.failed}`);
-    if (result.failed) throw new Error("Há simulações de retenção pendentes.");
-    return result;
+    const purge = await scanRetentionPurges();
+    if (purge.skipped) logProtectedFailure("[retenção] política de execução divergente ou sem simulação diária");
+    if (result.failed || purge.failed) throw new Error("Há verificações de retenção pendentes.");
+    return { ...result, purge };
   }, { connection, concurrency: 1 });
-  retentionWorker.on("failed", () => logProtectedFailure("[retenção] job de simulação falhou"));
+  retentionWorker.on("failed", () => logProtectedFailure("[retenção] verificação diária falhou"));
   const historyQueue = createProtectedQueue("whatsapp-history-recovery", { connection });
   await historyQueue.setGlobalConcurrency(1);
   await historyQueue.upsertJobScheduler("history-recovery-scheduler", { every: 10_000 }, { name: "recover-history" });

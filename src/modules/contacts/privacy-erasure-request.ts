@@ -39,21 +39,36 @@ function canRequest(member: Pick<Member, "teamRole" | "extraPermissions">) {
   return hasPermission(member, "conversas:ver") && hasPermission(member, "pacientes:lgpd");
 }
 
-function ownMember(tenantId: string, member: Member, leadId: string) {
-  return Boolean(tenantId && leadId && member?.userId && member.tenantId === tenantId
+export function canManageErasure(tenantId: string, member: Member) {
+  return Boolean(tenantId && member?.userId && member.tenantId === tenantId
     && member.actorUserId === member.userId && !member.impersonating && canRequest(member));
+}
+
+function ownMember(tenantId: string, member: Member, leadId: string) {
+  return Boolean(leadId && canManageErasure(tenantId, member));
 }
 
 function isReviewer(role: Member["teamRole"]) {
   return role === "OWNER" || role === "ADMIN";
 }
 
-async function contactForMember(db: ScopedReader, tenantId: string, member: Member, leadId: string) {
+async function currentMember(db: ScopedReader, tenantId: string, member: Member) {
   const current = await db.user.findFirst({
-    where: { id: member.userId, tenantId, role: "OWNER", active: true },
+    where: { id: member.userId, tenantId, role: "OWNER", active: true, tenant: { status: "active" } },
     select: { teamRole: true, extraPermissions: true },
   });
-  if (!current || !canRequest(current)) return null;
+  return current && canRequest(current) ? current : null;
+}
+
+export async function erasureReviewer(db: ScopedReader, tenantId: string, member: Member) {
+  if (!canManageErasure(tenantId, member) || !isReviewer(member.teamRole)) return null;
+  const current = await currentMember(db, tenantId, member);
+  return current && isReviewer(current.teamRole) ? { id: member.userId, role: current.teamRole } : null;
+}
+
+async function contactForMember(db: ScopedReader, tenantId: string, member: Member, leadId: string) {
+  const current = await currentMember(db, tenantId, member);
+  if (!current) return null;
   const units = await readContactPrivacyUnitScope(tenantId, { userId: member.userId, teamRole: current.teamRole }, db);
   return { contact: contactPrivacyWhere(tenantId, leadId, units).contact, teamRole: current.teamRole };
 }

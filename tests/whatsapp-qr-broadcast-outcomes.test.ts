@@ -54,6 +54,19 @@ describe("Resultados dos Disparos com atendimento somente pelo QR", () => {
     expect(mocks.outcome).not.toHaveBeenCalled();
   });
 
+  it.each(["process", "outcome"] as const)("preserva a falha sem expor o conteúdo de %s ao servidor", async (stage) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mocks[stage].mockRejectedValueOnce(new Error(`Paciente sintético ${mocks.incoming!.fromPhone}: ${mocks.incoming!.text}`));
+      const response = await POST(request());
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ ok: false });
+      expect(log.mock.calls).toEqual([["[whatsapp webhook] falha ao processar evento"]]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("assinatura inválida não processa nem atribui", async () => {
     expect((await POST(request("wrong"))).status).toBe(401);
     expect(mocks.process).not.toHaveBeenCalled();

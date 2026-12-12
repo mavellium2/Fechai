@@ -35,12 +35,30 @@ x-web-common: &web-common
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
       NEXT_PUBLIC_BUNNY_PULL_ZONE: ${NEXT_PUBLIC_BUNNY_PULL_ZONE}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: ${NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:-}
+      NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
   command: ["npm", "run", "start"]
   restart: unless-stopped
   env_file:
     - .env
   environment: &app-environment
-    DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-saas}?schema=public
+    DATABASE_URL: postgresql://fechai_runtime:${FECHAI_RUNTIME_PASSWORD:-}@postgres:5432/${POSTGRES_DB:-saas}?schema=public
+    # O env_file também serve ao host. Retire as credenciais de administração dos processos.
+    POSTGRES_PASSWORD: ""
+    FECHAI_RUNTIME_PASSWORD: ""
+    TEST_DATABASE_URL: ""
+    EVOLUTION_DB_PASSWORD: ""
+    BACKUP_EVOLUTION_DATABASE_URL: ""
+    BACKUP_ENCRYPTION_KEY: ""
+    BACKUP_HEARTBEAT_URL: ""
+    BACKUP_ALERT_WEBHOOK_URL: ""
+    BACKUP_S3_SECRET_ACCESS_KEY: ""
+    BACKUP_S3_SESSION_TOKEN: ""
+    RECOVERY_APP_DATABASE_URL: ""
+    RECOVERY_EVOLUTION_DATABASE_URL: ""
+    RECOVERY_S3_SECRET_ACCESS_KEY: ""
+    RECOVERY_S3_SESSION_TOKEN: ""
+    RECOVERY_LOGIN_PASSWORD: ""
     REDIS_URL: redis://redis:6379
     EVOLUTION_API_URL: http://evolution:8080
     NODE_ENV: production
@@ -60,6 +78,15 @@ x-web-common: &web-common
     start_period: 20s
 
 services:
+  schema:
+    profiles: ["maintenance"]
+    image: ${APP_IMAGE:-fechai-app:prod}
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-saas}?schema=public
+    networks:
+      - fechai_net
+    command: ["npx", "prisma", "validate"]
+
   postgres:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
@@ -106,6 +133,7 @@ services:
     <<: *web-common
     profiles: ["blue"]
     labels:
+      - "br.com.fechai.runtime=restricted-v1"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik-public"
       - "traefik.http.routers.fechai-blue.rule=Host(`${APP_DOMAIN:-fechai.januscms.com.br}`)"
@@ -120,6 +148,7 @@ services:
     <<: *web-common
     profiles: ["green"]
     labels:
+      - "br.com.fechai.runtime=restricted-v1"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik-public"
       - "traefik.http.routers.fechai-green.rule=Host(`${APP_DOMAIN:-fechai.januscms.com.br}`)"
@@ -139,6 +168,8 @@ services:
         NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
         NEXT_PUBLIC_BUNNY_PULL_ZONE: ${NEXT_PUBLIC_BUNNY_PULL_ZONE}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: ${NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
     command: ["npm", "run", "worker"]
     restart: unless-stopped
     env_file:

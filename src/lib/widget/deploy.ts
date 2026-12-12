@@ -2,6 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { isBunnyConfigured, uploadToBunny } from "@/lib/bunny";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export type WidgetConfig = {
   enabled: boolean;
@@ -95,6 +96,6 @@ export async function ensureTenantWidgetDeployed(tenantId: string): Promise<void
   if (deployed.ok) {
     await prisma.tenant.update({ where: { id: tenantId }, data: { widgetDeployedAt: new Date() } });
   } else {
-    console.error("[widget] falha ao publicar automaticamente", deployed.error);
+    logProtectedFailure("[widget] falha ao publicar automaticamente");
   }
 }

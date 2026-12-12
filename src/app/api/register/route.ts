@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { BCRYPT_COST } from "@/lib/password";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { rateLimit, formatWait } from "@/lib/rate-limit";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
 import { REFERRAL_COOKIE } from "@/modules/affiliates/config";
@@ -221,16 +222,16 @@ export async function POST(req: Request) {
       // segunda conta no mesmo navegador não ser creditada de novo.
       jar.delete(REFERRAL_COOKIE);
       jar.delete(`${REFERRAL_COOKIE}_plano`);
-    } catch (err) {
-      console.error("[register] falha ao vincular indicação", err);
+    } catch {
+      logProtectedFailure("[register] falha ao vincular indicação");
     }
   }
 
   if (roles.includes("afiliado")) {
     try {
       await ensureAffiliate(user.id);
-    } catch (err) {
-      console.error("[register] falha ao criar afiliado", err);
+    } catch {
+      logProtectedFailure("[register] falha ao criar afiliado");
     }
   }
 

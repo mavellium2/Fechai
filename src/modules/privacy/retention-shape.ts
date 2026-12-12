@@ -20,3 +20,14 @@ export const RETENTION_PREVIEW_LABELS = {
   auditEvents: "Eventos de auditoria",
   approvedReportVersions: "Versões de relatórios mensais fechadas na conta",
 } as const;
+
+export const RETENTION_PURGE_LABELS = {
+  conversations: "Conversas com conteúdo removido",
+  messages: "Mensagens com conteúdo removido",
+  insights: "Análises de conversa tratadas",
+  comments: "Comentários removidos",
+  audioObjects: "Arquivos de áudio removidos",
+  audioReferences: "Referências de áudio removidas",
+  audioHeld: "Áudios compartilhados ou em revisão",
+  audioFailures: "Áudios pendentes de nova tentativa",
+} as const;

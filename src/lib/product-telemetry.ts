@@ -14,12 +14,13 @@ const PRODUCT_EVENTS = {
   widget_enabled_toggled: ["enabled"],
 } as const;
 
-const CLINICAL_PATH = /^\/(?:admin|agenda|campanhas|contatos|conversas|crm|disparos|inicio|perguntas|relatorios|whatsapp)(?:\/|$)/i;
+// Toda nova tela começa sem telemetria até entrar no contrato de produto.
+const PRODUCT_PATH = /^\/(?:login|cadastro|onboarding|planos|integracoes|afiliado|configuracoes|agentes(?:\/c[a-z0-9]{24})?)\/?$/;
 
 function canCaptureOnCurrentPage(): boolean {
   if (typeof window === "undefined") return true;
   try {
-    return !CLINICAL_PATH.test(decodeURIComponent(window.location.pathname));
+    return PRODUCT_PATH.test(decodeURIComponent(window.location.pathname));
   } catch {
     return false;
   }
@@ -27,8 +28,10 @@ function canCaptureOnCurrentPage(): boolean {
 
 const isRole = (value: unknown): value is string => value === "OWNER" || value === "SUPERADMIN";
 // O ator do produto usa CUID. O SDK gera UUID para navegador, sessão e visitante anônimo.
+const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 const isAnalyticsId = (value: unknown): value is string =>
-  typeof value === "string" && /^(?:c[a-z0-9]{24}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(value);
+  isUuid(value) || typeof value === "string" && /^c[a-z0-9]{24}$/i.test(value);
 
 const FIELD_CHECKS = {
   action_key: (value: unknown) => ACTION_CATALOG.some(({ key }) => key === value),
@@ -45,8 +48,16 @@ export function filterProductEvent(event: CaptureResult | null): CaptureResult |
   if (!event || !canCaptureOnCurrentPage() || !(event.event === "$identify" || Object.hasOwn(PRODUCT_EVENTS, event.event))) return null;
 
   const { event: name, uuid, timestamp, properties: original } = event;
-  if (!isAnalyticsId(original.distinct_id)) return null;
+  if (!isUuid(uuid) || !isAnalyticsId(original?.distinct_id)) return null;
+  if (timestamp !== undefined && (!(timestamp instanceof Date) || !Number.isFinite(timestamp.getTime()))) return null;
   const properties: Record<string, unknown> = { distinct_id: original.distinct_id, $geoip_disable: true };
+  // O SDK descarta o evento se o filtro retirar o token público de ingestão.
+  // Aceite apenas o projeto configurado no build, nunca um token vindo do evento.
+  if (original.token !== undefined) {
+    const projectToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+    if (!projectToken || original.token !== projectToken) return null;
+    properties.token = projectToken;
+  }
   for (const key of ["$session_id", "$device_id"] as const) {
     if (isAnalyticsId(original[key])) properties[key] = original[key];
   }
@@ -88,6 +99,7 @@ export const PRODUCT_TELEMETRY_CONFIG = {
   debug: false,
   save_referrer: false,
   save_campaign_params: false,
+  get_current_url: () => typeof window === "undefined" ? "" : window.location.origin,
   on_request_error: () => console.warn("[posthog] envio indisponível."),
   before_send: filterProductEvent,
 } satisfies Partial<PostHogConfig>;

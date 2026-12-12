@@ -22,6 +22,7 @@ import {
   stampLegacyConversations,
 } from "@/modules/whatsapp/instances";
 import { closeWhatsappIncidents } from "@/modules/whatsapp/incidents";
+import { isContactSuppressed, manualBlockFilter } from "@/modules/whatsapp/contact-suppression";
 import {
   MAX_BLOCKED_NUMBERS,
   canonicalPhone,
@@ -584,13 +585,13 @@ export async function blockWhatsappNumber(
     where: { tenantId_phone: { tenantId, phone: canonical } },
     select: { id: true },
   });
-  if (existing) {
+  if (existing || await isContactSuppressed(prisma, tenantId, phone)) {
     return { ok: true, info: `${formatBlockedPhone(canonical)} já estava bloqueado.` };
   }
 
   // Teto conferido só quando vai mesmo inserir: quem reenvia um número que já
   // está na lista não pode tomar "lista cheia" por uma linha que não criaria.
-  const count = await prisma.whatsappBlockedNumber.count({ where: { tenantId } });
+  const count = await prisma.whatsappBlockedNumber.count({ where: { tenantId, ...manualBlockFilter } });
   if (count >= MAX_BLOCKED_NUMBERS) {
     return {
       ok: false,
@@ -613,12 +614,12 @@ export async function unblockWhatsappNumber(id: string): Promise<WhatsappControl
   const { tenantId } = await requirePermission("integracoes:gerenciar");
 
   const row = await prisma.whatsappBlockedNumber.findFirst({
-    where: { id, tenantId },
+    where: { id, tenantId, ...manualBlockFilter },
     select: { phone: true },
   });
   // deleteMany com o tenantId no where: um id de outra conta apaga 0 linhas em
   // vez de apagar a linha alheia.
-  const { count } = await prisma.whatsappBlockedNumber.deleteMany({ where: { id, tenantId } });
+  const { count } = await prisma.whatsappBlockedNumber.deleteMany({ where: { id, tenantId, ...manualBlockFilter } });
   if (!count || !row) return { ok: false, error: "Esse número não está na lista." };
 
   const reopened = await reopenUnblockedRecipients(tenantId, row.phone);

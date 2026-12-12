@@ -9,6 +9,8 @@ const exec = promisify(execFile);
 describe.skipIf(!databaseUrl)("inventário de áudio legado em PostgreSQL", () => {
   let db: typeof import("@/lib/prisma").prisma;
   let scan: typeof import("@/modules/voice/legacy-audio-inventory").walkLegacyAudioReferences;
+  let replace: typeof import("@/modules/voice/legacy-audio-inventory").replaceAudioReferences;
+  let lock: typeof import("@/modules/voice/legacy-audio-inventory").withActiveAudioReference;
   const accounts: string[] = [];
 
   beforeAll(async () => {
@@ -24,7 +26,8 @@ describe.skipIf(!databaseUrl)("inventário de áudio legado em PostgreSQL", () =
     vi.stubEnv("DATABASE_URL", databaseUrl!);
     vi.stubEnv("TENANT_SCOPE_GUARD", "throw");
     db = (await import("@/lib/prisma")).prisma;
-    ({ walkLegacyAudioReferences: scan } = await import("@/modules/voice/legacy-audio-inventory"));
+    ({ walkLegacyAudioReferences: scan, replaceAudioReferences: replace, withActiveAudioReference: lock }
+      = await import("@/modules/voice/legacy-audio-inventory"));
   }, 20_000);
 
   afterAll(async () => {
@@ -43,6 +46,45 @@ describe.skipIf(!databaseUrl)("inventário de áudio legado em PostgreSQL", () =
     const conversation = await db.conversation.create({ data: { tenantId: tenant.id, leadId: lead.id } });
     return { tenantId: tenant.id, conversationId: conversation.id };
   }
+
+  it("trava a conversa durante a cópia e recusa o inventário se o expurgo a retirar primeiro", async () => {
+    const target = await fixture("5511000000313");
+    const value = `https://publico.example.test/voz/${target.tenantId}/${target.conversationId}/teste.ogg`;
+    const reference = { ...target, value };
+    const survey = await db.satisfactionSurvey.create({ data: { ...target, provider: "meta", commentAudioUrl: value } });
+    await lock(reference, async () => {
+      await expect(db.$queryRaw`SELECT id FROM "Conversation" WHERE id = ${target.conversationId}
+        AND "tenantId" = ${target.tenantId} FOR UPDATE SKIP LOCKED`).resolves.toEqual([]);
+    });
+    await db.satisfactionSurvey.updateMany({ where: { id: survey.id, tenantId: target.tenantId }, data: { commentAudioUrl: null } });
+    const copy = vi.fn();
+    await expect(lock(reference, copy)).rejects.toThrow("alterada");
+    expect(copy).not.toHaveBeenCalled();
+    await db.message.create({ data: { conversationId: target.conversationId, role: "user", content: "teste", audioUrl: value } });
+    await lock(reference, copy);
+    expect(copy).toHaveBeenCalledOnce();
+  });
+
+  it("troca mensagem e pesquisa da conta juntas e reverte o lote quando a contagem esperada mudou", async () => {
+    const [target, outside] = await Promise.all([fixture("5511000000311"), fixture("5511000000312")]);
+    const value = `https://publico.example.test/voz/${target.tenantId}/${target.conversationId}/arquivo.ogg`;
+    const pending = `migrating:${"0".repeat(64)}:voz/${target.tenantId}/${target.conversationId}/arquivo.ogg`;
+    for (const account of [target, outside]) {
+      await db.message.create({ data: { conversationId: account.conversationId, role: "user", content: "sintético", audioUrl: value } });
+      await db.satisfactionSurvey.create({ data: { ...account, provider: "meta", commentAudioUrl: value } });
+    }
+    await expect(replace({ ...target, value }, 1, pending)).rejects.toThrow("alterado");
+    await replace({ ...target, value }, 2, pending);
+    const scanned: Array<string | undefined> = [];
+    await scan(target.tenantId, async (item) => { scanned.push(item?.value); });
+    expect(scanned).toEqual([pending, pending]);
+    await replace({ ...target, value: pending }, 2, "private:voz-v2/fixture");
+    const remaining: Array<string | undefined> = [];
+    for (const account of [target, outside]) {
+      await scan(account.tenantId, async (item) => { remaining.push(item?.value); });
+    }
+    expect(remaining).toEqual([value, value]);
+  });
 
   it("atravessa lotes, ignora áudio privado e registra vínculos inconsistentes sem expor a outra conta", async () => {
     const [target, outside] = await Promise.all([fixture("5511000000301"), fixture("5511000000302")]);

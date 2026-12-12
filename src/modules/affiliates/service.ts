@@ -1,5 +1,6 @@
 import type { PlanKey, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { PLAN_BY_KEY } from "@/modules/billing/plans";
 import { generateAffiliateCode, normalizeCode } from "./code";
 import { COMMISSION_HOLD_DAYS, commissionOf, tierFor } from "./config";
@@ -73,8 +74,8 @@ export async function trackClick(opts: {
         utmSource: opts.utmSource ?? undefined,
       },
     });
-  } catch (err) {
-    console.error("[affiliates] falha ao registrar clique", err);
+  } catch {
+    logProtectedFailure("[affiliates] falha ao registrar clique");
     return null;
   }
 }

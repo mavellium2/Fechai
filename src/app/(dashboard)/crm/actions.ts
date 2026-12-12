@@ -100,6 +100,7 @@ export async function createCrmLead(_previous: ActionResult | null, form: FormDa
 
     const name = normalizeCrmName(typeof rawName === "string" ? rawName : "");
     const result = await createManualCrmLead({ tenantId, userId: session.user.id, name: name ?? "", phone, stageId });
+    if (result.status === "suppressed") return { ok: false, code: "validation", error: "Número indisponível para cadastro." };
     if (result.status === "stage_unavailable") {
       return { ok: false, code: "validation", error: "Escolha uma etapa disponível do seu funil." };
     }
@@ -110,8 +111,8 @@ export async function createCrmLead(_previous: ActionResult | null, form: FormDa
 
     await recordAudit({
       event: "lead.created",
-      target: { type: "Lead", id: result.leadId, label: result.name || result.phone },
-      after: { name: result.name || null, phone: result.phone, stage: result.stageName },
+      target: { type: "Lead", id: result.leadId },
+      after: { stage: result.stageName },
     });
     revalidatePath("/conversas");
     revalidatePath("/contatos");

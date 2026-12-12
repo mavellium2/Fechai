@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOwner } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { ensureAffiliate } from "@/modules/affiliates/service";
 
@@ -24,8 +25,8 @@ export async function activateAffiliate(): Promise<ActionState> {
     await ensureAffiliate(session.user.id);
     revalidatePath("/afiliado");
     return { ok: "Programa de afiliados ativado. Seu link já está pronto." };
-  } catch (err) {
-    console.error("[afiliado] falha ao ativar", err);
+  } catch {
+    logProtectedFailure("[afiliado] falha ao ativar");
     return { error: "Não conseguimos ativar o programa agora. Tente de novo." };
   }
 }

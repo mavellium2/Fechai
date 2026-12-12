@@ -11,7 +11,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { calendarIntegration: mocks } }));
 vi.mock("@/modules/scheduling/features", () => ({ getCalendarFeatures: async () => ({ googleEnabled: true }) }));
 
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
-import { connectGoogleCalendar, getCalendarIntegration, pushEventToGoogle } from "@/modules/scheduling/google";
+import { connectGoogleCalendar, deleteEventFromGoogle, getCalendarIntegration, pushEventToGoogle } from "@/modules/scheduling/google";
 
 const appointment = {
   title: "Avaliação",
@@ -40,6 +40,17 @@ afterEach(() => {
 });
 
 describe("Credenciais do Google Agenda", () => {
+  it("a eliminação exige a agenda original e aceita o evento já removido", async () => {
+    const expected = { ...integration, accountEmail: "agenda@example.test" };
+    mocks.findUnique.mockResolvedValue({
+      ...expected, accessToken: encryptSecret("acesso-teste"), expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    expect(await deleteEventFromGoogle("clinica", "evento", { ...expected, accountEmail: "outra@example.test" })).toBe(false);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 410 }));
+    expect(await deleteEventFromGoogle("clinica", "evento", expected)).toBe(true);
+    expect(mocks.fetch).toHaveBeenCalledWith(expect.stringContaining("/calendars/primary/events/evento"), expect.objectContaining({ method: "DELETE" }));
+  });
   it("cifra os dois tokens na conexão e limita os campos da tela", async () => {
     mocks.fetch
       .mockResolvedValueOnce(Response.json({ access_token: "acesso", refresh_token: "renovacao", expires_in: 3600 }))

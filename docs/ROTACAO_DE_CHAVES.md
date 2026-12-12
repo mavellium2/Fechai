@@ -4,6 +4,10 @@
 
 ## Preparar
 
+Inclua também `ContactErasureDelivery.encrypted` na recifragem. Esse campo contém as referências de remoções externas ainda em andamento. Pause as retomadas de protocolos durante a troca e confira que as pendências continuam legíveis com a nova chave antes de reabrir o acesso.
+
+A `LGPD_SUPPRESSION_KEY` é independente. Use a mesma chave de supressão do ambiente no web, no worker e na restauração. Os bloqueios persistem como HMAC por conta e telefone canônico. Uma troca isolada torna a conferência indisponível. Preserve a chave no cofre enquanto houver bloqueios ou cópias recuperáveis que dependam dela.
+
 1. Inventarie os campos cifrados no ambiente antes de rotacionar. Inclua Google Agenda (`CalendarIntegration.accessToken` e `refreshToken`), Clinicorp, iCloud, WhatsApp Meta (inclusive ativações em andamento), Bitrix24, credenciais de IA e segredos TOTP. Confira também a chave necessária para recuperar credenciais em backups ainda retidos. [Implementação da cifra](../src/lib/crypto.ts) · [Recuperação](RECUPERACAO.md)
 2. Ensaie a recifragem em banco isolado. A ferramenta deve ler com a chave anterior, gravar com a nova, conferir o resultado e registrar apenas contagens. Para o Google Agenda, resolva primeiro tokens legados, envelopes ilegíveis e a ausência do token de renovação quando exigido pela conexão. [Rotina do Google Agenda](operacao/calendarios/patterns.md#google-agenda)
 3. Programe a janela com Operações. Pause gravações e sincronizações que usem as credenciais durante a troca. Confirme uma cópia recuperável e mantenha a chave anterior disponível no cofre pelo período de guarda aplicável aos backups.

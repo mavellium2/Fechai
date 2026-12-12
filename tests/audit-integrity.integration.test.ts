@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { verifyAuditRuntimeRole } from "../scripts/audit-runtime-role";
+import { verifyAuditRuntimeRole } from "@/modules/audit/runtime-role";
 
 const testUrl = process.env.AUDIT_INTEGRITY_TEST_DATABASE_URL?.trim();
 const fixtureRollback = new Error("rollback do ensaio de integridade");
@@ -150,9 +150,16 @@ describe.skipIf(!testUrl)("proteções da trilha no PostgreSQL descartável", ()
         podeTruncar: false,
         podeAlterarProtecao: false,
         podeIgnorarGatilhos: false,
+        protecoesAtivas: true,
         ok: true,
       });
       await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION DEFAULT`;
+
+      await tx.$executeRaw`ALTER TABLE public."AuditLog" DISABLE TRIGGER audit_integrity_seal_insert`;
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION fechai_audit_verify_runtime`;
+      expect(await verifyAuditRuntimeRole(tx)).toMatchObject({ protecoesAtivas: false, ok: false });
+      await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION DEFAULT`;
+      await tx.$executeRaw`ALTER TABLE public."AuditLog" ENABLE TRIGGER audit_integrity_seal_insert`;
 
       await tx.$executeRaw`GRANT UPDATE ("event") ON TABLE public."AuditLog" TO fechai_audit_verify_runtime`;
       await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION fechai_audit_verify_runtime`;

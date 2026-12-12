@@ -3,6 +3,7 @@ import { recordMessageContext } from "@/modules/reports/contact-context-events";
 import type { BroadcastCampaign, BroadcastRecipient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
+import { isContactSuppressed } from "@/modules/whatsapp/contact-suppression";
 import { MetaBroadcastRejected } from "@/modules/whatsapp/meta";
 import { getOrCreateConversation } from "@/modules/agent-engine/conversation";
 import { setConversationChannel } from "@/modules/whatsapp/instances";
@@ -45,7 +46,7 @@ export async function sendBroadcastRecipient(
       select: { id: true },
     }),
   ]);
-  if (blocked || stopped) {
+  if (blocked || stopped || await isContactSuppressed(prisma, campaign.tenantId, recipient.phone)) {
     await prisma.broadcastRecipient.updateMany({
       where: scope,
       data: {

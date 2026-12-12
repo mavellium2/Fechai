@@ -93,8 +93,13 @@ export const AUDIT_EVENTS = {
   "contacts.privacy_export_requested": { label: "Solicitou a exportação de dados de um contato", kind: "access", group: "contatos" },
   "privacy.contact_erasure_requested": { label: "Registrou pedido de eliminação de dados de um contato", kind: "create", group: "contatos" },
   "privacy.contact_erasure_reviewed": { label: "Registrou decisão sobre pedido de eliminação", kind: "update", group: "contatos" },
+  "privacy.contact_erased": { label: "Eliminou os dados locais de um contato", kind: "delete", group: "contatos" },
+  "privacy.erasure_delivery": { label: "Conferiu a remoção em serviços externos", kind: "update", group: "contatos" },
   "privacy.retention_policy_saved": { label: "Alterou prazos da simulação de retenção", kind: "update", group: "conta" },
   "privacy.retention_preview_completed": { label: "Executou a simulação diária de retenção", kind: "access", group: "conta" },
+  "privacy.retention_purged": { label: "Aplicou a retenção de dados", kind: "delete", group: "conta" },
+  "privacy.retention_audio_started": { label: "Iniciou a revisão de áudios vencidos", kind: "access", group: "conta" },
+  "privacy.login_attempts_purged": { label: "Aplicou a retenção de tentativas de login", kind: "delete", group: "admin" },
 
   // ── conta (o cliente mexendo na própria conta) ────────────────────────
   "account.created": { label: "Conta criada", kind: "create", group: "conta" },
@@ -463,7 +468,7 @@ export const AUDIT_EVENTS = {
 export type AuditEvent = keyof typeof AUDIT_EVENTS;
 
 export function eventDef(event: string): AuditEventDef | null {
-  return (AUDIT_EVENTS as Record<string, AuditEventDef>)[event] ?? null;
+  return Object.hasOwn(AUDIT_EVENTS, event) ? (AUDIT_EVENTS as Record<string, AuditEventDef>)[event] : null;
 }
 
 /** Rótulo em pt-BR. Evento fora do catálogo (linha antiga) cai na própria chave. */

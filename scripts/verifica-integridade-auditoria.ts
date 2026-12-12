@@ -1,16 +1,9 @@
 import "dotenv/config";
 import { parseArgs } from "node:util";
 import { prisma } from "../src/lib/prisma";
-import { verifyAuditRuntimeRole } from "./audit-runtime-role";
-
-type IntegrityResult = {
-  ok: boolean;
-  sealed_count: bigint;
-  legacy_count: bigint;
-  head_sequence: bigint | null;
-  head_hash: string | null;
-  invalid_count: bigint;
-};
+import { notifyAuditFailure } from "../src/modules/audit/alert";
+import { parseAuditAnchor, verifyAuditIntegrity } from "../src/modules/audit/integrity";
+import { verifyAuditRuntimeRole } from "../src/modules/audit/runtime-role";
 
 const usage = "Uso: npx tsx scripts/verifica-integridade-auditoria.ts [--ancora SEQUENCIA:HASH | --papel-execucao]";
 
@@ -34,35 +27,26 @@ async function main(): Promise<number> {
       return 2;
     }
     const permissions = await verifyAuditRuntimeRole(prisma);
+    if (!permissions.ok) await notifyAuditFailure("permissions");
     console.log(JSON.stringify({ execucao: permissions }));
     return permissions.ok ? 0 : 1;
   }
 
-  const match = args.ancora?.match(/^([1-9][0-9]{0,18}):([a-f0-9]{64})$/);
-  const sequence = match ? BigInt(match[1]) : null;
-  if (args.ancora !== undefined && (sequence === null || sequence > BigInt("9223372036854775807"))) {
+  const anchor = parseAuditAnchor(args.ancora);
+  if (!anchor) {
     console.error("Âncora inválida. Informe a sequência e o hash SHA-256 do último relatório confiável.");
     return 2;
   }
 
-  const [result] = await prisma.$queryRaw<IntegrityResult[]>`
-    SELECT * FROM public.verify_audit_integrity(${sequence}::bigint, ${match?.[2] ?? null}::text)
-  `;
-  if (!result) throw new Error("Resultado ausente.");
-
-  console.log(JSON.stringify({
-    integra: result.ok,
-    selados: result.sealed_count.toString(),
-    legados: result.legacy_count.toString(),
-    inconsistencias: result.invalid_count.toString(),
-    ancora: result.head_sequence !== null && result.head_hash ? `${result.head_sequence}:${result.head_hash}` : null,
-  }));
-  return result.ok ? 0 : 1;
+  const result = await verifyAuditIntegrity(prisma, anchor);
+  console.log(JSON.stringify(result));
+  return result.integra ? 0 : 1;
 }
 
 main()
   .then((code) => { process.exitCode = code; })
-  .catch(() => {
+  .catch(async () => {
+    await notifyAuditFailure("unavailable");
     console.error("Não foi possível verificar a auditoria. Confira a conexão e se o verificador foi instalado.");
     process.exitCode = 2;
   })

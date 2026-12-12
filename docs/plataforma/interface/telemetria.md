@@ -14,6 +14,8 @@ O ESLint executado no CI reprova argumentos de `console.*` que referenciem campo
 
 ## Validação
 
+Os dois valores públicos entram na compilação. Use `TEST_NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` e `TEST_NEXT_PUBLIC_POSTHOG_HOST` no laboratório, com um destino de teste separado. A imagem de produção recebe `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` e `NEXT_PUBLIC_POSTHOG_HOST` das variáveis do GitHub Actions, ou do Compose quando a imagem for compilada localmente. O SDK permanece desativado se faltar qualquer um dos dois valores. Configure o projeto de produção somente após conferir o destino e a política aplicável.
+
 1. Em homologação, use uma clínica de teste e dados sintéticos com marcadores distintos para nome, telefone e mensagem. Processe uma conversa pelo web e pelo worker, incluindo uma falha simulada de fornecedor que devolva os marcadores no corpo da resposta. Confira que os marcadores ficam ausentes dos logs dos dois processos e do motivo da falha no BullMQ.
 2. Abra Conversas, Contatos e Agenda com o coletor local ativo. Verifique que essas telas ficam sem eventos enviados. Acione, em seguida, um evento permitido fora das telas clínicas e confira que o coletor recebe somente os campos autorizados no catálogo.
 3. No projeto correto do PostHog, confira as gravações, os eventos e suas propriedades na janela do ensaio. Registre o resultado, a região, a retenção e a existência de histórico de versões anteriores. Confira a opção de descarte de IP no projeto separadamente do enriquecimento por GeoIP. [Armazenamento de dados](https://posthog.com/docs/privacy/data-storage)

@@ -21,6 +21,7 @@ import { HISTORY_FILTERS, type HistoryEntry } from "@/modules/contacts/history";
 import { loadContactProfile, type ContactProfile } from "@/modules/contacts/profile";
 import { personalValues, SEXES } from "@/modules/contacts/personal";
 import { loadContactErasureRequest } from "@/modules/contacts/privacy-erasure-request";
+import { erasureApproval } from "@/modules/contacts/privacy-erasure-delivery";
 import { loadContactPrivacyImpact } from "@/modules/contacts/privacy-impact";
 import { contactStatus } from "@/modules/contacts/status";
 import { contactProfileData } from "@/modules/crm/contact-profile";
@@ -96,7 +97,8 @@ export default async function ContatoPage({ params, searchParams }: {
     if (item.key === "privacidade") return canManagePrivacy;
     return true;
   });
-  const exportError = query.exportacao === "invalida" || query.exportacao === "indisponivel" ? query.exportacao : undefined;
+  const exportError = query.exportacao === "invalida" || query.exportacao === "indisponivel" || query.exportacao === "arquivo-grande"
+    ? query.exportacao : undefined;
   // `historico` é o endereço anterior da linha do tempo.
   const asked = query.secao === "historico" ? "linha" : query.secao ?? (exportError ? "privacidade" : undefined);
   const section = sections.find((item) => item.key === asked)?.key ?? "visao";
@@ -203,6 +205,8 @@ export default async function ContatoPage({ params, searchParams }: {
               </div>
               <Block title="Solicitação de eliminação">
                 <PrivacyErasurePanel key={lead.id} leadId={lead.id} canReview={canReviewErasure}
+                  executionEnabled={canReviewErasure && Boolean(erasureApproval(tenantId))}
+                  canSuppress={/^\+?\d{8,15}$/.test(lead.phone) && !lead.optOutAt && !askedToStop}
                   hasPreview={Boolean(privacyImpact)} request={erasureRequest && {
                   ...erasureRequest, requestedAt: erasureRequest.requestedAt.toISOString(),
                   reviewedAt: erasureRequest.reviewedAt?.toISOString() ?? null,

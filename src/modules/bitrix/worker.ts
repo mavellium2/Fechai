@@ -19,12 +19,20 @@ const jobKey = (tenantId: string, connectionKey: string, kind: string, entityId:
 export async function enqueueBitrix(row: BitrixIntegration, kind: string, entityId: string, payload: Prisma.InputJsonObject) {
   const hash = version(payload, row);
   const key = jobKey(row.tenantId, row.connectionKey, kind, entityId);
-  const job = await prisma.bitrixSyncJob.upsert({ where: key, create: {
-    tenantId: row.tenantId, connectionKey: row.connectionKey, kind, entityId, payload, fingerprint: hash,
-  }, update: {}, select: { id: true } });
-  // Retain remote IDs, uncertainty and the current claim. A newer source cannot be acknowledged by an older worker.
-  await prisma.bitrixSyncJob.updateMany({ where: { id: job.id, tenantId: row.tenantId, fingerprint: { not: hash } },
-    data: { payload, fingerprint: hash, state: "queued", nextAttemptAt: new Date(), lastError: null, attempts: 0 } });
+  await prisma.$transaction(async (tx) => {
+    // A origem pode ter sido eliminada entre a varredura e a escrita da fila.
+    // A exclusão adquire FOR UPDATE nas mesmas linhas antes de ler os espelhos.
+    const source = kind === "lead"
+      ? await tx.$queryRaw`SELECT 1 FROM "Lead" WHERE "tenantId" = ${row.tenantId} AND id = ${entityId} AND NOT "isTest" FOR KEY SHARE`
+      : await tx.$queryRaw`SELECT 1 FROM "Appointment" WHERE "tenantId" = ${row.tenantId} AND id = ${entityId} FOR KEY SHARE`;
+    if (!Array.isArray(source) || !source.length) return;
+    const job = await tx.bitrixSyncJob.upsert({ where: key, create: {
+      tenantId: row.tenantId, connectionKey: row.connectionKey, kind, entityId, payload, fingerprint: hash,
+    }, update: {}, select: { id: true } });
+    // A troca de versão preserva ids remotos, incerteza e claim.
+    await tx.bitrixSyncJob.updateMany({ where: { id: job.id, tenantId: row.tenantId, fingerprint: { not: hash } },
+      data: { payload, fingerprint: hash, state: "queued", nextAttemptAt: new Date(), lastError: null, attempts: 0 } });
+  });
 }
 
 /** Indexed incremental scans with a one-minute overlap after each completed batch.

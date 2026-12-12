@@ -16,7 +16,26 @@ O cadastro fica disponível durante a revisão e depois de registrar a decisão.
 2. Para registrar a aprovação, informe o código da decisão, como `PRIV-123`, e confirme a revisão. Para devolver, selecione a pendência ou registre a retirada de uma aprovação já feita. Guarde os documentos e dados do titular no registro restrito.
 3. Depois de resolver uma pendência, confira a prévia novamente e registre a nova decisão no mesmo protocolo. Se outra pessoa mudar a decisão enquanto a ficha estiver aberta, atualize a página antes de prosseguir.
 
-A aprovação registra a decisão da clínica. A execução da eliminação terá um fluxo próprio. O evento `privacy.contact_erasure_reviewed` registra as situações anterior e atual, o motivo categórico de devolução e a revisão do protocolo. A referência interna fica na ficha para Dono e Admin. A gravação da situação e a da auditoria ocorrem na mesma transação.
+A aprovação registra a decisão da clínica. O evento `privacy.contact_erasure_reviewed` registra as situações anterior e atual, o motivo categórico de devolução e a revisão do protocolo. A referência interna fica na ficha para Dono e Admin. A gravação da situação e a da auditoria ocorrem na mesma transação.
+
+## Executar uma decisão aprovada
+
+A execução começa desabilitada. Após a definição de guarda e exceções da SEG-18, Operações registra em `LGPD_ERASURE_APPROVALS` uma lista JSON com uma decisão por clínica. Um exemplo sintético é `[{"tenantId":"clinica-de-teste","decision":"POL-123"}]`. A referência aponta para a política aprovada e é independente do código da solicitação individual. Uma lista ausente, inválida ou com decisões duplicadas para a clínica bloqueia a execução. Configure também `LGPD_SUPPRESSION_KEY` e `ENCRYPTION_KEY` conforme o ambiente.
+
+1. Em **Contatos → ficha → Privacidade**, confira a prévia, o motivo, os destinos externos e os dados de terceiros. Guarde no registro restrito as referências necessárias às solicitações manuais antes de apagar a ficha.
+2. Na seção **Eliminação definitiva**, digite novamente o código da decisão do protocolo. Se o titular pediu o bloqueio do número, marque a opção. O sistema também preserva bloqueios anteriores, a recusa registrada na ficha e os pedidos de parada na conversa.
+3. Confirme o escopo e selecione **Eliminar dados definitivamente**. O servidor confere a função atual, a conta, a versão da decisão, os vínculos e os envios em curso. Em caso de cadastro duplicado, paciente divergente, áudio compartilhado, atendimento futuro ativo ou mudança posterior à revisão, resolva a pendência indicada e confira o escopo novamente.
+4. Em **Contatos → Eliminações**, acompanhe o resultado pelo protocolo. Repita as remoções automáticas pendentes depois de conferir a conexão original. Quando restarem apenas destinos manuais, confira cada um, registre o desfecho na clínica e selecione **Concluir conferência**.
+
+### Efeitos e recuperação
+
+O evento `privacy.contact_erased`, a supressão, a atualização das evidências de relatórios, a remoção local e o registro de pendências compartilham a mesma transação. A remoção abrange a ficha e sua conversa, tarefas, anotações, vínculos, pesquisas, oportunidades, compromissos identificados, filas do Bitrix24, lembretes, destinatários e recibos relacionados. Os relatórios fechados mantêm os totais e substituem os identificadores das evidências atingidas. As versões recebem o hash do conteúdo tratado. A conferência de material livre ou já entregue continua no registro restrito.
+
+A fila `ContactErasureDelivery` guarda somente os destinos pendentes e as referências operacionais cifradas para as tentativas automáticas. A primeira tentativa ocorre depois do commit. O evento `privacy.erasure_delivery` registra o saldo ou a confirmação manual. Se o processo for interrompido, aguarde a liberação da reserva de cinco minutos antes de repetir. O reprocessamento confere a conta, o protocolo e a decisão da política usada na exclusão. Uma mudança de conexão ou da chave de cifra exige conferência de Operações.
+
+- A Bunny recebe a remoção dos áudios exclusivos da conversa. Referências duplicadas contam como um objeto.
+- Google Agenda e iCloud usam a conexão identificada durante a exclusão. No Bitrix24, a aplicação confere o portal, o identificador e a referência de origem. Contatos reaproveitados ou compartilhados ficam para conferência manual.
+- A clínica confere cópias do WhatsApp e do Clinicorp, destinos sem vínculo inequívoco e registros históricos de auditoria quando sinalizados. A trilha preserva os registros anteriores. Confira também cópias externas sem vínculo local e restaurações conforme a matriz abaixo.
 
 ## Preparar a solicitação
 
@@ -28,7 +47,7 @@ A prévia inclui atribuições, transbordos, origem de anúncio e remarcações.
 
 ## Matriz para decisão
 
-As ações são opções para uma etapa posterior, sujeitas à aprovação de Privacidade e do responsável pelo tratamento de cada fluxo. Para cada grupo, registre o que pode ser eliminado, o que deve ser anonimizado e o que requer guarda, com motivo, escopo, prazo, gatilho de revisão e responsável. [Inventário e retenção](inventario.md)
+Use a matriz para decidir se o protocolo comporta a eliminação definitiva. Para cada grupo, registre o que pode ser eliminado, o que deve ser anonimizado e o que requer guarda, com motivo, escopo, prazo, gatilho de revisão e responsável. [Inventário e retenção](inventario.md)
 
 | Grupo | Ação candidata após aprovação | Decisão a registrar |
 | --- | --- | --- |

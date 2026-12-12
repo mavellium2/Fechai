@@ -76,6 +76,9 @@ cp .env.example .env
 Edite o `.env` e preencha, no mínimo:
 
 - `POSTGRES_PASSWORD` — obrigatório, sem valor padrão (o compose recusa subir sem ele)
+- `FECHAI_RUNTIME_PASSWORD` — senha hexadecimal exclusiva do login `fechai_runtime`, usado pelo web e pelo worker
+- `AUDIT_ALERT_WEBHOOK_URL` — webhook HTTPS que aceita JSON com o campo `text` para alertas da trilha
+- `LGPD_SUPPRESSION_KEY` — chave aleatória estável para respeitar bloqueios após a eliminação de um contato. Guarde a chave de cada ambiente no cofre
 - `NEXTAUTH_SECRET` / `AUTH_SECRET` — gere com `openssl rand -base64 32`
 - `NEXTAUTH_URL` — `https://fechai.januscms.com.br` (sem barra final)
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
@@ -101,8 +104,18 @@ Traefik já está rodando — os slots web só são alcançáveis através dele.
 
 ```bash
 docker compose up -d --wait postgres redis evolution-postgres evolution autoheal
-./deploy.sh all
+docker compose exec postgres sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
+
+No primeiro deploy com o login dedicado, inclusive em uma instalação existente, crie o papel no PostgreSQL do ambiente e defina no prompt a mesma senha de `FECHAI_RUNTIME_PASSWORD`. Reutilize o papel quando já estiver configurado.
+
+```sql
+CREATE ROLE fechai_runtime LOGIN;
+\password fechai_runtime
+\q
+```
+
+Confira as credenciais antes de publicar. O perfil de manutenção usa a imagem do aplicativo só para sincronizar o schema e as permissões. Os processos web e worker recebem a conexão restrita. Use uma base dedicada ao Fechai. [Permissões e verificação da trilha](docs/administracao/logs/integridade.md)
 
 O `depends_on` com `condition: service_healthy` garante que app e worker só sobem depois que
 `postgres` e `redis` responderem saudáveis. No fim, o app responde em
@@ -114,7 +127,7 @@ O projeto usa `prisma db push` (não há `prisma migrate` configurado ainda — 
 abaixo). Depois do primeiro `up -d`, rode uma vez:
 
 ```bash
-DEPLOY_DB_PUSH=1 ./deploy.sh web
+DEPLOY_DB_PUSH=1 ./deploy.sh all
 ```
 
 Se quiser popular dados iniciais (opcional, ver `prisma/seed.ts`):
@@ -203,11 +216,10 @@ o volume `pgdata`. O container de produção existente continua sendo usado e os
 dados permanecem no volume. Na primeira instalação, Postgres, Redis e Evolution
 precisam ter sido iniciados manualmente pela seção "Primeira subida".
 
-O workflow também **não executa `prisma db push` automaticamente**. Quando
-`prisma/schema.prisma` mudar, aplique o schema de modo explícito com
-`DEPLOY_DB_PUSH=1 ./deploy.sh web`, depois de conferir que a alteração é
-retrocompatível. As funções de duplicar/importar/exportar agentes não alteram o
-schema e não exigem esse passo.
+O workflow executa `DEPLOY_DB_PUSH=1 ./deploy.sh all`. Confira a compatibilidade
+do schema com a versão em uso antes de integrar a mudança. O deploy testa a
+conexão dedicada, prepara os índices, aplica o schema e as proteções da trilha
+e verifica a credencial antes de substituir cada processo.
 
 O laboratório `saas_test` é local por padrão. Git envia código e documentação,
 nunca o conteúdo de um banco. Para uma homologação online, use outra instância
@@ -229,7 +241,7 @@ build, o boot ou o health check falhar, a versão atual continua no ar. Os coman
 ./deploy.sh web       # somente o site
 ./deploy.sh worker    # somente o worker
 ./deploy.sh all       # site e worker; padrão do GitHub Actions
-./deploy.sh rollback  # religa o slot web anterior preservado
+./deploy.sh rollback  # religa o slot anterior se ele já usava o ambiente restrito
 ```
 
 ## Validar que cada serviço está saudável

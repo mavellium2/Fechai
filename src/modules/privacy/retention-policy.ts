@@ -57,7 +57,7 @@ export async function saveRetentionPolicy(tenantId: string, member: Member, inpu
         const saved = await tx.retentionPolicy.upsert({
           where: { tenantId },
           create: { tenantId, ...after, revision: 1 },
-          update: { ...after, revision: { increment: 1 } },
+          update: { ...after, revision: { increment: 1 }, lastPreviewAt: null },
           select: { revision: true },
         });
         const recorded = await tryRecordAudit({

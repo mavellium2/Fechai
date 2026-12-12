@@ -1,8 +1,17 @@
 import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { migratedVoicePath, voiceFolder } from "@/lib/voice-path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Member } from "@/lib/session";
 
 vi.mock("@/auth", () => ({ auth: async () => null }));
+const remote = vi.hoisted(() => ({ audio: vi.fn(), google: vi.fn() }));
+vi.mock("@/modules/voice/storage", async (original) => ({
+  ...await original<typeof import("@/modules/voice/storage")>(), deleteVoiceObject: remote.audio,
+}));
+vi.mock("@/modules/scheduling/google", async (original) => ({
+  ...await original<typeof import("@/modules/scheduling/google")>(), deleteEventFromGoogle: remote.google,
+}));
 vi.mock("@/modules/auth/attempts", () => ({
   requestContext: async () => ({ ip: "192.0.2.15", userAgent: null }),
 }));
@@ -49,6 +58,180 @@ describe.skipIf(!testUrl)("pedidos de eliminação no PostgreSQL", () => {
     });
     return { tenantId, userId, actorUserId: userId, teamRole: "OWNER", impersonating: false };
   }
+
+  async function approve(owner: Member, leadId: string) {
+    const { tenantId } = owner;
+    const request = await service.requestContactErasure(tenantId, owner, leadId, { reason: "TITULAR", confirmed: true });
+    if (!request.ok) throw new Error("O protocolo sintético não foi registrado.");
+    const confirmation = { protocol: request.protocol, reference: "PRIV-442", confirmed: true, suppress: false };
+    expect(await service.reviewContactErasure(tenantId, owner, leadId, {
+      ...confirmation, revision: 0, decision: "APPROVE", returnReason: null,
+    })).toEqual({ ok: true });
+    return { ...confirmation, revision: 1 };
+  }
+
+  it("exige aprovação operacional e revisão atual e preserva a consulta de terceiros", async () => {
+    const { executeContactErasure } = await import("@/modules/contacts/privacy-erasure");
+    const owner = await account();
+    const { tenantId } = owner;
+    const lead = await db.lead.create({ data: { tenantId, phone: "5511920003933", name: "Titular" } });
+    await db.appointment.create({ data: {
+      tenantId, leadId: lead.id, title: "Terceiro", patientName: "Outra pessoa", startsAt: new Date(0), endsAt: new Date(1),
+    } });
+    const input = await approve(owner, lead.id);
+    vi.stubEnv("LGPD_ERASURE_APPROVALS", "[]");
+    vi.stubEnv("LGPD_SUPPRESSION_KEY", randomUUID());
+    expect(await executeContactErasure(tenantId, owner, lead.id, input)).toMatchObject({ ok: false, error: expect.stringContaining("política") });
+    vi.stubEnv("LGPD_ERASURE_APPROVALS", JSON.stringify([{ tenantId, decision: "POL-1" }]));
+    for (const wrong of [{ revision: 0 }, { reference: "PRIV-440" }, { confirmed: false }]) {
+      expect(await executeContactErasure(tenantId, owner, lead.id, { ...input, ...wrong })).toMatchObject({ ok: false });
+    }
+    expect(await executeContactErasure(tenantId, { ...owner, impersonating: true }, lead.id, input)).toMatchObject({ ok: false });
+    expect(await executeContactErasure(tenantId, owner, lead.id, input)).toMatchObject({ ok: false, error: expect.stringContaining("terceiros") });
+    expect(await db.appointment.count({ where: { tenantId, leadId: lead.id } })).toBe(1);
+    expect(await db.lead.count({ where: { tenantId, id: lead.id } })).toBe(1);
+    expect(await db.contactErasureDelivery.count({ where: { tenantId } })).toBe(0);
+  }, 30_000);
+
+  it("elimina telefone, conteúdo, filas e vínculos, preserva agregados e retoma apenas o áudio pendente", async () => {
+    const { executeContactErasure } = await import("@/modules/contacts/privacy-erasure");
+    const { processErasureDelivery, confirmManualErasure } = await import("@/modules/contacts/privacy-erasure-delivery");
+    const { loadApprovedReport } = await import("@/modules/reports/monthly");
+    const { isContactSuppressed } = await import("@/modules/whatsapp/contact-suppression");
+    const [owner, other] = await Promise.all([account(), account()]);
+    const { tenantId } = owner;
+    const phone = "5511998612374";
+    const name = "Pessoa Sintética do Protocolo";
+    vi.stubEnv("LGPD_ERASURE_APPROVALS", JSON.stringify([{ tenantId, decision: "POL-1" }]));
+    vi.stubEnv("LGPD_SUPPRESSION_KEY", randomUUID());
+    vi.stubEnv("ENCRYPTION_KEY", randomUUID());
+    const lead = await db.lead.create({ data: { tenantId, phone, name, optOutAt: new Date() } });
+    const sibling = await db.lead.create({ data: { tenantId, phone: "5511998612373", name: "Nome mantido" } });
+    const conversation = await db.conversation.create({ data: { tenantId, leadId: lead.id, summary: phone } });
+    const conversationId = conversation.id;
+    const audioUrl = "private:" + voiceFolder(tenantId, conversationId) + "arquivo.ogg";
+    await db.message.create({ data: { conversationId, role: "user", content: phone, audioUrl } });
+    await db.satisfactionSurvey.create({ data: { tenantId, conversationId, provider: "meta", status: "sent", comment: phone, commentAudioUrl: audioUrl } });
+    await db.conversationInsight.create({ data: { tenantId, conversationId, firstQuestionText: phone } });
+    const appointment = await db.appointment.create({ data: {
+      tenantId, conversationId, leadId: lead.id, title: phone, startsAt: new Date(0), endsAt: new Date(1), patientName: name,
+      googleEventId: "evento-exclusivo", clinicorpAppointmentId: "128",
+    } });
+    await db.calendarIntegration.create({ data: {
+      tenantId, accountEmail: "agenda@example.test", accessToken: "sintetico", expiresAt: new Date(),
+    } });
+    await db.reminderDispatch.create({ data: {
+      tenantId, sourceKey: "clinicorp:128", startsAt: new Date(0), minutesBefore: 60, reason: phone,
+    } });
+    await db.broadcastCampaign.create({ data: {
+      tenantId, name: "Campanha", phoneNumberId: "123", template: {}, recipients: { create: { phone, row: 1, parameters: {}, content: phone } },
+    } });
+    await db.broadcastReceipt.create({ data: { tenantId, recipientPhone: phone, phoneNumberId: "123", messageId: "m1", status: "sent", occurredAt: new Date() } });
+    await db.bitrixSyncJob.create({ data: { tenantId, connectionKey: "teste", kind: "lead", entityId: lead.id, payload: { phone }, fingerprint: "teste" } });
+    const month = "2025-01";
+    const snapshot = { month, version: 1, total: 17, evidence: { leads: [
+      { leadId: lead.id, conversationId, name, phone, appointmentId: appointment.id },
+      { leadId: sibling.id, name: sibling.name, phone: sibling.phone },
+    ] } };
+    await db.monthlyRoiReport.create({ data: {
+      tenantId, month, assumptions: {}, status: "ready", snapshot, highlights: "Em 2025, telefone " + phone + " e contato 5511998612373.",
+      versions: { create: { tenantId, version: 1, snapshot, contentHash: "antigo" } },
+    } });
+    const input = await approve(owner, lead.id);
+    remote.audio.mockResolvedValueOnce(false).mockResolvedValue(true);
+    remote.google.mockResolvedValue(true);
+    expect(await executeContactErasure(tenantId, owner, lead.id, input)).toEqual({ ok: true });
+    expect(await isContactSuppressed(db, tenantId, phone)).toBe(true);
+    expect(await db.lead.findFirst({ where: { tenantId, id: sibling.id } })).toEqual(sibling);
+    const report = await loadApprovedReport(tenantId, month);
+    expect(report).toMatchObject({ total: 17 });
+    expect(JSON.stringify(report)).toContain(sibling.phone);
+    expect(JSON.stringify(report)).not.toContain(name);
+    expect(JSON.stringify(report)).not.toContain(lead.id);
+    const stored = await db.monthlyRoiReport.findFirstOrThrow({ where: { tenantId, month }, include: { versions: true } });
+    expect(stored.highlights).toBe("Em 2025, telefone [removido] e contato 5511998612373.");
+    expect(stored.versions[0].snapshot).toEqual(stored.snapshot);
+    expect(stored.versions[0].contentHash).not.toBe("antigo");
+    const current = await db.contactErasureDelivery.findFirst({ where: { tenantId, protocol: input.protocol } });
+    expect(current).toMatchObject({ pending: ["Bunny"], manual: expect.arrayContaining(["Clinicorp", "WhatsApp"]) });
+    expect(current?.encrypted).toMatch(/^v1:/);
+    expect(JSON.stringify(current)).not.toContain(audioUrl);
+    expect(await confirmManualErasure(tenantId, owner, input.protocol)).toBe(false);
+    expect(await processErasureDelivery(tenantId, other, input.protocol)).toBe(false);
+    expect(await processErasureDelivery(tenantId, owner, input.protocol)).toBe(true);
+    expect(remote.audio).toHaveBeenCalledTimes(2);
+    expect(remote.google).toHaveBeenCalledTimes(1);
+    expect(await confirmManualErasure(tenantId, owner, input.protocol)).toBe(true);
+    expect(await db.contactErasureDelivery.count({ where: { tenantId } })).toBe(0);
+    expect(await db.auditLog.count({ where: { tenantId, event: "privacy.contact_erased", targetId: input.protocol } })).toBe(1);
+    // O nome da tabela vem exclusivamente do schema compilado do Prisma.
+    for (const model of Prisma.dmmf.datamodel.models) {
+      const table = Prisma.raw('"' + (model.dbName ?? model.name).replaceAll('"', '""') + '"');
+      const hits = await db.$queryRaw`SELECT 1 FROM ${table} AS linha WHERE strpos(to_jsonb(linha)::text, ${phone}) > 0 LIMIT 1`;
+      expect(hits, model.name).toEqual([]);
+    }
+  }, 30_000);
+
+  it("preserva o áudio compartilhado e desfaz a eliminação inteira se a gravação na trilha falhar", async () => {
+    const { executeContactErasure } = await import("@/modules/contacts/privacy-erasure");
+    const audit = await import("@/modules/audit/log");
+    const owner = await account();
+    const { tenantId } = owner;
+    vi.stubEnv("LGPD_ERASURE_APPROVALS", JSON.stringify([{ tenantId, decision: "POL-2" }]));
+    vi.stubEnv("LGPD_SUPPRESSION_KEY", randomUUID());
+    vi.stubEnv("ENCRYPTION_KEY", randomUUID());
+    const first = await db.lead.create({ data: { tenantId, phone: "5511950068461" } });
+    const second = await db.lead.create({ data: { tenantId, phone: "5511950068462" } });
+    const original = await db.conversation.create({ data: { tenantId, leadId: first.id } });
+    const other = await db.conversation.create({ data: { tenantId, leadId: second.id } });
+    const audioUrl = "private:" + voiceFolder(tenantId, original.id) + "compartilhado.ogg";
+    await db.message.createMany({ data: [original, other].map(({ id }) => ({ conversationId: id, role: "user", content: "teste", audioUrl })) });
+    const input = { ...await approve(owner, first.id), suppress: true };
+    remote.audio.mockClear();
+    expect(await executeContactErasure(tenantId, owner, first.id, input)).toMatchObject({ ok: false, error: expect.stringContaining("terceiros") });
+    await db.message.updateMany({ where: { conversation: { tenantId }, conversationId: other.id }, data: { audioUrl: null } });
+    const fail = vi.spyOn(audit, "tryRecordAudit").mockResolvedValueOnce(false);
+    try {
+      expect(await executeContactErasure(tenantId, owner, first.id, input)).toMatchObject({ ok: false });
+      expect(fail).toHaveBeenCalledOnce();
+    } finally {
+      fail.mockRestore();
+    }
+    expect(remote.audio).not.toHaveBeenCalled();
+    expect(await db.lead.count({ where: { tenantId } })).toBe(2);
+    expect(await db.contactErasureDelivery.count({ where: { tenantId } })).toBe(0);
+    expect(await db.whatsappBlockedNumber.count({ where: { tenantId } })).toBe(0);
+    expect(await db.message.count({ where: { conversation: { tenantId }, audioUrl } })).toBe(1);
+  }, 30_000);
+
+  it("confere as duas origens privadas e só aceita a URL legada canônica", async () => {
+    const { executeContactErasure } = await import("@/modules/contacts/privacy-erasure");
+    const owner = await account();
+    const { tenantId } = owner;
+    vi.stubEnv("LGPD_ERASURE_APPROVALS", JSON.stringify([{ tenantId, decision: "POL-3" }]));
+    vi.stubEnv("LGPD_SUPPRESSION_KEY", randomUUID());
+    vi.stubEnv("ENCRYPTION_KEY", randomUUID());
+    vi.stubEnv("BUNNY_PULL_ZONE", "cdn.example.test");
+    for (const legacy of [false, true]) {
+      const lead = await db.lead.create({ data: { tenantId, phone: legacy ? "5511944412374" : "5511944412375" } });
+      const { id: conversationId } = await db.conversation.create({ data: { tenantId, leadId: lead.id } });
+      const path = `voz/${tenantId}/${conversationId}/teste.ogg`;
+      const oldUrl = "https://cdn.example.test/" + path;
+      const references = ["private:" + path, "private:" + migratedVoicePath(path)];
+      if (legacy) references.push(oldUrl.replace("teste.ogg", "%74este.ogg"));
+      await db.message.createMany({ data: references.map((audioUrl) => ({ conversationId, role: "user", content: "teste", audioUrl })) });
+      const input = await approve(owner, lead.id);
+      remote.audio.mockClear().mockResolvedValue(true);
+      if (legacy) {
+        expect(await executeContactErasure(tenantId, owner, lead.id, input)).toMatchObject({ ok: false });
+        expect(remote.audio).not.toHaveBeenCalled();
+        expect(await db.lead.count({ where: { tenantId, id: lead.id } })).toBe(1);
+        await db.message.updateMany({ where: { conversation: { tenantId }, conversationId, audioUrl: references[2] }, data: { audioUrl: oldUrl } });
+      }
+      expect(await executeContactErasure(tenantId, owner, lead.id, input)).toEqual({ ok: true });
+      expect(remote.audio.mock.calls.map(([task]) => task.reference).sort()).toEqual(legacy ? [oldUrl] : references.sort());
+    }
+  }, 30_000);
 
   it("isola contas e unidades e grava um único protocolo auditado sem alterar o contato", async () => {
     const [owner, other] = await Promise.all([account(), account()]);

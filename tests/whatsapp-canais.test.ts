@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const db = vi.hoisted(() => ({
+  whatsappBlockedNumber: { findUnique: vi.fn(async () => null) },
   whatsappInstance: { findMany: vi.fn() },
   conversation: { findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   message: { create: vi.fn() },

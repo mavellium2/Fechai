@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { isStripeConfigured } from "@/modules/billing/stripe";
 import { createCheckoutSession } from "@/modules/billing/checkout";
 import { isValidPlan } from "@/modules/billing/service";
@@ -37,11 +38,8 @@ export async function POST(req: Request) {
       origin,
     });
     return NextResponse.json({ url: checkout.url });
-  } catch (err) {
-    // O detalhe fica no log do servidor, não na resposta: mensagens do SDK do
-    // Stripe e do Prisma carregam id interno de preço, nome de coluna e estado
-    // da configuração da conta — mapa gratuito para quem estiver sondando.
-    console.error("[checkout]", err);
+  } catch {
+    logProtectedFailure("[checkout] falha ao iniciar o pagamento");
     return NextResponse.json(
       { error: "Não foi possível iniciar o pagamento. Tente novamente." },
       { status: 500 },

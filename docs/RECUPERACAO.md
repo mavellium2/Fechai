@@ -20,6 +20,8 @@ O ensaio sintético comprova a recuperação dos bancos e mede essa fase. O exer
 
 ## Restaurar e conferir os dois bancos
 
+Antes de restaurar um dump com as permissões da auditoria, confira a existência do papel `fechai_runtime` no PostgreSQL de destino. Em um cluster novo, crie o login com senha própria do destino. Depois da restauração, valide os privilégios, a âncora externa e a chave de supressão antes de abrir o painel ou ativar envios. [Login de execução](../README.docker.md#primeira-subida) · [Auditoria](administracao/logs/integridade.md) · [Chaves](ROTACAO_DE_CHAVES.md)
+
 O comando de ensaio exige dois bancos vazios acessíveis por loopback. Configure `RECOVERY_APP_DATABASE_URL` para `fechai_recovery_test` e `RECOVERY_EVOLUTION_DATABASE_URL` para `evolution_recovery_test`. Os nomes podem receber sufixos de identificação do ensaio. Use conexões de laboratório e deixe o schema ser recriado pelos dumps.
 
 Para um conjunto sintético em disco, informe o diretório com os três arquivos.

@@ -7,12 +7,13 @@ Cada evento incluído após a ativação recebe uma sequência, o hash anterior 
 ## Ativação no ambiente
 
 1. Faça a atualização de schema e gere o client Prisma para web e worker. Para uma instalação existente, execute `prisma/manual/005-audit-reversal.sql` e `prisma/manual/006-audit-integrity-columns.sql` antes do `db push`. O deploy e a preparação do laboratório incluem esse passo.
-2. Termine a troca para a versão em que web e worker só acrescentam eventos. Verifique se instâncias antigas que ainda editam a trilha estão desligadas antes de ativar os gatilhos.
-3. Com a credencial de migração, execute os dois scripts no banco do ambiente, nesta ordem:
+2. Prepare `fechai_runtime` com senha própria e configure o canal de alertas. Durante a primeira troca, suspenda reversões e exclusões de logs em versões antigas. Os gatilhos passam a recusar essas operações assim que são instalados. [Preparação do login](../../../README.docker.md#primeira-subida)
+3. O deploy com `DEPLOY_DB_PUSH=1` e o laboratório online aplicam os scripts abaixo após o schema. Em uma instalação manual, use a credencial de migração e siga a mesma ordem.
 
    ```bash
    npx prisma db execute --file prisma/manual/007-audit-write-guard.sql --schema prisma/schema.prisma
    npx prisma db execute --file prisma/manual/008-audit-integrity-chain.sql --schema prisma/schema.prisma
+   npx prisma db execute --file prisma/manual/009-runtime-privileges.sql --schema prisma/schema.prisma
    ```
 
 4. Mantenha a credencial web e worker como papel de execução separado do dono das tabelas e do papel de migração. Para `AuditLog`, o aplicativo usa `SELECT` e `INSERT`. Revise permissões efetivas de `UPDATE` (inclusive por coluna), `DELETE`, `TRUNCATE` e herança de papéis. O papel de execução também precisa ficar sem privilégios de DDL e de alteração de `session_replication_role`. O dono da tabela ou superusuário continua capaz de administrar os gatilhos.
@@ -41,7 +42,13 @@ npx tsx scripts/verifica-integridade-auditoria.ts --papel-execucao
 
 O JSON confirma leitura e inserção e indica permissões para alterar linhas, excluir, truncar, mexer nas proteções ou ignorar gatilhos. A conferência abrange permissões herdadas, `UPDATE` por coluna, papéis alcançáveis com `SET ROLE`, proprietários dos objetos da trilha e o parâmetro `session_replication_role`. Saída `0` indica os privilégios exigidos. Saída `1` indica ao menos uma divergência. Erro de configuração ou de conexão retorna `2`. O resultado pode ser guardado sem copiar dados da trilha. [Verificação de privilégios do PostgreSQL](https://www.postgresql.org/docs/16/functions-info.html#FUNCTIONS-INFO-ACCESS-TABLE)
 
-O Compose do repositório usa `POSTGRES_USER` tanto para inicializar o banco quanto para conectar o web e o worker. Confira o ambiente efetivo e separe a credencial de execução antes de tratar a proteção como verificada. Use o comando de âncora em uma conferência separada.
+O Compose reserva `POSTGRES_USER` para o banco e o serviço de migração `schema`. O papel `fechai_runtime` precisa de leitura e inclusão em `AuditLog` e de leitura e escrita nas demais tabelas do Fechai. O script 009 confere o papel e concede permissões nas tabelas do mesmo proprietário no schema público da base dedicada. O deploy executa a verificação antes de subir cada versão web e worker. Use o comando de âncora em uma conferência separada.
+
+## Monitoração
+
+Configure `AUDIT_ALERT_WEBHOOK_URL` com o destino HTTPS da equipe. O Fechai encaminha mensagens fixas quando a gravação falha, há divergência de permissões ou integridade, ou a verificação fica indisponível. O processo limita o mesmo alerta a um envio por cinco minutos e permite nova tentativa em um minuto após falha do canal. Os logs locais registram a indisponibilidade.
+
+O worker de produção confere a credencial e a trilha diariamente às 05:00 UTC. A fila guarda apenas contagens. Atualize `AUDIT_ANCHOR` com uma âncora previamente validada e conservada fora do banco, depois de comparar a nova leitura com a anterior. Uma âncora inválida reprova a verificação. Confirme em homologação que o canal recebe os alertas e que os eventos posteriores preservam a âncora confiável.
 
 ## Restauração e guarda
 

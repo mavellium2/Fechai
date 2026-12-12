@@ -14,6 +14,7 @@ import {
   CONTACT_ERASURE_STATUS_LABELS,
 } from "@/modules/contacts/privacy-erasure-reasons";
 import { saveContactErasureRequest, saveContactErasureReview } from "./privacy-erasure-actions";
+import { eraseContact } from "../eliminacoes/actions";
 
 const REASONS = Object.entries(CONTACT_ERASURE_REASON_LABELS).map(([value, label]) => ({ value, label }));
 const REASON_OPTIONS = [{ value: "", label: "Escolha um motivo", disabled: true }, ...REASONS];
@@ -44,11 +45,15 @@ export function PrivacyErasurePanel({
   request,
   canReview,
   hasPreview,
+  executionEnabled,
+  canSuppress,
 }: {
   leadId: string;
   request?: Request | null;
   canReview: boolean;
   hasPreview: boolean;
+  executionEnabled: boolean;
+  canSuppress: boolean;
 }) {
   const id = useId();
   const [reason, setReason] = useState("");
@@ -107,6 +112,19 @@ export function PrivacyErasurePanel({
           )}
         </dl>
         {request && canReview && <ReviewForm leadId={leadId} request={request} hasPreview={hasPreview} />}
+        {canReview && request?.status === "APPROVED" && (
+          <section className="space-y-3 border-t border-white/10 pt-4">
+            <h3 className="font-medium text-white">Eliminação definitiva</h3>
+            {!executionEnabled ? (
+              <p className="text-sm text-white/75">A política de eliminação precisa estar habilitada para esta clínica.</p>
+            ) : !hasPreview ? (
+              <ButtonLink href={`/contatos/${leadId}?secao=privacidade&impacto=1#previa-de-eliminacao`} prefetch={false}
+                variant="outline" size="sm">Conferir prévia antes de eliminar</ButtonLink>
+            ) : (
+              <ErasureForm key={request.revision} leadId={leadId} request={request} canSuppress={canSuppress} />
+            )}
+          </section>
+        )}
       </div>
     );
   }
@@ -128,6 +146,32 @@ export function PrivacyErasurePanel({
       </label>
       <FormFeedback error={state?.ok === false ? state.error : undefined} />
       <Button type="submit" variant="action" loading={pending} disabled={!reason}>Registrar solicitação</Button>
+    </form>
+  );
+}
+
+function ErasureForm({ leadId, request, canSuppress }: { leadId: string; request: Request; canSuppress: boolean }) {
+  const id = useId();
+  const [state, submit, pending] = useActionState(eraseContact.bind(null, leadId, request.protocol, request.revision), null);
+  useActionToast(state, pending, { entity: "dados do contato", plural: true, action: "delete" });
+  return (
+    <form action={submit} className="max-w-lg space-y-3 text-sm text-white/80">
+      <p>A ficha, as conversas, as consultas e os vínculos serão apagados. A remoção de áudios e de espelhos será solicitada aos serviços conectados. Esta operação é irreversível.</p>
+      <Field label="Digite a referência da aprovação" htmlFor={id}>
+        <Input id={id} name="reference" required maxLength={27} autoComplete="off" disabled={pending} />
+      </Field>
+      {canSuppress && (
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="suppress" className="mt-1 size-4 shrink-0 accent-signal" disabled={pending} />
+          O titular também pediu para bloquear novos contatos neste número.
+        </label>
+      )}
+      <label className="flex items-start gap-2">
+        <input type="checkbox" name="confirmed" required className="mt-1 size-4 shrink-0 accent-signal" disabled={pending} />
+        Conferi a prévia, os espelhos e as exceções de guarda. Confirmo a eliminação dos dados exclusivos deste titular.
+      </label>
+      <FormFeedback error={state?.error} />
+      <Button type="submit" variant="destructive" loading={pending}>Eliminar dados definitivamente</Button>
     </form>
   );
 }

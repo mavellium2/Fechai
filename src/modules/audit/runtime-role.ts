@@ -9,6 +9,7 @@ type RuntimePermissions = {
   podeTruncar: boolean;
   podeAlterarProtecao: boolean;
   podeIgnorarGatilhos: boolean;
+  protecoesAtivas: boolean;
 };
 
 /** Verifica as permissões efetivas da credencial e dos papéis acessíveis por SET ROLE. */
@@ -53,12 +54,21 @@ export async function verifyAuditRuntimeRole(db: Pick<Prisma.TransactionClient, 
           OR EXISTS (SELECT 1 FROM donos_das_funcoes WHERE pg_catalog.pg_has_role(papeis.oid, proowner, 'USAGE'))
       ) AS "podeAlterarProtecao",
       pg_catalog.current_setting('session_replication_role') = 'replica' OR EXISTS (
-        SELECT 1 FROM papeis WHERE pg_catalog.has_parameter_privilege(papeis.oid, 'session_replication_role', 'SET')
-      ) AS "podeIgnorarGatilhos"
+        SELECT 1 FROM papeis WHERE pg_catalog.has_parameter_privilege(papeis.oid, 'session_replication_role', 'SET, ALTER SYSTEM')
+      ) AS "podeIgnorarGatilhos",
+      pg_catalog.to_regprocedure('public.verify_audit_integrity(bigint,text)') IS NOT NULL AND (
+        SELECT count(*) = 3 FROM pg_catalog.pg_trigger AS t
+        WHERE t.tgrelid = alvo.oid AND t.tgenabled IN ('O', 'A')
+          AND (t.tgname, t.tgtype, t.tgfoid) IN (
+            ('audit_integrity_seal_insert', 7, pg_catalog.to_regprocedure('public.audit_integrity_seal()')),
+            ('audit_log_append_only_rows', 27, pg_catalog.to_regprocedure('public.audit_log_require_append_only()')),
+            ('audit_log_append_only_truncate', 34, pg_catalog.to_regprocedure('public.audit_log_require_append_only()'))
+          )
+      ) AS "protecoesAtivas"
     FROM alvo, principal
   `;
   if (!permissions) throw new Error("Trilha de auditoria indisponível.");
-  const ok = permissions.papelDireto && permissions.leitura && permissions.insercao
+  const ok = permissions.protecoesAtivas && permissions.papelDireto && permissions.leitura && permissions.insercao
     && !permissions.podeAtualizar && !permissions.podeExcluir && !permissions.podeTruncar
     && !permissions.podeAlterarProtecao && !permissions.podeIgnorarGatilhos;
   return { ok, ...permissions };

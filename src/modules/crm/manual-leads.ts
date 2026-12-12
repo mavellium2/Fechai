@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withConversationContactLock } from "@/modules/agent-engine/conversation-lock";
+import { isContactSuppressed } from "@/modules/whatsapp/contact-suppression";
 import { lockCrmAdmission } from "./admission";
 import { DEFAULT_PIPELINE_KEY } from "./pipeline";
 import { activeCrm, realBoardLeads } from "./lead-scope";
@@ -26,6 +27,7 @@ export function normalizeCrmName(raw: string): string | null {
 export type CreateManualLeadResult =
   | { status: "created"; leadId: string; stageName: string; name: string; phone: string }
   | { status: "exists"; leadId: string }
+  | { status: "suppressed" }
   | { status: "stage_unavailable" };
 
 /**
@@ -59,6 +61,7 @@ export async function createManualCrmLead(input: {
 
     const existing = await db.lead.findFirst({ where: { tenantId, phone }, select: { id: true } });
     if (existing) return { status: "exists", leadId: existing.id } as const;
+    if (await isContactSuppressed(db, tenantId, phone)) return { status: "suppressed" } as const;
 
     const lead = await db.lead.create({
       data: {

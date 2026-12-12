@@ -5,6 +5,7 @@ import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { systemScope } from "@/lib/tenant-scope";
 import {
   clearLoginFailures,
@@ -118,8 +119,8 @@ async function linkGoogleAccount(userId: string, tenantId: string, googleSub: st
       where: { id: userId, tenantId },
       data: { googleId: googleSub, googleLinkedAt: new Date() },
     });
-  } catch (error) {
-    console.error("[auth] não foi possível vincular a conta Google:", error);
+  } catch {
+    logProtectedFailure("[auth] não foi possível vincular a conta Google");
   }
 }
 
@@ -159,6 +160,8 @@ function stampLogin(token: JWT, user: AuthUser, now: number): JWT {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  // A saída padrão inclui mensagem, causa e metadados do provedor.
+  logger: { error: () => logProtectedFailure("[auth] falha na autenticação") },
   // SEG-04: sem uso por 12 h a sessão expira (`maxAge` é renovado a cada uso);
   // em uso contínuo, cai em 7 dias (`SESSION_ABSOLUTE_MS`, conferido no `jwt`).
   session: { strategy: "jwt", maxAge: SESSION_IDLE_SECONDS, updateAge: SESSION_UPDATE_SECONDS },

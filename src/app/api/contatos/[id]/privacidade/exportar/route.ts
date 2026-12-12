@@ -4,6 +4,7 @@ import { requireProductAccess } from "@/lib/require-product";
 import { PermissionDeniedError, requirePermission } from "@/lib/session";
 import { tryRecordAudit } from "@/modules/audit/log";
 import { prepareContactPrivacyExport } from "@/modules/contacts/privacy-export";
+import { ContactPrivacyPdfLimitError, renderContactPrivacyPdf } from "@/modules/contacts/privacy-export-pdf";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -24,7 +25,7 @@ function isAppOrigin(request: Request): boolean {
   }
 }
 
-async function readVerification(request: Request) {
+async function readExportRequest(request: Request) {
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/x-www-form-urlencoded" || !request.body) return null;
   const reader = request.body.getReader();
@@ -49,10 +50,14 @@ async function readVerification(request: Request) {
   }
   const fields = new URLSearchParams(body + decoder.decode());
   const verification = fields.get("identityVerification");
-  return fields.size === 1 && (verification === "titular" || verification === "representante") ? verification : null;
+  const format = fields.get("format") ?? "json";
+  if ((verification !== "titular" && verification !== "representante") || (format !== "json" && format !== "pdf")
+    || fields.size !== (fields.has("format") ? 2 : 1) || fields.getAll("identityVerification").length !== 1
+    || fields.getAll("format").length > 1) return null;
+  return { verification, format };
 }
 
-function backToContact(id: string, result: "invalida" | "indisponivel") {
+function backToContact(id: string, result: "invalida" | "indisponivel" | "arquivo-grande") {
   return new Response(null, {
     status: 303,
     headers: { ...privateHeaders, Location: `/contatos/${id}?secao=privacidade&exportacao=${result}` },
@@ -73,8 +78,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { id } = await params;
   if (!/^[\w-]{1,100}$/.test(id)) return new Response(null, { status: 404, headers: privateHeaders });
-  const verification = await readVerification(request);
-  if (!verification) return backToContact(id, "invalida");
+  const exportRequest = await readExportRequest(request);
+  if (!exportRequest) return backToContact(id, "invalida");
+  const { verification, format } = exportRequest;
 
   const { tenantId, member } = access;
   const contactExport = await prepareContactPrivacyExport(tenantId, member, id).catch(() => {
@@ -89,9 +95,26 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     tenantId,
     actor: { id: member.actorUserId, role: member.teamRole },
     target: { type: "Lead", id },
-    meta: { verification },
+    meta: { verification, ...(format === "pdf" && { format }) },
   });
   if (!audited) return backToContact(id, "indisponivel");
+
+  const day = new Date().toISOString().slice(0, 10);
+  const attachmentHeaders = {
+    ...privateHeaders,
+    "Content-Type": format === "pdf" ? "application/pdf" : "application/json; charset=utf-8",
+    "Content-Disposition": `attachment; filename="fechai-dados-do-contato-${day}.${format}"`,
+  };
+  if (format === "pdf") {
+    try {
+      const pdf = await renderContactPrivacyPdf(contactExport.chunks());
+      return new Response(Buffer.from(pdf), { headers: attachmentHeaders });
+    } catch (error) {
+      if (error instanceof ContactPrivacyPdfLimitError) return backToContact(id, "arquivo-grande");
+      logProtectedFailure("[contatos] não foi possível gerar o PDF da exportação");
+      return backToContact(id, "indisponivel");
+    }
+  }
 
   const iterator = contactExport.chunks();
   const encoder = new TextEncoder();
@@ -108,12 +131,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     },
     async cancel() { await iterator.return(); },
   });
-  const day = new Date().toISOString().slice(0, 10);
-  return new Response(body, {
-    headers: {
-      ...privateHeaders,
-      "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="fechai-dados-do-contato-${day}.json"`,
-    },
-  });
+  return new Response(body, { headers: attachmentHeaders });
 }

@@ -4,7 +4,7 @@ import { isCalendarDate } from "@/lib/calendar-date";
 import { hasPermission, isTeamRoleKey, TEAM_ROLE_LABELS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import type { Member } from "@/lib/session";
-import { RETENTION_PREVIEW_LABELS } from "@/modules/privacy/retention-shape";
+import { RETENTION_PREVIEW_LABELS, RETENTION_PURGE_LABELS } from "@/modules/privacy/retention-shape";
 import { parseLocalDateTime } from "@/modules/scheduling/time";
 import { unitsOfMember } from "@/modules/units/units";
 import { AUDIT_EVENTS, eventLabel } from "./events";
@@ -208,8 +208,11 @@ export async function listTenantAuditHistory(scope: AuditScope, filters: TenantA
     const unitLabel = typeof unitId === "string" ? units.get(unitId) ?? null : null;
     const meta = object(record.meta);
     const { reason, ticket } = meta;
-    const retentionSummary = record.event === "privacy.retention_preview_completed" && meta.mode === "preview"
-      ? Object.entries(RETENTION_PREVIEW_LABELS).flatMap(([field, label]) => {
+    const retentionLabels = record.event === "privacy.retention_purged" && meta.mode === "purge"
+      ? RETENTION_PURGE_LABELS
+      : record.event === "privacy.retention_preview_completed" && meta.mode === "preview" ? RETENTION_PREVIEW_LABELS : null;
+    const retentionSummary = retentionLabels
+      ? Object.entries(retentionLabels).flatMap(([field, label]) => {
           const count = meta[field];
           return typeof count === "number" && Number.isSafeInteger(count) && count >= 0
             ? [`${label} · ${count.toLocaleString("pt-BR")}`]

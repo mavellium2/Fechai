@@ -82,6 +82,12 @@ rollback() {
   [[ "${active}" == "web-blue" ]] && previous="web-green" || previous="web-blue"
   previous_id="$(container_id "${previous}")"
   [[ -n "${previous_id}" ]] || { echo "Não há container anterior preservado para rollback." >&2; exit 1; }
+  # docker start reutiliza todo o ambiente original. Um slot pré-migração
+  # ainda contém o login administrativo e os segredos do serviço de backup.
+  if [[ "$(docker inspect --format '{{index .Config.Labels "br.com.fechai.runtime"}}' "${previous_id}")" != "restricted-v1" ]]; then
+    echo "Rollback bloqueado. Publique uma imagem compatível com o login restrito." >&2
+    exit 1
+  fi
 
   echo "==> Iniciando ${previous} preservado..."
   docker start "${previous_id}" >/dev/null
@@ -96,8 +102,10 @@ rollback() {
   echo "==> Rollback concluído: ${previous} está saudável e atendendo."
 }
 
+source ./deploy/apply-schema.sh
+
 deploy_web() {
-  local active candidate candidate_id legacy_ids
+  local active candidate candidate_id legacy_ids project
   active="$(running_web)"
   if [[ "${active}" == "web-blue" ]]; then candidate="web-green"; else candidate="web-blue"; fi
 
@@ -107,18 +115,9 @@ deploy_web() {
 
   if [[ "${DEPLOY_DB_PUSH:-0}" == "1" ]]; then
     echo "==> Aplicando schema antes da troca (use somente mudanças retrocompatíveis)..."
-    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
-      --file prisma/manual/002-broadcast-retry-index.sql --schema prisma/schema.prisma
-    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
-      --file prisma/manual/003-crm-tenant-id-unique.sql --schema prisma/schema.prisma
-    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
-      --file prisma/manual/004-unidades.sql --schema prisma/schema.prisma
-    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
-      --file prisma/manual/005-audit-reversal.sql --schema prisma/schema.prisma
-    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db execute \
-      --file prisma/manual/006-audit-integrity-columns.sql --schema prisma/schema.prisma
-    "${COMPOSE[@]}" run --rm --no-deps "${candidate}" npx prisma db push
+    apply_schema "${candidate}"
   fi
+  check_runtime "${candidate}"
 
   echo "==> Subindo ${candidate} em paralelo..."
   if ! "${COMPOSE[@]}" up -d --no-deps --no-build --force-recreate "${candidate}"; then
@@ -141,7 +140,9 @@ deploy_web() {
   fi
 
   # Migração transparente do compose antigo, cujo serviço se chamava apenas web.
-  legacy_ids="$(docker ps -q --filter label=com.docker.compose.service=web)"
+  project="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${candidate_id}")"
+  [[ -n "${project}" && "${project}" != "<no value>" ]] || { echo "Projeto Compose desconhecido." >&2; exit 1; }
+  legacy_ids="$(docker ps -q --filter "label=com.docker.compose.project=${project}" --filter label=com.docker.compose.service=web)"
   if [[ -n "${legacy_ids}" ]]; then
     while IFS= read -r id; do docker stop --time 30 "${id}" >/dev/null; done <<<"${legacy_ids}"
   fi
@@ -153,6 +154,7 @@ deploy_web() {
 deploy_worker() {
   echo "==> Atualizando worker; jobs pendentes permanecem no Redis..."
   prepare_image worker
+  check_runtime worker
   "${COMPOSE[@]}" up -d --no-deps --no-build --force-recreate --wait --wait-timeout 180 worker
 }
 

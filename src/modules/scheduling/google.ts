@@ -228,19 +228,24 @@ export async function pushEventToGoogle(
 }
 
 /** Remove o evento espelhado. Silencioso pelo mesmo motivo do push. */
-export async function deleteEventFromGoogle(tenantId: string, eventId: string): Promise<boolean> {
+export async function deleteEventFromGoogle(
+  tenantId: string, eventId: string,
+  expected?: Pick<CalendarIntegration, "id" | "calendarId" | "accountEmail">,
+): Promise<boolean> {
   try {
     const integration = await prisma.calendarIntegration.findUnique({ where: { tenantId } });
     if (!integration) return false;
+    if (expected && (integration.id !== expected.id || integration.calendarId !== expected.calendarId
+      || !expected.accountEmail || integration.accountEmail !== expected.accountEmail)) return false;
     const accessToken = await validAccessToken(integration);
     if (!accessToken) return false;
 
     const response = await fetch(
       `${CALENDAR_API}/calendars/${encodeURIComponent(integration.calendarId)}/events/${encodeURIComponent(eventId)}`,
-      { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } },
+      { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(15_000) },
     );
     await response.body?.cancel().catch(() => {});
-    return response.ok;
+    return response.ok || Boolean(expected && response.status === 410);
   } catch {
     logProtectedFailure("[google-calendar] remover evento falhou");
     return false;

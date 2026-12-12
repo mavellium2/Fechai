@@ -21,6 +21,7 @@ import {
 } from "@/modules/crm/manual-leads";
 
 const db = {
+  whatsappBlockedNumber: { findUnique: vi.fn(async () => null) },
   lead: { findFirst: mocks.findLead, create: mocks.createLead, delete: mocks.deleteLead },
   pipelineStage: { findFirst: mocks.stage },
 };

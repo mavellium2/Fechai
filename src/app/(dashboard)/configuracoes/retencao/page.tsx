@@ -34,7 +34,8 @@ export default async function RetentionPage({ searchParams }: { searchParams: Pr
       <Card className="settings-surface space-y-4 p-5 lg:p-6">
         <CardTitle hint="Preencha em dias. Deixe em branco as categorias que deseja tirar da simulação.">Retenção de dados</CardTitle>
         <Alert title="Simulação">
-          Os prazos abaixo servem para estimar o impacto. A simulação preserva conversas, arquivos e relatórios.
+          Salvar os prazos permite simular o impacto. O expurgo exige aprovação específica pela clínica e ativação pela equipe de operação.
+          Alterar um prazo suspende a execução da revisão anterior.
         </Alert>
         <RetentionDraftForm draft={draft} />
       </Card>
@@ -43,6 +44,7 @@ export default async function RetentionPage({ searchParams }: { searchParams: Pr
           <CardTitle action={<ButtonLink href={path + "?simular=1"} prefetch={false} variant="outline" size="sm">Simular agora</ButtonLink>}>
             Registros para revisão
           </CardTitle>
+          <p className="text-sm text-neutral">Revisão dos prazos · {draft.revision}</p>
           {draft.lastPreviewAt && <p className="text-sm text-neutral">Última simulação diária registrada em {dateTimeLabel(draft.lastPreviewAt)}.</p>}
           {simular === "1" && !preview && <Alert tone="danger">Não foi possível concluir a simulação. Tente novamente.</Alert>}
           {preview && (

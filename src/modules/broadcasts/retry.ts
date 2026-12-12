@@ -2,6 +2,7 @@ import { optedOutLead } from "@/modules/contacts/opt-out";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
+import { blockedCanonicalPhones } from "@/modules/whatsapp/contact-suppression";
 import { broadcastPhoneVariants } from "./phone";
 import { canRepeatBroadcastAttempt } from "./retry-policy";
 import { recentlyContacted } from "./recent";
@@ -25,17 +26,13 @@ export async function loadBroadcastRetry(db: Prisma.TransactionClient, tenantId:
   const failed = attempts.filter((r) => canRepeatBroadcastAttempt(r));
   if (!failed.length) return { recipients: [], token: "", recentCount: 0 };
 
-  const [blocked, stopped] = await Promise.all([
-    db.whatsappBlockedNumber.findMany({
-      where: { tenantId, phone: { in: [...new Set(failed.map((r) => canonicalPhone(r.phone)))] } },
-      select: { phone: true },
-    }),
+  const [blockedPhones, stopped] = await Promise.all([
+    blockedCanonicalPhones(db, tenantId, failed.map((r) => r.phone)),
     db.lead.findMany({
       where: { tenantId, isTest: false, phone: { in: [...new Set(failed.flatMap((r) => broadcastPhoneVariants(r.phone)))] }, ...optedOutLead },
       select: { phone: true },
     }),
   ]);
-  const blockedPhones = new Set(blocked.map((r) => r.phone));
   const stoppedPhones = new Set(stopped.flatMap((r) => broadcastPhoneVariants(r.phone)));
   const recipients = failed.filter((r) => !blockedPhones.has(canonicalPhone(r.phone)) && !stoppedPhones.has(r.phone));
   const recent = recipients.length ? await recentlyContacted(tenantId, recipients.map((r) => r.phone), campaignId, db) : [];

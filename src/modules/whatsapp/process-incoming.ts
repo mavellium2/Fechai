@@ -19,6 +19,7 @@ import { transcribeAudio } from "@/modules/ai/transcribe";
 import { storeVoiceMessage } from "@/modules/voice/storage";
 import { audioDurationSeconds, UNTRANSCRIBED_AUDIO } from "@/modules/voice/received-audio";
 import { isPhoneBlocked } from "./blocklist";
+import { SuppressedContactError } from "./contact-suppression";
 import { agentRepliesOn, isWhatsappProviderName, setConversationChannel } from "./instances";
 import { contactWhatsappInbound } from "./inbound-proof";
 import type { IncomingMessage, WhatsAppProvider } from "./provider";
@@ -84,6 +85,15 @@ export async function processIncomingWhatsapp(
   incoming: IncomingMessage,
   provider: WhatsAppProvider,
 ): Promise<IncomingWebhookResult> {
+  try {
+    return await processAuthorizedMessage(incoming, provider);
+  } catch (error) {
+    if (error instanceof SuppressedContactError) return ok({ ignored: "número bloqueado" });
+    throw error;
+  }
+}
+
+async function processAuthorizedMessage(incoming: IncomingMessage, provider: WhatsAppProvider): Promise<IncomingWebhookResult> {
   // A conta ainda não é conhecida: é o próprio número que diz de quem é o evento.
   const instance = await systemScope("webhook: conta pelo número", () => prisma.whatsappInstance.findFirst({
     where: { externalId: incoming.instanceExternalId, provider: provider.name },
@@ -453,6 +463,7 @@ export async function processIncomingWhatsapp(
       whatsappInbound,
     });
     if (status !== "ok" || !reply) return ok({ ok: true, silent: status });
+    if (!incoming.isGroup && await isPhoneBlocked(tenantId, incoming.fromPhone)) return ok({ ignored: "número bloqueado" });
 
     await sendAgentReply({
       tenantId,

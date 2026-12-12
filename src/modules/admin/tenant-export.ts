@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isSecretField, REDACTED } from "@/modules/audit/redact";
 import { getClinicorpStatus } from "@/modules/scheduling/clinicorp";
+import { manualBlockFilter } from "@/modules/whatsapp/contact-suppression";
 
 const PAGE_SIZE = 500;
 const CONVERSATION_SOURCES = new Set(["conversations", "messages", "conversationAssignments", "handoffNotices"]);
@@ -64,7 +65,7 @@ export async function prepareTenantExport(tenantId: string) {
       return messages.map(({ audioUrl, ...message }) => ({ ...message, hasAudio: Boolean(audioUrl) }));
     } },
     { name: "appointments", read: (cursor) => prisma.appointment.findMany({ where: { tenantId }, ...page(cursor) }) },
-    { name: "blockedNumbers", read: (cursor) => prisma.whatsappBlockedNumber.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "blockedNumbers", read: (cursor) => prisma.whatsappBlockedNumber.findMany({ where: { tenantId, ...manualBlockFilter }, ...page(cursor) }) },
     { name: "feedbacks", read: (cursor) => prisma.feedback.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "leadValues", read: (cursor) => prisma.tenantLeadValue.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "attendanceCosts", read: (cursor) => prisma.tenantAttendanceCost.findMany({ where: { tenantId }, ...page(cursor) }) },

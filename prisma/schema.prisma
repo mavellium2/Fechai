@@ -56,6 +56,7 @@ model Tenant {
   supportConversationApprovalRequired Boolean @default(true)
   supportConversationRequests SupportConversationRequest[]
   contactErasureRequests ContactErasureRequest[]
+  contactErasureDeliveries ContactErasureDelivery[]
   retentionPolicy RetentionPolicy?
 
   // Cota de mensagens/mês: null = usa o teto do plano (`messagesPerMonth`).
@@ -2645,6 +2646,22 @@ model ContactErasureRequest {
   returnReason    ContactErasureReturnReason?
 
   @@id([tenantId, leadId])
+}
+
+/// Fila de remoção após a eliminação local. Só os destinos pendentes mantêm
+/// identificadores externos cifrados. O protocolo sobrevive à exclusão do Lead.
+model ContactErasureDelivery {
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  protocol     String
+  encrypted    String?
+  pending      String[]
+  manual       String[]
+  leaseId      String?
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@id([tenantId, protocol])
 }
 
 /// Prazos de simulação da clínica. Nulo deixa a categoria fora da contagem.

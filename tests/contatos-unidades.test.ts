@@ -4,6 +4,7 @@ const db = vi.hoisted(() => ({
   lead: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
   conversation: { findMany: vi.fn(), create: vi.fn() },
   whatsappInstance: { findMany: vi.fn() },
+  whatsappBlockedNumber: { findUnique: vi.fn(async () => null) },
 }));
 const member = vi.hoisted(() => ({ userId: "user-1", teamRole: "AGENT", actorUserId: "user-1", impersonating: false }));
 const memberUnitScope = vi.hoisted(() => vi.fn());

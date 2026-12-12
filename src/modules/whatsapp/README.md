@@ -398,10 +398,19 @@ Duas regras que os testes travam:
 
 - **Ignorar é silêncio total.** Nada é respondido — nem um "não posso falar".
   Um aviso automático transformaria o bloqueio num convite a insistir.
-- **`isPhoneBlocked` nunca lança e, na dúvida, deixa passar.** Banco fora do ar
-  no webhook viraria 500 e a Evolution reentregaria em laço; e engolir a
-  mensagem de um cliente real por causa de uma falha de leitura custa a venda,
-  enquanto deixar passar um bloqueado é só incômodo.
+- **Falha na consulta.** Com `LGPD_SUPPRESSION_KEY` configurada, uma falha de
+  leitura suspende o contato. Sem a chave, a consulta de bloqueio manual mantém
+  o comportamento anterior em caso de indisponibilidade. Se a verificação da
+  marca de supressão falhar, o contato fica bloqueado também nesse caso.
+
+Depois da eliminação, a preferência de não receber contato e os bloqueios
+anteriores ficam em `WhatsappBlockedNumber` como HMAC do número canônico
+por conta, com prefixo reservado `lgpd:v1:`. A marca de controle da conta
+detecta a troca da chave. Essas linhas ficam fora da listagem, do limite de
+200 números, do desbloqueio manual e da exportação administrativa. A conferência
+também cobre criação de contatos, disparos e recuperação de histórico.
+[Eliminação do titular](../../../docs/plataforma/privacidade/eliminacao-titular.md)
+· [Chaves e restauração](../../../docs/ROTACAO_DE_CHAVES.md)
 
 
 ## Verbos HTTP da Evolution v2

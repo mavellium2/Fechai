@@ -1,5 +1,9 @@
 # Logs de auditoria — Histórico
 
+## 2026-12-11 — Credenciais de execução e alertas
+
+O deploy aplica os privilégios de `fechai_runtime` e verifica cada conexão. Falhas de gravação e de integridade acionam o webhook de auditoria. O worker confere a cadeia e a âncora diariamente. [Ativação e monitoração](integridade.md)
+
 ## 2026-12-10 — Verificação do papel de execução
 
 O modo `--papel-execucao` confere as permissões do web e do worker na trilha, incluindo concessões por coluna e papéis assumíveis. [Verificação da credencial](integridade.md#conferir-a-credencial-de-execução)

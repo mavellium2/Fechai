@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { requestContext } from "@/modules/auth/attempts";
+import { notifyAuditFailure } from "./alert";
 import { diffFields, hasChanges } from "./diff";
 import { AUDIT_EVENTS, eventDef, type AuditEvent } from "./events";
 import { redactSnapshot } from "./redact";
@@ -46,8 +47,7 @@ export type RecordAuditInput = {
 };
 
 /**
- * Grava um evento. Silenciosa por contrato — o retorno é `void` e a falha vai
- * para o console, não para o chamador.
+ * Grava um evento. Uma falha aciona o alerta e preserva o contrato de retorno.
  */
 export async function recordAudit(input: RecordAuditInput): Promise<void> {
   await tryRecordAudit(input);
@@ -60,10 +60,8 @@ export async function tryRecordAudit(input: RecordAuditInput, db: AuditWriter = 
   try {
     const def = eventDef(input.event);
     if (!def) {
-      // Evento fora do catálogo é bug de quem chamou, não do usuário: registra
-      // no console e não grava, para a tabela não juntar chaves inventadas que
-      // a tela não sabe rotular nem filtrar.
-      console.error("[audit] evento desconhecido:", input.event);
+      logProtectedFailure("[audit] evento desconhecido");
+      await notifyAuditFailure("write");
       return false;
     }
 
@@ -96,6 +94,7 @@ export async function tryRecordAudit(input: RecordAuditInput, db: AuditWriter = 
     return true;
   } catch {
     logProtectedFailure("[audit] não foi possível registrar o evento");
+    await notifyAuditFailure("write");
     return false;
   }
 }

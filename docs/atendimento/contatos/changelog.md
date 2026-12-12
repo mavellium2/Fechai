@@ -1,5 +1,9 @@
 # Contatos — Histórico
 
+## 2026-12-11 — Eliminação e acompanhamento por protocolo
+
+O Dono e o Admin podem executar a decisão aprovada nas clínicas habilitadas e acompanhar a remoção dos áudios e espelhos em **Contatos → Eliminações**. O fechamento mensal conserva os agregados. [Execução e recuperação](../../plataforma/privacidade/eliminacao-titular.md#executar-uma-decisão-aprovada)
+
 ## 2026-12-09 — Revisão dos pedidos de eliminação
 
 Dono e Admin podem registrar a aprovação ou devolver o pedido para revisão. A ficha mantém o protocolo e mostra a situação atual. A auditoria acompanha cada decisão, e os dados do titular permanecem disponíveis nessa fase. A atualização acrescenta colunas ao protocolo. Aplique `prisma db push` e gere o client usado pelo web e pelo worker. [Registrar a decisão](../../plataforma/privacidade/eliminacao-titular.md#registrar-a-decisão)

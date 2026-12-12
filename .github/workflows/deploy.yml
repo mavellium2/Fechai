@@ -77,7 +77,30 @@ jobs:
       - run: npx prisma db push --skip-generate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fechai_test?schema=public
-      - run: npx vitest run tests/*.integration.test.ts
+      # Os gatilhos impedem a limpeza das fixtures das demais suítes.
+      - name: Preparar banco descartável com trilha imutável e login restrito
+        env:
+          PGPASSWORD: postgres
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fechai_audit_test?schema=public
+        run: |
+          createdb -h localhost -U postgres fechai_audit_test
+          psql -X -h localhost -U postgres -d fechai_audit_test -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE fechai_runtime LOGIN PASSWORD 'local_test_only'"
+          npx prisma db push --skip-generate
+          for file in 007-audit-write-guard 008-audit-integrity-chain 009-runtime-privileges; do
+            npx prisma db execute --file "prisma/manual/$file.sql" --schema prisma/schema.prisma
+          done
+      - name: Validar a conexão da aplicação
+        env:
+          DATABASE_URL: postgresql://fechai_runtime:local_test_only@localhost:5432/fechai_audit_test?schema=public
+        run: |
+          npx tsx scripts/verifica-integridade-auditoria.ts --papel-execucao
+          npx tsx scripts/verifica-integridade-auditoria.ts
+      # O teste da migração do Google examina o banco inteiro. Execute os
+      # arquivos em série para que ele não processe fixtures de outras suítes.
+      - run: npx vitest run --no-file-parallelism tests/*.integration.test.ts
+        env:
+          AUDIT_INTEGRITY_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fechai_audit_test?schema=public
 
   # O build roda aqui, no runner do GitHub, e não na VPS: `next build` consumia
   # a máquina de produção por 30+ minutos e derrubava o que estava no ar. A VPS
@@ -124,6 +147,8 @@ jobs:
             NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
             NEXT_PUBLIC_BUNNY_PULL_ZONE=${{ vars.NEXT_PUBLIC_BUNNY_PULL_ZONE }}
             NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=${{ vars.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN }}
+            NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
           cache-from: type=gha,scope=fechai-prod
           cache-to: type=gha,mode=max,scope=fechai-prod
 

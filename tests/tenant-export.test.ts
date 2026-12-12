@@ -102,7 +102,11 @@ describe("download dos dados de um tenant", () => {
     expect(mocks.db.tenant.findUnique).toHaveBeenCalledWith({ where: { id: "tenant-1" }, omit: { crmActivationToken: true } });
     for (const [name, model] of Object.entries(mocks.db)) {
       for (const [args] of model.findMany.mock.calls) {
-        expect(args.where).toEqual(name === "message" ? { conversation: { tenantId: "tenant-1" } } : { tenantId: "tenant-1" });
+        const expected = { tenantId: "tenant-1" };
+        if (name === "message") expect(args.where).toEqual({ conversation: expected });
+        else if (name === "whatsappBlockedNumber") {
+          expect(args.where).toEqual({ ...expected, NOT: { phone: { startsWith: "lgpd:" } } });
+        } else expect(args.where).toEqual(expected);
       }
     }
     expect(mocks.db.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ omit: {

@@ -10,7 +10,10 @@ function captured(event: string, properties: CaptureResult["properties"] = {}): 
 }
 
 describe("Telemetria de produto", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   it("mantém desativadas a captura automática e a configuração remota do SDK", () => {
     expect(PRODUCT_TELEMETRY_CONFIG).toMatchObject({
@@ -46,7 +49,11 @@ describe("Telemetria de produto", () => {
     const capture = PRODUCT_TELEMETRY_CONFIG.before_send;
     expect(capture(captured("plan_selected"))?.event).toBe("plan_selected");
 
-    for (const pathname of ["/conversas/contato", "/contatos/novo", "/agenda", "/crm/contato", "/inicio", "/admin/suporte", "/conve%72sas"]) {
+    for (const pathname of [
+      "/conversas/contato", "/contatos/novo", "/agenda", "/crm/contato", "/inicio", "/admin/suporte",
+      "/conve%72sas", "/%2Fconversas", "/%zz", "/configuracoes/historico", "/integracoes/recuperacao",
+      "/agentes/5511999999999", "/tela-nova",
+    ]) {
       location.pathname = pathname;
       expect(capture(captured("plan_selected"))).toBeNull();
       expect(capture(captured("$identify"))).toBeNull();
@@ -54,6 +61,26 @@ describe("Telemetria de produto", () => {
 
     location.pathname = "/integracoes";
     expect(capture(captured("widget_enabled_toggled"))?.event).toBe("widget_enabled_toggled");
+    location.pathname = `/agentes/${actorId}`;
+    expect(capture(captured("knowledge_document_submitted"))?.event).toBe("knowledge_document_submitted");
+  });
+
+  it("conserva apenas o token público configurado e limita a URL automática à origem", () => {
+    const token = "phc_projeto_sintetico";
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", token);
+    vi.stubGlobal("window", { location: { pathname: "/planos", origin: "https://app.example.test" } });
+    const capture = PRODUCT_TELEMETRY_CONFIG.before_send;
+    expect(capture(captured("plan_selected", { token, $current_url: "/conversas?nome=Paciente" }))?.properties)
+      .toEqual({ distinct_id: actorId, $geoip_disable: true, token });
+    expect(capture(captured("plan_selected", { token: "ana@example.test" }))).toBeNull();
+    expect(PRODUCT_TELEMETRY_CONFIG.get_current_url()).toBe("https://app.example.test");
+  });
+
+  it("recusa metadados livres em eventos de produto", () => {
+    const event = captured("plan_selected");
+    expect(filterProductEvent({ ...event, uuid: "https://app.example.test/conversas/ana" })).toBeNull();
+    expect(filterProductEvent({ ...event, timestamp: new Date(Number.NaN) })).toBeNull();
+    expect(filterProductEvent({ ...event, timestamp: new Date(0) })).toMatchObject({ timestamp: new Date(0) });
   });
 
   it.each([

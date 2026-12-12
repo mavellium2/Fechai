@@ -125,7 +125,7 @@ describe("solicitação de eliminação do titular", () => {
     expect(result).toMatchObject({ ok: true });
     if (!result.ok) throw new Error("O protocolo de teste não foi registrado.");
     expect(tx.user.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: owner.userId, tenantId: owner.tenantId, role: "OWNER", active: true },
+      where: { id: owner.userId, tenantId: owner.tenantId, role: "OWNER", active: true, tenant: { status: "active" } },
     }));
     expect(tx.lead.findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: leadId, tenantId: owner.tenantId, isTest: false, tenant: { status: "active" } },

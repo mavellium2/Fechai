@@ -39,6 +39,7 @@ const conversation = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal("fetch", mocks.fetch);
+  vi.stubEnv("AUTH_SECRET", "segredo-para-teste-sintetico-de-audio");
   vi.stubEnv("BUNNY_AUDIO_HOST", "storage.example.test");
   vi.stubEnv("BUNNY_AUDIO_STORAGE_ZONE", "private-voice");
   vi.stubEnv("BUNNY_AUDIO_ACCESS_KEY", "fixture-key");
@@ -53,9 +54,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function audio(kind = "message", id = "message-a", range?: string) {
-  return GET(new Request("https://app.example.test/admin/suporte/conversas/conversa-a/audio/message/message-a",
+async function audio(kind = "message", id = "message-a", range?: string) {
+  const request = (query = "") => GET(new Request(`https://app.example.test/admin/suporte/conversas/conversa-a/audio/${kind}/${id}${query}`,
     { headers: range ? { Range: range } : {} }), { params: Promise.resolve({ conversationId: conversation.id, kind, id }) });
+  const response = await request();
+  return response.status === 307 ? request(response.headers.get("location")!) : response;
 }
 
 describe("consultas privadas do suporte", () => {

@@ -72,6 +72,16 @@ beforeEach(() => {
 });
 
 describe("segundo fator no login", () => {
+  it("omite o erro do provedor e seus detalhes nos registros do Auth.js", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mocks.config.logger!.error!(new Error("ana@example.test", { cause: { body: "5511000000000" } }));
+      expect(log.mock.calls).toEqual([["[auth] falha na autenticação"]]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("senha correta sem segundo fator não produz identidade nem limpa o freio", async () => {
     await expect(provider("credentials").authorize(credentials)).rejects.toMatchObject({ code: "totp_required" });
     expect(mocks.clearFailures).not.toHaveBeenCalled();

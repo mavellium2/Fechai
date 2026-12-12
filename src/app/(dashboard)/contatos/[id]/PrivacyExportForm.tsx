@@ -10,6 +10,7 @@ const VERIFICATIONS = [
 const ERRORS = {
   invalida: "Confirme quem solicitou os dados para gerar o arquivo.",
   indisponivel: "A exportação está indisponível. Tente novamente.",
+  "arquivo-grande": "O histórico excede o limite do PDF. Baixe o JSON para obter a seleção completa.",
 };
 
 export function PrivacyExportForm({ contactId, error }: { contactId: string; error?: keyof typeof ERRORS }) {
@@ -28,7 +29,10 @@ export function PrivacyExportForm({ contactId, error }: { contactId: string; err
         ))}
       </fieldset>
       <FormFeedback error={error ? ERRORS[error] : undefined} />
-      <Button type="submit" variant="action"><Download size={16} aria-hidden />Baixar JSON</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="action" name="format" value="json"><Download size={16} aria-hidden />Baixar JSON</Button>
+        <Button type="submit" variant="outline" name="format" value="pdf"><Download size={16} aria-hidden />Baixar PDF</Button>
+      </div>
     </form>
   );
 }

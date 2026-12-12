@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { canonicalPhone, listBlockedNumbers } from "@/modules/whatsapp/blocklist";
+import { canonicalPhone } from "@/modules/whatsapp/blocklist";
+import { blockedCanonicalPhones } from "@/modules/whatsapp/contact-suppression";
 
 export const LEAD_STATUSES = ["new", "warm", "hot", "scheduled", "lost"] as const;
 export type LeadStatusFilter = (typeof LEAD_STATUSES)[number] | "";
@@ -49,9 +50,7 @@ async function classify(
     conversation: { followUpReason: string | null } | null;
   }[],
 ): Promise<BroadcastContactRow[]> {
-  const blocked = new Set(
-    (await listBlockedNumbers(tenantId)).map((b) => b.phone),
-  );
+  const blocked = await blockedCanonicalPhones(prisma, tenantId, leads.map((lead) => lead.phone));
   return leads.map((l) => ({
     id: l.id,
     phone: l.phone,

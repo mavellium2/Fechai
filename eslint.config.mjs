@@ -15,14 +15,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
   ]),
   {
-    files: [
-      "src/app/(admin)/**/*.{ts,tsx}",
-      "src/app/**/{agenda,agentes,campanhas,contatos,conversas,crm,disparos,integracoes,relatorios}/**/*.{ts,tsx}",
-      "src/app/api/{admin,conversation-audio,integrations,sandbox,webhooks,widget}/**/*.ts",
-      "src/lib/{bunny,login-throttle,mail,rate-limit,redis}.ts",
-      "src/modules/{account,admin,agent-engine,agent-mcp,ai,auth,bitrix,broadcasts,campaign-override,campaign-reports,campaigns,crm,follow-up,knowledge-base,knowledge-gaps,lead-insights,opportunities,privacy,reports,satisfaction,scheduling,service-queue,voice,whatsapp}/**/*.ts",
-      "workers/**/*.ts",
-    ],
+    files: ["src/**/*.{ts,tsx}", "workers/**/*.ts"],
     plugins: { privacy: { rules: { "no-sensitive-console": noSensitiveConsole } } },
     rules: { "privacy/no-sensitive-console": "error" },
   },

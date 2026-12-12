@@ -1,5 +1,9 @@
 # Conversas — Histórico
 
+### 2026-12-11 — Reprodução assinada e finalização da migração de áudio
+
+Os novos áudios usam pastas com identificadores opacos. O painel e o suporte conferem a sessão em cada reprodução e assinam o acesso por cinco minutos. A migração verifica os domínios públicos e permite retomar a retirada dos originais e o purge até concluir as referências de mensagens e pesquisas. [Procedimento de migração](audio-privado.md#migrar-o-acervo-público-existente)
+
 ### 2026-12-09 — Cópia de áudios legados para a origem privada
 
 O comando `audio:migrar-legado` inventaria referências de mensagens e pesquisas por conta. Nos modos de verificação e cópia, compara o SHA-256 nas origens autenticadas e registra contagens de pendências. [Procedimento de migração](audio-privado.md#migrar-o-acervo-público-existente)

@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { lockCrmAdmission, newLeadCrmFields } from "@/modules/crm/admission";
 import { canonicalPhone } from "./blocklist";
+import { blockedCanonicalPhones } from "./contact-suppression";
 import { historyPhoneAliases, type HistoryMessage } from "./evolution-history";
 import type { RecoveryStats } from "./history-recovery-types";
 
@@ -12,12 +13,9 @@ export async function importHistoryMessages(db: Prisma.TransactionClient, tenant
     select: { ratingMsgId: true, followMsgId: true, thanksMsgId: true, ratingInboundId: true, commentInboundId: true },
   });
   const surveyIds = new Set(surveys.flatMap((s) => Object.values(s).filter((id): id is string => typeof id === "string")));
-  const blocked = await db.whatsappBlockedNumber.findMany({ where: { tenantId }, select: { phone: true } });
-  const blockedPhones = new Set(blocked.map((b) => b.phone));
   const groups = new Map<string, HistoryMessage[]>();
   for (const message of messages) {
     const contactKey = canonicalPhone(message.phone);
-    if (blockedPhones.has(contactKey)) { stats.blocked++; continue; }
     if (surveyIds.has(message.id)) { stats.survey++; continue; }
     const group = groups.get(contactKey) ?? [];
     group.push(message);
@@ -27,6 +25,8 @@ export async function importHistoryMessages(db: Prisma.TransactionClient, tenant
   // Primeiro a conta, depois os contatos em ordem; o webhook segura só um contato.
   for (const [contactKey, group] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${contactKey}))`;
+    const blocked = await blockedCanonicalPhones(db, tenantId, [group[0].phone]);
+    if (blocked.has(contactKey)) { stats.blocked += group.length; continue; }
     const pending: HistoryMessage[] = [];
     for (const message of group) {
       const existing = await db.message.findFirst({

@@ -24,6 +24,7 @@ import {
 import { storeVoiceMessage } from "@/modules/voice/storage";
 import { withConversationContactLock } from "./conversation-lock";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
+import { isContactSuppressed, SuppressedContactError } from "@/modules/whatsapp/contact-suppression";
 import { recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
 import { conversationWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 
@@ -53,6 +54,10 @@ export async function getOrCreateConversation(
   options: ConversationCreation = {},
 ) {
   return withConversationContactLock(tenantId, phone, async (db) => {
+    // Uma eliminação pode concluir entre a primeira consulta no webhook e a trava.
+    if (!options.isTest && /^\+?\d+$/.test(phone) && await isContactSuppressed(db, tenantId, phone)) {
+      throw new SuppressedContactError("Contato suprimido.");
+    }
     const lead = await findConversationLead(db, tenantId, phone, options.isTest ?? false);
     return saveConversationLead(db, tenantId, phone, name, options, lead);
   });
@@ -82,6 +87,7 @@ export async function getOrCreatePanelContactConversation(input: {
 }) {
   const { tenantId, phone, name, scope, leadId } = input;
   return withConversationContactLock(tenantId, phone, async (db) => {
+    if (await isContactSuppressed(db, tenantId, phone)) return null;
     const lead = await findConversationLead(db, tenantId, phone, false);
     if (leadId && lead?.id !== leadId) return null;
     if (lead) {
@@ -332,6 +338,9 @@ export async function sendManualReply(
     const toPhone = target?.proof.sender ?? ("lead" in conversation ? conversation.lead.phone : null);
     if (!toPhone) return { ok: false, error: "Telefone do contato indisponível." };
     try {
+      if (await isContactSuppressed(prisma, tenantId, toPhone)) {
+        return { ok: false, error: "O contato pediu para não receber mensagens." };
+      }
       // Grava o key.id da mensagem que acabamos de enviar: o webhook reentrega
       // tudo que a instância manda como fromMe, e sem esse id a resposta
       // manual apareceria duas vezes no histórico.

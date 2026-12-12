@@ -28,4 +28,4 @@ O painel local usa a porta `3001`. Veja as variáveis em [`.env.example`](../../
 
 O web e o worker usam o mesmo schema Prisma. Mudança de schema requer aplicar `db push` na base do ambiente e disponibilizar o client gerado por `prisma generate` para os dois processos. O fluxo de deploy está no guia de produção.
 
-As rotinas de deploy preparam as colunas e o índice do selo da auditoria antes de atualizar o schema. Depois da troca de versão, use o procedimento de ativação e verificação. [Integridade da trilha](../../administracao/logs/integridade.md)
+Antes do primeiro deploy, provisione o login restrito `fechai_runtime` em cada ambiente. O serviço de manutenção prepara as colunas e os índices, atualiza o schema e instala as proteções da auditoria. O deploy confere o papel dos processos antes da troca de versão. [Integridade da trilha](../../administracao/logs/integridade.md)

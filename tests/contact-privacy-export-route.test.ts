@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   prepareContactPrivacyExport: vi.fn(),
   tryRecordAudit: vi.fn(),
+  renderContactPrivacyPdf: vi.fn(),
   chunks: vi.fn(),
 }));
 
@@ -15,10 +16,15 @@ vi.mock("@/lib/session", () => ({
   PermissionDeniedError: class PermissionDeniedError extends Error {},
 }));
 vi.mock("@/modules/contacts/privacy-export", () => ({ prepareContactPrivacyExport: mocks.prepareContactPrivacyExport }));
+vi.mock("@/modules/contacts/privacy-export-pdf", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/modules/contacts/privacy-export-pdf")>(),
+  renderContactPrivacyPdf: mocks.renderContactPrivacyPdf,
+}));
 vi.mock("@/modules/audit/log", () => ({ tryRecordAudit: mocks.tryRecordAudit }));
 
 import { POST } from "@/app/api/contatos/[id]/privacidade/exportar/route";
 import { PermissionDeniedError } from "@/lib/session";
+import { ContactPrivacyPdfLimitError } from "@/modules/contacts/privacy-export-pdf";
 
 const site = "https://fechai.example.test";
 const contactId = "contato-de-teste";
@@ -62,7 +68,8 @@ describe("POST de exportação individual", () => {
     expect(mocks.tryRecordAudit).not.toHaveBeenCalled();
   });
 
-  it.each(["", "identityVerification=desconhecido", "identityVerification=titular&identityVerification=titular", "x=" + "a".repeat(520)])(
+  it.each(["", "identityVerification=desconhecido", "identityVerification=titular&identityVerification=titular",
+    "identityVerification=titular&format=pdf&format=json", "identityVerification=titular&format=html", "x=" + "a".repeat(520)])(
     "exige confirmação explícita em formulário curto",
     async (body) => {
       const result = await POST(post(body), context);
@@ -119,5 +126,29 @@ describe("POST de exportação individual", () => {
     expect(result.headers.get("cross-origin-resource-policy")).toBe("same-origin");
     expect(result.headers.get("content-disposition")).toMatch(/^attachment; filename="fechai-dados-do-contato-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(await result.json()).toEqual({ completed: true });
+  });
+
+  it("audita antes de renderizar e responde com PDF privado", async () => {
+    mocks.renderContactPrivacyPdf.mockImplementation(async (chunks: AsyncIterable<string>) => {
+      expect(mocks.tryRecordAudit).toHaveBeenCalledOnce();
+      const records = [];
+      for await (const chunk of chunks) records.push(chunk);
+      expect(records).toEqual(['{"completed":true}']);
+      return Buffer.from("%PDF-1.7");
+    });
+    const result = await POST(post("identityVerification=titular&format=pdf"), context);
+    expect(result.status).toBe(200);
+    expect(result.headers.get("content-type")).toBe("application/pdf");
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    expect(result.headers.get("content-disposition")).toMatch(/\.pdf"$/);
+    expect(await result.text()).toBe("%PDF-1.7");
+    expect(mocks.tryRecordAudit).toHaveBeenCalledWith(expect.objectContaining({ meta: { verification: "titular", format: "pdf" } }));
+  });
+
+  it("orienta baixar o JSON quando o histórico excede o limite", async () => {
+    mocks.renderContactPrivacyPdf.mockRejectedValueOnce(new ContactPrivacyPdfLimitError());
+    const result = await POST(post("identityVerification=titular&format=pdf"), context);
+    expect(result.status).toBe(303);
+    expect(result.headers.get("location")).toContain("exportacao=arquivo-grande");
   });
 });

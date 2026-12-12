@@ -439,9 +439,13 @@ export async function updateIcloudEvent(
  *
  * `true` = não sobrou nada a remover.
  */
-export async function deleteIcloudEvent(tenantId: string, url: string | null, appointmentId: string): Promise<boolean> {
+export async function deleteIcloudEvent(
+  tenantId: string, url: string | null, appointmentId: string, expectedIntegrationId?: string,
+): Promise<boolean> {
   try {
     const integration = await getIntegration(tenantId, { ignoreFeatureFlag: true });
+    if (expectedIntegrationId && (integration?.id !== expectedIntegrationId || !integration.calendarUrl
+      || url !== eventUrl(integration.calendarUrl, appointmentId))) return false;
     if (!integration) return true;
     const target = url ?? (integration.calendarUrl ? eventUrl(integration.calendarUrl, appointmentId) : null);
     if (!target) return true;

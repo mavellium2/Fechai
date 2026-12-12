@@ -7,15 +7,20 @@ dotenv.config({ quiet: true });
 
 async function main() {
   const { values } = parseArgs({
-    options: { conta: { type: "string" }, verificar: { type: "boolean" }, copiar: { type: "boolean" } },
+    options: {
+      conta: { type: "string" }, verificar: { type: "boolean" }, copiar: { type: "boolean" },
+      "verificar-bloqueio": { type: "boolean" }, finalizar: { type: "boolean" }, "confirmar-conta": { type: "string" },
+    },
   });
-  if (!values.conta || (values.verificar && values.copiar)) {
-    throw new Error("Use --conta ID com uma única opção: --verificar ou --copiar. Sem opção, gera o inventário.");
+  const modes = (["verificar", "copiar", "verificar-bloqueio", "finalizar"] as const).filter((key) => values[key]);
+  if (!values.conta || modes.length > 1 || (values["confirmar-conta"] !== undefined && !values.finalizar)) {
+    throw new Error("Use --conta ID com um único modo de migração.");
   }
-  const mode = values.copiar ? "copiar" : values.verificar ? "verificar" : "inventario";
-  const result = await migrateLegacyAudio(values.conta, mode);
+  const mode = modes[0] ?? "inventario";
+  const result = await migrateLegacyAudio(values.conta, mode, values["confirmar-conta"]);
   console.log(JSON.stringify({ modo: mode, ...result }));
-  if (result.invalid || result.sourceMissing || result.conflicts || result.failures || result.copyPending) process.exitCode = 1;
+  if (result.invalid || result.sourceMissing || result.conflicts || result.failures || result.copyPending
+    || result.publicUnconfirmed || result.pendingFinalization) process.exitCode = 1;
 }
 
 main().catch(() => {
