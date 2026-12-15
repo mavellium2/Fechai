@@ -164,6 +164,8 @@ model Tenant {
   businessSegmentOther String?
   /// Respostas do /cadastro sobre o negócio, por chave de `modules/signup/questions.ts`.
   signupAnswers Json?
+  /// Perguntas progressivas da clínica, separadas das respostas originais do cadastro.
+  clinicSurvey Json?
   referralSource       String? // como conheceu o fechai — ver REFERRAL_SOURCES
   /// Texto livre quando `referralSource` é "outro" — mesma regra do segmento.
   referralSourceOther  String?
@@ -980,6 +982,8 @@ model User {
   jobFunction      String?
   /// Texto livre, só quando `jobFunction` é "outro".
   jobFunctionOther String?
+  /// Função declarada no painel, tempo e faixa opcional. Não concede permissões.
+  workProfile Json?
   /// Aceite dos Termos e da Privacidade no /cadastro (`lib/legal.ts`).
   termsAcceptedAt DateTime?
   termsVersion    String?

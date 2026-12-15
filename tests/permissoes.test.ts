@@ -28,6 +28,7 @@ const MATRIZ: [Permission, boolean, boolean, boolean, boolean][] = [
   ["conversas:atender", sim, sim, sim, nao],
   ["agenda:operar", sim, sim, sim, nao],
   ["agentes:configurar", sim, sim, nao, nao],
+  ["perfil:responder", sim, sim, sim, sim],
   ["integracoes:gerenciar", sim, sim, nao, nao],
   ["disparos:gerenciar", sim, sim, nao, nao],
   ["campanhas:gerenciar", sim, sim, nao, nao],

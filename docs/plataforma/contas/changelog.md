@@ -1,5 +1,11 @@
 # Cadastro e onboarding — Histórico
 
+## 2026-12-15 — Perfil por pessoa e perguntas da clínica
+
+- No primeiro acesso ao painel, cada usuário pode informar função, tempo na função e faixa etária opcional. A função declarada não concede acesso.
+- Em Início e Configurações, o dono de uma clínica odontológica recebe uma pergunta por vez. O painel aproveita o cadastro e o perfil administrativo e permite adiar por 24 horas.
+- Em Admin → Clientes, o perfil mostra as respostas da clínica e dos usuários ativos. O suporte em personificação não recebe perguntas.
+
 ## 2026-12-09 — Quem entra por convite, retomada e ficha preenchida
 
 E-mail que já tem conta, e-mail convidado e a função Recepção não criam empresa. O cadastro retoma de onde parou e pode mandar um lembrete por WhatsApp (desligado sem `SIGNUP_FOLLOWUP_TENANT_ID`). Na tela 4 da clínica só “quem responde o WhatsApp” e “maior dor” são obrigatórias. As respostas preenchem a ficha do cliente. Modelo novo `SignupDraft`: `db push` + `generate` na web e no worker.

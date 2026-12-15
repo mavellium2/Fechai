@@ -21,6 +21,7 @@ Cria a conta e conduz a primeira configuração do agente do Fechai.
 
 - O provisionamento cria conta, usuário dono e configuração inicial numa transação.
 - O roteiro de onboarding gera os mesmos dados que podem ser editados depois em Agentes.
+- Após o onboarding, [as perguntas de perfil](../../../src/modules/signup/progressive-profile.ts) completam o cadastro. A [ação de salvamento](../../../src/app/(dashboard)/profile-actions.ts) valida contra a pergunta atual, guarda as respostas pessoais em `User.workProfile` e as da clínica em `Tenant.clinicSurvey`. Uma resposta ou adiamento inicia o intervalo de 24 horas. O ticket é uma faixa declarada e não altera o Financeiro.
 
 ## Referências
 

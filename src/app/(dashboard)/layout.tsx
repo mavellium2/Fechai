@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireOwner } from "@/lib/session";
+import { requireOwner, requirePagePermission } from "@/lib/session";
+import { profilePrompt } from "@/modules/signup/profile-prompt";
+import { ProfileQuestions } from "./ProfileQuestions";
 import { hasPermission, sessionCan, sessionTeamRole, type Grantee, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { signOut } from "@/auth";
@@ -153,7 +155,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Uso do mês para o indicador da navegação (mensagens X/Y, link para
   // /configuracoes). Sem sentido para quem só afilia: a cota é de respostas da
   // IA, que essa conta não gasta.
-  const usage = affiliateOnly ? null : await getUsageSummary(tenantId);
+  const [usage, survey] = await Promise.all([
+    affiliateOnly ? null : getUsageSummary(tenantId),
+    !affiliateOnly && !impersonating && sessionCan(session.user, "perfil:responder")
+      ? requirePagePermission("perfil:responder").then(({ member }) => profilePrompt(member)) : null,
+  ]);
 
   const niche = tenant?.profile?.niche ?? tenant?.businessSegment;
   const navItems = navFor(roles, {
@@ -184,6 +190,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         banner={impersonating ? <ImpersonationBanner email={session.user.email ?? ""} /> : undefined}
       >
         {!impersonating && <UsageBeacon />}
+        {survey && <ProfileQuestions prompt={survey.prompt} />}
         {children}
       </PanelShell>
     </VocabularyProvider>

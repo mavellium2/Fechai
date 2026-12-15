@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, Cake, ExternalLink, MapPin } from "lucide-react";
 import { maskCep, maskCnpj, maskPhone, REFERRAL_SOURCES } from "@/lib/br-lead";
 import { answerLines, type Answers } from "@/modules/signup/questions";
+import { clinicLines, jobs, personalSchema } from "@/modules/signup/progressive-profile";
 import { calendarDateLabel } from "@/lib/calendar-date";
 import { relativeTime } from "@/lib/format";
 import { CONTEXT_LABELS, contextText, parseContext } from "@/modules/client-profile/context";
@@ -57,6 +58,11 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
   const answered = answerLines(tenant.businessSegment ?? "", (tenant.signupAnswers ?? {}) as Answers);
   const heardFrom = tenant.referralSource === "outro" ? tenant.referralSourceOther : REFERRAL_SOURCES.find((item) => item.value === tenant.referralSource)?.label;
   const signer = tenant.users[0];
+  const clinic = clinicLines(tenant.clinicSurvey);
+  const respondents = data.teamProfiles.flatMap(user => {
+    const parsed = personalSchema.safeParse(user.workProfile);
+    return parsed.success ? [{ id: user.id, name: user.name || user.email, ...parsed.data }] : [];
+  });
 
   const numbers = [
     {
@@ -184,6 +190,18 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
         </Block>
       </div>
 
+      {respondents.length > 0 && <Block title="Quem usa o Fechai">
+        <dl className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          {respondents.map(person => <Info key={person.id} label={person.name}>
+            {jobs[person.job]} · {person.tenure} na função{person.age && ` · ${person.age}`}
+          </Info>)}
+        </dl>
+      </Block>}
+      {clinic.length > 0 && <Block title="Respostas da clínica no painel">
+        <dl className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          {clinic.map(([label, value]) => <Info key={label} label={label}>{value}</Info>)}
+        </dl>
+      </Block>}
       {answered.length > 0 && (
         <Block title="Respostas do cadastro">
           <dl className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">

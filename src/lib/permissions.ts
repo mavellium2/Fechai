@@ -10,6 +10,7 @@
  * do usuário personificado.
  */
 export const PERMISSIONS = {
+  "perfil:responder": "Responder às perguntas do próprio perfil",
   "conversas:ver": "Ver conversas e contatos",
   "conversas:atender": "Assumir, responder e transferir conversas e editar dados do contato",
   "agenda:operar": "Usar a agenda: marcar, confirmar, cancelar e registrar comparecimento",
@@ -50,8 +51,8 @@ const ALL = Object.keys(PERMISSIONS) as Permission[];
 const MATRIX: Record<TeamRoleKey, readonly Permission[]> = {
   OWNER: ALL,
   ADMIN: ALL.filter((permission) => permission !== "conta:gerenciar"),
-  AGENT: ["conversas:ver", "conversas:atender", "agenda:operar", "crm:ver", "crm:operar", "perguntas:ver"],
-  VIEWER: ["conversas:ver", "crm:ver", "relatorios:ver"],
+  AGENT: ["perfil:responder", "conversas:ver", "conversas:atender", "agenda:operar", "crm:ver", "crm:operar", "perguntas:ver"],
+  VIEWER: ["perfil:responder", "conversas:ver", "crm:ver", "relatorios:ver"],
 };
 
 export function isTeamRoleKey(role: unknown): role is TeamRoleKey {
