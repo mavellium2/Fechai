@@ -35,7 +35,7 @@ export function ImpersonationBanner({ email }: { email: string }) {
 
   if (collapsed) {
     return (
-      <div role="status" className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-signal/40 bg-ink/95 py-1 pl-3 pr-1 text-xs text-white shadow-xl backdrop-blur">
+      <div role="status" data-admin-floating className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-signal/40 bg-ink/95 py-1 pl-3 pr-1 text-xs text-white shadow-xl backdrop-blur">
         <Eye size={14} aria-hidden className="shrink-0 text-signal" />
         <span className="min-w-0 truncate">Admin como <span className="font-semibold">{email}</span></span>
         <form action={stopImpersonation} className="shrink-0">
