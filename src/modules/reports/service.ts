@@ -1,4 +1,6 @@
 import { periodContactActivity } from "./contact-activity";
+import { birthdayResults, type BirthdayResults } from "./birthday-results";
+import { activeCrm } from "@/modules/crm/lead-scope";
 import { automatedMessageIds, CONTACT_CONTEXT_LABEL, PATIENT_CONTEXTS, summarizeContactContexts, type ContactContext, type ContactContextSummary, type ContextBooking } from "./contact-context";
 import { loadConversationStarts } from "./contact-context-store";
 import { contextEventMessageId } from "./contact-context-events";
@@ -842,6 +844,7 @@ export type TriageSummary = {
 };
 
 export type FinancialSummary = {
+  birthdays: BirthdayResults | null;
   /** Agendamentos EFETIVADOS (scheduled/done) criados no período — alinhado ao KPI "Agendamentos". */
   closedLeads: number;
   /** Meses de plano cobertos pela janela (mínimo 1; "hoje" conta 1). */
@@ -904,7 +907,17 @@ export async function computeFinancialSummary(
     }),
     prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { planKey: true, createdAt: true, priceCentsOverride: true, prices: { select: { priceCents: true, startsOn: true } } },
+      select: {
+        planKey: true, createdAt: true, priceCentsOverride: true,
+        prices: { select: { priceCents: true, startsOn: true } },
+        agents: {
+          where: {
+            tenantId, tenant: activeCrm, archived: false, enabled: true,
+            birthdayReminderConfig: { path: ["enabled"], equals: true },
+          },
+          select: { id: true }, take: 1,
+        },
+      },
     }),
     prisma.tenantLeadValue.findMany({
       where: { tenantId },
@@ -1101,6 +1114,9 @@ export async function computeFinancialSummary(
   };
 
   return {
+    birthdays: tenant?.agents?.length
+      ? await birthdayResults(tenantId, range.from, toExcl, valuePerLeadCents)
+      : null,
     closedLeads,
     months,
     investedCents,

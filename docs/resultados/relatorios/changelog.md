@@ -1,5 +1,9 @@
 # Relatórios Operacional e Financeiro — Histórico
 
+### 2026-12-15 — Aniversários no Financeiro
+
+- A clínica com a automação ativa acompanha envios, respostas, agendamentos, comparecimentos e retorno estimado no período.
+
 ### 2026-11-23 — Guia por funcionalidade
 
 - Organizados os contratos de período, atendimento, agenda e premissas financeiras.

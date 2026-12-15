@@ -21,6 +21,7 @@ describe.skipIf(!testUrl)("Lembretes de aniversário do CRM no PostgreSQL", () =
   const tenantId = `crm-birthday-${randomUUID()}`;
   const otherTenantId = `crm-birthday-disabled-${randomUUID()}`;
   const scheduledTenantId = `crm-birthday-scheduled-${randomUUID()}`;
+  const reportTenantId = `crm-birthday-report-${randomUUID()}`;
   let prisma: typeof import("@/lib/prisma").prisma | undefined;
   let scanBirthdayReminders: typeof import("@/modules/crm/birthday-worker").scanBirthdayReminders;
 
@@ -51,11 +52,65 @@ describe.skipIf(!testUrl)("Lembretes de aniversário do CRM no PostgreSQL", () =
 
   afterAll(async () => {
     try {
-      await prisma?.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId, scheduledTenantId] } } });
+      await prisma?.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId, scheduledTenantId, reportTenantId] } } });
     } finally {
       await prisma?.$disconnect();
       vi.unstubAllEnvs();
     }
+  });
+
+  it("mostra o retorno só com CRM e automação ativos e atribui um agendamento por envio", async () => {
+    const db = prisma!;
+    const { computeFinancialSummary, resolveRange } = await import("@/modules/reports/service");
+    const tenantId = reportTenantId;
+    const at = (hours: number) => new Date(Date.UTC(2026, 8, 1, 12 + hours));
+    const summary = (end = "2026-09-30") => computeFinancialSummary(tenantId, resolveRange("mes", "2026-09-01", end));
+    await db.tenant.create({ data: { id: tenantId, name: "Relatório de teste", crmEnabled: false } });
+    const agent = await db.agent.create({ data: { tenantId, enabled: true, birthdayReminderConfig: { enabled: true } } });
+    expect((await summary()).birthdays).toBeNull();
+    await db.tenant.update({ where: { id: tenantId }, data: { crmEnabled: true } });
+    expect((await summary()).birthdays).toMatchObject({ sent: 0, returnCents: null });
+
+    const lead = await db.lead.create({ data: { tenantId, phone: "5514987650091" } });
+    const leadId = lead.id;
+    const conversation = await db.conversation.create({ data: { tenantId, leadId, agentId: agent.id } });
+    const conversationId = conversation.id;
+    const dispatch = { tenantId, conversationId, startsAt: at(0), minutesBefore: 0, state: "sent", acceptedAt: at(0) };
+    await db.reminderDispatch.createMany({ data: [
+      { ...dispatch, sourceKey: "birthday:sent" },
+      { ...dispatch, sourceKey: "birthday:failed", deliveryStatus: "failed" },
+      { ...dispatch, sourceKey: "birthday:unknown", state: "unknown" },
+      { ...dispatch, sourceKey: "birthday:old", acceptedAt: at(-24) },
+      { ...dispatch, sourceKey: "appointment:test" },
+    ] });
+    const message = { conversationId, role: "user", content: "Teste" };
+    await db.message.createMany({ data: [
+      { ...message, createdAt: at(-1) },
+      { ...message, createdAt: at(1), recoveredAt: at(3) },
+      { ...message, createdAt: at(170) },
+    ] });
+    const booking = { tenantId, leadId, title: "Teste", startsAt: at(72), endsAt: at(73) };
+    await db.appointment.createMany({ data: [
+      { ...booking, createdAt: at(2) },
+      { ...booking, createdAt: at(8), status: "canceled" },
+      { ...booking, createdAt: at(169) },
+    ] });
+    expect((await summary()).birthdays).toMatchObject({ sent: 1, replied: 0, booked: 0 });
+    await db.message.createMany({ data: [4, 5].map(hour => ({ ...message, createdAt: at(hour) })) });
+    expect((await summary()).birthdays).toMatchObject({ replied: 1, booked: 0 });
+    await db.appointment.createMany({ data: [
+      { ...booking, createdAt: at(25), attendance: "attended" },
+      { ...booking, createdAt: at(26) },
+    ] });
+    expect((await summary()).birthdays).toMatchObject({ booked: 1, attended: 1, returnCents: null });
+    await db.tenantLeadValue.create({ data: { tenantId, startsAt: at(-24), valueCents: 12345 } });
+    expect((await summary("2026-09-01")).birthdays).toMatchObject({ booked: 0, returnCents: 0 });
+    expect((await summary("2026-09-02")).birthdays).toMatchObject({ booked: 1, attended: 0 });
+    expect((await summary()).birthdays).toMatchObject({ sent: 1, replied: 1, booked: 1, attended: 1, returnCents: 12345 });
+    await db.conversation.update({ where: { tenantId, id: conversationId }, data: { isTest: true } });
+    expect((await summary()).birthdays?.sent).toBe(0);
+    await db.agent.update({ where: { tenantId, id: agent.id }, data: { birthdayReminderConfig: { enabled: false } } });
+    expect((await summary()).birthdays).toBeNull();
   });
 
   it("envia uma vez após as 9h locais e mantém respostas incertas fora da fila", async () => {

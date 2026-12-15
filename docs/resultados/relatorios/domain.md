@@ -14,4 +14,10 @@
 - `TenantLeadValue` e `TenantAttendanceCost` guardam premissas com vigência. A primeira estima valor por lead. A segunda usa minutos por contato e custo por hora para estimar economia da triagem.
 - `FinancialSummary` estima retorno e custo por lead. O valor investido usa, em cada mês, o valor combinado em vigor (`TenantPrice`) e, antes dele, `Tenant.priceCentsOverride` ou o preço do plano. Ausência de uma premissa deixa a métrica derivada indisponível.
 
+### Mensagens de aniversário
+
+Com o CRM ativo e ao menos um agente ativo, habilitado e com a automação ligada, o Financeiro mostra o funil de felicitações. Cada envio conta uma vez. A primeira resposta na conversa e o primeiro agendamento válido criado depois dela precisam ocorrer em até sete dias do envio, antes da próxima felicitação e dentro do período. A presença depende do horário da consulta no período e do comparecimento registrado.
+
+O retorno estimado multiplica esses agendamentos pelo valor por lead do Financeiro. Ele já integra o total do período. Sem valor definido, a clínica vê as quantidades. Os números indicam associação temporal e não comprovam receita recebida.
+
 [Contratos do módulo](../../../src/modules/reports/README.md)
