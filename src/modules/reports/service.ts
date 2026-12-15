@@ -1,7 +1,6 @@
-import { periodContactActivity } from "./contact-activity";
 import { birthdayResults, type BirthdayResults } from "./birthday-results";
 import { activeCrm } from "@/modules/crm/lead-scope";
-import { automatedMessageIds, CONTACT_CONTEXT_LABEL, PATIENT_CONTEXTS, summarizeContactContexts, type ContactContext, type ContactContextSummary, type ContextBooking } from "./contact-context";
+import { CONTACT_CONTEXT_LABEL, PATIENT_CONTEXTS, summarizeContactContexts, type ContactContext, type ContactContextSummary, type ContextBooking } from "./contact-context";
 import { loadConversationStarts } from "./contact-context-store";
 import { contextEventMessageId } from "./contact-context-events";
 import { loadAutomatedSendEvents } from "./automated-sends";
@@ -422,6 +421,24 @@ function listBuckets(from: Date, to: Date, unit: BucketUnit) {
   return out;
 }
 
+/** Os limites já estão em Brasília. Localize o intervalo [início, próximo)
+ * sem reconstruir o fuso e a meia-noite para cada registro. */
+function bucketLookup(buckets: { key: string }[], unit: BucketUnit) {
+  const starts = buckets.map(b => Date.parse(b.key));
+  const end = starts.length ? +bucketStep(new Date(starts[starts.length - 1]), unit) : 0;
+  return (date: Date) => {
+    const time = date.getTime();
+    if (time >= end || time < starts[0]) return "";
+    let left = 0, right = starts.length;
+    while (left < right) {
+      const mid = (left + right) >>> 1;
+      if (starts[mid] <= time) left = mid + 1;
+      else right = mid;
+    }
+    return buckets[left - 1]?.key ?? "";
+  };
+}
+
 type WindowMessage = { id: string; conversationId: string; role: string; sentBy: string | null; createdAt: Date; whatsappMessageId: string | null };
 
 /** Consulta sem conversa ligada se atribui à conversa do lead, como na coorte do mensal. */
@@ -440,18 +457,23 @@ async function classifyWindow(tenantId: string, from: Date | null, toExcl: Date,
   const recorded = rawEvents.map((e) => ({ conversationId: e.conversationId, kind: e.kind, createdAt: e.createdAt,
     messageId: contextEventMessageId(e.kind, e.dedupKey ?? "") }));
   const byConversation = new Map<string, WindowMessage[]>();
+  const active = new Set<string>();
   for (const m of messages) {
+    if (m.role === "user") active.add(m.conversationId);
     const rows = byConversation.get(m.conversationId) ?? [];
     rows.push(m); byConversation.set(m.conversationId, rows);
   }
   const [sends, starts] = await Promise.all([
     loadAutomatedSendEvents(tenantId, messages, from, toExcl),
-    loadConversationStarts(tenantId, [...byConversation.keys()], toExcl, from),
+    // Em "tudo" as mensagens já vêm desde o início, ordenadas por data e id.
+    from ? loadConversationStarts(tenantId, [...byConversation.keys()], toExcl, from) : null,
   ]);
   const events = [...recorded, ...sends];
-  const activity = periodContactActivity(messages, recorded.filter((e) => e.kind === "handoff").map((e) => e.conversationId), automatedMessageIds(events));
   const { summary, records } = summarizeContactContexts({ start: from, end: toExcl,
-    conversations: [...byConversation].map(([id, messages]) => ({ id, messages, firstMessage: starts.get(id) })), bookings, events });
+    conversations: [...byConversation].map(([id, messages]) => ({ id, messages, firstMessage: starts ? starts.get(id) : messages[0] })), bookings, events });
+  // O classificador já descartou disparos e lembretes ao apurar as respostas.
+  const attended = new Set(records.filter(r => r.attended).map(r => r.conversationId));
+  const activity = { active, attended, responseRate: active.size ? attended.size / active.size : 0 };
   return { activity, contexts: summary, records };
 }
 
@@ -487,18 +509,16 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
     leadRows,
     apptRows,
     agentGroups,
-    statusGroups,
     hotLeads,
     needsHuman,
     pastAppts,
-    hotLeadsInPeriod,
     orderedMsgs,
     followUpConvos,
     handoffEvents,
   ] = await Promise.all([
     prisma.lead.findMany({
       where: { ...leadScope, createdAt: { gte: from ?? undefined, lt: toExcl } },
-      select: { createdAt: true, conversation: { select: { id: true } } },
+      select: { createdAt: true, status: true, conversation: { select: { id: true } } },
     }),
     prisma.appointment.findMany({
       where: { ...appointmentScope, createdAt: { gte: from ?? undefined, lt: toExcl } },
@@ -510,11 +530,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
       where: { ...conversationScope, messages: { some: { role: "user", createdAt: { gte: from ?? undefined, lt: toExcl } } } },
       _count: { _all: true },
     }),
-    prisma.lead.groupBy({
-      by: ["status"],
-      where: { ...leadScope, createdAt: { gte: from ?? undefined, lt: toExcl } },
-      _count: { _all: true },
-    }),
+
     prisma.lead.count({ where: { ...leadScope, status: "hot" } }),
     prisma.conversation.count({ where: { ...conversationScope, needsHuman: true } }),
     // Comparecimento: consultas de pé cujo HORÁRIO já passou dentro do
@@ -524,10 +540,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
       where: { ...appointmentScope, startsAt: { gte: from ?? undefined, lt: new Date(Math.min(toExcl.getTime(), Date.now())) } },
       select: { startsAt: true, status: true, attendance: true },
     }),
-    // Status atual dos leads novos; sem histórico de transição, não é uma etapa de conversão.
-    prisma.lead.count({
-      where: { ...leadScope, createdAt: { gte: from ?? undefined, lt: toExcl }, status: "hot" },
-    }),
+
     // Primeira mensagem do lead e primeira resposta de cada conversa tocada no
     // período — base do "tempo até a primeira resposta". Ordenado para achar o
     // par (1ª pergunta, 1ª resposta seguinte) em memória, sem N+1 por conversa.
@@ -539,7 +552,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
       },
       // `whatsappMessageId` só para reconhecer lembrete/disparo pelo id da operação.
       select: { id: true, conversationId: true, role: true, sentBy: true, createdAt: true, whatsappMessageId: true },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
     // Conversas com follow-up enviado no período — base da "recuperação por follow-up".
     prisma.conversation.findMany({
@@ -550,8 +563,8 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
   ]);
 
   const messages = orderedMsgs;
-  const { activity, contexts, records } = await classifyWindow(tenantId, from, toExcl, messages, handoffEvents, bookingsOf(apptRows.filter(isEvaluation)));
-  const conversations = activity.active.size;
+  const evaluations = apptRows.filter(isEvaluation);
+
   const leads = leadRows.length;
   const scheduled = apptRows.length;
   const closedAppts = apptRows;
@@ -560,9 +573,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
   const engagedInPeriod = [...inboundCounts.values()].filter((count) => count >= 2).length;
 
   // ── período anterior (mesma janela de tempo imediatamente antes) ───────────
-  let prev: PeriodKpis["prev"] = null;
-  let previousAutonomy: number | null = null;
-  if (prevFrom && prevLt) {
+  async function previousPeriod(prevFrom: Date, prevLt: Date) {
     const [prevLeads, prevAppointments, prevMessages, prevHandoffs] = await Promise.all([
       prisma.lead.count({
         where: { ...leadScope, createdAt: { gte: prevFrom, lt: prevLt } },
@@ -580,11 +591,12 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
       prisma.reportEvent.findMany({ where: { tenantId, createdAt: { gte: prevFrom, lt: prevLt }, conversation: conversationScope }, select: { conversationId: true, kind: true, createdAt: true, dedupKey: true } }),
     ]);
     // Mesma regra do período atual: comparar autonomia de bases diferentes inventaria uma variação.
-    const { activity, contexts: previousContexts } = await classifyWindow(tenantId, prevFrom, prevLt, prevMessages, prevHandoffs, bookingsOf(prevAppointments.filter(isEvaluation)));
-    previousAutonomy = previousContexts.autonomy?.percent == null ? null : previousContexts.autonomy.percent / 100;
-    prev = {
+    const prevEvaluations = prevAppointments.filter(isEvaluation);
+    const { activity, contexts: previousContexts } = await classifyWindow(tenantId, prevFrom, prevLt, prevMessages, prevHandoffs, bookingsOf(prevEvaluations));
+    const previousAutonomy = previousContexts.autonomy?.percent == null ? null : previousContexts.autonomy.percent / 100;
+    const prev = {
       attendedContacts: activity.attended.size,
-      evaluations: prevAppointments.filter(isEvaluation).length,
+      evaluations: prevEvaluations.length,
       conversations: activity.active.size,
       leads: prevLeads,
       scheduled: prevAppointments.length,
@@ -592,28 +604,44 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
       outbound: prevMessages.filter((m) => m.role === "assistant").length,
       responseRate: activity.responseRate,
     };
+    return { prev, previousAutonomy };
   }
 
-  // ── agregação por bucket ───────────────────────────────────────────────────
-  // "tudo" não tem `from`; o gráfico começa na primeira mensagem da conta.
-  const flowFrom = from ?? messages.reduce<Date | null>((a, m) => (a && a <= m.createdAt ? a : m.createdAt), null) ?? to;
-  const buckets = listBuckets(flowFrom, to, bucket);
+  const [{ activity, contexts, records }, { prev, previousAutonomy }] = await Promise.all([
+    classifyWindow(tenantId, from, toExcl, messages, handoffEvents, bookingsOf(evaluations)),
+    prevFrom && prevLt ? previousPeriod(prevFrom, prevLt) : { prev: null, previousAutonomy: null },
+  ]);
+  const conversations = activity.active.size;
 
+  // ── agregação por bucket ───────────────────────────────────────────────────
+  // O cadastro e a agenda podem anteceder a primeira mensagem (ou não haver nenhuma).
+  let first = from ?? to;
+  if (!from) {
+    if (messages.length && messages[0].createdAt < first) first = messages[0].createdAt;
+    for (const lead of leadRows) if (lead.createdAt < first) first = lead.createdAt;
+    for (const appt of apptRows) if (appt.createdAt < first) first = appt.createdAt;
+    for (const appt of pastAppts) if (appt.startsAt < first) first = appt.startsAt;
+  }
+  const buckets = listBuckets(first, to, bucket);
+
+  const keyAt = bucketLookup(buckets, bucket);
   const flowMap = new Map(buckets.map((b) => [b.key, { inbound: 0, outbound: 0 }]));
   for (const m of messages) {
-    const slot = flowMap.get(bucketStart(m.createdAt, bucket).toISOString());
+    const slot = flowMap.get(keyAt(m.createdAt));
     if (!slot) continue;
     if (m.role === "user") slot.inbound++;
     else slot.outbound++;
   }
 
+  const statuses = new Map<string, number>();
   const resultsMap = new Map(buckets.map((b) => [b.key, { leads: 0, appts: 0 }]));
   for (const l of leadRows) {
-    const slot = resultsMap.get(bucketStart(l.createdAt, bucket).toISOString());
+    statuses.set(l.status, (statuses.get(l.status) ?? 0) + 1);
+    const slot = resultsMap.get(keyAt(l.createdAt));
     if (slot) slot.leads++;
   }
   for (const a of apptRows) {
-    const slot = resultsMap.get(bucketStart(a.createdAt, bucket).toISOString());
+    const slot = resultsMap.get(keyAt(a.createdAt));
     if (slot) slot.appts++;
   }
 
@@ -628,7 +656,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
   const attendanceMap = new Map(buckets.map((b) => [b.key, { ai: 0, human: 0, aiAndHuman: 0, humanOnly: 0 }]));
   for (const record of records) {
     if (!record.resolution || !PATIENT_CONTEXTS.includes(record.context)) continue;
-    const slot = attendanceMap.get(bucketStart(new Date(record.firstAt), bucket).toISOString());
+    const slot = attendanceMap.get(keyAt(new Date(record.firstAt)));
     if (!slot) continue;
     if (record.resolution === "ai_only") slot.ai++;
     else {
@@ -641,7 +669,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
 
   const closedMap = new Map(buckets.map((b) => [b.key, { ai: 0, human: 0 }]));
   for (const a of closedAppts) {
-    const slot = closedMap.get(bucketStart(a.createdAt, bucket).toISOString());
+    const slot = closedMap.get(keyAt(a.createdAt));
     if (!slot) continue;
     if (a.source === "agent") slot.ai++;
     else slot.human++;
@@ -651,7 +679,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
   // ── comparecimento: compareceu × faltou × não verificado, pelo horário ────
   const outcomeMap = new Map(buckets.map((b) => [b.key, { attended: 0, noShow: 0, unknown: 0 }]));
   for (const a of pastAppts) {
-    const slot = outcomeMap.get(bucketStart(a.startsAt, bucket).toISOString());
+    const slot = outcomeMap.get(keyAt(a.startsAt));
     if (!slot) continue;
     const attendance = attendanceOf(a);
     if (attendance === "attended") slot.attended++;
@@ -667,17 +695,29 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
   const funnel: FunnelStep[] = [
     { name: "Conversas", count: conversations },
     { name: "Leads engajados", count: engagedInPeriod },
-    { name: "Leads quentes", count: hotLeadsInPeriod },
+    { name: "Leads quentes", count: statuses.get("hot") ?? 0 },
     { name: "Agendados", count: scheduledInPeriod },
   ];
 
   // ── horários de pico: mensagens do lead por dia da semana × hora ──────────
+  // Todas as mensagens da mesma hora UTC compartilham hora e dia em Brasília.
+  const heatFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: PANEL_TIME_ZONE, weekday: "short", hour: "2-digit", hourCycle: "h23",
+  });
+  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  let lastHour: number | undefined;
+  let heatKey = "";
   const heatCounts = new Map<string, number>();
   for (const m of messages) {
     if (m.role !== "user") continue;
-    const p = partsInZone(m.createdAt, PANEL_TIME_ZONE);
-    const key = `${p.weekday}-${p.hour}`;
-    heatCounts.set(key, (heatCounts.get(key) ?? 0) + 1);
+    const hour = Math.floor(+m.createdAt / HOUR_MS);
+    if (hour !== lastHour) {
+      const parts = heatFormatter.formatToParts(m.createdAt);
+      const weekday = weekdays.indexOf(parts.find(p => p.type === "weekday")!.value);
+      heatKey = `${weekday}-${Number(parts.find(p => p.type === "hour")!.value)}`;
+      lastHour = hour;
+    }
+    heatCounts.set(heatKey, (heatCounts.get(heatKey) ?? 0) + 1);
   }
   const peakHours: HeatmapCell[] = [];
   for (let weekday = 0; weekday < 7; weekday++) {
@@ -767,8 +807,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
       count: g._count._all,
     }))
     .sort((a, b) => b.count - a.count);
-  const byStatus = statusGroups
-    .map((g) => ({ status: g.status, count: g._count._all }))
+  const byStatus = Array.from(statuses, ([status, count]) => ({ status, count }))
     .sort((a, b) => b.count - a.count);
 
   const inbound = flow.reduce((s, p) => s + p.inbound, 0);
@@ -779,7 +818,7 @@ export async function computePeriodReport(tenantId: string, range: ReportRange, 
     leadReconciliation,
     kpis: {
       attendedContacts: activity.attended.size,
-      evaluations: apptRows.filter(isEvaluation).length,
+      evaluations: evaluations.length,
       conversations,
       leads,
       scheduled,
@@ -1017,9 +1056,10 @@ export async function computeFinancialSummary(
     const cumFrom =
       range.from ?? closedAppts.reduce<Date | null>((a, ap) => (a && a <= ap.createdAt ? a : ap.createdAt), null) ?? range.to;
     const cumBuckets = listBuckets(cumFrom, range.to, range.bucket);
+    const keyAt = bucketLookup(cumBuckets, range.bucket);
     const perBucketCount = new Map(cumBuckets.map((b) => [b.key, 0]));
     for (const ap of closedAppts) {
-      const key = bucketStart(ap.createdAt, range.bucket).toISOString();
+      const key = keyAt(ap.createdAt);
       if (perBucketCount.has(key)) perBucketCount.set(key, (perBucketCount.get(key) ?? 0) + 1);
     }
     // Investido distribuído em partes iguais pelos buckets do período — o
@@ -1058,9 +1098,10 @@ export async function computeFinancialSummary(
     // ── retorno mês a mês (lucro/prejuízo) ──────────────────────────────
     const monthFrom = range.from ?? tenant?.createdAt ?? range.to;
     const monthBuckets = listBuckets(monthFrom, range.to, "mes");
+    const monthKey = bucketLookup(monthBuckets, "mes");
     const perMonthCount = new Map(monthBuckets.map((b) => [b.key, 0]));
     for (const ap of closedAppts) {
-      const key = startOfMonth(ap.createdAt).toISOString();
+      const key = monthKey(ap.createdAt);
       if (perMonthCount.has(key)) perMonthCount.set(key, (perMonthCount.get(key) ?? 0) + 1);
     }
     const anchorMonth = `${anchorParts.year}-${String(anchorParts.month).padStart(2, "0")}`;

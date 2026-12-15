@@ -42,6 +42,71 @@ beforeEach(() => {
 });
 
 describe("consultas do operacional", () => {
+  it("desde o início inclui cadastros e consultas anteriores à primeira mensagem", async () => {
+    const range = resolveRange("tudo");
+    expect(range).toMatchObject({ from: null, prevFrom: null, prevTo: null, bucket: "mes" });
+    db.lead.findMany.mockResolvedValueOnce([{
+      createdAt: new Date("2025-01-01T02:59:59Z"), status: "hot", conversation: { id: "c1" },
+    }]);
+    db.appointment.findMany.mockImplementation(async ({ select }) => select.attendance
+      ? [{ startsAt: new Date("2025-04-01T03:00:00Z"), status: "scheduled", attendance: "no_show" }]
+      : [{ id: "a1", createdAt: new Date("2025-03-01T03:00:00Z"), source: "manual", conversationId: "c1" }]);
+    db.message.findMany.mockResolvedValueOnce([
+      { id: "m1", conversationId: "c1", role: "user", sentBy: null, createdAt: date(1) },
+      { id: "m2", conversationId: "c1", role: "assistant", sentBy: "agent", createdAt: date(2) },
+    ]);
+    const report = await computePeriodReport("tenant", range);
+    expect(report.kpis).toMatchObject({ prev: null, leads: 1, scheduled: 1, conversations: 1, attendedContacts: 1 });
+    expect(report.results[0]).toMatchObject({ key: "2024-12-01T03:00:00.000Z", leads: 1 });
+    expect(report.results[3].appts).toBe(1);
+    expect(report.attendanceOutcome[4].noShow).toBe(1);
+    expect(report.contexts.groups.find(g => g.key === "inbound_new")?.contacts).toBe(1);
+    expect(report.peakHours.find(c => c.weekday === 2 && c.hour === 10)?.count).toBe(1);
+    expect(db.message.findMany).toHaveBeenCalledTimes(1);
+    expect(db.conversation.findMany.mock.calls.some(([q]) => q.select.messages)).toBe(false);
+  });
+
+  it("desde o início exibe a série de leads mesmo sem mensagens", async () => {
+    db.lead.findMany.mockResolvedValueOnce([{ createdAt: date(1), status: "new", conversation: null }]);
+    const report = await computePeriodReport("tenant", resolveRange("tudo"));
+    expect(report.results[0]).toMatchObject({ key: "2026-09-01T03:00:00.000Z", leads: 1 });
+    expect(report.kpis).toMatchObject({ inbound: 0, outbound: 0, leads: 1, responseRate: 0 });
+  });
+
+  it("mantém os totais e as viradas de dia de Brasília com 5.470 mensagens", async () => {
+    const start = Date.parse("2026-09-01T03:00:00Z");
+    const messages = Array.from({ length: 5470 }, (_, i) => ({
+      id: String(i), conversationId: String(i % 297), role: i % 4 ? "assistant" : "user",
+      sentBy: i % 4 ? "agent" : null, createdAt: new Date(start + i * 450_000),
+    }));
+    db.message.findMany.mockResolvedValueOnce(messages);
+    patientStarted();
+    const range = resolveRange("30", "2026-09-01", "2026-09-30");
+    const report = await computePeriodReport("tenant", range, { assumptions: EMPTY_ASSUMPTIONS });
+    expect(report.kpis).toMatchObject({ conversations: 297, inbound: 1368, outbound: 4102 });
+    expect(report.flow[0]).toMatchObject({ inbound: 48, outbound: 144 });
+    expect(report.peakHours.reduce((n, item) => n + item.count, 0)).toBe(1368);
+  });
+  it.each([
+    ["2026-09-01", "2026-09-01", "2026-09-01T04:00:00Z"],
+    ["2026-01-01", "2026-05-31", "2026-02-01T03:00:00Z"],
+  ])("separa a virada do intervalo a partir de %s", async (de, ate, boundary) => {
+    const times = [new Date(Date.parse(boundary) - 1), new Date(boundary)];
+    db.message.findMany.mockResolvedValueOnce(times.map((createdAt, i) => ({
+      id: String(i), role: "user", conversationId: "a", createdAt, sentBy: null,
+    })));
+    db.lead.findMany.mockResolvedValueOnce(times.map((createdAt, i) => ({
+      createdAt, status: i ? "hot" : "new", conversation: null,
+    })));
+    const range = { ...resolveRange("30", de, ate), prevFrom: null, prevTo: null };
+    const report = await computePeriodReport("tenant", range, { assumptions: EMPTY_ASSUMPTIONS });
+    expect(report.flow.slice(0, 2).map(p => p.inbound)).toEqual([1, 1]);
+    expect(report.results.slice(0, 2).map(p => p.leads)).toEqual([1, 1]);
+    expect(report.byStatus).toContainEqual({ status: "hot", count: 1 });
+    expect(report.funnel.find(p => p.name === "Leads quentes")?.count).toBe(1);
+    expect(db.lead.groupBy).not.toHaveBeenCalled();
+  });
+
   it("compara competências completas por mês civil, inclusive fevereiro e virada de ano", () => {
     vi.useFakeTimers();
     try {

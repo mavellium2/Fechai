@@ -815,6 +815,8 @@ recontados localmente.
 | `page.tsx` | Server Component: lê `?periodo/de/ate/visao/mes`, resolve janela e publicações, computa sob demanda e renderiza Operacional, Financeiro, ROI mensal ou afiliados conforme papel/visão. |
 | `MonthlyEvidence.tsx` / `EvidenceDialog.tsx` | Selo de qualidade (`QualityBadge`) e "Ver registros"/"Ver cálculo" de cada indicador do ROI mensal: tabelas montadas no servidor a partir de `report.evidence`, abertas num `Modal` (`size="full"`) que só monta o conteúdo aberto. |
 | `MonthlyView.tsx` | Resumo executivo (`MonthlyRoiSummary`: 4 números, resumo do período, próximas ações) e "Análise detalhada", bloco "Tempo que o Fechai devolveu" (`TimeReturnedCard`), comparação, premissas, fontes e link para exportação do snapshot em PDF. |
+| `OperationalSummary.tsx` | Indicadores e variações do Operacional. A taxa de resposta compara os percentuais exibidos em pontos percentuais. As mensagens recebidas e enviadas aparecem junto ao gráfico de fluxo. |
+| `ReportSkeleton.tsx` / `loading.tsx` | Estado de carregamento. O Operacional e a recuperação de faltas têm limites de Suspense independentes. |
 | `RangePicker.tsx` | `<details>` com presets de período + intervalo custom; **preserva `?visao=`** nos links e no form (hidden input). |
 | `FinancialView.tsx` | "use client": linha de KPIs, card "Retorno estimado" + "Valor do lead" com `<dialog>` (campo com máscara `CurrencyInput`), delega os gráficos a `FinancialCharts.tsx`. |
 | `TriagePanel.tsx` | "use client": KPIs da triagem (filtrados / tempo / economia), quebra por motivo e `<dialog>` do custo do atendimento. |
@@ -849,7 +851,7 @@ recontados localmente.
 
 - `?periodo=` (`hoje | 7 | 30 | mes | ano | tudo`) ou `?de=&ate=` (custom tem prioridade).
 - Devolve `from/to` (também `prevFrom/prevTo` para os deltas) e a granularidade do gráfico: `hora` (janela ≤ 1 dia), `dia` (≤ 62 dias), `mes` (mais longo). `"tudo"` → `from: null` (desde o início da conta).
-- A série começa na **primeira mensagem da conta** quando `from` é null (evita gráfico vazio).
+- Quando `from` é null, as séries operacionais começam no mês do registro mais antigo do recorte entre mensagens, leads, agendamentos criados e horários de consultas passadas. Não há comparação anterior. A primeira mensagem de cada conversa vem da própria leitura ordenada do histórico.
 - Todos os limites de dia/mês/hora são calculados no fuso do painel (regra de ouro 6) — "hoje" começa à meia-noite de Brasília, não do servidor.
 
 ### `computePeriodReport`

@@ -40,6 +40,12 @@ export function ChartActions({
 }) {
   const fullRef = React.useRef<HTMLDialogElement>(null);
   const infoRef = React.useRef<HTMLDialogElement>(null);
+  // Gráficos e tabelas ampliados só entram no DOM ao abrir o diálogo.
+  const [open, setOpen] = React.useState<"full" | "info" | null>(null);
+  React.useEffect(() => {
+    if (open === "full") fullRef.current?.showModal();
+    if (open === "info") infoRef.current?.showModal();
+  }, [open]);
   const uid = React.useId();
   const fullId = `dialog-${uid}`;
   const infoId = `info-${uid}`;
@@ -58,7 +64,7 @@ export function ChartActions({
       <div className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => fullRef.current?.showModal()}
+          onClick={() => setOpen("full")}
           aria-label={`Ampliar ${label}`}
           title="Abrir em tela cheia"
           className={iconBtn}
@@ -67,7 +73,7 @@ export function ChartActions({
         </button>
         <button
           type="button"
-          onClick={() => infoRef.current?.showModal()}
+          onClick={() => setOpen("info")}
           aria-label={`Como ${label} é calculado`}
           title="Origem dos dados"
           className={iconBtn}
@@ -76,7 +82,7 @@ export function ChartActions({
         </button>
       </div>
 
-      <dialog ref={fullRef} aria-labelledby={fullId} className={dialogBase}>
+      {open === "full" && <dialog onClose={() => setOpen(null)} ref={fullRef} aria-labelledby={fullId} className={dialogBase}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id={fullId} className="font-display text-lg font-semibold">
@@ -89,9 +95,9 @@ export function ChartActions({
           </button>
         </div>
         {full}
-      </dialog>
+      </dialog>}
 
-      <dialog ref={infoRef} aria-labelledby={infoId} className={cn(dialogBase, "max-w-md")}>
+      {open === "info" && <dialog onClose={() => setOpen(null)} ref={infoRef} aria-labelledby={infoId} className={cn(dialogBase, "max-w-md")}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id={infoId} className="font-display text-lg font-semibold">
@@ -125,7 +131,7 @@ export function ChartActions({
             </div>
           ))}
         </dl>
-      </dialog>
+      </dialog>}
     </>
   );
 }
