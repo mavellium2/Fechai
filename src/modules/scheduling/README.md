@@ -1201,7 +1201,9 @@ ativação após sucesso e telas desktop/mobile sem mensagens externas.
 
 ## Pacientes do Clinicorp em Contatos
 
-Ao conectar, o worker (fila `clinicorp-patients`, a cada minuto) traz a base em até um minuto e depois relê cada conta uma vez por dia; se falhar, tenta de novo em uma hora. [`clinicorp-patients.ts`](./clinicorp-patients.ts) lê e grava; [`clinicorp-people.ts`](./clinicorp-people.ts) junta por telefone.
+Após a conexão, o worker verifica a fila `clinicorp-patients` a cada minuto. [`clinicorp-patients.ts`](./clinicorp-patients.ts) faz a leitura inicial e a diária. [`clinicorp-history.ts`](./clinicorp-history.ts) lê os aniversariantes por mês e depois percorre a agenda e os orçamentos em períodos de 30 dias, do mais recente para o mais antigo. Relê o primeiro ano para aproveitar os códigos encontrados no cadastro. Para após 12 períodos vazios seguidos além do ano inicial ou cerca de 15 anos. Por fim, completa até cinco cadastros pendentes por passo.
+
+O cursor fica em `ClinicorpIntegration`. O intervalo entre lotes segue o ritmo de 120 chamadas por hora. Falhas preservam o cursor e adiam a tentativa por uma hora ou seis horas em caso de limite de chamadas. Em **Integrações → Calendários → Clinicorp**, quem gerencia integrações da conta inteira pode acompanhar os totais e agendar outra leitura após a conclusão. A releitura preserva os registros, os detalhes já consultados e o intervalo entre lotes.
 
 | Caminho | Primeira leitura | Diária |
 | --- | --- | --- |
@@ -1209,9 +1211,10 @@ Ao conectar, o worker (fila `clinicorp-patients`, a cada minuto) traz a base em 
 | Orçamentos (janelas de 30 dias; a API recusa um ano) | 12 meses | 60 dias |
 | Aniversariantes, um dia por vez (não há lista de pacientes na API) | o ano inteiro | não |
 
-- Paciente (`Lead.patientAt`): compareceu, aprovou orçamento, ou está no cadastro sem movimento no período. Só marcar, faltar ou cancelar não conta.
-- Contato existente é completado pelo telefone, sem trocar nome, origem nem etapa.
+- [`clinicorp-history-merge.ts`](./clinicorp-history-merge.ts) usa o código do paciente na mesma conta para resolver telefones ausentes. Telefones conflitantes para o mesmo código ou registros sem telefone recuperável ficam de fora. Um número pode ter vários pacientes. Cada fato é atualizado pela conta, tipo e código externo.
+- A importação marca `Lead.patientAt` por comparecimento ou orçamento aprovado. Presença exige um tipo mapeado para o mês da consulta nas premissas do relatório mensal. Uma consulta passada com confirmação ou status desconhecido fica como “não verificada”. A falta vem de `MISSED` ou do mapeamento da clínica.
+- O histórico preserva o nome editado e a origem já atribuída pela equipe. Fatos dessa leitura não movimentam o CRM.
 - Importado sem conversa (`Lead.importedAt`) fica fora de relatórios, CRM e Bitrix (`engagedLead`, em `contacts/imported.ts`). Ao escrever, entra no CRM como os demais.
-- Não grava data de nascimento (acionaria a mensagem de aniversário), e-mail nem anotações. Nada é enviado.
+- O cadastro pode incluir nascimento, e-mail e CPF cifrado. O nascimento só preenche o contato quando os nomes correspondem. A importação não envia mensagens.
 - Desconectar apaga só as credenciais: contatos e `ClinicorpRecord` ficam.
 - Quem conversou também anda no CRM ([`clinicorp-funnel.ts`](./clinicorp-funnel.ts)): consulta marcada, comparecimento, falta, orçamento enviado e aprovado. Aprovado abre o negócio de Tratamento no quadro com funis. Só vale o que aconteceu depois de a pessoa virar contato, e cada fato move uma vez.

@@ -1455,7 +1455,8 @@ export async function listClinicorpEstimates(tenantId: string, from: string, to:
     query: { from, to, clinic_id: integration.businessId ?? undefined }, timeoutMs: AGENDA_TIMEOUT_MS,
   });
   if (!result.ok) return result;
-  return { ...result, data: Array.isArray(result.data) ? (result.data as Record<string, unknown>[]) : [] };
+  if (!Array.isArray(result.data)) return { ok: false, error: "O Clinicorp não devolveu uma lista válida de orçamentos." };
+  return { ...result, data: result.data as Record<string, unknown>[] };
 }
 
 /**
@@ -1473,7 +1474,8 @@ export async function listClinicorpRegistered(tenantId: string, now = new Date()
   for (const day of days) {
     const result = await call<unknown>(integration, "/patient/birthdays", { query: { date: `${day === "02-29" ? 2024 : now.getUTCFullYear()}-${day}` } });
     if (!result.ok) return result;
-    if (Array.isArray(result.data)) people.push(...(result.data as Record<string, unknown>[]));
+    if (!Array.isArray(result.data)) return { ok: false, error: "O Clinicorp não devolveu uma lista válida de pacientes." };
+    people.push(...(result.data as Record<string, unknown>[]));
     await breathe();
   }
   return { ok: true, data: people, status: 200, emptyBody: !people.length };

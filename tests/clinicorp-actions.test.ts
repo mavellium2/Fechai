@@ -30,10 +30,24 @@ vi.mock("@/modules/scheduling/repository", () => ({
   hasConflictAnywhere: mocks.conflict,
 }));
 
-import { saveClinicorpSettingsAction } from "@/app/(dashboard)/integracoes/actions";
+import { rereadClinicorpHistoryAction, saveClinicorpSettingsAction } from "@/app/(dashboard)/integracoes/actions";
 import { createManualAppointment } from "@/app/(dashboard)/agenda/actions";
 import { AvailabilityUnavailableError } from "@/modules/scheduling/availability-error";
 import { loadClinicorpDurationNamesAction, loadClinicorpReminderTypesAction } from "@/app/(dashboard)/agentes/actions";
+
+it("agenda a releitura apenas após a conclusão e preserva a pausa do worker", async () => {
+  mocks.features.mockResolvedValueOnce({ clinicorpEnabled: false });
+  expect((await rereadClinicorpHistoryAction()).ok).toBe(false);
+  expect(mocks.updateMany).not.toHaveBeenCalled();
+  mocks.features.mockResolvedValue({ clinicorpEnabled: true });
+  mocks.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+  expect((await rereadClinicorpHistoryAction()).ok).toBe(true);
+  expect(mocks.updateMany).toHaveBeenCalledWith({
+    where: expect.objectContaining({ tenantId: "tenant-logado", historyDoneAt: { not: null } }),
+    data: { historyBirthMonth: 0, historyBefore: null, historyEmptyWindows: 0, historyDoneAt: null },
+  });
+  expect((await rereadClinicorpHistoryAction()).ok).toBe(false);
+});
 
 function form(values: Record<string, string>) {
   const data = new FormData();

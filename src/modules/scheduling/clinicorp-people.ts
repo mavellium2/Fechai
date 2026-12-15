@@ -112,9 +112,39 @@ function sawPatient(person: Person, seen: SeenPatient) {
   else Object.assign(known, { howDidMeet: known.howDidMeet ?? seen.howDidMeet, referredBy: known.referredBy ?? seen.referredBy });
 }
 
+export type AttendanceRules = { completedStatusTypes: string[]; noShowStatusTypes: string[] };
+
+function visitStatus(item: ClinicorpAgendaItem, now: Date, rules?: AttendanceRules) {
+  if (item.canceled) return "cancelada";
+  const type = item.statusType;
+  if (type === "MISSED") return "faltou";
+  if (item.startsAt > now) return "marcada";
+  if (!type || item.statusUnchecked || type.toUpperCase() === "CONFIRMED") return "não verificada";
+  if (rules?.noShowStatusTypes.includes(type)) return "faltou";
+  return rules?.completedStatusTypes.includes(type) ? "realizada" : "não verificada";
+}
+
+export function summarizeRecords(person: Person, records: PersonRecord[]): Person {
+  let patientAt: Date | null = null;
+  let lastVisitAt: Date | null = null;
+  for (const { status, happenedAt } of records) {
+    if (status !== "realizada" && status !== "aprovado") continue;
+    if (!patientAt || happenedAt < patientAt) patientAt = happenedAt;
+    if (status === "realizada" && (!lastVisitAt || happenedAt > lastVisitAt)) lastVisitAt = happenedAt;
+  }
+  const result = { ...person, records, patientAt, lastVisitAt };
+  if (records.length !== person.records.length) {
+    const ids = new Set(records.map(item => item.patientExternalId));
+    result.patients = person.patients?.filter(patient => ids.has(patient.externalId));
+    result.name = records.find(item => item.patientName)?.patientName ?? null;
+  }
+  return result;
+}
+
 export function mergePeople(
   input: { registered: Row[]; agenda: ClinicorpAgendaItem[]; estimates: Row[] },
   now = new Date(),
+  rulesFor?: (date: Date) => AttendanceRules | undefined,
 ): Person[] {
   const people = new Map<string, Person>();
   const at = (rawPhone: unknown, name: string | null): Person | null => {
@@ -125,9 +155,6 @@ export function mergePeople(
     person.name ??= name;
     people.set(key, person);
     return person;
-  };
-  const became = (person: Person, when: Date) => {
-    if (!person.patientAt || when < person.patientAt) person.patientAt = when;
   };
 
   for (const row of input.registered) {
@@ -141,7 +168,7 @@ export function mergePeople(
     const name = item.patientName === CLINICORP_UNNAMED_PATIENT ? null : text(item.patientName);
     const person = at(item.phone, name);
     if (!person) continue;
-    const status = item.canceled ? "cancelada" : item.statusType === "MISSED" ? "faltou" : item.startsAt > now ? "marcada" : "realizada";
+    const status = visitStatus(item, now, rulesFor?.(item.startsAt));
     person.records.push({
       kind: "consulta", externalId: item.id, happenedAt: item.startsAt, title: item.category ?? "Consulta",
       patientName: name, status, valueCents: null,
@@ -151,9 +178,6 @@ export function mergePeople(
     if (item.patientId && name) {
       sawPatient(person, { externalId: item.patientId, name, ...(item.howDidMeet && { howDidMeet: item.howDidMeet }), ...(item.referredBy && { referredBy: item.referredBy }) });
     }
-    if (status !== "realizada") continue;
-    became(person, item.startsAt);
-    if (!person.lastVisitAt || item.startsAt > person.lastVisitAt) person.lastVisitAt = item.startsAt;
   }
 
   for (const row of input.estimates) {
@@ -172,8 +196,7 @@ export function mergePeople(
       ...(proceduresOf(row.ProcedureList).length && { procedures: proceduresOf(row.ProcedureList) }),
     });
     if (row.PatientId != null && name) sawPatient(person, { externalId: String(row.PatientId), name });
-    if (status === "aprovado") became(person, happenedAt);
   }
 
-  return [...people.values()];
+  return [...people.values()].map(person => summarizeRecords(person, person.records));
 }

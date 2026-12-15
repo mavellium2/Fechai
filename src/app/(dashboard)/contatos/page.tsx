@@ -102,8 +102,8 @@ export default async function ContatosPage({
     listWhatsappChannels(tenantId),
   ]);
 
-  const history = await prisma.clinicorpIntegration.findUnique({
-    where: { tenantId }, select: { patientsFullAt: true, historyDoneAt: true, historyBefore: true },
+  const history = scope?.ids ? null : await prisma.clinicorpIntegration.findUnique({
+    where: { tenantId }, select: { patientsFullAt: true, historyDoneAt: true, historyBirthMonth: true, historyBefore: true },
   });
 
   // A tela mostra conexões do recorte. O canal efetivo depende do contato.
@@ -142,8 +142,11 @@ export default async function ContatosPage({
 
       {history?.patientsFullAt && !history.historyDoneAt && (
         <Alert>
-          Importando o histórico antigo do Clinicorp em segundo plano
-          {history.historyBefore ? `. Já lido até ${history.historyBefore.split("-").reverse().join("/")}.` : "."}
+          Importando o histórico da Clinicorp em segundo plano.
+          {history.historyBirthMonth < 12
+            ? ` Cadastros por aniversário · ${history.historyBirthMonth} de 12 meses lidos.`
+            : history.historyBefore && history.historyBefore <= new Date().toISOString().slice(0, 10)
+              ? ` Já lido até ${history.historyBefore.split("-").reverse().join("/")}.` : null}
         </Alert>
       )}
 

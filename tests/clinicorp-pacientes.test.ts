@@ -38,6 +38,7 @@ import { savePeople } from "@/modules/scheduling/clinicorp-patients";
 import { mergePeople, originFrom, patientOf } from "@/modules/scheduling/clinicorp-people";
 
 const now = new Date("2026-12-10T12:00:00Z");
+const rules = () => ({ completedStatusTypes: ["PRESENT"], noShowStatusTypes: ["ABSENT"] });
 const visit = (id: string, phone: string, day: string, extra: Partial<ClinicorpAgendaItem> = {}) => ({
   id, phone, patientName: "Marcos Exemplo", startsAt: new Date(`${day}T13:00:00Z`), endsAt: null, professional: null, notes: null,
   category: "Avaliação", canceled: false, statusType: null, ...extra,
@@ -56,15 +57,24 @@ describe("juntar os caminhos do Clinicorp", () => {
   it("avaliação feita e implante aprovado viram um paciente, com o histórico", () => {
     const [marcos, ...others] = mergePeople({
             registered: [{ Name: "Marcos Exemplo", MobilePhone: "11 8888-7777" }],
-      agenda: [visit("1", "11988887777", "2026-11-01")],
+      agenda: [visit("1", "11988887777", "2026-11-01", { statusType: "PRESENT" })],
       estimates: [estimate],
-    }, now);
+    }, now, rules);
     expect(others).toEqual([]);
     expect(marcos).toMatchObject({ name: "Marcos Exemplo", patientAt: new Date("2026-11-01T13:00:00Z"), lastVisitAt: new Date("2026-11-01T13:00:00Z") });
     expect(marcos!.records.map((r) => [r.kind, r.status, r.title, r.valueCents])).toEqual([
       ["consulta", "realizada", "Avaliação", null],
       ["orcamento", "aprovado", "Implante", 350050],
     ]);
+  });
+
+  it("consulta passada sem evidência de presença não vira visita", () => {
+    const agenda = [null, "CONFIRMED", "OUTRO", "ABSENT"].map((statusType, i) =>
+      visit(String(i), "11988887777", "2026-11-01", { statusType }));
+    const [person] = mergePeople({ registered: [], agenda, estimates: [] }, now, rules);
+    expect(person.records.map(r => r.status)).toEqual(["não verificada", "não verificada", "não verificada", "faltou"]);
+    expect(person.patientAt).toBeNull();
+    expect(person.lastVisitAt).toBeNull();
   });
 
   it("quem só marcou, faltou ou cancelou ainda não é paciente", () => {
@@ -86,7 +96,7 @@ describe("juntar os caminhos do Clinicorp", () => {
 
   it("completa quem já conversou, sem trocar o nome nem a origem", async () => {
     db.state.leads.push({ id: "zap", phone: "551188887777", name: "Marquinhos", nameEditedAt: null, patientAt: null, lastVisitAt: null, isTest: false, originChannel: "whatsapp_qr" });
-    const people = mergePeople({ registered: [], agenda: [visit("1", "11988887777", "2026-11-01")], estimates: [estimate] }, now);
+    const people = mergePeople({ registered: [], agenda: [visit("1", "11988887777", "2026-11-01", { statusType: "PRESENT" })], estimates: [estimate] }, now, rules);
     expect(await savePeople("t1", people, now)).toMatchObject({ created: 0, updated: 1 });
     expect(db.state.leads).toHaveLength(1);
     expect(db.state.leads[0]).toMatchObject({ name: "Marquinhos", originChannel: "whatsapp_qr", patientAt: new Date("2026-11-01T13:00:00Z") });

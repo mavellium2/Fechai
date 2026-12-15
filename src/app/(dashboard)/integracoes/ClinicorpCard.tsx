@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Stethoscope } from "lucide-react";
+import { useSaveFeedback } from "@/components/ui/toast";
+import type { ClinicorpImportStatus } from "@/modules/scheduling/clinicorp-import-status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
@@ -13,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import {
   connectClinicorpAction,
+  rereadClinicorpHistoryAction,
   disconnectClinicorpAction,
   loadClinicorpCategoriesAction,
   loadClinicorpProfessionalsAction,
@@ -28,6 +31,7 @@ export type ClinicorpState =
   | {
       connected: true;
       subscriberId: string;
+      history?: ClinicorpImportStatus;
       businessId: string | null;
       dentistId: string | null;
       categoryDescription: string | null;
@@ -125,6 +129,7 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
   const id = useId();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"sync" | "availability" | null>(null);
+  const historySave = useSaveFeedback({ entity: "importação do histórico" });
   const [, startTransition] = useTransition();
   const [settings, saveSettings, savingSettings] = useActionState(
     saveClinicorpSettingsAction,
@@ -229,6 +234,30 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
         Testar conexão
       </Button>
       {testResult && <Alert tone={testResult.ok ? "success" : "danger"}>{testResult.info ?? testResult.error}</Alert>}
+
+      {state.history && <section className="space-y-3 rounded-surface border border-current/15 p-4 text-sm">
+        <h3 className="font-semibold">Histórico de pacientes</h3>
+        <p role="status">{state.history.stage}</p>
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {Object.entries({ Pessoas: state.history.total, Consultas: state.history.visits, Orçamentos: state.history.estimates })
+            .map(([label, count]) => <div key={label}>
+              <dt className="text-xs opacity-75">{label}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{count.toLocaleString("pt-BR")}</dd>
+            </div>)}
+        </dl>
+        {state.history.since && <p>Histórico lido até {state.history.since}, do mais recente para o mais antigo.</p>}
+        {state.history.retry && <p>Próxima leitura a partir de {state.history.retry} (Brasília).</p>}
+        <p className="text-xs opacity-75">Totais da conta. O Fechai lê a Clinicorp em segundo plano, sem enviar mensagens. Consulte os dados na ficha de cada contato.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>Atualizar progresso</Button>
+          {state.history.complete && <ConfirmButton size="sm" disabled={historySave.saving}
+            confirm={{ title: "Reler o histórico da conta?", description: "O Fechai voltará a consultar os cadastros, consultas e orçamentos em lotes. Os registros existentes serão atualizados sem apagar o histórico.", confirmLabel: "Agendar releitura" }}
+            onConfirm={async () => {
+              const result = await historySave.run(rereadClinicorpHistoryAction);
+              if (result.ok) router.refresh();
+            }}>Reler histórico</ConfirmButton>}
+        </div>
+      </section>}
 
       {/* A credencial pode vencer sem ninguém perceber: o último erro fica à
           vista em vez de só no log do servidor. */}

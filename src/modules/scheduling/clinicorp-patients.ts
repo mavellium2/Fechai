@@ -13,7 +13,8 @@ import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { getClinicorpPatient, listClinicorpAgenda, listClinicorpEstimates, type ClinicorpAgendaItem } from "./clinicorp";
 import { reflectInCrm, type RecordChange } from "./clinicorp-funnel";
 import { breathe, cooldownMs, failurePauseMs } from "./clinicorp-pace";
-import { birthDateFor, birthOf, mergePeople, originFrom, patientOf, type Birth, type Person } from "./clinicorp-people";
+import { birthDateFor, birthOf, originFrom, patientOf, summarizeRecords, type Birth, type Person } from "./clinicorp-people";
+import { mergeClinicorpHistory } from "./clinicorp-history-merge";
 
 const DAY = 86_400_000;
 const WINDOW = 30;
@@ -40,6 +41,7 @@ export async function syncClinicorpPatients(tenantId: string, { full, now = new 
   for (const { from, to } of windows(time, full ? 365 : 30, 90)) {
     const read = await listClinicorpAgenda(tenantId, from, to, TIME_ZONE, { fresh: true });
     if (read.status !== "ok") return { ok: false, error: read.status === "error" ? read.error : "Clinicorp não conectado." };
+    if (read.items.some(item => item.statusUnchecked)) return { ok: false, error: "Não foi possível verificar os status da agenda." };
     agenda.push(...read.items);
     await breathe();
   }
@@ -50,7 +52,7 @@ export async function syncClinicorpPatients(tenantId: string, { full, now = new 
     estimates.push(...read.data);
     await breathe();
   }
-  const { changes, ...saved } = await savePeople(tenantId, mergePeople({ registered: [], agenda, estimates }, now), now);
+  const { changes, ...saved } = await savePeople(tenantId, await mergeClinicorpHistory(tenantId, agenda, estimates, now), now);
   await reflectInCrm(tenantId, changes);
   await prisma.clinicorpIntegration.updateMany({
     where: { tenantId },
@@ -70,12 +72,22 @@ export async function savePeople(tenantId: string, people: Person[], now = new D
   let updated = 0;
   // Só o que está neste lote: o histórico grava em partes e a tabela cresce.
   const ids = people.flatMap(({ records }) => records.map(({ externalId }) => externalId));
-  const seen = new Map((await prisma.clinicorpRecord.findMany({ where: { tenantId, externalId: { in: ids } }, select: { kind: true, externalId: true, status: true } }))
-    .map((row) => [`${row.kind}:${row.externalId}`, row.status]));
+  const seen = new Map((await prisma.clinicorpRecord.findMany({
+    where: { tenantId, externalId: { in: ids } },
+    select: { kind: true, externalId: true, status: true, leadId: true, patientExternalId: true, happenedAt: true },
+  })).map((row) => [`${row.kind}:${row.externalId}`, row]));
   const changes: RecordChange[] = [];
 
   for (const person of people) {
     let lead = byPhone.get(canonicalPhone(person.phone));
+    // Não transfere fatos já atribuídos a outro contato ou dependente.
+    const records = person.records.filter(item => {
+      const old = seen.get(`${item.kind}:${item.externalId}`);
+      return !old || (old.leadId === lead?.id &&
+        (!old.patientExternalId || !item.patientExternalId || old.patientExternalId === item.patientExternalId));
+    });
+    if (person.records.length && !records.length) continue;
+    const accepted = records.length === person.records.length ? person : summarizeRecords(person, records);
     if (!lead) {
       // A mesma trava do webhook: quem escreve durante a importação não vira dois contatos.
       const result = await withConversationContactLock(tenantId, person.phone, async (db) => {
@@ -83,8 +95,8 @@ export async function savePeople(tenantId: string, people: Person[], now = new D
         if (found) return { lead: found, isNew: false };
         const row = await db.lead.create({
           data: {
-            tenantId, phone: person.phone, name: person.name, originChannel: "clinicorp", importedAt: now,
-            patientAt: person.patientAt, lastVisitAt: person.lastVisitAt,
+            tenantId, phone: person.phone, name: accepted.name, originChannel: "clinicorp", importedAt: now,
+            patientAt: accepted.patientAt, lastVisitAt: accepted.lastVisitAt,
           },
           select: existingSelect,
         });
@@ -98,40 +110,71 @@ export async function savePeople(tenantId: string, people: Person[], now = new D
 
     // Só completa quem ainda não tem origem de verdade.
     const origin = lead.originChannel === "clinicorp"
-      ? person.patients?.map(({ howDidMeet, referredBy }) => howDidMeet ? originFrom(howDidMeet) : referredBy ? "referral" as const : null).find(Boolean)
+      ? accepted.patients?.map(({ howDidMeet, referredBy }) => howDidMeet ? originFrom(howDidMeet) : referredBy ? "referral" as const : null).find(Boolean)
       : null;
     const data = {
       ...(origin && { originChannel: origin }),
-      ...(!lead.name && !lead.nameEditedAt && person.name ? { name: person.name } : {}),
-      ...(person.patientAt && (!lead.patientAt || person.patientAt < lead.patientAt) ? { patientAt: person.patientAt } : {}),
-      ...(person.lastVisitAt && (!lead.lastVisitAt || person.lastVisitAt > lead.lastVisitAt) ? { lastVisitAt: person.lastVisitAt } : {}),
+      ...(!lead.name && !lead.nameEditedAt && accepted.name ? { name: accepted.name } : {}),
+      ...(accepted.patientAt && (!lead.patientAt || accepted.patientAt < lead.patientAt) ? { patientAt: accepted.patientAt } : {}),
+      ...(accepted.lastVisitAt && (!lead.lastVisitAt || accepted.lastVisitAt > lead.lastVisitAt) ? { lastVisitAt: accepted.lastVisitAt } : {}),
       ...(!lead.birthDate && birthDateFor(lead.name, person.births) ? { birthDate: birthDateFor(lead.name, person.births)! } : {}),
     };
     if (Object.keys(data).length) {
-      await prisma.lead.updateMany({ where: { tenantId, id: lead.id }, data });
-      Object.assign(lead, data);
-      updated++;
+      const changed = await prisma.lead.updateMany({
+        where: { tenantId, id: lead.id, isTest: false,
+          ...(data.name && { nameEditedAt: null, name: lead.name }),
+          ...(data.birthDate && { birthDate: null }),
+          ...(data.originChannel && { originChannel: "clinicorp" }),
+        }, data,
+      });
+      if (changed.count) {
+        Object.assign(lead, data);
+        updated++;
+      } else {
+        const current = await prisma.lead.findFirst({ where: { tenantId, id: lead.id, isTest: false }, select: existingSelect });
+        if (!current) continue;
+        lead = current;
+      }
     }
 
-    for (const { externalId, ...seenPatient } of person.patients ?? []) {
+    for (const { externalId, ...seenPatient } of accepted.patients ?? []) {
       // Nascimento do contato serve quando é a mesma pessoa.
       const birthDate = lead.birthDate && birthDateFor(seenPatient.name, [{ name: lead.name ?? "", date: lead.birthDate }]);
       const values = { leadId: lead.id, ...seenPatient };
       await prisma.patient.upsert({
         where: { tenantId_externalProvider_externalId: { tenantId, externalProvider: "clinicorp", externalId } },
         create: { tenantId, externalProvider: "clinicorp", externalId, ...values, ...(birthDate && { birthDate }) },
-        update: values,
+        update: seenPatient,
       });
     }
 
-    for (const item of person.records) {
+    const obsolete = new Set<number>();
+    for (const item of records) {
       const { kind, externalId, ...record } = item;
-      if (seen.get(`${kind}:${externalId}`) !== record.status) changes.push({ leadId: lead.id, record: item });
+      const old = seen.get(`${kind}:${externalId}`);
+      if (old?.status !== record.status) changes.push({ leadId: lead.id, record: item });
+      if (old && (old.status === "realizada" || old.status === "aprovado") &&
+        (old.status !== record.status || +old.happenedAt !== +record.happenedAt)) obsolete.add(+old.happenedAt);
       await prisma.clinicorpRecord.upsert({
         where: { tenantId_kind_externalId: { tenantId, kind, externalId } },
         create: { tenantId, leadId: lead.id, kind, externalId, ...record },
         update: record,
       });
+    }
+    // Corrige apenas datas derivadas de fatos retificados nesta leitura.
+    if (lead.lastVisitAt && obsolete.has(+lead.lastVisitAt)) {
+      const latest = await prisma.clinicorpRecord.aggregate({
+        where: { tenantId, leadId: lead.id, kind: "consulta", status: "realizada" }, _max: { happenedAt: true },
+      });
+      await prisma.lead.updateMany({ where: { tenantId, id: lead.id, isTest: false, lastVisitAt: lead.lastVisitAt },
+        data: { lastVisitAt: latest._max.happenedAt } });
+    }
+    if (lead.patientAt && obsolete.has(+lead.patientAt)) {
+      const first = await prisma.clinicorpRecord.aggregate({
+        where: { tenantId, leadId: lead.id, status: { in: ["realizada", "aprovado"] } }, _min: { happenedAt: true },
+      });
+      await prisma.lead.updateMany({ where: { tenantId, id: lead.id, isTest: false, patientAt: lead.patientAt },
+        data: { patientAt: first._min.happenedAt } });
     }
   }
   return { created, updated, changes };
@@ -152,10 +195,10 @@ export async function savePatients(tenantId: string, rows: Record<string, unknow
     const lead = byPhone.get(canonicalPhone(phone));
     if (!lead) continue;
     // Sexo e o que a equipe completar depois ficam fora do `update`.
-    const data = { leadId: lead.id, name: person.name, ...(person.birthDate && { birthDate: person.birthDate }), ...(person.email && { email: person.email }) };
+    const data = { name: person.name, ...(person.birthDate && { birthDate: person.birthDate }), ...(person.email && { email: person.email }) };
     await prisma.patient.upsert({
       where: { tenantId_externalProvider_externalId: { tenantId, externalProvider: "clinicorp", externalId } },
-      create: { tenantId, externalProvider: "clinicorp", externalId, ...data },
+      create: { tenantId, leadId: lead.id, externalProvider: "clinicorp", externalId, ...data },
       update: data,
     });
     saved++;
@@ -165,8 +208,8 @@ export async function savePatients(tenantId: string, rows: Record<string, unknow
   for (const lead of leads) {
     const birthDate = lead.birthDate ? null : birthDateFor(lead.name, births.get(lead.id));
     if (!birthDate) continue;
-    await prisma.lead.updateMany({ where: { tenantId, id: lead.id, birthDate: null }, data: { birthDate } });
-    filled++;
+    const result = await prisma.lead.updateMany({ where: { tenantId, id: lead.id, isTest: false, name: lead.name, birthDate: null }, data: { birthDate } });
+    filled += result.count;
   }
   return { patients: saved, births: filled };
 }
@@ -202,9 +245,12 @@ export async function scanClinicorpPatients(now = new Date()) {
       const result = await syncClinicorpPatients(tenantId, { full: !patientsFullAt, now });
       ok = result.ok;
       if (result.ok) synced++;
-      else console.error("[clinicorp] pacientes não importados:", failure = result.error);
-    } catch (error) {
-      console.error("[clinicorp] importação de pacientes falhou", error);
+      else {
+        failure = result.error;
+        console.error("[clinicorp] pacientes não importados. Nova tentativa agendada.");
+      }
+    } catch {
+      console.error("[clinicorp] importação de pacientes falhou");
     }
     if (!ok) {
       // `patientsFullAt` não muda: a leitura completa continua pendente.

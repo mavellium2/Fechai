@@ -36,7 +36,8 @@ import { AttendanceControls } from "./WhatsappControls";
 import { SnippetBox } from "./SnippetBox";
 import { WhatsappHistoryRecovery } from "./WhatsappHistoryRecovery";
 import { readHistoryRecovery } from "@/modules/whatsapp/history-recovery";
-import { listUnits } from "@/modules/units/units";
+import { listUnits, unitsOfMember } from "@/modules/units/units";
+import { clinicorpImportStatus } from "@/modules/scheduling/clinicorp-import-status";
 
 export const metadata: Metadata = { title: "Integrações" };
 
@@ -142,6 +143,8 @@ export default async function IntegracoesPage({
       ? {
           connected: true,
           subscriberId: clinicorpRow.subscriberId,
+          history: await unitsOfMember(tenantId, member.userId, member.teamRole)
+            ? null : await clinicorpImportStatus(tenantId),
           businessId: clinicorpRow.businessId,
           dentistId: clinicorpRow.dentistId,
           categoryDescription: clinicorpRow.categoryDescription,

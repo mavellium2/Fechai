@@ -4,7 +4,7 @@ import { whatsappEmailBlock } from "@/modules/auth/email-verification";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/session";
-import { ensurePrimaryUnit, resolveUnitId } from "@/modules/units/units";
+import { ensurePrimaryUnit, resolveUnitId, unitsOfMember } from "@/modules/units/units";
 import { teamLimitProblem } from "@/modules/billing/team-limits";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
@@ -1011,6 +1011,22 @@ export async function loadClinicorpProfessionalsAction() {
 export async function loadClinicorpCategoriesAction() {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   return listClinicorpCategories(tenantId);
+}
+
+export async function rereadClinicorpHistoryAction(): Promise<WhatsappControlResult> {
+  const { tenantId, member } = await requirePermission("integracoes:gerenciar");
+  if (await unitsOfMember(tenantId, member.userId, member.teamRole) || !(await getCalendarFeatures(tenantId)).clinicorpEnabled)
+    return { ok: false, error: "A importação exige acesso à conta inteira e Clinicorp ativo." };
+  // Preserva a leitura diária e o intervalo de segurança entre lotes.
+  const { count } = await prisma.clinicorpIntegration.updateMany({
+    where: { tenantId, patientsFullAt: { not: null }, historyDoneAt: { not: null },
+      tenant: { status: "active", patients: { none: { tenantId, externalProvider: "clinicorp", detailsAt: null, lead: { tenantId, isTest: false } } } } },
+    data: { historyBirthMonth: 0, historyBefore: null, historyEmptyWindows: 0, historyDoneAt: null },
+  });
+  if (!count) return { ok: false, error: "A leitura já está em andamento ou a conexão foi removida." };
+  revalidatePath("/integracoes");
+  revalidatePath("/contatos");
+  return { ok: true, info: "Releitura agendada." };
 }
 
 export async function testClinicorpConnectionAction(): Promise<WhatsappControlResult> {

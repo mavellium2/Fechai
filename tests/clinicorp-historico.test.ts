@@ -45,6 +45,12 @@ describe("importHistoryStep", () => {
     expect(await importHistoryStep("t1", now)).toEqual({ ok: false, error: "fora do ar" });
     expect(mocks.state.historyBefore).toBeNull();
   });
+
+  it("não reclassifica presenças durante falha na leitura dos status", async () => {
+    mocks.agenda.mockResolvedValue({ status: "ok", items: [{ statusUnchecked: true }] });
+    expect(await importHistoryStep("t1", now)).toMatchObject({ ok: false });
+    expect(mocks.state.historyBefore).toBeNull();
+  });
 });
 
 describe("depois do histórico", () => {
