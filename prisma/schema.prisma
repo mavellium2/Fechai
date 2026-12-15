@@ -1116,6 +1116,7 @@ model Agent {
   variableDefinitions Json?
   /// Automação de aniversário do CRM. Null mantém o envio desligado.
   birthdayReminderConfig Json?
+  noShowConfig           Json?
   /// Agente que atende o número de WhatsApp da conta. Enquanto o WhatsApp for
   /// um por conta (ver CHANGELOG), exatamente um agente é o principal.
   isPrimary           Boolean    @default(false)
@@ -2113,6 +2114,9 @@ model Appointment {
   attendance             String                    @default("unknown")
   attendanceSource       String? // human | integration
   attendanceAt           DateTime?
+  noShowReason           String?
+  noShowNote             String?
+  recoveredFromId        String?
   /// Id do evento espelhado no Google Agenda, quando a conta está integrada.
   /// Null = só existe aqui (integração desligada ou sincronização falhou).
   googleEventId          String?

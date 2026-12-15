@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { reasonTool, recoveryTurn } from "@/modules/crm/no-show-turn";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { embedQuery, embedTexts } from "@/modules/knowledge-base/embeddings";
@@ -292,6 +293,8 @@ export async function runAgentTurn(input: {
 
   // CRM-12: voltou para a IA porque a equipe não respondeu no prazo.
   const autoReturnContext = paused?.isTest ? "" : await autoReturnTurnInstruction(tenantId, conversationId);
+  const recovery = paused?.isTest || input.dryRunScheduling || input.historyOverride ? null :
+    await recoveryTurn(tenantId, leadId, conversationId, agent.noShowConfig).catch(() => null);
   const personaPrompt = input.systemPromptOverride?.trim() || agent.systemPrompt || DEFAULT_SYSTEM;
   const systemPrompt = [
     personaPrompt,
@@ -306,6 +309,7 @@ export async function runAgentTurn(input: {
     campaignContext,
     appointmentsContext,
     autoReturnContext,
+    recovery?.prompt,
     variablesSystemContext(variableDefinitions, variableValues, editedVariables),
     context,
     unansweredRule(retrieved),
@@ -331,7 +335,9 @@ export async function runAgentTurn(input: {
   if (leadCampaign?.rules.outside === "handoff" && restrictsSchedule(leadCampaign.rules) && !handoffEnabled) {
     toolSchemas.push(campaignHandoffSchema);
   }
+  if (recovery?.record) toolSchemas.push(reasonTool);
   const ctx: ToolContext = {
+    recoveredFromId: recovery?.id,
     tenantId, conversationId, leadId, incomingMessageId, agentId: agent.id, dryRun: input.dryRunScheduling, campaign: leadCampaign,
   };
   // A cadeia de fallback vem do painel (/admin/ia): o admin monta a ordem e
@@ -533,6 +539,7 @@ export async function resolveAgent(tenantId: string, agentId?: string) {
   const select = {
     id: true,
     systemPrompt: true,
+    noShowConfig: true,
     enabled: true,
     listenAudio: true,
     stopOnEmoji: true,

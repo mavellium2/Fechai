@@ -31,6 +31,7 @@ export function NewAppointmentDialog({
   durations = [],
   requiresContact = false,
   triggerLabel = "Marcar horário",
+  recovery,
   unitId = null,
 }: {
   contacts: ContactOption[];
@@ -47,6 +48,7 @@ export function NewAppointmentDialog({
   requiresContact?: boolean;
   /** Texto do gatilho conforme o lugar onde o diálogo aparece. */
   triggerLabel?: string;
+  recovery?: { id: string; title: string; leadId: string };
   /** SEG-07: a unidade escolhida na agenda; o servidor confere se é da pessoa. */
   unitId?: string | null;
 }) {
@@ -81,12 +83,12 @@ export function NewAppointmentDialog({
       <dialog
         ref={ref}
         onCancel={(event) => { event.preventDefault(); close(); }}
-        aria-labelledby="novo-agendamento-title"
+        aria-labelledby={kindLabelId + "-novo-agendamento-title"}
         className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-surface border border-white/15 bg-ink p-6 text-white backdrop:bg-ink/70"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id="novo-agendamento-title" className="font-display text-lg font-semibold">
+            <h2 id={kindLabelId + "-novo-agendamento-title"} className="font-display text-lg font-semibold">
               Marcar horário
             </h2>
             <p className="mt-1 text-sm text-white/55">
@@ -110,10 +112,16 @@ export function NewAppointmentDialog({
           onSubmit={() => posthog.capture("appointment_creation_submitted")}
         >
           {unitId && <input type="hidden" name="unitId" value={unitId} />}
-          <Field label="Assunto" htmlFor="ag-title">
+          {recovery && <>
+            <input type="hidden" name="recoveredFromId" value={recovery.id} />
+            <input type="hidden" name="leadId" value={recovery.leadId} />
+            <p className="text-sm">A falta ficará no histórico. Escolha uma nova data para o mesmo contato.</p>
+          </>}
+          <Field label="Assunto" htmlFor={kindLabelId + "-ag-title"}>
             <Input
-              {...fieldProps("ag-title")}
+              {...fieldProps(kindLabelId + "-ag-title")}
               name="title"
+              defaultValue={recovery?.title}
               placeholder="Ex: Aula experimental — Marina"
               maxLength={120}
               required
@@ -121,21 +129,21 @@ export function NewAppointmentDialog({
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Data" htmlFor="ag-date">
+            <Field label="Data" htmlFor={kindLabelId + "-ag-date"}>
               <Input
-                {...fieldProps("ag-date")}
+                {...fieldProps(kindLabelId + "-ag-date")}
                 type="date"
                 name="date"
                 defaultValue={defaultDate}
                 required
               />
             </Field>
-            <Field label="Hora" htmlFor="ag-time">
-              <Input {...fieldProps("ag-time")} type="time" name="time" required />
+            <Field label="Hora" htmlFor={kindLabelId + "-ag-time"}>
+              <Input {...fieldProps(kindLabelId + "-ag-time")} type="time" name="time" required />
             </Field>
-            <Field label="Duração (min)" htmlFor="ag-duration">
+            <Field label="Duração (min)" htmlFor={kindLabelId + "-ag-duration"}>
               <Input
-                {...fieldProps("ag-duration")}
+                {...fieldProps(kindLabelId + "-ag-duration")}
                 ref={durationRef}
                 type="number"
                 name="durationMinutes"
@@ -162,9 +170,9 @@ export function NewAppointmentDialog({
                 </div>
               )}
             </Field>
-            <Field label="Contato" htmlFor="ag-lead" optional={!requiresContact}
+            <Field label="Contato" htmlFor={kindLabelId + "-ag-lead"} optional={!requiresContact}
               hint={requiresContact ? "Obrigatório para identificar o paciente no Clinicorp." : undefined}>
-              <Select {...fieldProps("ag-lead", { hint: requiresContact })} name="leadId" defaultValue="" required={requiresContact}>
+              <Select {...fieldProps(kindLabelId + "-ag-lead", { hint: requiresContact })} name="leadId" defaultValue={recovery?.leadId ?? ""} disabled={!!recovery} required={requiresContact}>
                 <option value="">{requiresContact ? "Selecione o contato" : "Sem contato vinculado"}</option>
                 {contacts.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -190,9 +198,9 @@ export function NewAppointmentDialog({
                 labelledBy={kindLabelId}
               />
             </div>
-            <Field label="Procedimento" htmlFor="ag-procedure" optional>
+            <Field label="Procedimento" htmlFor={kindLabelId + "-ag-procedure"} optional>
               <Input
-                {...fieldProps("ag-procedure")}
+                {...fieldProps(kindLabelId + "-ag-procedure")}
                 name="procedure"
                 placeholder="Ex: implante, clareamento"
                 maxLength={120}
@@ -200,9 +208,9 @@ export function NewAppointmentDialog({
             </Field>
           </div>
 
-          <Field label="Observações" htmlFor="ag-notes" optional>
+          <Field label="Observações" htmlFor={kindLabelId + "-ag-notes"} optional>
             <Textarea
-              {...fieldProps("ag-notes")}
+              {...fieldProps(kindLabelId + "-ag-notes")}
               name="notes"
               rows={3}
               maxLength={500}

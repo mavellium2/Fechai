@@ -33,6 +33,7 @@ import { CAMPAIGN_HANDOFF, campaignRefusalReply, campaignSlotsForTool, queueCamp
 import { OverrideSlotFullError } from "@/modules/campaign-override/slot-lock";
 
 export type ToolContext = {
+  recoveredFromId?: string;
   tenantId: string;
   leadId: string;
   conversationId: string;
@@ -195,6 +196,17 @@ export async function runToolHandler(
   ctx: ToolContext,
   args: Record<string, unknown>,
 ): Promise<string> {
+  if (key === "record_absence_reason" && ctx.recoveredFromId && !ctx.dryRun) {
+    const { noShowReasons } = await import("@/modules/crm/no-show-config");
+    const reason = noShowReasons.find(value => value === args.reason);
+    if (!reason) return "Motivo inválido.";
+    const changed = await prisma.appointment.updateMany({
+      where: { tenantId: ctx.tenantId, id: ctx.recoveredFromId, leadId: ctx.leadId,
+        status: "scheduled", attendance: "no_show", noShowReason: null },
+      data: { noShowReason: reason },
+    });
+    return changed.count ? "Motivo registrado." : "Mantenha o registro existente.";
+  }
   if (key === SEND_CAMPAIGN_MEDIA) {
     try {
       return await queueCampaignMedia(ctx, args);
@@ -452,6 +464,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       let appointment: Awaited<ReturnType<typeof createAppointment>>;
       try {
         appointment = await createAppointment({
+        recoveredFromId: ctx.recoveredFromId,
         tenantId: ctx.tenantId,
         agentId: ctx.agentId,
         leadId: ctx.leadId,

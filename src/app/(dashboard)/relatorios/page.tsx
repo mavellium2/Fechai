@@ -34,6 +34,8 @@ import { getAffiliateOverview } from "@/modules/affiliates/stats";
 import { AfiliadoView } from "./AfiliadoView";
 import { ChartPanel } from "./ChartPanel";
 import { FinancialView } from "./FinancialView";
+import { noShowReport } from "@/modules/reports/no-shows";
+import { HorizontalBars } from "@/components/charts/HorizontalBars";
 import { TriagePanel } from "./TriagePanel";
 import { LeadQualityView } from "./LeadQualityView";
 import { loadLeadQuality } from "@/modules/lead-insights/queries";
@@ -147,7 +149,7 @@ export default async function RelatoriosPage({
       : [null, null, null];
   const { groupId, groupName } = parseGapSettings(campaignGroup);
 
-  const [hasAnyData, report, financial, leadQuality, affiliateOverview] = await Promise.all([
+  const [hasAnyData, report, financial, leadQuality, affiliateOverview, recovery] = await Promise.all([
     affiliateOnly ? 1 : prisma.lead.count({ where: { tenantId, isTest: false, AND: [engagedLead] } }),
     view === "operacional" ? computePeriodReport(tenantId, range, units?.ids ? { units } : {}) : null,
     view === "financeiro" ? computeFinancialSummary(tenantId, range) : null,
@@ -155,6 +157,7 @@ export default async function RelatoriosPage({
     view === "leads" ? periodAssumptions(tenantId, range.from, new Date(range.to.getTime() + 1))
       .then((assumptions) => loadLeadQuality(tenantId, { from: range.from, to: new Date(range.to.getTime() + 1) }, { assumptions })) : null,
     view === "afiliados" && affiliate ? getAffiliateOverview(affiliate.id) : null,
+    view === "operacional" ? noShowReport(tenantId, range, units) : null,
   ]);
 
   // Conta sem nenhuma conversa: a grade de zeros não informa nada e ainda dá a
@@ -465,6 +468,28 @@ export default async function RelatoriosPage({
               attendanceOutcome={report.attendanceOutcome}
             />
           </FadeIn>
+          {recovery && <FadeIn>
+            <Card>
+              <CardTitle hint="Faltas no período e resultados registrados até agora. Uma resposta conta em até sete dias do envio. Inclui remarcações vinculadas pela recepção ou pelo agente.">
+                Recuperação de faltas
+              </CardTitle>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div>
+                  <p className="font-display text-3xl font-bold">{Math.round(100 * recovery.attended / recovery.missed)}%</p>
+                  <p className="mb-4 text-sm">{recovery.attended} de {recovery.missed} faltas terminaram em comparecimento após remarcação.</p>
+                  <dl className="space-y-2 text-sm">
+                    {Object.entries({ "Faltas": recovery.missed, "Mensagens enviadas": recovery.sent, "Respostas": recovery.replied,
+                      "Remarcações": recovery.booked, "Comparecimentos": recovery.attended }).map(([label, value]) =>
+                      <div key={label} className="flex justify-between gap-2"><dt>{label}</dt><dd className="font-mono">{value}</dd></div>)}
+                  </dl>
+                </div>
+                <div>
+                  <h3 className="mb-3 font-semibold">Motivos das faltas</h3>
+                  <HorizontalBars points={recovery.reasons} empty="Sem motivos registrados." />
+                </div>
+              </div>
+            </Card>
+          </FadeIn>}
         </>
       ) : view === "financeiro" && financial ? (
         <FadeIn>

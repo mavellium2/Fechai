@@ -12,6 +12,7 @@ import {
 } from "@/modules/crm/birthday-config";
 import { getBirthdayPrimaryMetaConnection } from "@/modules/crm/birthday-delivery";
 import { activeCrm } from "@/modules/crm/lead-scope";
+import { recoverySchema, recoveryConfig } from "@/modules/crm/no-show-config";
 import type { Result } from "./actions";
 
 function activeCrmAgent(tenantId: string, agentId: string) {
@@ -44,6 +45,34 @@ export async function loadBirthdayTemplatesAction(agentId: string) {
   });
   if (!agent) return { ok: false as const, error: "Configuração de CRM indisponível para este agente." };
   return approvedBirthdayTemplates(tenantId);
+}
+
+export async function saveRecoveryAction(_previous: Result | null, formData: FormData): Promise<Result> {
+  const { tenantId } = await requirePermission("agentes:configurar");
+  const error = payloadTooLarge(formData);
+  if (error) return { ok: false, error };
+  const agentId = String(formData.get("agentId") ?? "");
+  const where = activeCrmAgent(tenantId, agentId);
+  const agent = await prisma.agent.findFirst({ where, select: { noShowConfig: true } });
+  if (!agent) return { ok: false, error: "CRM indisponível." };
+  let raw: unknown;
+  try { raw = JSON.parse(String(formData.get("config"))); } catch { raw = null; }
+  const result = recoverySchema.safeParse(raw);
+  if (!result.success) return { ok: false, error: "Confira a mensagem, a espera de 1 a 48 horas e a autorização da Meta." };
+  const config = result.data;
+  const selected = config.channel.metaTemplate;
+  if (config.enabled && selected) {
+    const approved = await approvedBirthdayTemplates(tenantId);
+    if (!approved.ok) return approved;
+    if (!approved.templates.some(t => sameBroadcastTemplate(t, selected)))
+      return { ok: false, error: "Selecione um modelo aprovado." };
+  }
+  const old = recoveryConfig(agent.noShowConfig);
+  config.since = old.enabled && old.since ? old.since : new Date().toISOString();
+  const saved = await prisma.agent.updateMany({ where, data: { noShowConfig: config } });
+  if (!saved.count) return { ok: false, error: "CRM indisponível." };
+  revalidatePath(`/agentes/${agentId}`);
+  return { ok: true, info: "Recuperação de faltas salva." };
 }
 
 export async function saveBirthdayReminderAction(_previous: Result | null, formData: FormData): Promise<Result> {

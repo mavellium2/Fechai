@@ -39,7 +39,8 @@ export async function loadAutomatedSendEvents(tenantId: string, messages: readon
       events.push({ kind, conversationId: message.conversationId, messageId: message.id, createdAt: message.createdAt });
     };
     for (const r of reminders) {
-      add(r.messageId, r.sourceKey.startsWith(BIRTHDAY_REMINDER_SOURCE_PREFIX) ? "contact_birthday" : "contact_reminder");
+      add(r.messageId, r.sourceKey.startsWith("no-show:") ? "contact_followup" :
+        r.sourceKey.startsWith(BIRTHDAY_REMINDER_SOURCE_PREFIX) ? "contact_birthday" : "contact_reminder");
     }
     for (const b of broadcasts) add(b.whatsappMessageId, "contact_campaign");
     return events;

@@ -21,6 +21,7 @@ import { scanWhatsappHistoryRecovery } from "../../src/modules/whatsapp/history-
 import { scanHandoffSla } from "../../src/modules/crm/handoff-sla";
 import { scanAutoReturn } from "../../src/modules/crm/handoff-auto-return";
 import { scanBirthdayReminders } from "../../src/modules/crm/birthday-worker";
+import { scanNoShows } from "../../src/modules/crm/no-show-worker";
 import { scanSignupFollowUps } from "../../src/modules/signup/follow-up";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
 
@@ -149,7 +150,10 @@ async function main() {
   const birthdayReminderWorker = new Worker(
     BIRTHDAY_REMINDER_QUEUE,
     async () => {
-      const result = await scanBirthdayReminders();
+      const [result] = await Promise.all([
+        scanBirthdayReminders(),
+        scanNoShows().catch(() => console.error("[faltas] Falha na varredura.")),
+      ]);
       if (result.sent || result.unknown) {
         console.log(`[aniversariantes] contas=${result.tenants} contatos=${result.scanned} enviados=${result.sent} incertos=${result.unknown}`);
       }

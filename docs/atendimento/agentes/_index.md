@@ -1,5 +1,7 @@
 # Agentes
 
+Em **CRM → Recuperação de faltas**, configure a espera de 1 a 48 horas, a mensagem pelo QR, o modelo aprovado da Meta, a pergunta e a oferta de novo horário. Começa desligada. A varredura considera consultas locais iniciadas após a ativação, com falta registrada, durante 24 horas após a espera. Exige a conversa original disponível, sem pausa, desistência, bloqueio, paciente da casa ou consulta posterior. Resultado incerto não volta à fila. Por sete dias o agente pode registrar um motivo declarado sem substituir o da equipe e agendar após confirmação com a habilidade de agenda.
+
 Configure os agentes que atendem no WhatsApp e teste as respostas antes de publicar.
 
 | Aspecto | Detalhe |

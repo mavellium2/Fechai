@@ -22,6 +22,7 @@ describe.skipIf(!testUrl)("Lembretes de aniversário do CRM no PostgreSQL", () =
   const otherTenantId = `crm-birthday-disabled-${randomUUID()}`;
   const scheduledTenantId = `crm-birthday-scheduled-${randomUUID()}`;
   const reportTenantId = `crm-birthday-report-${randomUUID()}`;
+  const recoveryTenantId = `crm-recovery-${randomUUID()}`;
   let prisma: typeof import("@/lib/prisma").prisma | undefined;
   let scanBirthdayReminders: typeof import("@/modules/crm/birthday-worker").scanBirthdayReminders;
 
@@ -52,7 +53,7 @@ describe.skipIf(!testUrl)("Lembretes de aniversário do CRM no PostgreSQL", () =
 
   afterAll(async () => {
     try {
-      await prisma?.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId, scheduledTenantId, reportTenantId] } } });
+      await prisma?.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId, scheduledTenantId, reportTenantId, recoveryTenantId] } } });
     } finally {
       await prisma?.$disconnect();
       vi.unstubAllEnvs();
@@ -217,6 +218,58 @@ describe.skipIf(!testUrl)("Lembretes de aniversário do CRM no PostgreSQL", () =
     await scanBirthdayReminders(new Date("2029-02-28T12:00:00Z"));
     expect(mocks.loadBirthdayContact.mock.calls.map(([, contact]) => contact.id)).not.toContain(lead.id);
     expect(mocks.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("recupera uma falta apenas uma vez, protege a edição manual e conta a nova consulta", async () => {
+    vi.clearAllMocks();
+    const db = prisma!;
+    const tenantId = recoveryTenantId;
+    const { recoveryConfig } = await import("@/modules/crm/no-show-config");
+    const { scanNoShows } = await import("@/modules/crm/no-show-worker");
+    const { recoveryTurn } = await import("@/modules/crm/no-show-turn");
+    const { runToolHandler } = await import("@/modules/agent-engine/tools");
+    const { noShowReport } = await import("@/modules/reports/no-shows");
+    const { resolveRange } = await import("@/modules/reports/service");
+    const now = Date.now();
+    const at = (hours: number) => new Date(now + hours * 3600000);
+    const config = { ...recoveryConfig(null), enabled: true, since: at(-12).toISOString() };
+    await db.tenant.create({ data: { id: tenantId, name: "Teste de faltas", crmEnabled: true } });
+    const agent = await db.agent.create({ data: { tenantId, enabled: true, noShowConfig: config } });
+    const channel = await db.whatsappInstance.create({ data: { tenantId, provider: "evolution", externalId: tenantId, status: "connected" } });
+    const lead = await db.lead.create({ data: { tenantId, phone: "5514987650017" } });
+    const leadId = lead.id;
+    const conversation = await db.conversation.create({ data: { tenantId, leadId, agentId: agent.id,
+      whatsappProvider: "evolution", whatsappInstanceId: channel.id, agentPaused: true } });
+    const conversationId = conversation.id;
+    const missed = await db.appointment.create({ data: { tenantId, leadId, title: "Teste",
+      startsAt: at(-4), endsAt: at(-3), attendance: "no_show" } });
+    mocks.loadBirthdayContact.mockResolvedValue({ leadId, phone: lead.phone, conversation, hasWhatsappHistory: true });
+    mocks.send.mockResolvedValue(tenantId);
+    mocks.prepareBirthdayDelivery.mockImplementation((_tenant, _contact, c) => ({
+      instanceId: channel.id, conversationId, provider: "evolution", content: c.text, send: mocks.send,
+    }));
+    await scanNoShows(at(-2));
+    await db.conversation.update({ where: { tenantId, id: conversationId }, data: { agentPaused: false } });
+    await scanNoShows(at(-3));
+    expect(mocks.send).not.toHaveBeenCalled();
+    await scanNoShows(at(-2));
+    await scanNoShows(at(-1));
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+    await db.message.create({ data: { conversationId, role: "user", content: "Esqueci", createdAt: at(-1) } });
+    const turn = await recoveryTurn(tenantId, leadId, conversationId, config);
+    expect(turn?.id).toBe(missed.id);
+    const ctx = { tenantId, leadId, conversationId, agentId: agent.id, recoveredFromId: turn?.id };
+    await runToolHandler("record_absence_reason", ctx, { reason: "Esquecimento" });
+    expect((await db.appointment.findFirst({ where: { tenantId, id: missed.id } }))?.noShowReason).toBe("Esquecimento");
+    await db.appointment.update({ where: { tenantId, id: missed.id }, data: { noShowReason: "Transporte" } });
+    await runToolHandler("record_absence_reason", ctx, { reason: "Financeiro" });
+    await db.appointment.create({ data: { tenantId, leadId, title: "Retorno", recoveredFromId: missed.id,
+      startsAt: at(-0.5), endsAt: at(0), attendance: "attended" } });
+    expect(await recoveryTurn(tenantId, leadId, conversationId, config)).toBeNull();
+    expect(await noShowReport(tenantId, resolveRange("tudo"))).toMatchObject({
+      missed: 1, sent: 1, replied: 1, booked: 1, attended: 1, reasons: [{ label: "Transporte", value: 1 }],
+    });
+    await db.agent.update({ where: { tenantId, id: agent.id }, data: { enabled: false } });
   });
 
   it("respeita o dia e o minuto de cada agente e reserva o ano do aniversário na virada", async () => {

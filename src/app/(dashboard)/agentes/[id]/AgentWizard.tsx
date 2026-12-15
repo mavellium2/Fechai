@@ -30,6 +30,8 @@ import { FollowUpSettings } from "../FollowUpSettings";
 import { HandoffSettings } from "../HandoffSettings";
 import { BehaviorSettings } from "../BehaviorSettings";
 import { BirthdayReminderSettings } from "../BirthdayReminderSettings";
+import { RecoverySettings } from "../RecoverySettings";
+import type { RecoveryConfig } from "@/modules/crm/no-show-config";
 import { setActionEnabled, setAgentBehavior } from "../actions";
 import { AgentHeader, type HeaderAgent } from "./AgentHeader";
 
@@ -60,7 +62,7 @@ export function AgentWizard({
   documents: Doc[]; enabledKeys: string[]; planLimit: number; scheduleConfig: ScheduleConfig;
   clinicorpConnected: boolean; metaReminders?: boolean; followUpConfig: FollowUpConfig;
   handoffConfig: HandoffConfig; listenAudio: boolean; speakReplies: boolean; stopOnEmoji: boolean;
-  birthdayReminder: { config: BirthdayReminderConfig; metaConnected: boolean } | null;
+  birthdayReminder: { config: BirthdayReminderConfig; recovery: RecoveryConfig; metaConnected: boolean } | null;
   voice: { label: string | null; createdAt: Date | null; source: string | null } | null;
   catalogKey?: string | null; voiceAvailable: boolean; speechBlocklist: string; voiceStyle: string; voicePrompt: string;
 }) {
@@ -122,11 +124,12 @@ export function AgentWizard({
     about.push({
       key: "crm",
       label: "CRM",
-      caption: birthdayReminder.config.enabled ? "Aniversários ligados" : "Aniversários desligados",
+      caption: "Aniversários e faltas",
       icon: Funnel,
-      description: "Configure o lembrete de aniversário dos contatos.",
+      description: "Configure a recuperação de faltas e as mensagens de aniversário.",
       facts: [
         ["Lembretes de aniversário", birthdayReminder.config.enabled ? "Ligados" : "Desligados"],
+        ["Recuperação de faltas", birthdayReminder.recovery.enabled ? "Ligada" : "Desligada"],
         ["Modelo Meta", birthdayReminder.config.metaTemplate?.name ?? "Nenhum selecionado"],
       ],
     });
@@ -203,7 +206,10 @@ export function AgentWizard({
     if (selectedKey === "personalidade") return <PersonaForm agentId={agent.id} initial={persona} />;
     if (selectedKey === "regras") return <RulesForm agentId={agent.id} initial={rules} />;
     if (selectedKey === "dados") return <VariablesSettings agentId={agent.id} initial={variableDefinitions} />;
-    if (selectedKey === "crm" && birthdayReminder) return <BirthdayReminderSettings agentId={agent.id} {...birthdayReminder} />;
+    if (selectedKey === "crm" && birthdayReminder) return <>
+      <RecoverySettings agentId={agent.id} initial={birthdayReminder.recovery} />
+      <BirthdayReminderSettings agentId={agent.id} {...birthdayReminder} />
+    </>;
     if (selectedKey === "conhecimento") return <KnowledgeWorkspace agentId={agent.id} name={persona.agentName || agent.name} documents={documents} draft={draft} onDraft={setDraft} tested={Boolean(draft && JSON.stringify(draft) === testedDraft)} openRequest={documentRequest} onTest={() => { setTestOpen(true); if (draft) void sandbox.current?.compare(draft); }} />;
     if (selectedKey === "schedule_meeting") return <ScheduleSettings agentId={agent.id} config={scheduleConfig} clinicorpConnected={clinicorpConnected} metaReminders={metaReminders} />;
     if (selectedKey === "follow_up") return <FollowUpSettings agentId={agent.id} config={followUpConfig} />;

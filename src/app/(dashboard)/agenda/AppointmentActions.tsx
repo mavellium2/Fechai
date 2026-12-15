@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { noShowReasons } from "@/modules/crm/no-show-config";
 import { CalendarCheck, Check, UserX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
@@ -25,6 +27,7 @@ export function AppointmentActions({
   title,
   confirmed,
   attendance,
+  reason, note,
   canConfirm,
   canMarkAttendance,
 }: {
@@ -32,16 +35,19 @@ export function AppointmentActions({
   title: string;
   confirmed: boolean;
   attendance: Attendance;
+  reason?: string | null;
+  note?: string | null;
   canConfirm: boolean;
   canMarkAttendance: boolean;
 }) {
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const toast = useToast();
   const save = useSaveFeedback({ entity: "agendamento" });
 
   async function run(task: () => ReturnType<typeof setAttendanceAction>) {
     const res = await save.run(task);
-    if (res.ok) router.refresh();
+    if (res.ok) { setEditing(false); router.refresh(); }
     if ("warning" in res && typeof res.warning === "string") {
       toast.show({ kind: "warning", title: "Confira o cancelamento no Clinicorp", description: res.warning });
     }
@@ -81,11 +87,35 @@ export function AppointmentActions({
             size="sm"
             disabled={save.saving}
             aria-pressed={attendance === "no_show"}
-            onClick={mark("no_show")}
+            onClick={() => setEditing(true)}
           >
             <UserX size={14} aria-hidden />
-            Faltou
+            {attendance === "no_show" ? reason || "Faltou · Editar motivo" : "Faltou"}
           </Button>
+          {editing && (
+            <form className="grid w-full gap-3 rounded-control border border-current/15 p-3 text-sm" onSubmit={event => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              void run(() => setAttendanceAction(id, "no_show", {
+                reason: String(data.get("reason") ?? ""), note: String(data.get("note") ?? ""),
+              }));
+            }}>
+              <label>Motivo da falta
+                <select className="mt-1 w-full rounded-control border bg-white p-2 text-ink" name="reason" defaultValue={reason ?? ""}>
+                  <option value="">Não informado</option>
+                  {noShowReasons.map(item => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+              <label>Observação opcional
+                <textarea className="mt-1 w-full rounded-control border bg-white p-2 text-ink" name="note" defaultValue={note ?? ""} maxLength={300} />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" type="submit" disabled={save.saving}>Salvar falta</Button>
+                <Button size="sm" type="button" variant="outline" onClick={() => setEditing(false)}>Fechar</Button>
+                {attendance === "no_show" && <Button size="sm" type="button" variant="outline" disabled={save.saving} onClick={mark("no_show")}>Desfazer falta</Button>}
+              </div>
+            </form>
+          )}
         </>
       )}
 

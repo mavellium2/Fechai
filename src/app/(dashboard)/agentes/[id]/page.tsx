@@ -15,6 +15,7 @@ import { catalogVoiceByReferenceId } from "@/modules/voice/catalog";
 import type { PersonaAnswers } from "@/modules/agent-engine/persona";
 import { parseVariableDefinitions } from "@/modules/agent-engine/variables";
 import { parseBirthdayReminderConfig } from "@/modules/crm/birthday-config";
+import { recoveryConfig } from "@/modules/crm/no-show-config";
 import { getBirthdayPrimaryMetaConnection } from "@/modules/crm/birthday-delivery";
 import { AgentWizard } from "./AgentWizard";
 import { AgentsFrame } from "../AgentsFrame";
@@ -68,6 +69,7 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
   const birthdayReminder = tenant?.status === "active" && tenant.crmEnabled && !agent.archived
     ? {
         config: parseBirthdayReminderConfig(agent.birthdayReminderConfig),
+        recovery: recoveryConfig(agent.noShowConfig),
         metaConnected: Boolean(await getBirthdayPrimaryMetaConnection(tenantId)),
       }
     : null;

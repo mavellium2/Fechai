@@ -31,6 +31,7 @@ import {
  */
 
 export type CreateAppointmentInput = {
+  recoveredFromId?: string;
   tenantId: string;
   agentId?: string | null;
   /** Unidade da consulta (SEG-07). Sem ela, a do número em que o contato escreveu. */
@@ -275,6 +276,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
     unitId,
     leadId: input.leadId ?? null,
     conversationId: input.conversationId ?? null,
+    recoveredFromId: input.recoveredFromId,
     title: input.title,
     patientName: input.patientName ?? null,
     notes: input.notes ?? null,
@@ -586,6 +588,7 @@ export async function setAppointmentAttendance(
   id: string,
   attendance: Attendance,
   now = new Date(),
+  details?: { reason: string | null; note: string | null },
 ): Promise<MarkResult> {
   const row = await prisma.appointment.findFirst({ where: { id, tenantId }, select: { status: true, startsAt: true } });
   if (!row) return "not_found";
@@ -595,6 +598,8 @@ export async function setAppointmentAttendance(
     data: {
       status: "scheduled",
       attendance,
+      noShowReason: attendance === "no_show" ? details?.reason ?? null : null,
+      noShowNote: attendance === "no_show" ? details?.note ?? null : null,
       attendanceSource: attendance === "unknown" ? null : "human",
       attendanceAt: attendance === "unknown" ? null : now,
     },
