@@ -65,6 +65,12 @@ const DEFAULT_SYSTEM =
  */
 export type TurnStatus = "ok" | "agent_off" | "human_handling" | "no_agent" | "limit_reached";
 
+// Alguns modelos escrevem a chamada no texto em vez de usar tool_calls.
+// Nunca interprete argumentos extraídos desse texto como ações autorizadas.
+function hasToolMarkup(text: string) {
+  return /[|｜]\s*[|｜]?\s*DSML|<\s*\/?\s*(?:tool_calls?|function_calls?|invoke|parameter)\b|["']tool_calls?["']\s*:/i.test(text.normalize("NFKC"));
+}
+
 export type AgentTurn = {
   reply: string;
   toolsUsed: string[];
@@ -166,11 +172,14 @@ export async function runAgentTurn(input: {
     return { reply: "", toolsUsed: [], status: "human_handling" };
   }
 
-  async function requestTeamAttention() {
+  async function requestTeamAttention(required = false) {
     const at = new Date();
     const marked = await prisma.conversation
       .update({ where: { tenantId, id: conversationId }, data: { needsHuman: true } })
-      .catch(() => null);
+      .catch((error) => {
+        if (required) throw error;
+        return null;
+      });
     if (marked && !paused?.isTest && !input.dryRunScheduling) {
       await moveLeadToStage(tenantId, leadId, "waiting_human", "system", { reason: "handoff", conversationId, key: incomingMessageId, at });
     }
@@ -308,7 +317,8 @@ export async function runAgentTurn(input: {
 
   const messages: LlmMessage[] = [
     { role: "system", content: systemPrompt },
-    ...history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+    ...history.filter(m => m.role !== "assistant" || !hasToolMarkup(m.content))
+      .map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
   ];
 
   const handoff = actions.find((a) => a.key === "handoff_human");
@@ -334,18 +344,42 @@ export async function runAgentTurn(input: {
   const toolsUsed: string[] = [];
 
   let finalReply = "";
+  let retried = false;
+  let recoveringSchedule = false;
+  async function handOverInvalidReply(): Promise<AgentTurn> {
+    await requestTeamAttention(true);
+    const reply = "Não consegui concluir sua solicitação com segurança. A equipe precisa conferir antes de confirmar.";
+    const msg = await appendMessage(conversationId, "assistant", reply, "agent");
+    return { reply, toolsUsed, status: "ok", replyMessageId: msg.id };
+  }
   const attemptedSteps = new Set<string>();
   try {
     for (let i = 0; i < MAX_TOOL_ITERATIONS; i++) {
       // Chama o LLM e, se falhar, caminha pela chain de fallback (ex.: Gemini
       // → Grok → Groq). `attemptedModels` evita repetir quem já deu erro.
-      const { llm: nextLlm, result } = await completeWithFallback(
+      const completion = await completeWithFallback(
         messages,
         toolSchemas,
         chain,
         attemptedSteps,
       );
-      llm = nextLlm;
+      llm = completion.llm;
+      let result = completion.result;
+
+      if (hasToolMarkup(result.content)) {
+        if (retried) return handOverInvalidReply();
+        retried = true;
+        recoveringSchedule = /list_available_slots|reschedule_meeting|list_appointments|schedule_meeting/i.test(result.content);
+        // Depois de uma ação, só regenere o texto para não duplicar efeitos.
+        const retryTools = toolsUsed.some(name => !["list_available_slots", "list_appointments"].includes(name)) ? [] : toolSchemas;
+        const retry = await completeWithFallback([
+          { role: "system", content: systemPrompt + "\nUse apenas ferramentas estruturadas habilitadas. Nunca escreva comandos na resposta. Confira o ano solicitado e só confirme alterações comprovadas pela agenda." },
+          ...messages.slice(1),
+        ], retryTools, chain, attemptedSteps);
+        llm = retry.llm;
+        result = retry.result;
+        if (hasToolMarkup(result.content) || (!retryTools.length && result.toolCalls.length)) return handOverInvalidReply();
+      }
 
       if (result.toolCalls.length === 0) {
         finalReply = result.content;
@@ -354,6 +388,9 @@ export async function runAgentTurn(input: {
 
       messages.push({ role: "assistant", content: result.content, toolCalls: result.toolCalls });
       for (const call of result.toolCalls) {
+        if (recoveringSchedule && !["list_available_slots", "list_appointments", "reschedule_meeting"].includes(call.name)) {
+          return handOverInvalidReply();
+        }
         if (!toolSchemas.some((tool) => tool.name === call.name)) {
           messages.push({ role: "tool", toolCallId: call.id, content: "Ação não habilitada para este agente." });
           continue;
@@ -361,9 +398,13 @@ export async function runAgentTurn(input: {
         toolsUsed.push(call.name);
         const out = await runToolHandler(call.name, ctx, call.arguments);
         messages.push({ role: "tool", toolCallId: call.id, content: out });
-        if (ctx.replyOverride) break;
+        if (ctx.replyOverride || (recoveringSchedule && ctx.rescheduleConfirmed)) break;
       }
 
+      if (recoveringSchedule && ctx.rescheduleConfirmed) {
+        finalReply = `Seu horário está confirmado para ${ctx.rescheduleConfirmed}.`;
+        break;
+      }
       if (ctx.replyOverride) {
         finalReply = ctx.replyOverride;
         break;
@@ -379,6 +420,7 @@ export async function runAgentTurn(input: {
       }
     }
   } catch (err) {
+    if (retried || (toolsUsed.includes("reschedule_meeting") && !ctx.rescheduleConfirmed)) return handOverInvalidReply();
     if (!isAiError(err)) throw err;
     const { code } = err;
     // `llm` fica null quando NENHUM degrau da cadeia respondeu — o erro é da
@@ -409,6 +451,13 @@ export async function runAgentTurn(input: {
   // substituir tokens; ausentes somem em vez de chegar como {{nome}}.
   const latestVariableValues = await loadConversationVariables(tenantId, conversationId).catch(() => variableValues);
   const sanitizedReply = sanitizeUnresolvedPlaceholders(finalReply, latestVariableValues);
+  if (hasToolMarkup(sanitizedReply) || (retried && !sanitizedReply.trim())
+    || (recoveringSchedule && !ctx.rescheduleConfirmed)) return handOverInvalidReply();
+  if (!input.dryRunScheduling && toolsUsed.includes("reschedule_meeting") && !ctx.rescheduleConfirmed) {
+    // Uma nova proposta de horário ainda não conclui a troca. O worker
+    // respeita needsHuman e não dispara a esteira genérica nessa situação.
+    return handOverInvalidReply();
+  }
   if (sanitizedReply !== finalReply.trim()) {
     console.warn("[orchestrator] variável de template removida da resposta da IA");
   }

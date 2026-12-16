@@ -240,6 +240,12 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
   if (name === "list_appointments") return leadAppointmentsContext(ctx, cfg);
   if (name === "list_available_slots") {
     if (typeof args.date !== "string") return "Informe a data em AAAA-MM-DD.";
+    const date = args.date.trim();
+    const noon = parseLocalDateTime(date, "12:00", cfg.timezone);
+    const today = dayKeyInZone(new Date(), cfg.timezone);
+    if (!noon || dayKeyInZone(noon, cfg.timezone) !== date || date < today) {
+      return `Data inválida ou passada. Hoje é ${today}. Confira o ano e consulte novamente antes de oferecer horários.`;
+    }
     // Lead de campanha com agenda restrita: só as vagas da campanha.
     if (ctx.campaign === undefined) ctx.campaign = await findLeadCampaign(ctx.tenantId, ctx.leadId);
     if (ctx.campaign && restrictsSchedule(ctx.campaign.rules)) {
@@ -276,12 +282,13 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
 
   const startsAt = typeof args.date === "string" && typeof args.time === "string"
     ? parseLocalDateTime(args.date, args.time, cfg.timezone) : null;
-  if (!startsAt) return "Nova data/hora inválida. O horário original continua reservado.";
+  if (!startsAt || dayKeyInZone(startsAt, cfg.timezone) !== String(args.date).trim()) return "Nova data/hora inválida. O horário original continua reservado.";
   if (startsAt.getTime() === appointment.startsAt.getTime()) {
     if (!appointment.clinicorpAppointmentId && await clinicorpConfirmationPending(ctx.tenantId)) {
       ctx.replyOverride = `A reserva para ${previous} ainda precisa ser conferida na agenda da clínica antes da confirmação. Não fiz outra reserva.`;
       return ctx.replyOverride;
     }
+    ctx.rescheduleConfirmed = previous;
     return `A consulta já está marcada para ${previous}. Nenhuma alteração necessária.`;
   }
   if (startsAt.getTime() < Date.now() + cfg.minNoticeHours * 3_600_000) return "O novo horário já passou ou não respeita a antecedência mínima. O horário original continua reservado.";
@@ -316,10 +323,14 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
   }
   if (result.status === "unavailable") return "A consulta mudou ou não está mais disponível. Consulte os agendamentos novamente antes de confirmar qualquer alteração.";
   const when = formatInZone(startsAt, cfg.timezone);
-  if (result.status === "unchanged") return `A consulta já está marcada para ${when}. Nenhuma alteração necessária.`;
+  if (result.status === "unchanged") {
+    ctx.rescheduleConfirmed = when;
+    return `A consulta já está marcada para ${when}. Nenhuma alteração necessária.`;
+  }
   if (result.status === "rescheduled" && result.clinicorpSync.status === "failed") {
     ctx.replyOverride = `Ainda não consegui confirmar a mudança da sua consulta para ${when} na agenda da clínica. A reserva precisa ser conferida pela equipe antes da confirmação.`;
     return ctx.replyOverride;
   }
+  ctx.rescheduleConfirmed = when;
   return `Consulta reagendada para ${when}${cfg.location ? ` (${cfg.location})` : ""}. O horário anterior foi liberado e permanece na data original no histórico do Fechai como remarcado, com a nova data.`;
 }

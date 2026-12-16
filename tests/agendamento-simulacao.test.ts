@@ -177,7 +177,9 @@ describe("fluxo real (sem dryRun) segue igual", () => {
   });
 
   it("reschedule_meeting reagenda de verdade", async () => {
-    const out = await reschedule(real());
+    const ctx = real();
+    const out = await reschedule(ctx);
+    expect(ctx.rescheduleConfirmed).toBeTruthy();
     expect(out).not.toContain("Simulação");
     expect(out).toContain("reagendada");
     expect(db.appointmentReschedule.create).toHaveBeenCalledOnce();

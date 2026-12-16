@@ -254,6 +254,10 @@ describe("esteira (regra pura)", () => {
     expect(nextFollowUp({ ...conversation(), lastMessage: { role: "user", createdAt: ago(119) } }, ESTEIRA)).toBeNull();
   });
 
+  it("remarcação encaminhada à equipe não dispara follow-up de silêncio", () => {
+    expect(nextFollowUp(silent({ needsHuman: true }), ESTEIRA)).toBeNull();
+  });
+
   it("humano assumiu a conversa manualmente: esteira não fala por cima", () => {
     expect(nextFollowUp(silent({ agentPaused: true }), ESTEIRA)).toBeNull();
   });

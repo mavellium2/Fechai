@@ -158,6 +158,58 @@ describe("nenhum provedor de IA disponível", () => {
 describe("turno com várias rodadas de ferramenta", () => {
   const step = (id: string) => ({ model: { provider: "fake", id }, credentialId: null, credentialLabel: null });
   const toolCall = (id: string) => ({ content: "", toolCalls: [{ id, name: "list_available_slots", arguments: {} }], usage: {} });
+  const text = (content: string) => ({ content, toolCalls: [], usage: {} });
+  const leak = text('<｜｜DSML｜｜calls><｜｜DSML｜｜invoke name="list_available_slots"><｜｜DSML｜｜parameter name="date">2026-02-02');
+
+  it("não confirma a remarcação do print sem prova da agenda e suspende a esteira", async () => {
+    chain.steps = [step("principal")];
+    chain.configured = true;
+    chain.replies = [leak, text("Remarcado para 06/01 às 15h!")];
+    const r = await turno();
+    expect(chain.calls).toHaveLength(2);
+    expect(r.reply).toContain("equipe");
+    expect(r.toolsUsed).toEqual([]);
+    expect(JSON.stringify(conversation.appendMessage.mock.calls)).not.toMatch(/DSML|Remarcado/);
+    expect(db.conversation.update).toHaveBeenCalledWith({ where: { tenantId: "tenant-1", id: "conversa-1" }, data: { needsHuman: true } });
+  });
+
+  it("recupera texto comum sem mostrar a chamada interna", async () => {
+    chain.steps = [step("principal")];
+    chain.configured = true;
+    chain.replies = [text("<tool_call>interno</tool_call>"), text("Como posso ajudar?")];
+    expect((await turno()).reply).toBe("Como posso ajudar?");
+    expect(chain.calls).toHaveLength(2);
+  });
+
+  it("interrompe após uma única repetição de DSML", async () => {
+    chain.steps = [step("principal")];
+    chain.configured = true;
+    chain.replies = [leak, leak];
+    expect((await turno()).reply).toContain("equipe");
+    expect(chain.calls).toHaveLength(2);
+  });
+
+  it("bloqueia marcação também na resposta final forçada", async () => {
+    chain.steps = [step("principal")];
+    chain.configured = true;
+    chain.replies = [toolCall("1"), toolCall("2"), toolCall("3"), leak];
+    expect((await turno()).reply).toContain("equipe");
+  });
+
+  it.each(["2026-02-02", "2027-02-30"])("rejeita %s antes de consultar vagas", async date => {
+    const { runSchedulingTool } = await import("@/modules/agent-engine/scheduling-tools");
+    const { parseScheduleConfig } = await import("@/modules/scheduling/config");
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-16T11:40:00Z"));
+      const result = await runSchedulingTool("list_available_slots", {
+        tenantId: "tenant-1", conversationId: "conversa-1", leadId: "lead-1", agentId: null,
+      }, { date }, parseScheduleConfig({}));
+      expect(result).toContain("Data inválida ou passada");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("segue no mesmo modelo que está respondendo", async () => {
     chain.steps = [step("principal")];

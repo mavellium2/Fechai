@@ -41,6 +41,8 @@ export type ToolContext = {
   agentId: string | null;
   /** Resposta de segurança: encerra o turno sem deixar a IA confirmar uma falha. */
   replyOverride?: string;
+  /** Só a agenda pode confirmar que a troca foi concluída. */
+  rescheduleConfirmed?: string;
   /**
    * Simulação (chat de teste, futura rota MCP): as ferramentas de agenda fazem
    * toda leitura e validação (expediente, antecedência, conflito, horário
