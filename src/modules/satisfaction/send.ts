@@ -4,6 +4,7 @@ import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { agentRepliesOn, channelProvider, findWhatsappChannel } from "@/modules/whatsapp/instances";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import { RATING_ROWS, numberedPrompt, type SurveySettings } from "./settings";
+import { QrSendBlocked } from "@/modules/whatsapp/qr-limit";
 
 /**
  * Envia a primeira mensagem da pesquisa (a pergunta da nota). Segue a regra de
@@ -100,8 +101,13 @@ export async function sendSurvey(input: {
     } else {
       keyId = await provider.sendMessage(instance.externalId, conv.lead.phone, numberedPrompt(settings.texts.rating));
     }
-  } catch (err) {
-    console.error("[satisfaction] envio sem confirmação", survey.id, err);
+  } catch (error) {
+    if (error instanceof QrSendBlocked) {
+      // Nenhum POST foi iniciado. Libera apenas a reserva desta tentativa.
+      await prisma.satisfactionSurvey.deleteMany({ where: { tenantId, id: survey.id, status: "sending" } });
+      return { status: "waiting", reason: error.message };
+    }
+    console.error("[satisfaction] envio sem confirmação", error);
     await prisma.satisfactionSurvey
       .update({ where: { tenantId, id: survey.id }, data: { status: "unknown" } })
       .catch((e) => console.error("[satisfaction] não foi possível marcar como sem confirmação", survey.id, e));

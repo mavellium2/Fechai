@@ -36,6 +36,7 @@ import { saveChain } from "@/modules/ai/chain";
 import { isEncryptionConfigured } from "@/lib/crypto";
 import { recordAudit, recordChange } from "@/modules/audit/log";
 import { closeWhatsappIncidents } from "@/modules/whatsapp/incidents";
+import { acknowledgeQrIncident } from "@/modules/whatsapp/qr-alerts";
 import { revertAuditLog } from "@/modules/audit/revert";
 import { deleteAuditLog } from "@/modules/audit/delete";
 import { requestContext } from "@/modules/auth/attempts";
@@ -45,6 +46,17 @@ import { setCrmEnabled } from "@/modules/crm/activation";
 
 import { recordUsage } from "@/modules/ai/usage";
 import { buildAgentPackage, createAgentFromPackage } from "@/modules/agent-engine/transfer";
+
+export async function assumeQrIncident(tenantId: string, id: string): Promise<ActionResult> {
+  const session = await requireSuperadmin();
+  if (typeof tenantId !== "string" || typeof id !== "string" || !tenantId || !id) {
+    return { ok: false, error: "Incidente inválido." };
+  }
+  const assumed = await acknowledgeQrIncident(tenantId, id, session.user.id);
+  revalidatePath("/admin/clientes");
+  return assumed ? { ok: true, info: "Você assumiu o incidente." }
+    : { ok: false, error: "Incidente encerrado ou já assumido." };
+}
 
 export type AdminAgentCopyResult = {
   ok: boolean;

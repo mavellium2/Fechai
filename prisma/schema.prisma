@@ -1279,6 +1279,10 @@ model WhatsappInstance {
   provider     String  @default("evolution")
   /// Evolution: nome da instância. Meta: Phone Number ID.
   externalId   String?
+  /// Último aparelho do QR e sinal de queda do webhook, sem guardar o payload.
+  qrPhone      String?
+  qrCloseKind  String?
+  qrCloseAt    DateTime?
   /// O agente responde (e faz follow-up) quem escreve para ESTE número.
   /// Desligado, a Meta só faz Disparos e não importa conversas (exceto pedido
   /// de parar por botão); o QR ainda registra mensagens para a equipe.
@@ -1351,10 +1355,6 @@ model UserUnit {
   @@index([tenantId])
 }
 
-/// Queda comprovada de uma conexão do WhatsApp, aberta e fechada pelo monitor
-/// de saúde (`modules/whatsapp/incidents.ts`). Base da "disponibilidade do
-/// agente" no relatório mensal. Só o que o provedor confirmou: silêncio
-/// suspeito não vira incidente. `endedAt` null = ainda fora do ar.
 model WhatsappHistoryRecovery {
   id          String                        @id @default(cuid())
   tenantId    String
@@ -1388,15 +1388,26 @@ model WhatsappHistoryRecoveryItem {
   @@id([recoveryId, sourceId])
 }
 
+/// Queda confirmada pelo monitor. O reconhecimento interrompe o escalonamento.
+/// Só endedAt encerra a indisponibilidade no relatório mensal.
 model WhatsappIncident {
-  id        String    @id @default(cuid())
-  tenantId  String
-  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  provider  String // evolution | meta
-  kind      String // desconectado | sumiu
-  startedAt DateTime
-  endedAt   DateTime?
-  createdAt DateTime  @default(now())
+  id                 String    @id @default(cuid())
+  tenantId           String
+  tenant             Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider           String // evolution | meta
+  kind               String // desconectado | sumiu | logout | banido
+  instanceId         String? // nulo nos registros anteriores ao monitor por linha
+  qrPhone            String?
+  acknowledgedAt     DateTime?
+  acknowledgedBy     String?
+  alertClaimedAt     DateTime?
+  channelAlertAt     DateTime?
+  emailAlertAt       DateTime?
+  channelEscalatedAt DateTime?
+  emailEscalatedAt   DateTime?
+  startedAt          DateTime
+  endedAt            DateTime?
+  createdAt          DateTime  @default(now())
 
   @@index([tenantId, startedAt])
   @@index([tenantId, provider, endedAt])

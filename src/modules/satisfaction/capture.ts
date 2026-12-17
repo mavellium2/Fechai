@@ -26,7 +26,7 @@ export type SurveyReplyInput = {
   phone: string;
   /** Instância e provedor do PRÓPRIO webhook: a resposta sai pelo número em que o contato escreveu. */
   externalId: string;
-  provider: Pick<WhatsAppProvider, "sendMessage">;
+  provider: Pick<WhatsAppProvider, "sendMessage" | "reply">;
   /** Texto da mensagem (transcrição, no áudio). */
   text: string;
   /** Id da opção escolhida na lista da Meta. */

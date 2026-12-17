@@ -18,6 +18,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { loadClientSummaries } from "@/modules/client-profile/summary-service";
 import { TenantRow } from "./TenantRow";
 import { AccountsToolbar } from "./AccountsToolbar";
+import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
+import { qrIncidentLabel } from "@/modules/whatsapp/qr-alerts";
+import { AssumeQrIncident } from "./AssumeQrIncident";
 
 // "Ação" é só o "Ver como": a edição fica na ficha do cliente.
 const COLUMNS = [
@@ -44,6 +48,13 @@ export default async function ContasPage({
   }>;
 }) {
   await requireSuperadmin();
+  const incidents = await systemScope("plantão QR de todas as contas", () => prisma.whatsappIncident.findMany({
+    where: { provider: "evolution", endedAt: null, instanceId: { not: null },
+      tenant: { status: "active", evolutionWhatsappEnabled: true } },
+    select: { id: true, tenantId: true, tenant: { select: { name: true } }, qrPhone: true,
+      instanceId: true, kind: true, startedAt: true, acknowledgedAt: true },
+    orderBy: { startedAt: "asc" },
+  }));
   const sp = await searchParams;
   const q = sp.q;
 
@@ -105,6 +116,21 @@ export default async function ContasPage({
         }
       />
 
+      {incidents.length > 0 && (
+        <section className="space-y-3 rounded-surface border border-signal/40 p-4">
+          <h2 className="font-medium">WhatsApp por QR fora do ar</h2>
+          {incidents.map((incident) => (
+            <div key={incident.id} id={`qr-${incident.id}`} className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm">
+              <div>
+                <p>{incident.tenant.name} · {incident.qrPhone ? "+" + incident.qrPhone : "Linha " + incident.instanceId}</p>
+                <p className="text-white/70">{qrIncidentLabel(incident.kind)} · desde {incident.startedAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} BRT</p>
+              </div>
+              {incident.acknowledgedAt ? <span>Em atendimento</span>
+                : <AssumeQrIncident tenantId={incident.tenantId} id={incident.id} />}
+            </div>
+          ))}
+        </section>
+      )}
       {/*
         Busca e "Novo cliente" na mesma linha: são as duas ações da tela, e o
         botão sozinho acima empurrava a tabela para baixo sem motivo. O card de

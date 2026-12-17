@@ -2,6 +2,7 @@ import { blockReminder, claimReminder, finishReminder, reminderAlreadyHandled, r
 import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../src/lib/prisma";
+import { QrSendBlocked } from "../../src/modules/whatsapp/qr-limit";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
 import { findWhatsappChannel } from "../../src/modules/whatsapp/instances";
 import {
@@ -527,8 +528,12 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
               sentProvider = instance.provider;
             }
           }
-        } catch (err) {
-          console.error("[lembrete] envio não confirmado", appt.id, err);
+        } catch (error) {
+          if (error instanceof QrSendBlocked) {
+            await finishReminder(claim, "blocked", { provider: instance.provider, reason: error.message });
+            continue;
+          }
+          console.error("[lembrete] envio não confirmado", error);
           await finishReminder(claim, "unknown", { provider: instance.provider, reason: "O WhatsApp não confirmou o envio. Confira antes de tentar novamente." });
         }
       }

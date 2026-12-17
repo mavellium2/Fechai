@@ -3,7 +3,7 @@
 ## O que faz
 
 Conecta o número de WhatsApp do tenant e troca mensagens atrás de uma interface
-que isola o provedor. Uma conta tem até **uma conexão por provedor**:
+que isola o provedor. Cada unidade da conta tem até **uma conexão por provedor**:
 **Evolution API self-hosted** (QR code) e **WhatsApp Cloud API oficial da Meta**,
 e com a Meta liberada as duas ficam de pé **ao mesmo tempo**. No mesmo número,
 o QR recebe o atendimento e a Meta deve ficar **somente para Disparos**
@@ -474,6 +474,16 @@ falso ou desfazer decisão de gente:
 - **Meta de conta sem a liberação do admin não é consultada.**
 - **QR desligado pelo admin não é consultado, religado nem avisado.** Ver a seção
   abaixo.
+
+## Contingência do QR
+
+O [plano do plantão](../../../docs/CONTINGENCIA-WHATSAPP.md) reúne preparação, prazos, variáveis e ensaio.
+
+- `qr-disconnect.ts` normaliza os sinais de sessão. O webhook autenticado `connection.update` grava o motivo e a hora em `WhatsappInstance`. O monitor confirma a queda em `connectionState`, usa o sinal recente ou os detalhes de `fetchInstances` da mesma linha e preserva o telefone conhecido quando a instância desaparece. O motivo de uma sessão fechada há mais de cinco minutos perde validade. HTTP 401/403 da API deixa o diagnóstico indeterminado.
+- `WhatsappIncident.kind` distingue `banido` (403 da sessão ou sinal explícito, conferir no aparelho), `logout` (401 ou sessão removida), `sumiu` (404 sem motivo específico) e `desconectado`. Na transição do QR, a atualização condicional de `connected` e a abertura do incidente compartilham uma transação. A volta de outra unidade não encerra essa queda.
+- `qr-alerts.ts` reserva o aviso por um minuto e registra o aceite de cada destino separadamente. A fila repete o que falhou enquanto a queda continua sem reconhecimento. Após 30 minutos passa aos destinos de escalonamento. O cooldown do cliente não interfere. O aceite externo e a gravação local são operações distintas. Uma falha entre elas pode repetir um aviso.
+- `qr-limit.ts` reserva uma tentativa por telefone pareado antes do POST da Evolution. O script Lua usa o relógio do Redis, chave derivada do telefone e janelas móveis. Não identificar o aparelho ou perder o Redis bloqueia a iniciativa. Lembretes barrados antes do POST ficam `blocked`. Falhas ambíguas após o POST mantêm a regra de `unknown`.
+- Os métodos normais do adapter incluem a cota para follow-up, lembrete, convite de satisfação, avisos, documentos e envio manual sem prova de entrada. Use `provider.reply` somente para responder a uma entrada do contato, inclusive áudio, mídia da resposta, pesquisa, pedido de parada ou pergunta pendente. A resposta manual exige prova do remetente e da instância para a isenção. A Meta mantém seu próprio fluxo.
 
 ### QR desligado pelo admin (`Tenant.evolutionWhatsappEnabled`)
 

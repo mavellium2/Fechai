@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/modules/whatsapp/qr-limit", () => ({ reserveQrSend: vi.fn() }));
 
 /**
  * Testes da regra "transferiu para humano → aviso no grupo interno".
@@ -598,6 +599,7 @@ describe("Simulação de lead prioritário: tool → aviso Evolution", () => {
     vi.stubEnv("EVOLUTION_API_URL", "https://evolution.test");
     vi.stubEnv("EVOLUTION_API_KEY", "teste");
     const evolution = new EvolutionProvider();
+    vi.spyOn(evolution, "getConnectedPhone").mockResolvedValue("5511000000000");
     provider.sendGroupMessage.mockImplementation((...args) => evolution.sendGroupMessage(...args));
     provider.isConfigured.mockReturnValue(true);
     db.conversation.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });

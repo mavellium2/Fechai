@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { processIncomingWhatsapp } from "@/modules/whatsapp/process-incoming";
 import { recordBroadcastResponse } from "@/modules/broadcasts/outcomes";
+import { qrConnectionSignal } from "@/modules/whatsapp/qr-disconnect";
 
 /** Webhook exclusivo da Evolution. A Cloud API oficial usa `/meta/[tenantId]`. */
 const SECRET_HEADER = "x-webhook-secret";
@@ -32,6 +33,19 @@ export async function POST(req: Request) {
   }
 
   const payload = await req.json().catch(() => null);
+  const signal = qrConnectionSignal(payload);
+  if (signal) {
+    const instance = await instanceTenant(signal.externalId);
+    if (instance) await prisma.whatsappInstance.updateMany({
+      where: {
+        tenantId: instance.tenantId, provider: "evolution", externalId: signal.externalId,
+        tenant: { status: "active", evolutionWhatsappEnabled: true },
+        OR: [{ qrCloseAt: null }, { qrCloseAt: { lt: signal.data.qrCloseAt } }],
+      },
+      data: signal.data,
+    });
+    return NextResponse.json({ ok: true });
+  }
   const receipts = parseEvolutionReminderReceipts(payload);
   for (const receipt of receipts) {
     const instance = await instanceTenant(receipt.instanceExternalId);

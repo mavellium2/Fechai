@@ -1,5 +1,14 @@
 # WhatsApp — Histórico
 
+### 2026-12-17 — Contingência do QR
+
+- O monitor identifica a causa por linha, avisa o plantão por canal interno e e-mail e escalona após 30 minutos sem reconhecimento. O superadmin assume em Clientes. [Plano e ensaio](../../CONTINGENCIA-WHATSAPP.md)
+- A Evolution passou a limitar as iniciativas por aparelho em janelas de 60 segundos e 24 horas. As respostas ao contato usam um caminho separado. [Contrato](../../../src/modules/whatsapp/README.md#contingência-do-qr)
+
+### 2026-12-11 — Preferências após eliminação
+
+- A eliminação preserva o pedido de não receber contato com uma marca por conta. O webhook, a importação de histórico e os envios verificam também as variantes com e sem o nono dígito. [Regras da lista de bloqueio](../../../src/modules/whatsapp/README.md)
+
 ### 2026-11-24 — Remetente do grupo e `#vincular`
 
 - O parser da Evolution informa quem escreveu no grupo (`groupSender`, número e LID) e o LID de conversas privadas (`contactLid`).

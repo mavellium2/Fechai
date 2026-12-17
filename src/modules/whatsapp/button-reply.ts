@@ -20,7 +20,7 @@ export async function handleBlockButton(input: {
   conversationId: string;
   phone: string;
   externalId: string;
-  provider: Pick<WhatsAppProvider, "sendMessage">;
+  provider: Pick<WhatsAppProvider, "sendMessage" | "reply">;
   text: string;
   messageKeyId?: string;
 }): Promise<{ handled: boolean }> {
@@ -32,7 +32,7 @@ export async function handleBlockButton(input: {
     if (!marked.count) return { handled: false };
     await appendMessage(input.conversationId, "user", input.text, undefined, input.messageKeyId);
     try {
-      const id = await input.provider.sendMessage(input.externalId, input.phone, CONFIRMATION);
+      const id = await (input.provider.reply ?? input.provider).sendMessage(input.externalId, input.phone, CONFIRMATION);
       await appendMessage(input.conversationId, "assistant", CONFIRMATION, "human", id ?? undefined);
     } catch (err) {
       // O pedido já está registrado; a confirmação é cortesia.

@@ -66,11 +66,12 @@ export async function sendAgentReply(input: {
     incomingWasAudio: input.incomingWasAudio,
   });
 
+  const reply = input.provider.reply ?? input.provider;
   let keyId: string | null = null;
   let sentAudio = false;
   if (spoken.spoken) {
     try {
-      keyId = await input.provider.sendAudio(input.externalId, input.phone, {
+      keyId = await reply.sendAudio(input.externalId, input.phone, {
         base64: spoken.audio.toString("base64"),
         mime: spoken.mime,
       });
@@ -80,7 +81,7 @@ export async function sendAgentReply(input: {
     }
   }
   if (!sentAudio) {
-    keyId = await input.provider.sendMessage(input.externalId, input.phone, text);
+    keyId = await reply.sendMessage(input.externalId, input.phone, text);
   }
 
   const audioUrl = sentAudio && spoken.spoken
@@ -114,11 +115,12 @@ async function sendCampaignMedia(input: {
   provider: WhatsAppProvider;
   media?: { assetId: string; url: string; kind: string; name: string; mime: string }[];
 }): Promise<void> {
-  if (!input.media?.length || !input.provider.sendMediaUrl) return;
+  const reply = input.provider.reply ?? input.provider;
+  if (!input.media?.length || !reply.sendMediaUrl) return;
   for (const item of input.media) {
     if (!MEDIA_KINDS.has(item.kind)) continue;
     try {
-      await input.provider.sendMediaUrl(input.externalId, input.phone, {
+      await reply.sendMediaUrl(input.externalId, input.phone, {
         url: item.url,
         kind: item.kind as "image" | "video" | "pdf" | "audio",
         fileName: item.name,

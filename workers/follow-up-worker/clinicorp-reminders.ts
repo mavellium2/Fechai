@@ -4,6 +4,7 @@ import { activePause, pausedDue, reminderPausedBy, type ReminderPause } from "..
 import { overrideSuppressesReminder } from "../../src/modules/campaign-override/agent";
 import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
 import { prisma } from "../../src/lib/prisma";
+import { QrSendBlocked } from "../../src/modules/whatsapp/qr-limit";
 import {
   CLINICORP_UNNAMED_PATIENT,
   listClinicorpAgendas,
@@ -335,7 +336,11 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   try {
     messageId = channel.kind === "evolution" ? await channel.provider.sendMessage(channel.externalId, known?.phone ?? phone, text)
       : await channel.connection.provider.sendBroadcastTemplate(phone, channel.template, parameters!);
-  } catch {
+  } catch (error) {
+    if (error instanceof QrSendBlocked) {
+      await finishReminder(claim, "blocked", { provider: channel.kind, reason: error.message });
+      return { sent: false, reason: "limit" };
+    }
     await finishReminder(claim, "unknown", { provider: channel.kind, reason: "O WhatsApp não confirmou o envio. Confira antes de tentar novamente." });
     return { sent: false, reason: "unknown" };
   }
