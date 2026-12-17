@@ -1,0 +1,143 @@
+.panel {
+  --accent: var(--tenant-accent, #5142ed);
+  --wash: color-mix(in srgb, var(--accent) 7%, var(--tenant-surface));
+  container-type: inline-size;
+  font-size: 14px;
+}
+.row, .header, .inline, .pill, .rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row, .header { flex-wrap: wrap; justify-content: space-between; }
+.card {
+  background: var(--tenant-surface);
+  border: 1px solid var(--tenant-line);
+  border-radius: 20px;
+  box-shadow: 0 8px 28px #37316a09;
+  overflow: hidden;
+  margin: 14px 0 20px;
+}
+.header {
+  background: linear-gradient(110deg, var(--wash), var(--tenant-surface));
+  padding: 22px 26px;
+  gap: 15px;
+  border-bottom: 1px solid var(--tenant-line);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: white;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+}
+.panel .header h3 { margin: 3px 0 0; font-size: 19px; overflow-wrap: anywhere; }
+.panel small, .panel p { color: var(--tenant-muted); font-size: 13px; line-height: 1.5; }
+.panel .header small { color: var(--accent); font-weight: 600; }
+.pill {
+  background: var(--wash);
+  color: var(--accent);
+  border-radius: 30px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+}
+.body { display: grid; padding: 24px 26px; gap: 18px; }
+.fields { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; }
+.fields label { display: grid; gap: 7px; min-width: 0; }
+.panel .fields input { border-radius: 12px; border-color: var(--tenant-line); min-width: 0; }
+.panel .fields input:focus { border-color: var(--accent); }
+.rule { padding: 14px 16px; border-radius: 13px; background: var(--tenant-soft); gap: 13px; }
+.rule strong { display: block; margin-top: 2px; font-weight: 500; }
+.rule svg, .inline > svg { color: var(--accent); flex-shrink: 0; }
+.progress { width: 100%; accent-color: var(--accent); height: 8px; }
+.panel footer button { border-radius: 12px; }
+.panel p[role=alert] { color: var(--color-danger); }
+@container (max-width: 560px) {
+  .body, .header { padding: 16px; }
+  .fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .fields label:first-child { grid-column: 1 / -1; }
+  .header .pill, .panel footer button { width: 100%; justify-content: center; }
+}
+
+.live {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  background: linear-gradient(110deg, var(--wash), var(--tenant-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--tenant-line));
+  border-radius: 16px;
+  box-shadow: 0 6px 20px #37316a0a;
+}
+.live .inline { min-width: 0; flex-wrap: wrap; }
+.live .icon { flex-shrink: 0; }
+.live strong { font-size: 16px; }
+.counter { display: grid; text-align: center; }
+.counter strong { font-size: 24px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.live .progress { display: block; border-radius: 8px; overflow: hidden; }
+.live .progress::-webkit-progress-bar { background: var(--tenant-line); }
+.live .progress::-webkit-progress-value { background: var(--accent); }
+
+/* O chat ocupa o espaço do editor. Só o histórico rola durante o teste. */
+:global(.agent-edit-main):has(.panel[data-recess-chat]) {
+  padding: 16px;
+  overflow: hidden;
+}
+:global(.agent-edit-main):has(.panel[data-recess-chat]) > :global(.agent-edit-heading),
+:global(.agent-persona-form):has(.panel[data-recess-chat]) > aside { display: none; }
+:global(.agent-inline-editor):has(.panel[data-recess-chat]),
+:global(.agent-persona-form):has(.panel[data-recess-chat]),
+.panel[data-recess-chat], .panel[data-recess-chat] .content,
+.panel[data-recess-chat] :global(.sandbox-workspace) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  height: auto;
+}
+.panel[data-recess-chat] {
+  background: var(--tenant-surface);
+  border: 1px solid var(--tenant-line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.panel[data-recess-chat] .live {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--tenant-line);
+  box-shadow: none;
+  padding: 14px 18px;
+  gap: 8px;
+}
+.panel[data-recess-chat] .progress { height: 4px; }
+.panel[data-recess-chat] .icon { width: 38px; height: 38px; border-radius: 12px; }
+.panel[data-recess-chat] .counter strong { font-size: 20px; }
+.panel :global(.sandbox-log) { padding: 16px 20px; gap: 12px; scrollbar-width: thin; }
+.panel :global(.sandbox-log) > * { flex-shrink: 0; margin-block: 0; }
+.panel :global(.sandbox-log) > :global(.sandbox-empty) { margin: auto; padding: 8px 0; }
+.panel :global(.sandbox-empty) h3 { color: var(--tenant-text); margin-bottom: 6px; font-size: 16px; }
+.panel :global(.sandbox-answer) p, .panel :global(.sandbox-user) { color: var(--tenant-text); font-size: 14px; }
+.panel :global(.sandbox-composer) { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+.panel :global(.sandbox-composer) form { flex: 1; min-width: 0; align-items: center; padding: 5px; border-radius: 14px; background: var(--tenant-soft); }
+.panel :global(.sandbox-composer) form:focus-within { border-color: var(--accent); }
+.panel :global(.sandbox-composer) form input:not([type]) { background: transparent; border: 0; padding: 6px 10px; min-height: 36px; font-size: 14px; }
+.panel :global(.sandbox-composer) button { display: grid; place-items: center; margin: 0; width: 36px; height: 36px; flex: none; border-radius: 10px; }
+.panel :global(.sandbox-composer) form button { background: var(--accent); color: white; }
+@container (max-width: 600px) {
+  .panel .live .row > p, .panel .live .icon { display: none; }
+  .panel .live .row > .inline { flex-wrap: nowrap; }
+  .panel .live .row:first-child > .inline { flex: 1; }
+  .panel .live .row:last-child > .inline { flex-wrap: wrap; gap: 5px; }
+  .panel .live .row button { padding: 6px 8px; font-size: 12px; }
+}
+@media(max-width:1023px) {
+  :global(.agent-edit-main):has(.panel[data-recess-chat]) { height: 100%; min-height: 0; padding: 8px; }
+}
+
+@media(max-width:767px) {
+  :global(.agent-body):has(.panel[data-recess-chat]) > :global(.agent-config-nav) { display: none; }
+}

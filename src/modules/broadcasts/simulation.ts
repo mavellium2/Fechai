@@ -41,6 +41,14 @@ const STORE = join(STORE_DIR, "meta-simulada.json");
 
 const SEED: StoredTemplate[] = [
   {
+    id: "sim-recesso",
+    name: "aviso_de_recesso",
+    language: "pt_BR",
+    category: "UTILITY",
+    createdAt: 0,
+    components: [{ type: "BODY", text: "Estamos em recesso. Voltamos em {{1}}. Obrigado pela compreensão!" }],
+  },
+  {
     id: "sim-boas-vindas",
     name: "boas_vindas_avaliacao",
     language: "pt_BR",

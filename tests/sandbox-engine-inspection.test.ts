@@ -26,10 +26,22 @@ it("aplica o calendário local e os limites do recesso na data simulada", async 
       canceled: false, message: "", instructions: "Anote o pedido", mode: "pause",
     }] } },
   ]);
-  await runAgentTurn({ ...base, simulationDate: "2029-12-26" });
+  await runAgentTurn({ ...base, simulationDate: "2029-12-26", simulationTime: "17:35" });
   await runAgentTurn({ ...base, simulationDate: "2029-12-27" });
-  const [[during, blocked], [after, normal]] = m.complete.mock.calls;
-  expect(during[0].content).toContain("26/12/2029, 09:00");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2029-12-10T15:20:00Z"));
+    await runAgentTurn({ ...base, inspect: false, dryRunScheduling: false });
+  } finally {
+    vi.useRealTimers();
+  }
+  const [[during, blocked], [after, normal], [live, liveTools]] = m.complete.mock.calls;
+  expect(live[0].content).toContain("10/12/2029, 11:20");
+  expect(live[0].content).not.toContain("Simulação de atendimento");
+  expect(live[0].content).not.toContain("Anote o pedido");
+  expect(liveTools).toContainEqual(expect.objectContaining({ name: "schedule_meeting" }));
+  expect(during[0].content).toContain("26/12/2029, 17:35");
+  expect(during[0].content).toContain("Simulação de atendimento");
   expect(during[0].content).toContain("Anote o pedido");
   expect(after[0].content).not.toContain("Anote o pedido");
   expect(blocked).not.toContainEqual(expect.objectContaining({ name: "schedule_meeting" }));

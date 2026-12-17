@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarOff } from "lucide-react";
+import { dayKeyInZone } from "@/modules/scheduling/time";
 import { recessRange, recessStatus, type RecessBook } from "@/modules/agent-engine/recesses";
 import { RecessSettings } from "../RecessSettings";
 import { Ban, Book, Braces, Calendar, Flame, Funnel, Hand, LayoutGrid, List, MessageCircle, Mic, Repeat2, Search, UserRound, Users, Volume2, X, type LucideIcon } from "lucide-react";
@@ -55,7 +56,7 @@ const ACTION_ICONS: Record<ActionKey, LucideIcon> = {
 const ACTION_ORDER: ActionKey[] = ["schedule_meeting", "follow_up", "handoff_human", "disqualify_lead", "register_lead", "mark_hot_lead"];
 
 export function AgentWizard({
-  agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents, recesses, today,
+  agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents, recesses, today: initialDay,
   enabledKeys, planLimit, scheduleConfig, clinicorpConnected, metaReminders = false,
   followUpConfig, handoffConfig, birthdayReminder, listenAudio, speakReplies, stopOnEmoji, voice,
   catalogKey = null, voiceAvailable, speechBlocklist, voiceStyle, voicePrompt,
@@ -106,6 +107,16 @@ export function AgentWizard({
   }).join(" e ") || "Desligados";
   const followUpSteps = (followUpConfig.noReply.enabled ? followUpConfig.noReply.steps.length : 0) + (followUpConfig.declined.enabled ? followUpConfig.declined.steps.length : 0);
   const ruleCount = rules.split(/\r?\n/).filter((line) => line.trim()).length;
+  const [today, setToday] = useState(initialDay);
+  useEffect(() => {
+    const update = () => setToday(dayKeyInZone(new Date(), scheduleConfig.timezone));
+    const timer = window.setInterval(update, 30_000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", update);
+    };
+  }, [scheduleConfig.timezone, initialDay]);
   const periods = recesses?.items ?? [];
   const nextPeriod = periods.find(item => !item.canceled && item.end >= today);
   const periodStatus = nextPeriod ? recessStatus(nextPeriod, today) : "Sem previsão";

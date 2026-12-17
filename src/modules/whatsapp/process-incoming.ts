@@ -442,7 +442,7 @@ export async function processIncomingWhatsapp(
     });
   }
   try {
-    const { reply, status, replyMessageId, media } = await runAgentTurn({
+    const { reply, status, replyMessageId, media, recessTemplate } = await runAgentTurn({
       tenantId,
       conversationId: conversation.id,
       leadId: lead.id,
@@ -464,6 +464,7 @@ export async function processIncomingWhatsapp(
       provider,
       reply,
       replyMessageId,
+      recessTemplate,
       incomingWasAudio: incoming.hasAudio,
       agent,
       media,

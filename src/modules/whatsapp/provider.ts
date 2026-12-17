@@ -77,6 +77,8 @@ export type WhatsAppGroup = {
 };
 
 export interface WhatsAppProvider {
+  listBroadcastTemplates?(): Promise<import("@/modules/broadcasts/template").BroadcastTemplate[]>;
+  sendBroadcastTemplate?(phone: string, template: import("@/modules/broadcasts/template").BroadcastTemplate, parameters: string[]): Promise<string>;
   readonly name: string;
   isConfigured(): boolean;
   /**

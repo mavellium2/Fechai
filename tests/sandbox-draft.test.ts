@@ -11,16 +11,20 @@ beforeEach(() => { vi.clearAllMocks(); mock.agent.mockResolvedValue({ id: "agent
 describe("sandbox com rascunho", () => {
   it("isola o teste datado e reinicia só a conversa daquele dia", async () => {
     const sessionId = crypto.randomUUID();
-    const data = { agentId: "agent-1", sessionId, simulationDate: "2028-02-29" };
-    const phone = `sandbox:agent-1:session:${sessionId}:date:2028-02-29`;
+    const data = { agentId: "agent-1", sessionId, simulationDate: "2028-02-29", simulationTime: "18:45" };
+    const phone = `sandbox:agent-1:session:${sessionId}:date:2028-02-29:time:18:45`;
     expect((await POST(request({ ...data, message: "Oi" }))).status).toBe(200);
     expect(mock.conversation).toHaveBeenCalledWith("tenant-1", phone, "Chat de teste", { isTest: true });
-    expect(mock.turn).toHaveBeenCalledWith(expect.objectContaining({ simulationDate: data.simulationDate, dryRunScheduling: true }));
+    expect(mock.turn).toHaveBeenCalledWith(expect.objectContaining({ simulationDate: data.simulationDate, simulationTime: "18:45", dryRunScheduling: true }));
+    expect((await POST(request({ ...data, simulationCurrentTime: "18:49", message: "E agora?" }))).status).toBe(200);
+    expect(mock.conversation).toHaveBeenLastCalledWith("tenant-1", phone, "Chat de teste", { isTest: true });
+    expect(mock.turn).toHaveBeenLastCalledWith(expect.objectContaining({ simulationTime: "18:49" }));
+    expect((await POST(request({ ...data, simulationCurrentTime: "18:00", message: "Antes" }))).status).toBe(400);
     await DELETE(new Request("http://localhost/api/sandbox?" + new URLSearchParams(data)));
     expect(mock.reset).toHaveBeenCalledWith("tenant-1", phone);
   });
   it("recusa simulação com dia inexistente ou sem sessão isolada", async () => {
-    for (const data of [{ simulationDate: "2027-02-29", sessionId: crypto.randomUUID() }, { simulationDate: "2027-01-02" }]) {
+    for (const data of [{ simulationTime: "12:00", sessionId: crypto.randomUUID() }, { simulationTime: "24:01", simulationDate: "2027-01-02", sessionId: crypto.randomUUID() }, { simulationDate: "2027-02-29", sessionId: crypto.randomUUID() }, { simulationDate: "2027-01-02" }]) {
       expect((await POST(request({ ...data, message: "Oi", agentId: "agent-1" }))).status).toBe(400);
     }
     expect(mock.conversation).not.toHaveBeenCalled();

@@ -75,6 +75,7 @@ export type AgentTurn = {
   status: TurnStatus;
   /** id da mensagem da resposta gravada no histórico — o webhook usa para anexar o key.id do WhatsApp e não duplicar o eco fromMe. */
   replyMessageId?: string;
+  recessTemplate?: import("./recesses").RecessTemplate;
   inspection?: SandboxInspection;
   /** Arquivos da campanha que o agente pediu para enviar depois do texto. */
   media?: NonNullable<ToolContext["outgoingMedia"]>;
@@ -119,6 +120,7 @@ export async function runAgentTurn(input: {
   dryRunScheduling?: boolean;
   /** Dia local do sandbox datado. Não muda os horários gravados nas mensagens. */
   simulationDate?: string;
+  simulationTime?: string;
   /**
    * SÓ DE TESTE (simulação). Troca o prompt do agente por este texto neste turno,
    * sem gravar nada no agente. Usado quando vier preenchido; vazio ou só espaços é
@@ -135,6 +137,7 @@ export async function runAgentTurn(input: {
 }): Promise<AgentTurn> {
   const { tenantId, conversationId, leadId, userMessage } = input;
   // Overrides/inspection are restricted in the engine too, not just at the HTTP boundary.
+  if (input.simulationTime && !input.simulationDate) throw new Error("Sandbox context requires a date");
   if (input.sandboxDraft || input.inspect || input.historyOverride || input.simulationDate) {
     const test = await prisma.conversation.findFirst({ where: { id: conversationId, tenantId, isTest: true, leadId }, select: { id: true } });
     if (!test || !input.dryRunScheduling) throw new Error("Sandbox context required");
@@ -267,7 +270,7 @@ export async function runAgentTurn(input: {
   const scheduleConfig = scheduling?.enabled ? calendar : undefined;
   // Um só "agora" por turno: data de hoje, dia relativo das consultas e a
   // fronteira de dias do histórico precisam concordar entre si.
-  const now = input.simulationDate ? parseLocalDateTime(input.simulationDate, "09:00", calendar.timezone) : new Date();
+  const now = input.simulationDate ? parseLocalDateTime(input.simulationDate, input.simulationTime ?? "09:00", calendar.timezone) : new Date();
   if (!now || (input.simulationDate && dayKeyInZone(now, calendar.timezone) !== input.simulationDate)) {
     throw new Error("Invalid sandbox date");
   }
@@ -321,6 +324,7 @@ export async function runAgentTurn(input: {
     scheduleContext,
     // Depois da agenda geral: a regra da campanha vence o expediente normal.
     campaignContext,
+    input.simulationDate && "Simulação de atendimento. Considere a data e a hora simuladas como o momento atual e responda como responderia ao contato, sem mencionar o teste.",
     recess.prompt,
     appointmentsContext,
     autoReturnContext,
@@ -366,6 +370,7 @@ export async function runAgentTurn(input: {
   const toolsUsed: string[] = [];
 
   let finalReply = "";
+  let recessTemplate: AgentTurn["recessTemplate"];
   async function withRecessNotice(reply: string) {
     const item = recess.current;
     if (!item?.message) return reply;
@@ -380,6 +385,7 @@ export async function runAgentTurn(input: {
       },
       select: { id: true },
     });
+    if (!alreadySent) recessTemplate = item.template;
     const answer = reply.startsWith(prefix) ? reply.slice(prefix.length).trim() : reply;
     if (!answer || answer === item.message) return item.message;
     return alreadySent ? answer : prefix + answer;
@@ -453,7 +459,7 @@ export async function runAgentTurn(input: {
     }
     const reply = await withRecessNotice(err.userMessage);
     const replyMsg = await appendMessage(conversationId, "assistant", reply, "agent");
-    return { reply, toolsUsed, status: "ok", replyMessageId: replyMsg.id };
+    return { reply, toolsUsed, status: "ok", replyMessageId: replyMsg.id, recessTemplate };
   }
 
   // A tool pode ter aprendido um valor neste mesmo turno. Releia antes de
@@ -468,7 +474,7 @@ export async function runAgentTurn(input: {
   if (!input.dryRunScheduling) {
     await moveLeadToStage(tenantId, leadId, "ai", "ai", { reason: "agent_reply", conversationId, key: replyMsg.id, at: replyMsg.createdAt });
   }
-  return { reply: finalReply, toolsUsed, status: "ok", replyMessageId: replyMsg.id,
+  return { reply: finalReply, toolsUsed, status: "ok", replyMessageId: replyMsg.id, recessTemplate,
     ...(ctx.outgoingMedia?.length ? { media: ctx.outgoingMedia } : {}),
     ...(input.inspect ? { inspection: { sources: retrieved?.sources ?? [], searched: retrieved?.searched ?? false, instructions: personaPrompt, tools: toolsUsed } } : {}) };
 }

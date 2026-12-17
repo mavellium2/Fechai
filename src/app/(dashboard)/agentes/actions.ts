@@ -810,6 +810,14 @@ export async function saveAgentRecess(
   if ((book?.revision ?? null) !== revision) return stale;
   const result = changeRecess(book?.items ?? [], id, change, dayKeyInZone(new Date(), schedule.timezone));
   if ("error" in result) return { ok: false, error: result.error };
+  if (change.action === "save" && change.fields.template) {
+    const selected = result.items.find(item => id ? item.id === id : !book?.items.some(old => old.id === item.id))?.template;
+    const catalog = await loadReminderTemplatesAction();
+    if (!catalog.ok) return catalog;
+    if (!selected || !catalog.templates.some(t => !t.mediaFormat && !t.buttons?.length && sameBroadcastTemplate(t, selected))) {
+      return { ok: false, error: "O modelo mudou ou perdeu a aprovação. Recarregue os modelos da Meta." };
+    }
+  }
   const config = { revision: crypto.randomUUID(), items: result.items };
   // A revisão também entra no UPDATE para não perder uma criação simultânea.
   const saved = book

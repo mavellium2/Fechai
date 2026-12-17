@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeRecess, closedForRecess, recessPolicy, recessStatus, type Recess } from "@/modules/agent-engine/recesses";
+import { activeRecessSummary, changeRecess, closedForRecess, recessPolicy, recessStatus, type Recess } from "@/modules/agent-engine/recesses";
 import { dayKeyInZone } from "@/modules/scheduling/time";
 
 const period: Recess = {
@@ -9,6 +9,14 @@ const period: Recess = {
 const today = "2026-12-16";
 
 describe("recessos do agente", () => {
+  it("destaca só o recesso vigente e mostra o retorno após períodos consecutivos", () => {
+    const next = { ...period, start: "2027-01-03", end: "2027-01-05" };
+    expect(activeRecessSummary([period], today)).toBeNull();
+    expect(activeRecessSummary([period], next.start)).toBeNull();
+    expect(activeRecessSummary([{ ...period, canceled: true }], period.start)).toBeNull();
+    expect(activeRecessSummary([period], period.start)?.returnDate).toBe("03/01/2027");
+    expect(activeRecessSummary([period, next], period.end)?.returnDate).toBe("06/01/2027");
+  });
   it("aceita um único dia e mantém cada período no histórico", () => {
     const result = changeRecess([period], null, { action: "save", fields: { ...period, start: today, end: today } }, today);
     if ("error" in result) throw Error(result.error);

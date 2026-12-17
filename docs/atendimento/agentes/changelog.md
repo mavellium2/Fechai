@@ -1,8 +1,24 @@
 # Agentes — Histórico
 
+### 2026-12-17 — Simulação visível na lista
+
+A lista de recessos mostra o teste em andamento com contagem regressiva e ações para retomar ou encerrar.
+
+### 2026-12-17 — Recesso em andamento
+
+A tela destaca a regra vigente e a data de retorno no [painel de recessos](recessos.md).
+
+### 2026-12-17 — Hora da simulação
+
+O [teste de recesso](recessos.md#simular-este-recesso) tem data, hora inicial e final, contagem regressiva e encerramento automático da conversa isolada.
+
+### 2026-12-17 — Modelos no aviso de recesso
+
+[Recessos](recessos.md) permite escolher um modelo aprovado, preencher variáveis fixas e visualizar o texto enviado pelo QR Code.
+
 ### 2026-12-16 — Simulação por data
 
-Em Recessos, o teste usa a data escolhida, com contexto e conversa isolados. Permite conferir a resposta antes da vigência e a retomada após o fim. [Como testar](recessos.md#simular-por-data)
+O teste agora abre diretamente no recesso salvo e restringe as datas ao intervalo escolhido. [Como testar](recessos.md#simular-este-recesso)
 
 ### 2026-12-16 — Recessos por agente
 
