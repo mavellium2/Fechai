@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { sandboxDraftSchema } from "@/modules/agent-engine/sandbox-draft";
+import { isCalendarDate } from "@/modules/scheduling/config";
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import {
@@ -16,11 +17,14 @@ import { runAgentTurn } from "@/modules/agent-engine/orchestrator";
  * Sem agente escolhido, cai no valor legado — é a linha que as contas antigas
  * já têm no banco.
  */
-function sandboxPhone(agentId?: string) {
-  return agentId ? `sandbox:${agentId}` : "sandbox";
+function sandboxPhone(agentId?: string, session?: string, date?: string) {
+  const base = agentId ? `sandbox:${agentId}` : "sandbox";
+  return base + (session ? `:session:${session}` : "") + (date ? `:date:${date}` : "");
 }
 
+const testDay = z.string().refine(day => isCalendarDate(day) && day >= "1000-01-01");
 const schema = z.object({
+  simulationDate: testDay.optional(),
   message: z.string().trim().min(1).max(4000),
   agentId: z.string().trim().min(1).optional(),
   sessionId: z.string().uuid().optional(),
@@ -46,8 +50,8 @@ async function ownedAgentId(tenantId: string, agentId?: string) {
 export async function POST(req: Request) {
   const { tenantId } = await requirePermission("agentes:configurar");
   const parsed = schema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Mensagem vazia" }, { status: 400 });
+  if (!parsed.success || (parsed.data.simulationDate && (!parsed.data.agentId || !parsed.data.sessionId))) {
+    return NextResponse.json({ error: "Confira a mensagem e os dados do teste." }, { status: 400 });
   }
 
   const agentId = await ownedAgentId(tenantId, parsed.data.agentId);
@@ -58,7 +62,7 @@ export async function POST(req: Request) {
   }
   const { lead, conversation } = await getOrCreateConversation(
     tenantId,
-    parsed.data.compare ? `sandbox:${agentId}:comparison:${randomUUID()}` : parsed.data.sessionId ? `${sandboxPhone(agentId)}:session:${parsed.data.sessionId}` : sandboxPhone(agentId),
+    parsed.data.compare ? `sandbox:${agentId}:comparison:${randomUUID()}` : sandboxPhone(agentId, parsed.data.sessionId, parsed.data.simulationDate),
     "Chat de teste",
     { isTest: true },
   );
@@ -79,6 +83,7 @@ export async function POST(req: Request) {
     skipEnabledCheck: true,
     // Teste não pode ocupar a agenda real nem espelhar no Clinicorp/Google/iCloud.
     dryRunScheduling: true,
+    simulationDate: parsed.data.simulationDate,
     inspect: true,
     ...(parsed.data.draft ? { sandboxDraft: parsed.data.draft } : {}),
     ...(parsed.data.compare ? { historyOverride: parsed.data.history ?? [] } : {}),
@@ -105,6 +110,10 @@ export async function DELETE(req: Request) {
   if (new URL(req.url).searchParams.has("agentId") && !agentId) return NextResponse.json({ error: "Agente não encontrado." }, { status: 404 });
   const session = new URL(req.url).searchParams.get("sessionId");
   if (session && !z.string().uuid().safeParse(session).success) return NextResponse.json({ error: "Teste inválido." }, { status: 400 });
-  await startFreshTestConversation(tenantId, session ? `${sandboxPhone(agentId)}:session:${session}` : sandboxPhone(agentId));
+  const date = new URL(req.url).searchParams.get("simulationDate");
+  if (date !== null && (!testDay.safeParse(date).success || !agentId || !session)) {
+    return NextResponse.json({ error: "Data de teste inválida." }, { status: 400 });
+  }
+  await startFreshTestConversation(tenantId, sandboxPhone(agentId, session ?? undefined, date ?? undefined));
   return NextResponse.json({ ok: true });
 }

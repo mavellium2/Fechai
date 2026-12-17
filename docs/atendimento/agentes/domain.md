@@ -7,6 +7,8 @@
 
 ## Regras
 
+- [Recessos](recessos.md) usam a chave `recesses` em `TenantAction`, com `enabled: false` para preservar a cota de habilidades. As datas e o cancelamento determinam a vigência. O pacote de cópia e exportação do agente exclui essa chave.
+
 - `runAgentTurn` monta persona, histórico e trechos recuperados da base, executa até três rodadas de ferramentas e passa a saída pelo sanitizador.
 - `ACTION_CATALOG` em `actions.ts` define as habilidades. Cada configuração tem leitor tolerante a dados antigos. Agendamento, follow-up e transferência são exemplos.
 - A configuração de transferência pertence a `handoff_human`. `transferToHuman` marca `needsHuman` e, com "Enquanto aguarda humano, a IA: pausa" (`whileWaiting: "pause"`), liga `agentPaused` na mesma escrita. Todo transbordo registra a espera em `HandoffNotice`, mesmo sem grupo. A opção de avisar envia ao grupo interno nome, número, origem, resumo, motivo, o link do card no CRM e a linha de comandos, uma vez por espera, com o QR da conta. No grupo, "assumo" ou 👍 citando o aviso faz a pessoa responsável e "#ia" devolve para a IA (CRM-08, `crm/handoff-group.ts`). [Transbordo](../../../src/modules/agent-engine/README.md#transferir-para-humano-e-o-grupo-do-whatsapp-handoffts)

@@ -6,6 +6,8 @@ import { planOf } from "@/modules/billing/plans";
 import { getAgentOwned, getFollowUpConfig } from "@/modules/agent-engine/agents";
 import { isActionAvailable } from "@/modules/agent-engine/actions";
 import { getScheduleConfig } from "@/modules/scheduling/repository";
+import { dayKeyInZone } from "@/modules/scheduling/time";
+import { recessBook, RECESSES_KEY } from "@/modules/agent-engine/recesses";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import { getClinicorpStatus } from "@/modules/scheduling/clinicorp";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
@@ -30,7 +32,7 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
   // 404 e não "acesso negado": para quem não é dono, o agente não existe.
   if (!agent) notFound();
 
-  const [tenant, documents, tenantActions, agentCount, scheduleConfig, followUpConfig, handoffConfig, calendarFeatures, clinicorp, metaConnection] =
+  const [tenant, documents, tenantActions, agentCount, scheduleConfig, followUpConfig, handoffConfig, calendarFeatures, clinicorp, metaConnection, recesses] =
     await Promise.all([
       prisma.tenant.findUnique({ where: { id: tenantId }, select: { planKey: true, status: true, crmEnabled: true } }),
       prisma.knowledgeDocument.findMany({
@@ -49,6 +51,10 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
       getCalendarFeatures(tenantId),
       getClinicorpStatus(tenantId),
       getBroadcastConnection(tenantId),
+      prisma.tenantAction.findFirst({
+        where: { tenantId, agentId: agent.id, key: RECESSES_KEY },
+        select: { config: true },
+      }),
     ]);
 
   // Habilitado E com credencial salva: é o que decide se vale oferecer "trazer
@@ -93,6 +99,8 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
         enabledKeys={actions.map((a) => a.key)}
         planLimit={planOf(tenant?.planKey).maxActiveActions}
         scheduleConfig={scheduleConfig}
+        recesses={recesses ? recessBook.parse(recesses.config) : null}
+        today={dayKeyInZone(new Date(), scheduleConfig.timezone)}
         clinicorpConnected={clinicorpConnected}
         metaReminders={metaReminders}
         followUpConfig={followUpConfig}

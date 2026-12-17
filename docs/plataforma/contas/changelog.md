@@ -1,5 +1,9 @@
 # Cadastro e onboarding — Histórico
 
+## 2026-12-16 — Envio das opções e conversa por áudio
+
+O botão principal e Enter consideram a seleção da pergunta atual. O chat e o teste aceitam gravação, arquivo de áudio e leitura da resposta. A pessoa revisa a transcrição antes de enviá-la. [Controles](telas.md#configuração-por-conversa-e-áudio) · [Validações](actions.md)
+
 ## 2026-12-15 — Perfil por pessoa e perguntas da clínica
 
 - No primeiro acesso ao painel, cada usuário pode informar função, tempo na função e faixa etária opcional. A função declarada não concede acesso.

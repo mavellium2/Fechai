@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CalendarOff } from "lucide-react";
+import { recessRange, recessStatus, type RecessBook } from "@/modules/agent-engine/recesses";
+import { RecessSettings } from "../RecessSettings";
 import { Ban, Book, Braces, Calendar, Flame, Funnel, Hand, LayoutGrid, List, MessageCircle, Mic, Repeat2, Search, UserRound, Users, Volume2, X, type LucideIcon } from "lucide-react";
 import posthog from "posthog-js";
 import { ACTION_CATALOG, type ActionKey } from "@/modules/agent-engine/actions";
@@ -37,7 +40,7 @@ import { AgentHeader, type HeaderAgent } from "./AgentHeader";
 
 type Doc = { id: string; title: string; status: string; createdAt: Date; fileUrl: string | null; fileName: string | null };
 type BehaviorKey = "listenAudio" | "speakReplies" | "stopOnEmoji";
-type ItemKey = "personalidade" | "regras" | "conhecimento" | "dados" | "crm" | ActionKey | BehaviorKey;
+type ItemKey = "personalidade" | "regras" | "conhecimento" | "dados" | "crm" | "recessos" | ActionKey | BehaviorKey;
 type Tile = {
   key: ItemKey; label: string; caption: string; icon: LucideIcon;
   description: string; facts: [string, string][]; editLabel?: string;
@@ -52,12 +55,13 @@ const ACTION_ICONS: Record<ActionKey, LucideIcon> = {
 const ACTION_ORDER: ActionKey[] = ["schedule_meeting", "follow_up", "handoff_human", "disqualify_lead", "register_lead", "mark_hot_lead"];
 
 export function AgentWizard({
-  agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents,
+  agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents, recesses, today,
   enabledKeys, planLimit, scheduleConfig, clinicorpConnected, metaReminders = false,
   followUpConfig, handoffConfig, birthdayReminder, listenAudio, speakReplies, stopOnEmoji, voice,
   catalogKey = null, voiceAvailable, speechBlocklist, voiceStyle, voicePrompt,
 }: {
   agent: HeaderAgent; canDelete: boolean; canDuplicate: boolean;
+  recesses: RecessBook | null; today: string;
   persona: Partial<PersonaAnswers>; rules: string; variableDefinitions: VariableDefinition[];
   documents: Doc[]; enabledKeys: string[]; planLimit: number; scheduleConfig: ScheduleConfig;
   clinicorpConnected: boolean; metaReminders?: boolean; followUpConfig: FollowUpConfig;
@@ -102,6 +106,9 @@ export function AgentWizard({
   }).join(" e ") || "Desligados";
   const followUpSteps = (followUpConfig.noReply.enabled ? followUpConfig.noReply.steps.length : 0) + (followUpConfig.declined.enabled ? followUpConfig.declined.steps.length : 0);
   const ruleCount = rules.split(/\r?\n/).filter((line) => line.trim()).length;
+  const periods = recesses?.items ?? [];
+  const nextPeriod = periods.find(item => !item.canceled && item.end >= today);
+  const periodStatus = nextPeriod ? recessStatus(nextPeriod, today) : "Sem previsão";
 
   const about: Tile[] = [
     { key: "personalidade", label: "Personalidade", caption: persona.tone || "Definir personalidade", icon: UserRound,
@@ -119,6 +126,11 @@ export function AgentWizard({
       description: "Os dados que ela guarda ao longo da conversa", editLabel: "Editar dados",
       facts: [["Padrão", "Nome, número e endereço"], ["Personalizados", String(variableDefinitions.length)]],
       note: "Os dados são preenchidos com o que o contato informa na conversa." },
+    { key: "recessos", label: "Recessos", caption: nextPeriod ? periodStatus : "Ver períodos", icon: CalendarOff,
+      description: "Defina quando o atendimento muda e como o agente deve responder.",
+      facts: [["Situação", periodStatus], ["Período", nextPeriod ? recessRange(nextPeriod) : "—"],
+        ["Recessos salvos", String(periods.length)], ["Fuso horário", scheduleConfig.timezone]],
+      note: "No dia seguinte ao fim do recesso, o agente volta às configurações habituais." },
   ];
   if (birthdayReminder) {
     about.push({
@@ -203,6 +215,7 @@ export function AgentWizard({
   }
 
   function editorContent() {
+    if (selectedKey === "recessos") return <RecessSettings agentId={agent.id} agentName={persona.agentName || agent.name} book={recesses} today={today} timezone={scheduleConfig.timezone} />;
     if (selectedKey === "personalidade") return <PersonaForm agentId={agent.id} initial={persona} />;
     if (selectedKey === "regras") return <RulesForm agentId={agent.id} initial={rules} />;
     if (selectedKey === "dados") return <VariablesSettings agentId={agent.id} initial={variableDefinitions} />;

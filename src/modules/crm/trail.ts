@@ -42,17 +42,36 @@ export function secondsBetween(from: Date | null | undefined, to: Date | null | 
 
 const ROLE: Record<TrailActor["kind"], string> = { user: "OWNER", system: "SYSTEM", group: "GROUP", phone: "PHONE" };
 
-export async function recordCrmTrail(input: {
+type TrailInput = {
   tenantId: string;
   event: CrmTrailEvent;
   actor: TrailActor;
   leadId: string | null;
   meta: Record<string, MetaValue>;
   at?: Date;
-}): Promise<void> {
+};
+
+export async function recordCrmTrail(input: TrailInput): Promise<void> {
+  await writeTrail(input);
+}
+
+/** A linha da ficha também reserva o aviso antes do envio, mesmo com dois workers. */
+export async function recordUnansweredReminder(input: {
+  tenantId: string; leadId: string; conversationId: string; noticeId: string; hours: number; at: Date;
+}) {
+  const { tenantId, leadId, conversationId, noticeId, hours, at } = input;
+  const id = `unanswered-reminder:${noticeId}`;
+  if (await prisma.auditLog.findFirst({ where: { tenantId, id }, select: { id: true } }).catch(() => null)) return false;
+  return writeTrail({
+    tenantId, leadId, event: "handoff.sla_alerted", actor: { kind: "system" }, at,
+    meta: { level: "unanswered", conversationId, noticeId, hours },
+  }, id);
+}
+
+async function writeTrail(input: TrailInput, id?: string): Promise<boolean> {
   try {
     const def = eventDef(input.event);
-    if (!def) return;
+    if (!def) return false;
     const { actor } = input;
     const userId = actor.kind === "system" ? null : actor.userId;
     const [user, tenant] = await Promise.all([
@@ -61,23 +80,28 @@ export async function recordCrmTrail(input: {
     ]);
     const meta: Record<string, MetaValue> = { ...input.meta };
     if (actor.kind === "group" && !user) meta.actorPhone = maskPhone(actor.phone);
-    await prisma.auditLog.create({
-      data: {
-        tenantId: input.tenantId,
-        tenantName: tenant?.name ?? null,
-        actorId: user?.id ?? null,
-        actorEmail: user?.email ?? null,
-        actorRole: actor.kind === "user" ? user?.role ?? ROLE.user : ROLE[actor.kind],
-        event: input.event,
-        kind: def.kind,
-        targetType: "Lead",
-        targetId: input.leadId,
-        meta: meta as Prisma.InputJsonObject,
-        ...(input.at ? { createdAt: input.at } : {}),
-      },
-    });
-  } catch (error) {
-    console.error("[crm] evento da trilha não gravado", input.event, error);
+    const data = {
+      tenantId: input.tenantId,
+      tenantName: tenant?.name ?? null,
+      actorId: user?.id ?? null,
+      actorEmail: user?.email ?? null,
+      actorRole: actor.kind === "user" ? user?.role ?? ROLE.user : ROLE[actor.kind],
+      event: input.event,
+      kind: def.kind,
+      targetType: "Lead",
+      targetId: input.leadId,
+      meta: meta as Prisma.InputJsonObject,
+      ...(input.at ? { createdAt: input.at } : {}),
+    };
+    if (id) {
+      const saved = await prisma.auditLog.createMany({ data: [{ ...data, id }], skipDuplicates: true });
+      return saved.count === 1;
+    }
+    await prisma.auditLog.create({ data });
+    return true;
+  } catch {
+    console.error("[crm] evento da trilha não gravado", input.event);
+    return false;
   }
 }
 

@@ -108,6 +108,7 @@ function QueueCardView({ card, situation, sla, now, crm, canAttend }: {
         <Link href={`/conversas?id=${card.id}`} prefetch={false} className="block truncate text-sm font-semibold text-ink hover:underline panel:text-white">{card.name}</Link>
         <p className="mt-1 line-clamp-2 text-xs text-neutral [overflow-wrap:anywhere] panel:text-white/60">{card.preview ?? "Sem mensagens"}</p>
       </div>
+      {card.unanswered && <p className="text-xs font-medium">A IA não soube responder. A equipe precisa retornar.</p>}
       {situation === "waiting"
         ? <p className={cn("inline-block rounded-md px-2 py-1 text-xs font-medium", SLA_TONE[crmSlaLevel(minutes, sla)])}>{crmSlaLabel(minutes, sla)}</p>
         : <p className="text-xs font-medium text-ink panel:text-white/80">{attendant}</p>}

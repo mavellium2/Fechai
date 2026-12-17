@@ -11,6 +11,30 @@ vi.mock("@/modules/ai/usage", () => ({ recordUsage: async () => {} }));
 vi.mock("@/modules/ai", () => ({ isAiError: () => false, createProvider: () => ({ provider: "fake", model: "fake", complete: m.complete }), getUsableChain: async () => [{ model: { provider: "fake", id: "fake" }, credentialId: null }], resolveSecret: async () => "test", markCredentialOk: vi.fn(), markCredentialCooldown: vi.fn(), getCooldownMinutes: () => 5 }));
 import { runAgentTurn } from "@/modules/agent-engine/orchestrator";
 const base = { tenantId: "tenant", agentId: "agent", conversationId: "test-conversation", leadId: "test-lead", userMessage: "Sábado?", skipUsageCheck: true, skipEnabledCheck: true, dryRunScheduling: true, inspect: true };
+it("a data simulada só funciona em conversa de teste e em modo de simulação", async () => {
+  const dated = { ...base, inspect: false, simulationDate: "2029-12-22" };
+  db.conversation.findFirst.mockResolvedValueOnce(null);
+  await expect(runAgentTurn(dated)).rejects.toThrow("Sandbox context");
+  await expect(runAgentTurn({ ...dated, dryRunScheduling: false })).rejects.toThrow("Sandbox context");
+  expect(m.append).not.toHaveBeenCalled();
+});
+it("aplica o calendário local e os limites do recesso na data simulada", async () => {
+  db.tenantAction.findMany.mockResolvedValue([
+    { key: "schedule_meeting", enabled: true, config: { timezone: "America/Manaus", recognizeExisting: false } },
+    { key: "recesses", enabled: false, config: { revision: crypto.randomUUID(), items: [{
+      id: crypto.randomUUID(), name: "Férias", start: "2029-12-22", end: "2029-12-26",
+      canceled: false, message: "", instructions: "Anote o pedido", mode: "pause",
+    }] } },
+  ]);
+  await runAgentTurn({ ...base, simulationDate: "2029-12-26" });
+  await runAgentTurn({ ...base, simulationDate: "2029-12-27" });
+  const [[during, blocked], [after, normal]] = m.complete.mock.calls;
+  expect(during[0].content).toContain("26/12/2029, 09:00");
+  expect(during[0].content).toContain("Anote o pedido");
+  expect(after[0].content).not.toContain("Anote o pedido");
+  expect(blocked).not.toContainEqual(expect.objectContaining({ name: "schedule_meeting" }));
+  expect(normal).toContainEqual(expect.objectContaining({ name: "schedule_meeting" }));
+});
 const draft = { documentId: "edited-doc", title: "Horários", content: "Sábado fechado.", baseTitle: "Horários", baseContent: "Sábado aberto." };
 beforeEach(() => { vi.clearAllMocks(); db.conversation.updateMany.mockResolvedValue({ count: 1 }); db.conversation.findFirst.mockResolvedValue({ id: base.conversationId }); db.conversation.findUnique.mockResolvedValue({ agentPaused: false }); db.agent.findFirst.mockResolvedValue({ id: "agent", enabled: true, systemPrompt: "Persona salva", speakReplies: false }); db.tenantAction.findMany.mockResolvedValue([]); m.append.mockResolvedValue({ id: "message" }); m.history.mockResolvedValue([{ role: "user", content: "Sábado?", createdAt: new Date() }]); m.query.mockResolvedValue([1, 0]); m.embed.mockResolvedValue([[1, 0]]); m.search.mockResolvedValue([{ documentId: "other-doc", title: "Endereço", content: "Rua A", distance: 0.8 }]); m.complete.mockResolvedValue({ content: "Sábado fechado", toolCalls: [] }); });
 describe("motor do sandbox", () => {

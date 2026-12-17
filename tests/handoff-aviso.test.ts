@@ -105,7 +105,7 @@ describe("transbordo de teste, ponta a ponta", () => {
   });
 
   it("pergunta sem resposta e regra da campanha ficam registradas com a origem do transbordo", async () => {
-    await runToolHandler("handoff_human", ctx, { reason: "Não soube responder", unanswered: true, question: "Aceita convênio?" });
+    await runToolHandler("handoff_human", { ...ctx }, { reason: "Não soube responder", unanswered: true, question: "Aceita convênio?" });
     expect(db.handoffNotice.create.mock.calls[0][0].data.trigger).toBe("unanswered");
   });
 });
@@ -158,6 +158,15 @@ describe("conta só com a Meta", () => {
 });
 
 describe("transbordo repetido com a espera aberta", () => {
+  it("preserva o motivo de pergunta sem resposta mesmo se o contato já estava na fila", async () => {
+    db.conversation.updateMany.mockResolvedValueOnce({ count: 0 });
+    await runToolHandler("handoff_human", { ...ctx, reportedUnanswered: true }, { reason: "Confirmar com a equipe" });
+    expect(db.handoffNotice.updateMany).toHaveBeenCalledWith({
+      where: { tenantId: TENANT, conversationId: CONVERSA, status: "waiting" },
+      data: { trigger: "unanswered" },
+    });
+    expect(provider.sendGroupMessage).not.toHaveBeenCalled();
+  });
   it("não manda outro aviso ao grupo: só atualiza a espera", async () => {
     db.handoffNotice.findFirst.mockResolvedValue({ id: "aviso-aberto" });
     await runToolHandler("handoff_human", ctx, { reason: "Pediu de novo" });

@@ -1,5 +1,12 @@
 # Agentes — Histórico
 
+### 2026-12-16 — Simulação por data
+
+Em Recessos, o teste usa a data escolhida, com contexto e conversa isolados. Permite conferir a resposta antes da vigência e a retomada após o fim. [Como testar](recessos.md#simular-por-data)
+
+### 2026-12-16 — Recessos por agente
+
+O editor ganhou [Recessos](recessos.md) para programar avisos, orientações temporárias e restrições de agenda sem alterar a configuração habitual. Períodos encerrados e cancelados continuam disponíveis para consulta.
 ### 2026-12-04 — Mensagem de aniversário no CRM
 
 - **Arquivos** `AgentWizard.tsx`, `BirthdayReminderSettings.tsx`, `birthday-actions.ts` e `crm/birthday-config.ts`.

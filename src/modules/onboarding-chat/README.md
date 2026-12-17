@@ -8,6 +8,7 @@ O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SD
 | `../agent-profile/service.ts` | Única porta de escrita da ficha, com trilha em `AgentProfileChange`. |
 | `tools.ts` | Funções que a IA pode chamar, validadas antes de gravar. |
 | `turn.ts` | Um turno: mensagem, IA, funções, eventos da tela. |
+| `composer.ts` | `composeAnswer` reúne as escolhas e o texto. [Conversa por áudio](../../../docs/plataforma/contas/telas.md#configuração-por-conversa-e-áudio) usa o mesmo envio após a revisão. |
 | `session.ts` | Cria ou retoma a conversa e traz as respostas do cadastro. |
 | `clinicorp-import.ts` | Preenche a ficha com o cadastro do Clinicorp conectado no chat. |
 | `source-*.ts` | Preenche a ficha a partir de site, PDF e foto (com trava contra SSRF). |

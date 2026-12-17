@@ -4,7 +4,7 @@ Cria a conta e conduz a primeira configuração do agente do Fechai.
 
 | Aspecto | Onde |
 | --- | --- |
-| Entrada | `/cadastro` e `/onboarding` |
+| Entrada | `/cadastro`, `/onboarding` e [configuração por conversa e áudio](telas.md#configuração-por-conversa-e-áudio) em `/onboarding/conversa` |
 | Acesso | Cadastro público e onboarding para a pessoa dona da conta que usa o produto. |
 | Código | [Provisionamento](../../../src/modules/tenants/provision.ts), [wizard](../../../src/app/onboarding) |
 

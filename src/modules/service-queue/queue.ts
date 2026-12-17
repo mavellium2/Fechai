@@ -18,6 +18,7 @@ export type QueueCard = {
   preview: string | null;
   /** Desde quando espera a equipe; null se não há registro do transbordo. */
   waitingSince: Date | null;
+  unanswered: boolean;
   attendant: { userId: string; name: string } | null;
   lastActivityAt: Date;
   closedAt: Date | null;
@@ -41,7 +42,7 @@ function cardSelect(tenantId: string) {
     id: true, leadId: true, assignedUserId: true, closedAt: true, updatedAt: true, lastInboundAt: true,
     lead: { select: { name: true, phone: true } },
     messages: { where: { role: { in: ["user", "assistant"] } }, orderBy: { createdAt: "desc" }, take: 1, select: { content: true, createdAt: true } },
-    handoffNotices: { where: { tenantId, status: "waiting" }, orderBy: { createdAt: "asc" }, take: 1, select: { createdAt: true } },
+    handoffNotices: { where: { tenantId, status: "waiting" }, orderBy: { createdAt: "asc" }, take: 1, select: { createdAt: true, trigger: true } },
   } satisfies Prisma.ConversationSelect;
 }
 
@@ -77,6 +78,7 @@ export async function loadServiceQueue({ tenantId, unitScope, now = new Date() }
       name: row.lead.name?.trim() || row.lead.phone,
       preview: row.messages[0]?.content ?? null,
       waitingSince: key === "waiting" ? row.handoffNotices[0]?.createdAt ?? null : null,
+      unanswered: key === "waiting" && row.handoffNotices[0]?.trigger === "unanswered",
       attendant: row.assignedUserId ? { userId: row.assignedUserId, name: names.get(row.assignedUserId) ?? "Pessoa da equipe" } : null,
       lastActivityAt: row.messages[0]?.createdAt ?? row.lastInboundAt ?? row.updatedAt,
       closedAt: row.closedAt,

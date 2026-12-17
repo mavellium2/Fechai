@@ -19,8 +19,8 @@ export async function transcribeAudio(base64: string, mime: string): Promise<str
       const text = await transcribeWithGemini(base64, mime);
       if (text) return text;
       errors.push("gemini: transcrição vazia");
-    } catch (err) {
-      errors.push(`gemini: ${err instanceof Error ? err.message : String(err)}`);
+    } catch {
+      errors.push("gemini: transcrição indisponível");
     }
   }
 
@@ -29,8 +29,8 @@ export async function transcribeAudio(base64: string, mime: string): Promise<str
       const text = await transcribeWithGroq(base64, mime);
       if (text) return text;
       errors.push("groq: transcrição vazia");
-    } catch (err) {
-      errors.push(`groq: ${err instanceof Error ? err.message : String(err)}`);
+    } catch {
+      errors.push("groq: transcrição indisponível");
     }
   }
 

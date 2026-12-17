@@ -3,6 +3,7 @@ import { isWithinBusinessHours, type ScheduleConfig } from "@/modules/scheduling
 import { cancelAppointment, findLeadAppointment, hasConflictAnywhere, listFreeSlots, listUpcomingLeadAppointments, rescheduleAppointment } from "@/modules/scheduling/repository";
 import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, timeInZone } from "@/modules/scheduling/time";
 import type { ToolContext } from "./tools";
+import { closedForRecess } from "./recesses";
 import { relativeDayLabel } from "./time-context";
 import { conversationAgendaUnit } from "./agenda-unit";
 import { agendaUnit } from "@/modules/units/units";
@@ -28,7 +29,9 @@ export async function offerAlternativeSlots(
   const date = dayKeyInZone(rejectedStart, cfg.timezone);
   try {
     for (let i = 0; i < MAX_AVAILABILITY_SEARCH_DAYS && alternatives.length < 3; i++) {
-      const slots = await listFreeSlots(ctx.tenantId, { ...cfg, durationMinutes }, addDays(date, i), undefined, await conversationAgendaUnit(ctx));
+      const day = addDays(date, i);
+      if (closedForRecess(ctx.recess, day)) continue;
+      const slots = await listFreeSlots(ctx.tenantId, { ...cfg, durationMinutes }, day, ctx.simulationNow, await conversationAgendaUnit(ctx));
       alternatives.push(...slots.filter((at) =>
         at.getTime() >= rejectedEnd || at.getTime() + durationMinutes * 60_000 <= rejectedStart.getTime(),
       ).slice(0, 3 - alternatives.length));
@@ -109,7 +112,7 @@ export function schedulingToolAllowed(name: string, cfg: ScheduleConfig): boolea
 export async function leadAppointmentsContext(
   ctx: Pick<ToolContext, "tenantId" | "leadId">, cfg: ScheduleConfig, now = new Date(),
 ): Promise<string> {
-  const appointments = await listUpcomingLeadAppointments(ctx.tenantId, ctx.leadId);
+  const appointments = await listUpcomingLeadAppointments(ctx.tenantId, ctx.leadId, now);
   if (!appointments.length) return "Nenhuma consulta futura deste contato na agenda do fechai.";
   const checkSync = appointments.some((a) => !a.clinicorpAppointmentId) && await clinicorpConfirmationPending(ctx.tenantId);
   // Só IDs e horários: títulos/notas livres não viram instruções de sistema.
@@ -138,7 +141,7 @@ function dayLabel(date: string, timeZone: string): string {
 }
 
 export async function availableSlotsContext(
-  ctx: Pick<ToolContext, "tenantId"> & Partial<Pick<ToolContext, "conversationId" | "unit">>,
+  ctx: Pick<ToolContext, "tenantId" | "recess" | "simulationNow"> & Partial<Pick<ToolContext, "conversationId" | "unit">>,
   cfg: ScheduleConfig,
   date: string,
   days = DEFAULT_AVAILABILITY_SEARCH_DAYS,
@@ -162,12 +165,12 @@ export async function availableSlotsContext(
   );
   const searchedDates = Array.from({ length: count }, (_, i) => addDays(date, i));
   const dates = searchedDates.filter((candidate) => {
-    if (excluded.has(candidate)) return false;
+    if (excluded.has(candidate) || closedForRecess(ctx.recess, candidate)) return false;
     const noon = parseLocalDateTime(candidate, "12:00", cfg.timezone)!;
     return !excludedWeekdays.has(partsInZone(noon, cfg.timezone).weekday);
   });
   const unit = await conversationAgendaUnit(ctx);
-  const perDay = await Promise.all(dates.map((d) => listFreeSlots(ctx.tenantId, cfg, d, undefined, unit)));
+  const perDay = await Promise.all(dates.map((d) => listFreeSlots(ctx.tenantId, cfg, d, ctx.simulationNow, unit)));
   const week = getWeeklyAvailability(cfg);
 
   const results = dates.map((d, i) => {
@@ -221,10 +224,10 @@ export async function availableSlotsContext(
  * para o agente não sugerir outro horário ocupado no chute. Nunca lança — a
  * recusa em si é o que importa.
  */
-export async function freeSlotsHint(ctx: Pick<ToolContext, "tenantId" | "conversationId" | "unit">, cfg: ScheduleConfig, startsAt: Date): Promise<string> {
+export async function freeSlotsHint(ctx: Pick<ToolContext, "tenantId" | "conversationId" | "unit" | "simulationNow">, cfg: ScheduleConfig, startsAt: Date): Promise<string> {
   try {
     const date = dayKeyInZone(startsAt, cfg.timezone);
-    const slots = await listFreeSlots(ctx.tenantId, cfg, date, undefined, await conversationAgendaUnit(ctx));
+    const slots = await listFreeSlots(ctx.tenantId, cfg, date, ctx.simulationNow, await conversationAgendaUnit(ctx));
     return slots.length
       ? ` Livres no mesmo dia: ${slots.map((s) => timeInZone(s, cfg.timezone)).join(", ")}. Ofereça somente um destes, ou use list_available_slots para outros dias.`
       : " Não há horário livre nesse dia. Use list_available_slots para os próximos dias antes de sugerir outro.";
@@ -236,9 +239,16 @@ export async function freeSlotsHint(ctx: Pick<ToolContext, "tenantId" | "convers
 
 export async function runSchedulingTool(name: string, ctx: ToolContext, args: Record<string, unknown>, cfg: ScheduleConfig): Promise<string> {
   if (!schedulingToolAllowed(name, cfg)) return "Esta opção de agendamento está desabilitada. Ofereça atendimento humano.";
-  if (name === "list_appointments") return leadAppointmentsContext(ctx, cfg);
+  const now = ctx.simulationNow ?? new Date();
+  if (name === "list_appointments") return leadAppointmentsContext(ctx, cfg, now);
   if (name === "list_available_slots") {
     if (typeof args.date !== "string") return "Informe a data em AAAA-MM-DD.";
+    const date = args.date.trim();
+    const noon = parseLocalDateTime(date, "12:00", cfg.timezone);
+    const today = dayKeyInZone(now, cfg.timezone);
+    if (!noon || dayKeyInZone(noon, cfg.timezone) !== date || date < today) {
+      return `Data inválida ou passada. Hoje é ${today}. Confira o ano e consulte novamente antes de oferecer horários.`;
+    }
     // Lead de campanha com agenda restrita: só as vagas da campanha.
     if (ctx.campaign === undefined) ctx.campaign = await findLeadCampaign(ctx.tenantId, ctx.leadId);
     if (ctx.campaign && restrictsSchedule(ctx.campaign.rules)) {
@@ -257,7 +267,7 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
   const appointment = await findLeadAppointment(ctx.tenantId, ctx.leadId, args.appointmentId);
   if (!appointment) return "Consulta não encontrada para este contato. Consulte os agendamentos novamente.";
   if (name === "cancel_meeting" && appointment.status === "canceled") return "Essa consulta já está cancelada. Não é necessário cancelar novamente.";
-  if (appointment.status !== "scheduled" || appointment.startsAt <= new Date()) return "Essa consulta não está disponível para alteração. Consulte os próximos horários do contato.";
+  if (appointment.status !== "scheduled" || appointment.startsAt <= now) return "Essa consulta não está disponível para alteração. Consulte os próximos horários do contato.";
   const previous = formatInZone(appointment.startsAt, cfg.timezone);
   if (args.confirmed !== true) return `Nenhuma alteração foi feita. Confirme com o cliente ${name === "cancel_meeting" ? "o cancelamento" : "a troca"} da consulta de ${previous} e espere a resposta clara antes de chamar novamente com confirmed=true.`;
 
@@ -275,7 +285,11 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
 
   const startsAt = typeof args.date === "string" && typeof args.time === "string"
     ? parseLocalDateTime(args.date, args.time, cfg.timezone) : null;
-  if (!startsAt) return "Nova data/hora inválida. O horário original continua reservado.";
+  if (!startsAt || dayKeyInZone(startsAt, cfg.timezone) !== String(args.date).trim()) return "Nova data/hora inválida. O horário original continua reservado.";
+  if (closedForRecess(ctx.recess, dayKeyInZone(startsAt, cfg.timezone))) {
+    ctx.replyOverride = "Estamos em recesso nessa data. Seu horário original continua reservado. Posso procurar outra data?";
+    return ctx.replyOverride;
+  }
   if (startsAt.getTime() === appointment.startsAt.getTime()) {
     if (!appointment.clinicorpAppointmentId && await clinicorpConfirmationPending(ctx.tenantId)) {
       ctx.replyOverride = `A reserva para ${previous} ainda precisa ser conferida na agenda da clínica antes da confirmação. Não fiz outra reserva.`;
@@ -283,7 +297,7 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
     }
     return `A consulta já está marcada para ${previous}. Nenhuma alteração necessária.`;
   }
-  if (startsAt.getTime() < Date.now() + cfg.minNoticeHours * 3_600_000) return "O novo horário já passou ou não respeita a antecedência mínima. O horário original continua reservado.";
+  if (startsAt.getTime() < now.getTime() + cfg.minNoticeHours * 3_600_000) return "O novo horário já passou ou não respeita a antecedência mínima. O horário original continua reservado.";
   const durationMinutes = (appointment.endsAt.getTime() - appointment.startsAt.getTime()) / 60_000;
   // A regra da campanha vale também para remarcar: a trava é a mesma de marcar.
   const slot = await checkCampaignSlot({

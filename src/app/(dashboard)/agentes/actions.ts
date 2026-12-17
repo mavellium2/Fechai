@@ -12,7 +12,9 @@ import { applyPersonaAnswers, personaSchema, rulesSchema } from "@/modules/agent
 import { ACTION_BY_KEY, type ActionKey } from "@/modules/agent-engine/actions";
 import { createAgent, getAgentOwned, getAgentUsage, saveFollowUpConfig } from "@/modules/agent-engine/agents";
 import { validateQrRiskConsent, createQrRiskAcceptance } from "@/modules/scheduling/qr-risk-terms";
-import { saveScheduleConfig } from "@/modules/scheduling/repository";
+import { getScheduleConfig, saveScheduleConfig } from "@/modules/scheduling/repository";
+import { dayKeyInZone } from "@/modules/scheduling/time";
+import { changeRecess, recessBook, RECESSES_KEY, type RecessChange } from "@/modules/agent-engine/recesses";
 import { parseWeeklyAvailability, validateWeeklyAvailability, type WeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import {
   MAX_DURATIONS,
@@ -792,6 +794,34 @@ export async function saveRules(_prev: Result | null, formData: FormData): Promi
 }
 
 // ----------------------------------------------------------------- ações
+
+export async function saveAgentRecess(
+  agentId: string, revision: string | null, id: string | null, change: RecessChange,
+): Promise<Result> {
+  const { tenantId, agent } = await requireAgent(agentId);
+  if (!agent || agent.archived) return { ok: false, error: "Agente não encontrado." };
+  const scope = { tenantId, agentId: agent.id, key: RECESSES_KEY };
+  const [row, schedule] = await Promise.all([
+    prisma.tenantAction.findFirst({ where: scope, select: { config: true } }),
+    getScheduleConfig(agent.id, tenantId),
+  ]);
+  const book = row ? recessBook.parse(row.config) : null;
+  const stale = { ok: false, error: "Os recessos mudaram. Atualize a página antes de salvar." };
+  if ((book?.revision ?? null) !== revision) return stale;
+  const result = changeRecess(book?.items ?? [], id, change, dayKeyInZone(new Date(), schedule.timezone));
+  if ("error" in result) return { ok: false, error: result.error };
+  const config = { revision: crypto.randomUUID(), items: result.items };
+  // A revisão também entra no UPDATE para não perder uma criação simultânea.
+  const saved = book
+    ? await prisma.tenantAction.updateMany({
+        where: { ...scope, config: { path: ["revision"], equals: book.revision } },
+        data: { config, enabled: false },
+      })
+    : await prisma.tenantAction.createMany({ data: [{ ...scope, enabled: false, config }], skipDuplicates: true });
+  if (!saved.count) return stale;
+  revalidatePath(`/agentes/${agent.id}`);
+  return { ok: true, info: change.action === "cancel" ? "Recesso cancelado." : "Recesso salvo." };
+}
 
 export async function setActionEnabled(
   agentId: string,

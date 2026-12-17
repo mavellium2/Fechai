@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { TestMessage } from "@/modules/onboarding-chat/test-simulator";
 import type { StageProps } from "./types";
+import { AudioInput } from "../AudioInput";
 
 const SUGGESTIONS = [
   "Quero marcar uma consulta",
@@ -41,6 +42,7 @@ export function TestStage({ profile, onStatus }: StageProps) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState("");
+  const [audioBusy, setAudioBusy] = useState(false);
   const [sending, setSending] = useState("");
   const [handedOff, setHandedOff] = useState(false);
   const [correcting, setCorrecting] = useState<string | null>(null);
@@ -79,7 +81,8 @@ export function TestStage({ profile, onStatus }: StageProps) {
 
   async function send(text: string) {
     const content = text.trim();
-    if (!content || busy) return;
+    if (!content || busy || audioBusy) return;
+    if (content.length > 2000) return setError("A mensagem pode ter até 2.000 caracteres.");
     setBusy("sending");
     setSending(content);
     setDraft("");
@@ -223,25 +226,28 @@ export function TestStage({ profile, onStatus }: StageProps) {
         <div className="space-y-3">
           <div role="group" aria-label="Sugestões de pergunta" className="flex flex-wrap gap-2">
             {retry && (
-              <Button type="button" size="sm" variant="soft" disabled={busy !== null} onClick={() => send(retry)}>Perguntar de novo</Button>
+              <Button type="button" size="sm" variant="soft" disabled={busy !== null || audioBusy} onClick={() => send(retry)}>Perguntar de novo</Button>
             )}
             {messages.length === 0 &&
               SUGGESTIONS.map((suggestion) => (
-                <Button key={suggestion} type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => send(suggestion)}>
+                <Button key={suggestion} type="button" size="sm" variant="outline" disabled={busy !== null || audioBusy} onClick={() => send(suggestion)}>
                   {suggestion}
                 </Button>
               ))}
             {messages.length > 0 && (
-              <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={restart}>
+              <Button type="button" size="sm" variant="ghost" disabled={busy !== null || audioBusy} onClick={restart}>
                 <RotateCcw aria-hidden className="size-4" /> Recomeçar o teste
               </Button>
             )}
           </div>
+          <AudioInput disabled={busy !== null} reply={messages.findLast(message => message.role === "assistant")?.content}
+            onBusy={setAudioBusy} onError={setError}
+            onText={text => setDraft(current => [current.trim(), text].filter(Boolean).join(" "))} />
           <form onSubmit={(e) => { e.preventDefault(); void send(draft); }} className="space-y-1">
             <label htmlFor="teste-mensagem" className="block text-sm font-medium text-ink">Mensagem do paciente</label>
             <div className="flex gap-2">
               <Input id="teste-mensagem" maxLength={2000} autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} />
-              <Button type="submit" disabled={!draft.trim() || busy !== null} aria-label="Enviar como paciente">
+              <Button type="submit" disabled={!draft.trim() || busy !== null || audioBusy} aria-label="Enviar como paciente">
                 <Send aria-hidden className="size-4" />
               </Button>
             </div>
@@ -250,10 +256,10 @@ export function TestStage({ profile, onStatus }: StageProps) {
       )}
 
       <div className="flex flex-wrap gap-2 border-t border-ink/10 pt-4">
-        <Button type="button" variant="cta" disabled={!ready || busy !== null} loading={busy === "conectando"} loadingLabel="Salvando" onClick={() => leave("conectando")}>
+        <Button type="button" variant="cta" disabled={!ready || busy !== null || audioBusy} loading={busy === "conectando"} loadingLabel="Salvando" onClick={() => leave("conectando")}>
           Está bom, conectar o WhatsApp
         </Button>
-        <Button type="button" variant="outline" disabled={busy !== null} loading={busy === "coletando"} loadingLabel="Voltando" onClick={() => leave("coletando")}>
+        <Button type="button" variant="outline" disabled={busy !== null || audioBusy} loading={busy === "coletando"} loadingLabel="Voltando" onClick={() => leave("coletando")}>
           Voltar para ajustar a ficha
         </Button>
       </div>

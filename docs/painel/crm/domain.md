@@ -139,6 +139,12 @@ Adiamento, silêncio, confirmação de presença, falta, desfazer comparecimento
 
 ## Devolução automática para a IA
 
+**Pergunta sem resposta.** Quando a espera tem `trigger: "unanswered"`, o prazo gera um lembrete e a conversa continua com a equipe. Isso vale para `handoff_human` com dúvida e para `report_unanswered` quando transfere. O registro da pergunta sem transferência, sozinho, não abre uma espera. A opção de continuar ou pausar a IA enquanto aguarda segue a configuração do agente.
+
+O prazo começa na transferência. Se a opção de incluir atendimentos assumidos estiver ligada, assumir sem responder mantém a contagem. Uma resposta humana cancela o lembrete. Ao liberar para a fila antes da resposta, a nova espera conserva o motivo. A devolução manual continua disponível.
+
+O worker usa [recordUnansweredReminder](../../../src/modules/crm/trail.ts) para registrar uma única linha `handoff.sla_alerted` por espera na ficha do lead. Se a transferência tinha aviso no grupo, o worker cita a mensagem daquela espera. A falta de grupo mantém o alerta na ficha. Os demais motivos seguem a regra abaixo.
+
 [`handoff-auto-return.ts`](../../../src/modules/crm/handoff-auto-return.ts) devolve o lead para a IA quando a equipe passou do prazo sem responder (CRM-12). **Desligada por padrão**: as contas não mudam de comportamento.
 
 - **Configuração** na mesma `HandoffSlaSettings`: `autoReturnHours` (null = desligado; a tela sugere 4 h, até 168), `autoReturnBusinessHoursOnly` (conta só o horário de atendimento cadastrado) e `autoReturnHumanStage` (vale também para quem já está em atendimento humano).

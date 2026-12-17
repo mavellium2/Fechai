@@ -28,7 +28,9 @@ import { parseHandoffConfig } from "./handoff-config";
 import { leadAppointmentsContext } from "./scheduling-tools";
 import { appendMessage, getRecentMessages } from "./conversation";
 import { autoReturnTurnInstruction } from "./handoff-notice";
-import { conversationTimeContext, DEFAULT_AGENT_TIMEZONE } from "./time-context";
+import { conversationTimeContext } from "./time-context";
+import { dayKeyInZone, parseLocalDateTime } from "@/modules/scheduling/time";
+import { RECESSES_KEY, isBookingTool, recessBook, recessPolicy } from "./recesses";
 import { sanitizeUnresolvedPlaceholders } from "./reply-sanitizer";
 import { loadConversationVariables, loadEditedVariableKeys, parseVariableDefinitions, variablesSystemContext } from "./variables";
 import { INJECTION_GUARD } from "./injection-guard";
@@ -115,6 +117,8 @@ export async function runAgentTurn(input: {
    * pelo chat de teste; ver `ToolContext.dryRun`.
    */
   dryRunScheduling?: boolean;
+  /** Dia local do sandbox datado. Não muda os horários gravados nas mensagens. */
+  simulationDate?: string;
   /**
    * SÓ DE TESTE (simulação). Troca o prompt do agente por este texto neste turno,
    * sem gravar nada no agente. Usado quando vier preenchido; vazio ou só espaços é
@@ -131,7 +135,7 @@ export async function runAgentTurn(input: {
 }): Promise<AgentTurn> {
   const { tenantId, conversationId, leadId, userMessage } = input;
   // Overrides/inspection are restricted in the engine too, not just at the HTTP boundary.
-  if (input.sandboxDraft || input.inspect || input.historyOverride) {
+  if (input.sandboxDraft || input.inspect || input.historyOverride || input.simulationDate) {
     const test = await prisma.conversation.findFirst({ where: { id: conversationId, tenantId, isTest: true, leadId }, select: { id: true } });
     if (!test || !input.dryRunScheduling) throw new Error("Sandbox context required");
   }
@@ -230,10 +234,12 @@ export async function runAgentTurn(input: {
     return { reply: "", toolsUsed: [], status: "agent_off" };
   }
 
-  const [actions, history] = await Promise.all([
+  const [settings, history] = await Promise.all([
     prisma.tenantAction.findMany({
-      where: { tenantId, agentId: agent.id, enabled: true },
-      select: { key: true, config: true },
+      where: { tenantId, agentId: agent.id, OR: [
+        { enabled: true }, { key: { in: [RECESSES_KEY, "schedule_meeting"] } },
+      ] },
+      select: { key: true, config: true, enabled: true },
     }),
     input.historyOverride ? Promise.resolve([...input.historyOverride.map(message => ({ ...message, createdAt: new Date() })), { role: "user", content: userMessage, createdAt: new Date() }]) : getRecentMessages(conversationId, 10),
   ]);
@@ -255,20 +261,28 @@ export async function runAgentTurn(input: {
   // Expediente e data de hoje entram no prompt quando o agendamento está
   // ligado: sem isso o LLM não tem como saber que dia é hoje nem o horário de
   // atendimento, e propunha horários que a tool depois recusava.
-  const scheduling = actions.find((a) => a.key === "schedule_meeting");
-  const scheduleConfig = scheduling ? parseScheduleConfig(scheduling.config) : undefined;
+  const actions = settings.filter(a => a.enabled && a.key !== RECESSES_KEY);
+  const scheduling = settings.find(a => a.key === "schedule_meeting");
+  const calendar = parseScheduleConfig(scheduling?.config);
+  const scheduleConfig = scheduling?.enabled ? calendar : undefined;
   // Um só "agora" por turno: data de hoje, dia relativo das consultas e a
   // fronteira de dias do histórico precisam concordar entre si.
-  const now = new Date();
-  const scheduleContext = scheduleConfig
+  const now = input.simulationDate ? parseLocalDateTime(input.simulationDate, "09:00", calendar.timezone) : new Date();
+  if (!now || (input.simulationDate && dayKeyInZone(now, calendar.timezone) !== input.simulationDate)) {
+    throw new Error("Invalid sandbox date");
+  }
+  const savedRecesses = settings.find(a => a.key === RECESSES_KEY);
+  const recess = recessPolicy(savedRecesses ? recessBook.parse(savedRecesses.config).items : [],
+    dayKeyInZone(now, calendar.timezone));
+  const scheduleContext = scheduleConfig && !recess.paused
     ? scheduleSystemContext(scheduleConfig, now)
     : "";
   // Vai sempre, com ou sem agendamento: "amanhã" copiado de uma mensagem de
   // ontem é erro em qualquer conversa (ver `time-context.ts`).
   const timeContext = conversationTimeContext({
     now,
-    timeZone: scheduleConfig?.timezone ?? DEFAULT_AGENT_TIMEZONE,
-    history,
+    timeZone: calendar.timezone,
+    history: input.simulationDate ? history.map(message => ({ ...message, createdAt: now })) : history,
   });
   const appointmentsContext = scheduleConfig?.recognizeExisting
     ? await leadAppointmentsContext({ tenantId, leadId }, scheduleConfig, now).catch((err) => {
@@ -307,6 +321,7 @@ export async function runAgentTurn(input: {
     scheduleContext,
     // Depois da agenda geral: a regra da campanha vence o expediente normal.
     campaignContext,
+    recess.prompt,
     appointmentsContext,
     autoReturnContext,
     recovery?.prompt,
@@ -330,7 +345,7 @@ export async function runAgentTurn(input: {
     scheduleConfig,
     variableDefinitions,
     handoff ? parseHandoffConfig(handoff.config) : undefined,
-  );
+  ).filter(tool => !recess.paused || !isBookingTool(tool.name));
   if (leadCampaign && pendingAssets.length) toolSchemas.push(sendCampaignMediaSchema(pendingAssets.map((a) => a.id)));
   if (leadCampaign?.rules.outside === "handoff" && restrictsSchedule(leadCampaign.rules) && !handoffEnabled) {
     toolSchemas.push(campaignHandoffSchema);
@@ -338,6 +353,8 @@ export async function runAgentTurn(input: {
   if (recovery?.record) toolSchemas.push(reasonTool);
   const ctx: ToolContext = {
     recoveredFromId: recovery?.id,
+    simulationNow: input.simulationDate ? now : undefined,
+    recess,
     tenantId, conversationId, leadId, incomingMessageId, agentId: agent.id, dryRun: input.dryRunScheduling, campaign: leadCampaign,
   };
   // A cadeia de fallback vem do painel (/admin/ia): o admin monta a ordem e
@@ -349,6 +366,24 @@ export async function runAgentTurn(input: {
   const toolsUsed: string[] = [];
 
   let finalReply = "";
+  async function withRecessNotice(reply: string) {
+    const item = recess.current;
+    if (!item?.message) return reply;
+    const prefix = item.message + "\n\n";
+    // No Postgres, startsWith usa LIKE. Trate %, _ e barra como texto do aviso.
+    const alreadySent = await prisma.message.findFirst({
+      where: {
+        conversationId, conversation: { tenantId }, role: "assistant", sentBy: "agent",
+        // A conversa datada é exclusiva daquele dia. As mensagens têm a data real da gravação.
+        ...(!input.simulationDate && { createdAt: { gte: parseLocalDateTime(item.start, "00:00", calendar.timezone)! } }),
+        OR: [{ content: item.message }, { content: { startsWith: prefix.replace(/[\\%_]/g, "\\$&") } }],
+      },
+      select: { id: true },
+    });
+    const answer = reply.startsWith(prefix) ? reply.slice(prefix.length).trim() : reply;
+    if (!answer || answer === item.message) return item.message;
+    return alreadySent ? answer : prefix + answer;
+  }
   const attemptedSteps = new Set<string>();
   try {
     for (let i = 0; i < MAX_TOOL_ITERATIONS; i++) {
@@ -416,8 +451,9 @@ export async function runAgentTurn(input: {
     if (escalate) {
       await requestTeamAttention();
     }
-    const replyMsg = await appendMessage(conversationId, "assistant", err.userMessage, "agent");
-    return { reply: err.userMessage, toolsUsed, status: "ok", replyMessageId: replyMsg.id };
+    const reply = await withRecessNotice(err.userMessage);
+    const replyMsg = await appendMessage(conversationId, "assistant", reply, "agent");
+    return { reply, toolsUsed, status: "ok", replyMessageId: replyMsg.id };
   }
 
   // A tool pode ter aprendido um valor neste mesmo turno. Releia antes de
@@ -427,7 +463,7 @@ export async function runAgentTurn(input: {
   if (sanitizedReply !== finalReply.trim()) {
     console.warn("[orchestrator] variável de template removida da resposta da IA");
   }
-  finalReply = sanitizedReply || "Certo!";
+  finalReply = await withRecessNotice(sanitizedReply || "Certo!");
   const replyMsg = await appendMessage(conversationId, "assistant", finalReply, "agent");
   if (!input.dryRunScheduling) {
     await moveLeadToStage(tenantId, leadId, "ai", "ai", { reason: "agent_reply", conversationId, key: replyMsg.id, at: replyMsg.createdAt });

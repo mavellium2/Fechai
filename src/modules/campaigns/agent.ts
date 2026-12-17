@@ -8,6 +8,7 @@ import { conversationAgendaUnit } from "@/modules/agent-engine/agenda-unit";
 import { findLeadCampaign } from "./active";
 import { describeAllowedSlots } from "./rules";
 import { campaignSlotsContext } from "./slots";
+import { closedForRecess } from "@/modules/agent-engine/recesses";
 
 /**
  * O que a campanha acrescenta ao turno do agente: a frase de recusa fora da
@@ -34,13 +35,15 @@ export async function campaignSlotsForTool(ctx: ToolContext, cfg: ScheduleConfig
   if (!campaign) return "";
   try {
     return await campaignSlotsContext({
+      isClosed: day => closedForRecess(ctx.recess, day),
+      now: ctx.simulationNow,
       tenantId: ctx.tenantId,
       cfg,
       rules: campaign.rules,
       campaignName: campaign.campaign.name,
       fromDate,
       days,
-      listFreeSlots: async (date) => listFreeSlots(ctx.tenantId, cfg, date, undefined, await conversationAgendaUnit(ctx)),
+      listFreeSlots: async (date) => listFreeSlots(ctx.tenantId, cfg, date, ctx.simulationNow, await conversationAgendaUnit(ctx)),
       hasConflict: async (startsAt, endsAt) => hasConflictAnywhere(ctx.tenantId, startsAt, endsAt, cfg.timezone, undefined, undefined, await conversationAgendaUnit(ctx)),
       // Campanha de implantes sem vaga em nenhum dos dois dias: a conversa vai
       // para a equipe pelo mesmo transbordo de sempre, sem depender de a IA pedir.
@@ -54,6 +57,7 @@ export async function campaignSlotsForTool(ctx: ToolContext, cfg: ScheduleConfig
     });
   } catch (err) {
     console.error("[campanhas] vagas da campanha indisponíveis", err);
+    if (ctx.recess?.closed.length) return "Não consegui conferir as vagas agora. Não ofereça nem confirme horários sem conferir.";
     return `Não consegui conferir as vagas agora. As opções da campanha são: ${describeAllowedSlots(campaign.rules)}. Não confirme horário sem conferir.`;
   }
 }

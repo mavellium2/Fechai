@@ -11,6 +11,8 @@ import { fieldByKey, type FieldKey, type ProfileView } from "@/modules/agent-pro
 import type { ChatMessage, SessionState } from "@/modules/onboarding-chat/session";
 import type { TurnEvent } from "@/modules/onboarding-chat/turn";
 import { AgentSheet } from "./AgentSheet";
+import { AudioInput } from "./AudioInput";
+import { composeAnswer } from "@/modules/onboarding-chat/composer";
 import { ClinicorpConnect } from "./ClinicorpConnect";
 import { FieldEditor } from "./FieldEditor";
 import { ReviewStage } from "./stages/ReviewStage";
@@ -41,6 +43,7 @@ export function OnboardingChat(initial: SessionState) {
   /** Nulo = o cliente ainda não mexeu nos botões desta pergunta. */
   const [toggled, setPicked] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [audioBusy, setAudioBusy] = useState(false);
   const [connected, setConnected] = useState(initial.clinicorpConnected);
   const [importing, setImporting] = useState(false);
   const [status, setStatus] = useState(initial.status);
@@ -58,7 +61,8 @@ export function OnboardingChat(initial: SessionState) {
 
   async function send(text: string) {
     const content = text.trim();
-    if (!content || busy) return;
+    if (!content || busy || audioBusy) return;
+    if (content.length > 2000) return setError("As opções e a resposta juntas podem ter até 2.000 caracteres.");
     setBusy(true);
     setError("");
     setDraft("");
@@ -77,7 +81,8 @@ export function OnboardingChat(initial: SessionState) {
         // Recusada antes de entrar na conversa: devolve o texto para o campo.
         const data = await res.json().catch(() => ({}));
         setMessages((current) => current.filter((m) => m.id !== optimistic.id));
-        setDraft(content);
+        setDraft(draft || (picked.length ? "" : content));
+        setPicked(toggled);
         return setError(data.error ?? "Não foi possível enviar. Tente de novo.");
       }
       await readEvents(res, (event) => {
@@ -114,6 +119,7 @@ export function OnboardingChat(initial: SessionState) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return setError(data.error ?? "Não foi possível ler o Clinicorp.");
       setMessages((current) => [...current, data.message]);
+      setPicked(null);
       setProfile(data.profile);
       setTab("chat");
     } catch {
@@ -133,7 +139,8 @@ export function OnboardingChat(initial: SessionState) {
 
   const last = messages.at(-1);
   const options = !busy && last?.role === "assistant" ? last.options : null;
-  const picked = toggled ?? options?.selected ?? [];
+  const picked = options?.multiple ? (toggled ?? options.selected ?? []).filter(item => options.items.includes(item)) : [];
+  const answer = composeAnswer(picked, draft);
   const asked = inChat ? fieldByKey(inChat) : null;
   const tabClass = (active: boolean) =>
     cn("flex-1 border-b-2 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris", active ? "border-iris text-iris" : "border-transparent text-neutral");
@@ -202,7 +209,7 @@ export function OnboardingChat(initial: SessionState) {
             <div className="space-y-3 border-t border-ink/10 bg-paper px-4 py-3 lg:px-0">
               {error && <p role="alert" className="text-sm text-danger">{error}</p>}
               {options && !options.connect && (
-                <div role="group" aria-label="Opções de resposta" className="flex flex-wrap gap-2">
+                <div role="group" aria-label="Opções de resposta" className="flex max-h-[24dvh] flex-wrap gap-2 overflow-y-auto">
                   {options.items.map((item) => {
                     const on = picked.includes(item);
                     return (
@@ -212,6 +219,7 @@ export function OnboardingChat(initial: SessionState) {
                         size="sm"
                         variant={on ? "soft" : "outline"}
                         aria-pressed={options.multiple ? on : undefined}
+                        disabled={audioBusy}
                         onClick={() => (options.multiple ? setPicked(on ? picked.filter((p) => p !== item) : [...picked, item]) : send(item))}
                       >
                         {item}
@@ -219,18 +227,18 @@ export function OnboardingChat(initial: SessionState) {
                     );
                   })}
                   <Button type="button" size="sm" variant="outline" onClick={() => input.current?.focus()}>Outro</Button>
-                  {options.multiple && picked.length > 0 && (
-                    <Button type="button" size="sm" onClick={() => send([...picked, draft.trim()].filter(Boolean).join(", "))}>
-                      Enviar escolhidas
-                    </Button>
-                  )}
                 </div>
               )}
-              <form onSubmit={(e) => { e.preventDefault(); void send(draft); }} className="flex gap-2">
-                <Input ref={input} aria-label="Sua resposta" placeholder="Escreva sua resposta" maxLength={2000} value={draft} onChange={(e) => setDraft(e.target.value)} />
-                <Button type="submit" disabled={!draft.trim()} loading={busy} loadingLabel="Enviando">
+              <AudioInput disabled={busy || importing} reply={last?.role === "assistant" ? last.content : undefined}
+                onBusy={setAudioBusy} onError={setError} onText={text => {
+                setDraft(current => [current.trim(), text].filter(Boolean).join(" "));
+                requestAnimationFrame(() => input.current?.focus());
+              }} />
+              <form onSubmit={(e) => { e.preventDefault(); void send(answer); }} className="flex gap-2">
+                <Input ref={input} aria-label="Sua resposta" disabled={busy} placeholder={picked.length ? "Complemento opcional" : "Escreva sua resposta"} maxLength={2000} value={draft} onChange={(e) => setDraft(e.target.value)} />
+                <Button type="submit" disabled={!answer || audioBusy || importing || busy} loading={busy} loadingLabel="Enviando">
                   <Send aria-hidden className="size-4" />
-                  <span className="sr-only">Enviar</span>
+                  <span>Enviar</span>
                 </Button>
               </form>
             </div>
@@ -241,7 +249,7 @@ export function OnboardingChat(initial: SessionState) {
 
         <aside aria-label="Ficha do agente" className={cn("min-h-0 overflow-y-auto px-4 py-4 lg:px-0", tab === "sheet" ? "block" : "hidden lg:block")}>
           {connected && status === "coletando" && (
-            <Button type="button" size="sm" variant="outline" className="mb-3" loading={importing} loadingLabel="Lendo o Clinicorp" disabled={busy} onClick={importAgain}>
+            <Button type="button" size="sm" variant="outline" className="mb-3" loading={importing} loadingLabel="Lendo o Clinicorp" disabled={busy || audioBusy} onClick={importAgain}>
               Puxar dados do Clinicorp de novo
             </Button>
           )}

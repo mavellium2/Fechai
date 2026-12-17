@@ -1,5 +1,8 @@
 # Cadastro e onboarding — Ações
 
+- [POST /api/onboarding/audio](../../../src/app/api/onboarding/audio/route.ts) exige `conta:gerenciar`, onboarding conversacional habilitado, clínica ativa com configuração pendente e sessão da conta em `coletando` ou `testando`. Recebe até 8 MB em WebM, MP4/M4A, MPEG, Ogg ou WAV. Limites por conta de 10 tentativas por minuto e 100 por dia.
+- O servidor encaminha a gravação para `transcribeAudio` e devolve até 2.000 caracteres, sem salvar o arquivo no Fechai. A mensagem editável segue o fluxo normal de configuração ou teste somente depois de enviada pelo usuário.
+
 - `POST /api/register` valida os campos de cadastro e usa `createTenantWithOwner` no fluxo grátis.
 - `POST /api/register` exige o Turnstile quando `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` existem. Cloudflare fora do ar não barra.
 - Respostas do negócio são conferidas por `checkAnswers()` na tela e na rota, que descarta chave desconhecida e pergunta escondida.

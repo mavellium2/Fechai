@@ -9,6 +9,22 @@ const draft = { documentId: "doc-1", title: "Horários", content: "Sábado fecha
 const request = (body: unknown) => new Request("http://localhost/api/sandbox", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 beforeEach(() => { vi.clearAllMocks(); mock.agent.mockResolvedValue({ id: "agent-1" }); mock.doc.mockResolvedValue({ id: "doc-1" }); mock.conversation.mockResolvedValue({ lead: { id: "lead-test" }, conversation: { id: "conversation-test" } }); mock.turn.mockResolvedValue({ reply: "Fechado", toolsUsed: [], status: "ok", inspection: { sources: [], searched: true, instructions: "Persona", tools: [] } }); });
 describe("sandbox com rascunho", () => {
+  it("isola o teste datado e reinicia só a conversa daquele dia", async () => {
+    const sessionId = crypto.randomUUID();
+    const data = { agentId: "agent-1", sessionId, simulationDate: "2028-02-29" };
+    const phone = `sandbox:agent-1:session:${sessionId}:date:2028-02-29`;
+    expect((await POST(request({ ...data, message: "Oi" }))).status).toBe(200);
+    expect(mock.conversation).toHaveBeenCalledWith("tenant-1", phone, "Chat de teste", { isTest: true });
+    expect(mock.turn).toHaveBeenCalledWith(expect.objectContaining({ simulationDate: data.simulationDate, dryRunScheduling: true }));
+    await DELETE(new Request("http://localhost/api/sandbox?" + new URLSearchParams(data)));
+    expect(mock.reset).toHaveBeenCalledWith("tenant-1", phone);
+  });
+  it("recusa simulação com dia inexistente ou sem sessão isolada", async () => {
+    for (const data of [{ simulationDate: "2027-02-29", sessionId: crypto.randomUUID() }, { simulationDate: "2027-01-02" }]) {
+      expect((await POST(request({ ...data, message: "Oi", agentId: "agent-1" }))).status).toBe(400);
+    }
+    expect(mock.conversation).not.toHaveBeenCalled();
+  });
   it("recusa agente de outra conta antes de criar conversa ou executar IA", async () => { mock.agent.mockResolvedValue(null); expect((await POST(request({ message: "Oi", agentId: "other" }))).status).toBe(404); expect(mock.agent).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tenantId: "tenant-1", archived: false }) })); expect(mock.conversation).not.toHaveBeenCalled(); });
   it("recusa documento alheio sem executar IA", async () => { mock.doc.mockResolvedValue(null); expect((await POST(request({ message: "Oi", agentId: "agent-1", draft }))).status).toBe(404); expect(mock.doc).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "doc-1", tenantId: "tenant-1", agentId: "agent-1" } })); expect(mock.turn).not.toHaveBeenCalled(); });
   it("compara com o histórico anterior em conversa isolada e mantém as travas de teste", async () => { const history = [{ role: "user", content: "Quero uma consulta" }, { role: "assistant", content: "Qual dia?" }]; const response = await POST(request({ message: "Sábado?", agentId: "agent-1", draft, compare: true, history })); expect(response.status).toBe(200); expect(mock.conversation).toHaveBeenCalledWith("tenant-1", expect.stringMatching(/^sandbox:agent-1:comparison:/), "Chat de teste", { isTest: true }); expect(mock.turn).toHaveBeenCalledWith(expect.objectContaining({ sandboxDraft: draft, historyOverride: history, inspect: true, skipEnabledCheck: true, skipUsageCheck: true, dryRunScheduling: true })); });

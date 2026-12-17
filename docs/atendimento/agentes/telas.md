@@ -7,6 +7,7 @@
 | `/agentes/[id]`, cabeçalho | `AgentHeader` gerencia nome, agente principal, duplicação, exportação e exclusão conforme as permissões. |
 | `/agentes/[id]`, Testar | O sandbox abre no espaço do resumo. Mostra trechos reais enviados ao contexto, instruções da persona e nomes das ferramentas chamadas. |
 | `/agentes/[id]`, Conhecimento | Abre o [editor de documentos e rascunho de teste](../base-de-conhecimento/telas.md). |
+| `/agentes/[id]`, Sobre ela → Recessos | [RecessSettings](../../../src/app/(dashboard)/agentes/RecessSettings.tsx) permite cadastrar, consultar, editar e cancelar [períodos](recessos.md). O resumo mostra a situação, o período atual ou seguinte, a quantidade salva e o fuso. |
 | `/agentes/[id]`, CRM | `BirthdayReminderSettings` configura a data de envio, o horário, a oferta, o texto do QR Code e o modelo aprovado da Meta. Aparece em contas ativas com o CRM habilitado. |
 
 A edição é central no desktop. No mobile, os grupos rolam horizontalmente e o teste abre sobre o editor. Toggles de habilidade e comportamento têm salvamento imediato.

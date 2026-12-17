@@ -31,6 +31,10 @@ export function trailEntry(event: TrailRow, names: Map<string, string>): { title
     case "handoff.closed":
       return { title: "Atendimento encerrado", details: `por ${actor}` };
     case "handoff.sla_alerted":
+      if (text("level") === "unanswered") return {
+        title: "Pergunta ainda sem resposta",
+        details: `Prazo de ${num("hours")} h atingido. A conversa continua com a equipe.`,
+      };
       return { title: text("level") === "escalated" ? "Escalonado aos donos" : "Alerta de prazo no grupo",
         details: num("waitedMinutes") === null ? null : `aguardando há ${crmDurationLabel(num("waitedMinutes") ?? 0)}` };
     case "crm.tag_changed":

@@ -10,7 +10,7 @@ import { TypingToCheck } from "@/components/ui/TypingToCheck";
 type Msg = { id: string; role: "user" | "assistant"; content: string; inspection?: SandboxInspection; tools?: string[] };
 export type SandboxHandle = { compare: (draft: SandboxDraft) => Promise<void> };
 const TOOL_LABELS: Record<string, string> = { schedule_meeting: "Agendar horário", list_available_slots: "Consultar horários livres", handoff_human: "Chamar a equipe", follow_up: "Follow-up", remember_variables: "Registrar dados", report_unanswered: "Registrar pergunta sem resposta" };
-export function Sandbox({ agentId, agentName = "Agente", ref, onOpenDocument, onApplied }: { agentId?: string; agentName?: string; ref?: Ref<SandboxHandle>; onOpenDocument?: (id: string) => void; onApplied?: (draft: SandboxDraft) => void } = {}) {
+export function Sandbox({ agentId, agentName = "Agente", ref, onOpenDocument, onApplied, simulationDate }: { agentId?: string; agentName?: string; ref?: Ref<SandboxHandle>; onOpenDocument?: (id: string) => void; onApplied?: (draft: SandboxDraft) => void; simulationDate?: string } = {}) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [sessionId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
@@ -23,7 +23,7 @@ export function Sandbox({ agentId, agentName = "Agente", ref, onOpenDocument, on
   const id = useId();
   async function request(message: string, draft?: SandboxDraft | null, history?: Msg[]) {
     const draftPayload = draft ? { documentId: draft.documentId, title: draft.title, content: draft.content, baseRevision: draft.baseRevision } : undefined;
-    const response = await fetch("/api/sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, agentId, sessionId, ...(draftPayload ? { draft: draftPayload } : {}), ...(history ? { compare: true, history: history.slice(-10).map(m => ({ role: m.role, content: m.content })) } : {}) }) });
+    const response = await fetch("/api/sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, agentId, sessionId, simulationDate, ...(draftPayload ? { draft: draftPayload } : {}), ...(history ? { compare: true, history: history.slice(-10).map(m => ({ role: m.role, content: m.content })) } : {}) }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Não foi possível executar o teste.");
     if (result.status !== "ok") throw new Error("O agente não respondeu. Confira se ele está disponível nesta conta.");
@@ -60,13 +60,20 @@ export function Sandbox({ agentId, agentName = "Agente", ref, onOpenDocument, on
   async function reset() {
     if (busy.current) return;
     busy.current = true; setPending(true); setError("");
-    try { const query = new URLSearchParams({ sessionId }); if (agentId) query.set("agentId", agentId); const response = await fetch(`/api/sandbox?${query}`, { method: "DELETE" }); if (!response.ok) throw new Error(); setMessages([]); setComparison(null); setApplied(null); setInspecting(null); }
+    try {
+      const query = new URLSearchParams({ sessionId });
+      if (agentId) query.set("agentId", agentId);
+      if (simulationDate) query.set("simulationDate", simulationDate);
+      const response = await fetch(`/api/sandbox?${query}`, { method: "DELETE" });
+      if (!response.ok) throw new Error();
+      setMessages([]); setComparison(null); setApplied(null); setInspecting(null);
+    }
     catch { setError("Não conseguimos recomeçar o teste. Tente novamente."); }
     finally { busy.current = false; setPending(false); }
   }
   const inspected = messages.find(m => m.id === inspecting);
   return <div className="sandbox-workspace">
-    <p className="sandbox-version">{applied ? "Rascunho aplicado" : "Versão publicada"} · conversa de teste</p>
+    <p className="sandbox-version">{simulationDate ? `Simulação em ${simulationDate.split("-").reverse().join("/")}` : applied ? "Rascunho aplicado" : "Versão publicada"} · conversa de teste</p>
     <ChatLog label="Conversa de teste com o agente" scrollKey={`${messages.length}-${pending}-${inspecting}-${Boolean(comparison)}`} className="sandbox-log">
       {!messages.length && <div className="sandbox-empty"><h3>Converse com {agentName}</h3><p>Escreva como se fosse um contato. Este teste não envia WhatsApp nem ocupa a agenda real.</p></div>}
       {comparison ? <><div className="sandbox-user">{comparison.question}</div><h3>Comparar respostas</h3><p className="agent-help">Mesma pergunta e histórico anterior</p><div className="sandbox-answer"><small>ANTES · VERSÃO PUBLICADA</small><p>{comparison.before.content}</p></div><div className="sandbox-answer sandbox-after"><small>DEPOIS · RASCUNHO</small><p>{comparison.after.content}</p></div><p className="agent-help">Fontes consultadas: {comparison.after.inspection?.sources.map(s => s.title).join(", ") || "nenhum trecho recuperado"}</p><button className="agent-detail-edit" disabled={pending} onClick={() => applied && void compare(applied)}>Testar novamente</button><p className="agent-help">Publique pelo editor para usar a correção no atendimento.</p></> : messages.map(m => <div key={m.id} className={`sandbox-message ${m.role === "user" ? "sandbox-user" : ""}`}>{m.role === "assistant" ? <><div className="sandbox-answer"><small>{agentName}</small><p>{m.content}</p></div><button className="agent-detail-edit" onClick={() => setInspecting(inspecting === m.id ? null : m.id)} aria-expanded={inspecting === m.id}>Inspecionar resposta</button></> : m.content}</div>)}

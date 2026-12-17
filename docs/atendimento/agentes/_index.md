@@ -13,6 +13,8 @@ Configure os agentes que atendem no WhatsApp e teste as respostas antes de publi
 
 ## Arquivos desta pasta
 
+[Recessos por agente](recessos.md) reúne as opções de agenda, os avisos ao contato e o histórico.
+
 [Domínio](domain.md) · [Actions](actions.md) · [Queries](queries.md) · [Telas](telas.md) · [Padrões](patterns.md) · [Histórico](changelog.md) · [Follow-up](follow-up.md)
 
 ## Para mexer neste módulo, saiba que

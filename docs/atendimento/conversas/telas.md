@@ -19,7 +19,7 @@ A [Fila de atendimento](../../../src/app/(dashboard)/conversas/fila/page.tsx) se
 | Coluna | Quem entra | Ordem |
 | --- | --- | --- |
 | IA | Sem sinal da equipe e com mensagem do contato nas últimas 24 horas | Atividade mais recente |
-| Aguardando humano | `needsHuman` sem responsável. O selo usa os prazos do transbordo; sem registro, diz "Espera sem registro" | Quem espera há mais tempo |
+| Aguardando humano | `needsHuman` sem responsável. O selo usa os prazos do transbordo. Sem registro, diz "Espera sem registro". O card sinaliza perguntas que a IA não soube responder. | Quem espera há mais tempo |
 | Em atendimento humano | Com responsável, ou agente pausado sem responsável | Atividade mais recente |
 | Encerrado hoje | Encerradas no dia (fuso de São Paulo) | Encerramento mais recente |
 

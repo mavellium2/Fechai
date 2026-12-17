@@ -8,6 +8,7 @@ As actions de `src/app/(dashboard)/agentes/actions.ts` derivam o tenant da sess�
 | `renameAgent(agentId, name)`, `setAgentEnabled(agentId, enabled)`, `setPrimaryAgent(agentId)`, `deleteAgent(agentId)` | Gerenciam identificação, estado e agente principal. A exclusão verifica quantos agentes restam. |
 | `savePersona(prev, formData)`, `saveRules(prev, formData)`, `saveAgentVariables(agentId, definitions)` | Validam e gravam persona, regras e definições de variáveis. |
 | `setActionEnabled(agentId, key, enabled)` | Verifica catálogo e teto das ações por agente ao ligar uma habilidade. |
+| `saveAgentRecess(agentId, revision, id, change)` | Exige `agentes:configurar` via `requireAgent`. Cria com id nulo, edita ou cancela por id. Confere datas, sobreposição e revisão, preserva os registros anteriores e revalida a página do agente. |
 | `saveScheduleConfigAction`, `saveFollowUpConfigAction`, `saveHandoffConfigAction` | Recebem `prev` e `FormData`, validam a configuração e persistem na ação correspondente. |
 | `setAgentBehavior`, `setAgentVoiceStyle`, `saveVoicePrompt`, `saveSpeechBlocklist` | Atualizam comportamento e regras de fala. |
 | `saveAgentVoice`, `setAgentCatalogVoice`, `previewCatalogVoice`, `deleteAgentVoice` | Gerenciam voz gravada, voz de catálogo e prévia. |

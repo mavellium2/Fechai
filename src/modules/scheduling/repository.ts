@@ -412,9 +412,9 @@ export async function cancelAppointment(tenantId: string, id: string, leadId?: s
 }
 
 /** Consultas futuras do contato, inclusive as combinadas em outra conversa. */
-export async function listUpcomingLeadAppointments(tenantId: string, leadId: string) {
+export async function listUpcomingLeadAppointments(tenantId: string, leadId: string, now = new Date()) {
   return prisma.appointment.findMany({
-    where: { tenantId, leadId, status: "scheduled", startsAt: { gte: new Date() } },
+    where: { tenantId, leadId, status: "scheduled", startsAt: { gte: now } },
     orderBy: { startsAt: "asc" },
   });
 }

@@ -491,7 +491,10 @@ volta ao grupo. A **devolução automática** (CRM-12, `crm/handoff-auto-return.
 desligada por padrão) usa o mesmo `returnConversationToAi` com `via: "auto"`;
 enquanto a IA não respondeu depois dela, o turno recebe
 `AUTO_RETURN_INSTRUCTION` (`autoReturnTurnInstruction` em `handoff-notice.ts`)
-para pedir desculpas pela demora e retomar. Um aviso esquecido em aberto calaria o
+para pedir desculpas pela demora e retomar. A exceção é a espera por pergunta
+sem resposta (`trigger: "unanswered"`). O prazo gera um aviso na ficha e no
+grupo configurado, e a conversa permanece com a equipe.
+Um aviso esquecido em aberto calaria o
 próximo transbordo do contato; `tests/handoff-aviso.test.ts` falha se um
 arquivo que escreve `needsHuman: false` não chamar `closeHandoffNotices`.
 
