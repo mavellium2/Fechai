@@ -356,7 +356,6 @@ export async function sendManualReply(
             mime: audio.mime,
           })
         : await sender.sendMessage(instance.externalId, toPhone, trimmed);
-      sentThroughUnitId = instance.unitId;
     } catch (error) {
       if (error instanceof QrSendBlocked) return { ok: false, error: error.message };
       if (crm) {
