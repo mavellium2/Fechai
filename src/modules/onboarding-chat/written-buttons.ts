@@ -1,4 +1,4 @@
-import { ODONTO_FIELDS } from "@/modules/agent-profile/fields";
+import { fieldsFor, type Niche } from "@/modules/agent-profile/fields";
 import type { ChatOptions } from "./tools";
 
 /** "(Botões mostrados: A | B)" e variações, em qualquer ponto da mensagem. */
@@ -9,12 +9,12 @@ const WRITTEN = /[([]\s*bot(?:ões|oes|ão|ao)\b[^:\n]*:\s*([^)\]\n]+)[)\]]/gi;
  * sai da mensagem e vira botão de verdade; se as opções forem de um campo da
  * ficha, valem as dele.
  */
-export function writtenButtons(reply: string): { content: string; options: ChatOptions | null } {
+export function writtenButtons(reply: string, niche: Niche): { content: string; options: ChatOptions | null } {
   const items = [...reply.matchAll(WRITTEN)].flatMap((m) => m[1]!.split("|").map((item) => item.trim()).filter(Boolean));
   const content = reply.replace(WRITTEN, "").replace(/\n{3,}/g, "\n\n").trim();
   if (items.length < 2) return { content, options: null };
 
-  const field = ODONTO_FIELDS.find((f) => items.every((item) => f.options?.some((o) => o.label.toLowerCase() === item.toLowerCase())));
+  const field = fieldsFor(niche).find((f) => items.every((item) => f.options?.some((o) => o.label.toLowerCase() === item.toLowerCase())));
   return {
     content,
     options: field

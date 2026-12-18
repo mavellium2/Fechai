@@ -1,6 +1,6 @@
 # Onboarding conversacional
 
-O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SDD](../../../docs/SDD/onboarding-conversacional.md). Está ligado por padrão para clínica odontológica; `ONBOARDING_CHAT=0` volta ao wizard.
+O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SDD](../../../docs/SDD/onboarding-conversacional.md). Está ligado por padrão para todo negócio, com um roteiro por nicho (`fieldsFor` em `../agent-profile/fields.ts`): clínica odontológica, imobiliária e "outro", que começa pelo campo `businessType` (o que a empresa faz). O nicho sai de `Tenant.businessSegment`; segmento desconhecido ou antigo vira "outro". `ONBOARDING_CHAT=0` volta ao wizard.
 
 | Onde | O quê |
 | --- | --- |
@@ -26,6 +26,8 @@ O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SD
 - Usuário e token do Clinicorp só entram pelo formulário (`/api/onboarding/clinicorp`), nunca pela conversa.
 - O que vem do Clinicorp só preenche campo vazio e entra "a confirmar". CPF, e-mail e dado de paciente não são guardados.
 - Convênios não vêm do Clinicorp (as tabelas de preço não os identificam); a conversa pergunta.
+- Clinicorp, `oferecer_clinicorp` e o limite fixo de diagnóstico são só da clínica. Nos outros nichos a função nem é oferecida à IA.
+- Falha ao ler site ou arquivo sempre diz o motivo em palavras simples e se o problema é do arquivo ou nosso (`source-files.ts`, `readFailureMessage`). O detalhe técnico vai só para o log.
 
 ## Etapas
 `coletando` → `testando` → `conectando` → `conectado` → `ativo`. Cada etapa depois da conversa é um componente em `app/onboarding/conversa/stages/`.
@@ -36,4 +38,4 @@ O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SD
 - O que vem de site ou arquivo só preenche campo vazio, nunca sensível, e entra "a confirmar".
 
 ## Falta
-Imobiliária e outros nichos, modo formulário, pausa com follow-up, métricas (inclusive o primeiro contato real respondido), modo de início, planilha e subpáginas nas fontes.
+Modo formulário, pausa com follow-up, métricas (inclusive o primeiro contato real respondido), modo de início, planilha e subpáginas nas fontes.

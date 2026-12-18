@@ -55,24 +55,25 @@ describe("leitura do Clinicorp", () => {
 });
 
 describe("Clinicorp na conversa", () => {
-  const profile = { values: { tasks: ["agendar"], separations: ["nenhuma"] }, unconfirmed: [], progress: 10 };
+  const profile = { niche: "odontologia" as const, values: { tasks: ["agendar"], separations: ["nenhuma"] }, unconfirmed: [], progress: 10 };
 
   it("oferece a conexão a quem usa Clinicorp ou não disse onde fica a agenda", () => {
-    expect(usesClinicorp({ agenda: "software", agendaSoftware: "clinicorp" })).toBe(true);
-    expect(usesClinicorp({})).toBe(true);
-    expect(usesClinicorp({ agenda: "papel" })).toBe(false);
+    expect(usesClinicorp({ agenda: "software", agendaSoftware: "clinicorp" }, "odontologia")).toBe(true);
+    expect(usesClinicorp({}, "odontologia")).toBe(true);
+    expect(usesClinicorp({}, "imobiliaria")).toBe(false);
+    expect(usesClinicorp({ agenda: "papel" }, "odontologia")).toBe(false);
     expect(planMessage(profile, 1, true)!.options).toEqual(CONNECT_OPTIONS);
   });
 
   it("'Agora não' segue o roteiro sem IA", () => {
     const quick = quickAnswer(SKIP_CONNECT, CONNECT_OPTIONS, {}, profile);
-    expect(quick).toMatchObject({ say: { content: fieldByKey("address")!.question } });
+    expect(quick).toMatchObject({ say: { content: fieldByKey("address", "odontologia")!.question } });
   });
 
   it("confere o que veio do Clinicorp, mesmo em campo sem botões", () => {
-    const say = askConfirm(fieldByKey("address")!, "Rua A", true);
+    const say = askConfirm(fieldByKey("address", "odontologia")!, "Rua A", true);
     expect(say.content).toContain("No Clinicorp encontrei");
-    const values = { values: { address: "Rua A" }, unconfirmed: ["address"], progress: 0 };
+    const values = { niche: "odontologia" as const, values: { address: "Rua A" }, unconfirmed: ["address"], progress: 0 };
     expect(quickAnswer("Sim, é isso", say.options, {}, values)).toEqual({ save: { field: "address", value: "Rua A" } });
     expect(quickAnswer("Mudou", say.options, {}, values)).toMatchObject({ say: { options: null } });
   });

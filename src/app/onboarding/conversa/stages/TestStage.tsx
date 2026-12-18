@@ -53,6 +53,7 @@ export function TestStage({ profile, onStatus }: StageProps) {
   const end = useRef<HTMLDivElement>(null);
 
   const agentName = String(profile.values.agentName ?? "seu agente");
+  const person = profile.niche === "odontologia" ? "paciente" : "cliente";
   // Mudou a ficha ao lado durante o teste: o agente precisa receber de novo.
   const sheet = JSON.stringify(profile.values);
 
@@ -150,7 +151,7 @@ export function TestStage({ profile, onStatus }: StageProps) {
   return (
     <section aria-labelledby="teste-titulo" className="space-y-4 rounded-xl border border-iris/30 bg-white p-4 sm:p-6">
       <div>
-        <h2 id="teste-titulo" className="font-display text-xl font-semibold text-ink">Fale com {agentName} como se fosse um paciente</h2>
+        <h2 id="teste-titulo" className="font-display text-xl font-semibold text-ink">Fale com {agentName} como se fosse um {person}</h2>
         <p className="mt-1 text-sm text-neutral">
           É só um teste: nada vai para o WhatsApp e nenhum horário é marcado de verdade. Se uma resposta sair errada, toque em “Corrigir”.
         </p>
@@ -162,7 +163,7 @@ export function TestStage({ profile, onStatus }: StageProps) {
         )}
         {messages.map((message) => (
           <div key={message.id} className={cn("max-w-[85%]", message.role === "user" && "ml-auto")}>
-            <p className="sr-only">{message.role === "user" ? "Você, como paciente:" : `${agentName}:`}</p>
+            <p className="sr-only">{message.role === "user" ? `Você, como ${person}:` : `${agentName}:`}</p>
             <p
               className={cn(
                 "whitespace-pre-wrap break-words rounded-xl px-4 py-3 text-base",
@@ -244,10 +245,10 @@ export function TestStage({ profile, onStatus }: StageProps) {
             onBusy={setAudioBusy} onError={setError}
             onText={text => setDraft(current => [current.trim(), text].filter(Boolean).join(" "))} />
           <form onSubmit={(e) => { e.preventDefault(); void send(draft); }} className="space-y-1">
-            <label htmlFor="teste-mensagem" className="block text-sm font-medium text-ink">Mensagem do paciente</label>
+            <label htmlFor="teste-mensagem" className="block text-sm font-medium text-ink">Mensagem do {person}</label>
             <div className="flex gap-2">
               <Input id="teste-mensagem" maxLength={2000} autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} />
-              <Button type="submit" disabled={!draft.trim() || busy !== null || audioBusy} aria-label="Enviar como paciente">
+              <Button type="submit" disabled={!draft.trim() || busy !== null || audioBusy} aria-label={`Enviar como ${person}`}>
                 <Send aria-hidden className="size-4" />
               </Button>
             </div>

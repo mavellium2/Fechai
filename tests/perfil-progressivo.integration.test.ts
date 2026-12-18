@@ -19,14 +19,16 @@ it.skipIf(!url)("grava o próprio perfil, isola contas e restringe as perguntas 
   const second = randomUUID();
   try {
     await prisma.tenant.createMany({ data: [tenantId, second].map(id => ({ id, name: "Teste", businessSegment: "odontologia" })) });
-    const user = await prisma.user.create({ data: { tenantId, email: tenantId + "@example.test", teamRole: "OWNER", jobFunction: "gerente" } });
+    const user = await prisma.user.create({ data: { tenantId, email: tenantId + "@example.test", teamRole: "OWNER", jobFunction: "dono_dentista" } });
     const member = { tenantId, userId: user.id, actorUserId: user.id, teamRole: "OWNER", impersonating: false } as const;
     auth.mockResolvedValue({ member, tenantId });
     expect(await profilePrompt({ ...member, impersonating: true })).toBeNull();
     expect(await profilePrompt({ ...member, tenantId: second })).toBeNull();
-    expect((await profilePrompt(member))?.prompt).toEqual({ kind: "personal", job: "gerente" });
+    // Quem disse no cadastro que é dono não é perguntado de novo.
+    expect((await profilePrompt(member))?.prompt).toEqual({ kind: "personal", knownJob: "dono" });
     const form = new FormData();
     form.set("key", "personal");
+    // Sem campo de função na tela: um valor forjado não troca o que veio do cadastro.
     form.set("job", "dentista");
     form.set("tenure", "1 a 3 anos");
     form.set("tenantId", second);
@@ -49,7 +51,7 @@ it.skipIf(!url)("grava o próprio perfil, isola contas e restringe as perguntas 
     expect((await saveProfileAnswer(null, form)).ok).toBe(true);
     expect((await saveProfileAnswer(null, form)).ok).toBe(false);
     const profile = await getClientProfile(tenantId);
-    expect(profile?.teamProfiles[0].workProfile).toMatchObject({ job: "dentista" });
+    expect(profile?.teamProfiles[0].workProfile).toMatchObject({ job: "dono" });
     expect(profile?.tenant.clinicSurvey).toMatchObject({ answers: { ticket: [form.get("answer")] } });
     expect((await getClientProfile(second))?.tenant.clinicSurvey).toBeNull();
   } finally {

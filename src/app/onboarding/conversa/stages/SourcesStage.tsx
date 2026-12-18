@@ -9,6 +9,18 @@ import type { StageProps } from "./types";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
+const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+/** Quando o servidor nem respondeu com uma explicação: diz o que aconteceu pelo tipo da falha. */
+function fallbackError(status: number): string {
+  if (status === 413) return "O arquivo é maior do que o servidor aceita (10 MB). Mande só as páginas com serviços, preços e horários.";
+  if (status === 401 || status === 403) return "Sua sessão expirou. Entre de novo e mande o arquivo outra vez.";
+  if (status === 502 || status === 503 || status === 504) {
+    return "O servidor demorou demais para ler o material e a conexão caiu. Tente de novo; se repetir, mande só as páginas principais ou uma foto delas.";
+  }
+  return "Algo deu errado do nosso lado ao receber o material. O seu arquivo não tem problema: tente de novo em instantes.";
+}
+
 /** Atalho discreto para preencher a ficha a partir de site, PDF ou foto. */
 export function SourcesStage({ onProfile, onMessage }: StageProps) {
   const id = useId();
@@ -23,13 +35,13 @@ export function SourcesStage({ onProfile, onMessage }: StageProps) {
     try {
       const res = await fetch("/api/onboarding/sources", { method: "POST", headers, body });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return setError(data.error ?? "Não foi possível ler. Tente de novo.");
+      if (!res.ok) return setError(data.error ?? fallbackError(res.status));
       onProfile(data.profile);
       onMessage(data.message);
       setUrl("");
       setOpen(false);
     } catch {
-      setError("Sem conexão. Tente de novo.");
+      setError("Não consegui enviar: parece que a internet caiu. Confira a conexão e tente de novo.");
     } finally {
       setBusy(false);
     }
@@ -40,7 +52,9 @@ export function SourcesStage({ onProfile, onMessage }: StageProps) {
     // Permite escolher o mesmo arquivo de novo depois de um erro.
     input.value = "";
     if (!file) return;
-    if (file.size > MAX_BYTES) return setError("O arquivo passa de 10 MB. Mande uma versão menor.");
+    if (file.size > MAX_BYTES) {
+      return setError(`O arquivo tem ${megabytes(file.size)} MB e o limite é 10 MB. Mande só as páginas com serviços, preços e horários, ou uma versão comprimida do PDF.`);
+    }
     const form = new FormData();
     form.set("file", file);
     void send(form);
@@ -58,7 +72,7 @@ export function SourcesStage({ onProfile, onMessage }: StageProps) {
   return (
     <div className="space-y-3 rounded-xl border border-ink/10 bg-white p-4">
       <p className="text-sm text-neutral">
-        Mande o site da clínica, uma tabela de serviços ou uma foto. Preencho o que estiver vazio na ficha e você confere.
+        Mande o site, uma tabela de serviços ou uma foto. Preencho o que estiver vazio na ficha e você confere.
       </p>
       <form
         onSubmit={(event) => {
@@ -68,7 +82,7 @@ export function SourcesStage({ onProfile, onMessage }: StageProps) {
       >
         <label htmlFor={`${id}-url`} className="mb-1 block text-sm font-medium text-ink">Link do site</label>
         <div className="flex gap-2">
-          <Input id={`${id}-url`} inputMode="url" autoComplete="url" placeholder="www.suaclinica.com.br" maxLength={500} value={url} disabled={busy} onChange={(e) => setUrl(e.target.value)} />
+          <Input id={`${id}-url`} inputMode="url" autoComplete="url" placeholder="www.suaempresa.com.br" maxLength={500} value={url} disabled={busy} onChange={(e) => setUrl(e.target.value)} />
           <Button type="submit" variant="outline" disabled={busy || url.trim().length < 4}>Ler site</Button>
         </div>
       </form>

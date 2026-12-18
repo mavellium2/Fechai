@@ -28,7 +28,6 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
       name: true,
       planKey: true,
       status: true,
-      businessSegment: true,
       onboardingCompleted: true,
       onboardingStep: true,
       onboardingDraft: true,
@@ -41,9 +40,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   if (tenant.onboardingCompleted) redirect("/inicio");
   // Conta suspensa não configura nada — o painel mostra o aviso e o suporte.
   if (tenant.status === "suspended") redirect("/inicio");
-  // Com o chat ligado, ele é a porta de entrada da clínica; `?modo=passos` é a
-  // saída que o próprio chat oferece.
-  if (chatOnboardingEnabled() && tenant.businessSegment === "odontologia" && (await searchParams).modo !== "passos") {
+  // Com o chat ligado, ele é a porta de entrada de toda conta, de qualquer
+  // segmento; `?modo=passos` é a saída que o próprio chat oferece.
+  if (chatOnboardingEnabled() && (await searchParams).modo !== "passos") {
     redirect("/onboarding/conversa");
   }
 

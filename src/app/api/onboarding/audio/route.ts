@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   }
   const session = await prisma.onboardingSession.findFirst({
     where: { tenantId, status: { in: ["coletando", "testando"] },
-      tenant: { status: "active", businessSegment: "odontologia", onboardingCompleted: false } },
+      tenant: { status: "active", onboardingCompleted: false } },
     select: { id: true },
   });
   if (!session) return fail("A conversa de configuração não está aberta.", 409);

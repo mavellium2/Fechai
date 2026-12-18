@@ -3,8 +3,8 @@
 import { Check, Pencil } from "lucide-react";
 import { agentCountLabel, agentPlan } from "@/modules/agent-profile/agent-plan";
 import {
-  ODONTO_FIELDS,
-  ODONTO_FIXED_LIMIT,
+  fieldsFor,
+  fixedLimitOf,
   formatFieldValue,
   isRequired,
   type FieldKey,
@@ -32,7 +32,8 @@ export function AgentSheet({
   onSaved: (profile: ProfileView) => void;
   onConfirm: (field: FieldKey) => void;
 }) {
-  const fields = ODONTO_FIELDS.filter((f) => !f.requiredWhen || isRequired(f, profile.values));
+  const fields = fieldsFor(profile.niche).filter((f) => !f.requiredWhen || isRequired(f, profile.values));
+  const fixedLimit = fixedLimitOf(profile.niche);
   const plan = agentPlan(profile.values, agentLimit);
 
   return (
@@ -94,7 +95,7 @@ export function AgentSheet({
           );
         })}
       </ul>
-      <p className="text-xs text-neutral">Limite fixo: {ODONTO_FIXED_LIMIT}</p>
+      {fixedLimit && <p className="text-xs text-neutral">Limite fixo: {fixedLimit}</p>}
     </div>
   );
 }

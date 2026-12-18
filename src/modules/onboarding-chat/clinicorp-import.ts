@@ -34,7 +34,7 @@ export async function importClinicorp(tenantId: string, sessionId: string): Prom
   const filled = await fillFromClinic(tenantId, clinic);
   const profile = await getProfile(tenantId);
   const next = nextQuestion(profile);
-  const labels = filled.map((key) => fieldByKey(key)!.label.toLowerCase());
+  const labels = filled.map((key) => fieldByKey(key, "odontologia")!.label.toLowerCase());
   const summary = labels.length
     ? `Puxei do Clinicorp: ${labels.join(", ")}. Está marcado como “A confirmar” para você conferir.`
     : "Não achei no Clinicorp nada que já não estivesse na ficha, então seguimos pela conversa.";

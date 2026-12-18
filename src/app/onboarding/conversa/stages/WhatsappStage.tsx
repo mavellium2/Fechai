@@ -10,6 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingDots } from "@/components/ui/loading-dots";
 import { ToastProvider } from "@/components/ui/toast";
+import { audienceOf } from "@/modules/agent-profile/fields";
 import type { ConnectionState } from "@/modules/onboarding-chat/activation";
 import { HELP_URL } from "@/modules/onboarding-chat/activation-help";
 import type { StageProps } from "./types";
@@ -30,7 +31,7 @@ async function call(action: "sync" | "activate" | "later" | "help") {
   }
 }
 
-export function WhatsappStage({ onStatus, onMessage }: StageProps) {
+export function WhatsappStage({ profile, onStatus, onMessage }: StageProps) {
   const router = useRouter();
   const [state, setState] = useState<ConnectionState | null>(null);
   const [error, setError] = useState("");
@@ -98,7 +99,7 @@ export function WhatsappStage({ onStatus, onMessage }: StageProps) {
                 O número está pronto, e o agente ainda está desligado.
               </p>
               <p className="max-w-prose text-base text-ink">
-                <strong>Ao ativar, o agente passa a responder pacientes reais</strong> que escreverem nesse número, a
+                <strong>Ao ativar, o agente passa a responder {audienceOf(profile.niche)} reais</strong> que escreverem nesse número, a
                 qualquer hora. Você pode desligá-lo depois em Agentes.
               </p>
               <div className="flex flex-wrap items-center gap-3">
