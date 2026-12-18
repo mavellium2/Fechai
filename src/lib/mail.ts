@@ -16,6 +16,12 @@ export type SendMailInput = {
   subject: string;
   html: string;
   text: string;
+  /**
+   * Aviso com dado protegido (ex.: alerta do QR ao plantão): sem e-mail
+   * configurado não finge envio, e o pedido desiste em 5s. Mesmo contrato da
+   * branch `codex/lgpd-protecao-dados`, de que o commit e5201b7 dependia.
+   */
+  sensitive?: boolean;
 };
 
 export type SendMailResult = { ok: true } | { ok: false; error: string };
@@ -24,8 +30,9 @@ export function isMailConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 }
 
-export async function sendMail({ to, subject, html, text }: SendMailInput): Promise<SendMailResult> {
+export async function sendMail({ to, subject, html, text, sensitive = false }: SendMailInput): Promise<SendMailResult> {
   if (!isMailConfigured()) {
+    if (sensitive) return { ok: false, error: "Serviço de e-mail indisponível. Tente de novo mais tarde." };
     if (process.env.NODE_ENV === "production") {
       console.error("[mail] RESEND_API_KEY/MAIL_FROM ausentes em produção.");
       return { ok: false, error: "Serviço de e-mail indisponível. Tente de novo mais tarde." };
@@ -45,6 +52,7 @@ export async function sendMail({ to, subject, html, text }: SendMailInput): Prom
       },
       body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, html, text }),
       cache: "no-store",
+      ...(sensitive && { signal: AbortSignal.timeout(5_000) }),
     });
 
     if (!response.ok) {

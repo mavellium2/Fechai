@@ -25,7 +25,6 @@ import {
 import { storeVoiceMessage } from "@/modules/voice/storage";
 import { withConversationContactLock } from "./conversation-lock";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
-import { isContactSuppressed, SuppressedContactError } from "@/modules/whatsapp/contact-suppression";
 import { parseWhatsappInboundProof, recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
 import { conversationWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 

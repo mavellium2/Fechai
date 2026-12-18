@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mail";
+import { logProtectedFailure } from "@/lib/protected-log";
 import type { WhatsAppProviderName } from "./index";
 import { channelProvider } from "./instances";
 import { getWhatsAppProviderForInstance } from "./meta-config";
