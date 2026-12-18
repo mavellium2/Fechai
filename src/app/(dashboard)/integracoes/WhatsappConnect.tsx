@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { LoadingDots } from "@/components/ui/loading-dots";
-import { connectWhatsapp, refreshWhatsappStatus } from "./actions";
+import { connectWhatsapp, refreshWhatsappStatus, replaceWhatsappNumber } from "./actions";
 import { DisconnectControl, WhatsappControls } from "./WhatsappControls";
 
 /**
@@ -87,6 +88,7 @@ export function WhatsappConnect(props: Props) {
   const [qr, setQr] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const autoRan = useRef(false);
 
@@ -101,6 +103,7 @@ export function WhatsappConnect(props: Props) {
         return;
       }
       setError(null);
+      setNotice(res.notice ?? null);
       if (res.status) setStatus(res.status);
       setQr(res.qrCode ?? null);
       if (res.qrCode) setSecondsLeft(QR_TTL_S);
@@ -176,17 +179,25 @@ export function WhatsappConnect(props: Props) {
             >
               Verificar conexão
             </Button>
-            <Button
+            {/* Troca o número de propósito: derruba a sessão que está atendendo. */}
+            <ConfirmButton
               variant="ghost"
-              onClick={() => {
+              disabled={pending}
+              confirm={{
+                title: "Conectar outro número?",
+                description:
+                  "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular.",
+                confirmLabel: "Desconectar e gerar código",
+                tone: "danger",
+              }}
+              onConfirm={() => {
                 setStatus("disconnected");
                 autoRan.current = true;
-                run(connectWhatsapp);
+                run(replaceWhatsappNumber);
               }}
-              disabled={pending}
             >
               Conectar outro número
-            </Button>
+            </ConfirmButton>
           </div>
         </div>
       ) : (
@@ -251,6 +262,7 @@ export function WhatsappConnect(props: Props) {
               ))}
             </ol>
 
+            {notice && <Alert tone="warn">{notice}</Alert>}
             {error && <Alert tone="danger">{error}</Alert>}
 
             <div className="flex flex-wrap gap-2">

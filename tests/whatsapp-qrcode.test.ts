@@ -28,6 +28,9 @@ const mocks = vi.hoisted(() => ({
   createInstance: vi.fn(),
   ensureWebhook: vi.fn(),
   isConfigured: vi.fn(() => true),
+  getConnectionState: vi.fn(),
+  /** Provedor com estado vivo (a Evolution de hoje). Desligado = provedor sem essa leitura. */
+  full: { on: false },
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -61,6 +64,7 @@ vi.mock("@/modules/whatsapp", () => ({
     getQrCode: mocks.getQrCode,
     createInstance: mocks.createInstance,
     ensureWebhook: mocks.ensureWebhook,
+    ...(mocks.full.on ? { getConnectionState: mocks.getConnectionState } : {}),
   }),
 }));
 vi.mock("@/lib/widget/deploy", () => ({}));
@@ -71,7 +75,7 @@ vi.mock("@/modules/scheduling/features", () => ({}));
 vi.mock("@/modules/scheduling/clinicorp", () => ({}));
 vi.mock("@/lib/crypto", () => ({ isEncryptionConfigured: () => true }));
 
-import { connectWhatsapp } from "@/app/(dashboard)/integracoes/actions";
+import { connectWhatsapp, replaceWhatsappNumber } from "@/app/(dashboard)/integracoes/actions";
 
 /** Instância existente na conta, no estado indicado. */
 function instancia(status: string) {
@@ -84,6 +88,7 @@ function instancia(status: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.full.on = false;
   mocks.isConfigured.mockReturnValue(true);
   mocks.getQrCode.mockResolvedValue({ status: "pending_qr", qrCode: "data:image/png;base64,AAA" });
   mocks.createInstance.mockResolvedValue({
@@ -98,33 +103,47 @@ beforeEach(() => {
 });
 
 describe("Gerar o QR de conexão (connectWhatsapp)", () => {
-  it("desloga a sessão velha antes de pedir o código", async () => {
+  it("sessão fechada: pede o código sem deslogar antes", async () => {
+    // A Evolution recusa logout de sessão fechada (400) — era o que aparecia
+    // nos logs a cada clique, sem efeito nenhum.
     instancia("disconnected");
 
     const res = await connectWhatsapp();
 
-    expect(mocks.disconnect).toHaveBeenCalledWith("tenant_tenant-1");
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+    expect(mocks.getQrCode).toHaveBeenCalledWith("tenant_tenant-1");
     expect(res).toMatchObject({ ok: true, qrCode: "data:image/png;base64,AAA" });
   });
 
-  it("desloga também quando a instância ficou parada em pending_qr", async () => {
-    // É o estado em que o contador de QRs da Evolution mais cresce: a pessoa
-    // abre a tela, não escaneia, volta depois. Sem o logout, cada visita
-    // empurra o contador para perto do limite que recusa a sessão.
+  it("código que não veio: tenta mais uma vez", async () => {
+    // Aos 30 códigos a Evolution encerra a sessão e zera o contador; o pedido
+    // seguinte já recebe código novo.
+    vi.useFakeTimers();
     instancia("pending_qr");
-    await connectWhatsapp();
-    expect(mocks.disconnect).toHaveBeenCalledWith("tenant_tenant-1");
+    mocks.getQrCode
+      .mockResolvedValueOnce({ status: "disconnected" })
+      .mockResolvedValueOnce({ status: "pending_qr", qrCode: "data:image/png;base64,BBB" });
+
+    const pending = connectWhatsapp();
+    await vi.runAllTimersAsync();
+    const res = await pending;
+    vi.useRealTimers();
+
+    expect(mocks.getQrCode).toHaveBeenCalledTimes(2);
+    expect(res).toMatchObject({ ok: true, qrCode: "data:image/png;base64,BBB" });
   });
 
   it("NÃO desloga um número que está atendendo", async () => {
-    // "Conectar outro número" no meio do expediente não pode derrubar o
-    // atendimento em curso para gerar um código que ninguém leu ainda.
+    // Sem estado vivo do provedor, vale o banco: conectado é tratado como
+    // aberto, e nem o `connect` (que reinicia o socket) é chamado.
     instancia("connected");
-    mocks.getQrCode.mockResolvedValue({ status: "connected" });
 
-    await connectWhatsapp();
+    const res = await connectWhatsapp();
 
     expect(mocks.disconnect).not.toHaveBeenCalled();
+    expect(mocks.getQrCode).not.toHaveBeenCalled();
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/não gerei código novo/);
   });
 
   it("não desloga quando ainda não existe instância", async () => {
@@ -137,15 +156,87 @@ describe("Gerar o QR de conexão (connectWhatsapp)", () => {
     expect(mocks.createInstance).toHaveBeenCalledWith("tenant-1", {});
   });
 
-  it("entrega o código mesmo se o logout falhar", async () => {
-    // Sessão já limpa devolve erro, e é justamente o estado desejado. Sem QR a
-    // pessoa não tem o que fazer nesta tela.
-    instancia("disconnected");
-    mocks.disconnect.mockRejectedValue(new Error("Evolution logout falhou (404)"));
+});
+
+describe("Sessão aberta e limite de códigos (18/12/2026)", () => {
+  // Em produção: o número conectou, um clique em "Conectar" com a sessão aberta
+  // passou por logout e `connect`, o WhatsApp respondeu 401 e o número caiu.
+  // Depois o contador de códigos chegou a 30 e a Evolution recusou a sessão.
+  beforeEach(() => {
+    mocks.full.on = true;
+  });
+
+  it("sessão aberta no provedor: não desloga nem pede código", async () => {
+    instancia("pending_qr");
+    mocks.getConnectionState.mockResolvedValue({ status: "connected", exists: true, reachable: true });
 
     const res = await connectWhatsapp();
 
+    expect(res).toEqual({ ok: true, status: "connected" });
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+    expect(mocks.getQrCode).not.toHaveBeenCalled();
+    expect(mocks.createInstance).not.toHaveBeenCalled();
+    // O banco estava atrasado: passa a dizer conectado.
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ data: { status: "connected" } }));
+  });
+
+  it("sessão fechada: não apaga a instância, que guarda o histórico", async () => {
+    // Apagar a instância na Evolution apaga em cascata mensagens, conversas e
+    // contatos dela (recuperação de histórico, origem do anúncio).
+    instancia("connected");
+    mocks.getConnectionState.mockResolvedValue({ status: "disconnected", exists: true, reachable: true, cause: "logout" });
+
+    const res = await connectWhatsapp();
+
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+    expect(mocks.createInstance).not.toHaveBeenCalled();
+    expect(mocks.getQrCode).toHaveBeenCalledWith("tenant_tenant-1");
     expect(res).toMatchObject({ ok: true, qrCode: "data:image/png;base64,AAA" });
+    // Diz em português o que houve com a sessão anterior.
+    expect(res.notice).toMatch(/desconectado este número/);
+  });
+
+  it("instância sumiu do provedor: cria de novo", async () => {
+    instancia("disconnected");
+    mocks.getConnectionState.mockResolvedValue({ status: "disconnected", exists: false, reachable: true });
+
+    await connectWhatsapp();
+
+    expect(mocks.createInstance).toHaveBeenCalledWith("tenant-1", {});
+  });
+
+  it("\"Conectar outro número\" derruba a sessão aberta de propósito", async () => {
+    instancia("connected");
+    mocks.getConnectionState.mockResolvedValue({ status: "connected", exists: true, reachable: true });
+
+    const res = await replaceWhatsappNumber();
+
+    expect(mocks.disconnect).toHaveBeenCalledWith("tenant_tenant-1");
+    expect(mocks.disconnect.mock.invocationCallOrder[0]).toBeLessThan(mocks.getQrCode.mock.invocationCallOrder[0]);
+    expect(res).toMatchObject({ ok: true, qrCode: "data:image/png;base64,AAA" });
+    expect(res.notice).toBeUndefined();
+  });
+
+  it("\"Conectar outro número\" sem resposta do provedor não derruba nada", async () => {
+    instancia("connected");
+    mocks.getConnectionState.mockResolvedValue({ status: "disconnected", exists: false, reachable: false });
+
+    const res = await replaceWhatsappNumber();
+
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+    expect(res.ok).toBe(false);
+  });
+
+  it("erro do provedor vira frase, não código", async () => {
+    instancia("disconnected");
+    mocks.getConnectionState.mockResolvedValue({ status: "disconnected", exists: true, reachable: true });
+    mocks.getQrCode.mockRejectedValue(new Error("Evolution connect falhou (500)"));
+
+    const res = await connectWhatsapp();
+
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/Não consegui falar com o servidor do WhatsApp/);
+    expect(res.error).not.toMatch(/500|Evolution/);
   });
 });
 

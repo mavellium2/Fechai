@@ -346,7 +346,7 @@ describe("Atualizar o QR (refreshWhatsappStatus)", () => {
 
     const res = await refreshWhatsappStatus();
 
-    expect(res).toEqual({ ok: false, error: "Nenhuma instância criada ainda." });
+    expect(res).toEqual({ ok: false, error: "Ainda não há código gerado para este número. Clique em Gerar código." });
     expect(mocks.qrGetQr).not.toHaveBeenCalled();
   });
 });

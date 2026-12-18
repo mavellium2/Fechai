@@ -1,5 +1,10 @@
 # WhatsApp — Histórico
 
+### 2026-12-18 — QR não derruba sessão aberta
+
+- Gerar o código com o número conectado não desloga nem reinicia a sessão. Trocar o número virou ação própria, com confirmação.
+- O código é pedido sem desconectar antes. Se a Evolution acabou de bater o limite de 30 códigos, o pedido é repetido uma vez. A instância não é apagada, porque isso apagaria o histórico guardado na Evolution. Os erros da tela dizem o que aconteceu, sem código técnico. [Contrato](../../../src/modules/whatsapp/README.md#o-qr-gira--e-a-sessão-tem-contador)
+
 ### 2026-12-17 — Contingência do QR
 
 - O monitor identifica a causa por linha, avisa o plantão por canal interno e e-mail e escalona após 30 minutos sem reconhecimento. O superadmin assume em Clientes. [Plano e ensaio](../../CONTINGENCIA-WHATSAPP.md)
