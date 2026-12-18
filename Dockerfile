@@ -67,6 +67,8 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends chromium fonts-liberation \
   && rm -rf /var/lib/apt/lists/*
 ENV CHROMIUM_PATH=/usr/bin/chromium PDF_BASE_URL=http://127.0.0.1:3000
+# O Chromium precisa gravar a configuração do Crashpad mesmo sem HOME gravável.
+ENV XDG_CONFIG_HOME=/tmp/fechai-config XDG_CACHE_HOME=/tmp/fechai-cache
 
 RUN groupadd --system --gid 1001 nodejs \
   && useradd --system --uid 1001 --gid nodejs app
