@@ -2,6 +2,7 @@
 
 Documentação transversal do tratamento de dados no Fechai. O inventário do SEG-18 registra os fluxos verificáveis no repositório e as evidências pendentes de operação, contratação e política de retenção.
 
+- [Minuta para decisão da clínica, Operações e Jurídico](revisao-juridica.md)
 - [Inventário de dados e integrações](inventario.md)
 - [Planilha de dados, fornecedores, controles e decisões de retenção](inventario-seg-18.xlsx)
 - [Exportação e atendimento ao titular](atendimento-titular.md)
