@@ -141,7 +141,7 @@ export function OnboardingChat(initial: SessionState) {
   const options = !busy && last?.role === "assistant" ? last.options : null;
   const picked = options?.multiple ? (toggled ?? options.selected ?? []).filter(item => options.items.includes(item)) : [];
   const answer = composeAnswer(picked, draft);
-  const asked = inChat ? fieldByKey(inChat) : null;
+  const asked = inChat ? fieldByKey(inChat, profile.niche) : null;
   const tabClass = (active: boolean) =>
     cn("flex-1 border-b-2 py-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris", active ? "border-iris text-iris" : "border-transparent text-neutral");
 

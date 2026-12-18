@@ -17,12 +17,10 @@ export default async function OnboardingChatPage() {
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: session.user.tenantId },
-    select: { status: true, businessSegment: true },
+    select: { status: true },
   });
   if (!tenant) redirect("/login");
   if (tenant.status === "suspended") redirect("/inicio");
-  // Os outros nichos ainda não têm roteiro: seguem no passo a passo.
-  if (tenant.businessSegment !== "odontologia") redirect("/onboarding");
 
   const state = await openSession(session.user.tenantId, session.user.id);
   return <OnboardingChat {...state} />;

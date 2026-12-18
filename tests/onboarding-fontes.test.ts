@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => {
   const state = { profile: {} as Record<string, unknown>, changes: [] as unknown[], sources: [] as Record<string, unknown>[] };
   const prisma = {
+    tenant: { findUnique: async () => ({ businessSegment: "odontologia" }) },
     agentProfile: {
       findUnique: async () => state.profile,
       upsert: async () => state.profile,
@@ -115,7 +116,7 @@ describe("conteúdo da fonte", () => {
   it("decide o tipo do arquivo pelo conteúdo", async () => {
     expect(detectFileType(Buffer.from("%PDF-1.7"))).toBe("application/pdf");
     expect(detectFileType(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe("image/jpeg");
-    await expect(readSourceFile(new Uint8Array(Buffer.from("<svg onload=alert(1)>")))).rejects.toThrow("PDF ou foto");
+    await expect(readSourceFile(new Uint8Array(Buffer.from("<svg onload=alert(1)>")))).rejects.toThrow("não é PDF nem foto");
     await expect(readSourceFile(new Uint8Array(10 * 1024 * 1024 + 1))).rejects.toThrow("10 MB");
   });
 
@@ -177,13 +178,13 @@ describe("gravação na ficha", () => {
 
   it("registra a falha sem gravar nada", async () => {
     const result = await processSource("t1", "s1", { fileName: "x.pdf", data: new Uint8Array(Buffer.from("texto qualquer")) });
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("PDF ou foto") });
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("não é PDF nem foto") });
     expect(db.state.sources[0]).toMatchObject({ status: "falhou" });
     expect(llm.completeOnboarding).not.toHaveBeenCalled();
   });
 
   it("não atribui ao cadastro o que o cadastro não pergunta", () => {
-    expect(askConfirm(fieldByKey("address")!, "Rua A").content).toContain("Tenho anotado");
-    expect(askConfirm(fieldByKey("treatments")!, ["implante"]).content).toContain("No cadastro");
+    expect(askConfirm(fieldByKey("address", "odontologia")!, "Rua A").content).toContain("Tenho anotado");
+    expect(askConfirm(fieldByKey("treatments", "odontologia")!, ["implante"]).content).toContain("No cadastro");
   });
 });

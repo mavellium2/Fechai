@@ -23,10 +23,13 @@ export async function saveProfileAnswer(_previous: Result | null, form: FormData
   const equals = previous ?? Prisma.DbNull;
   if (prompt.kind === "personal") {
     if (form.get("key") !== "personal") return stale;
+    // A função dita no cadastro vale: a janela não pergunta de novo.
     const parsed = personalSchema.safeParse({
-      job: form.get("job"), tenure: form.get("tenure"), age: form.get("age") || undefined,
+      job: prompt.knownJob ?? form.get("job"), tenure: form.get("tenure"), age: form.get("age") || undefined,
     });
-    if (!later && !parsed.success) return { ok: false, error: "Escolha sua função e há quanto tempo trabalha nela." };
+    if (!later && !parsed.success) {
+      return { ok: false, error: prompt.knownJob ? "Escolha há quanto tempo trabalha nessa função." : "Escolha sua função e há quanto tempo trabalha nela." };
+    }
     const saved = await prisma.user.updateMany({
       where: { id: member.userId, tenantId, active: true, workProfile: { equals } },
       data: { workProfile: later ? { nextAt } : { ...parsed.data, nextAt } },

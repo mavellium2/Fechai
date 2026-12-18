@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import type { WhatsappHealth } from "./health";
 
 /**

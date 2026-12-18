@@ -36,6 +36,7 @@ export async function extractTextFromFile(file: File): Promise<string> {
     return result.text.trim();
   } catch (err) {
     console.error("[knowledge-base] falha ao extrair PDF", err);
-    throw new Error("Não consegui ler este PDF. Tente colar o texto ou enviar um .txt.");
+    // A causa fica junto: quem chama decide se explica (senha, arquivo corrompido).
+    throw new Error("Não consegui ler este PDF. Tente colar o texto ou enviar um .txt.", { cause: err });
   }
 }

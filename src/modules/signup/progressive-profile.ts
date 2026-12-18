@@ -18,6 +18,17 @@ function jobsKeys() {
   return Object.keys(jobs) as [keyof typeof jobs, ...(keyof typeof jobs)[]];
 }
 
+/**
+ * A função que o /cadastro já respondeu, na lista desta pergunta. "Dono(a) /
+ * Dentista" do cadastro é quem abriu a conta como dono (a função no catálogo
+ * já vira "Dono"), então não se pergunta de novo.
+ */
+export function signupJob(jobFunction: string | null | undefined): keyof typeof jobs | null {
+  if (!jobFunction) return null;
+  if (jobFunction === "dono_dentista") return "dono";
+  return Object.hasOwn(jobs, jobFunction) ? (jobFunction as keyof typeof jobs) : null;
+}
+
 type Question = { key: string; label: string; options: readonly { value: string; label: string }[]; multiple?: boolean };
 const choices = (labels: string[]) => labels.map(label => ({ value: label, label }));
 const money = formatBRLWhole;

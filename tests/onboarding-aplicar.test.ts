@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => {
   type Action = { key: string; enabled: boolean; config?: unknown };
   const state = {
-    tenant: { name: "Clínica Exemplo", planKey: "FREE", onboardingCompleted: false },
+    tenant: { name: "Clínica Exemplo", planKey: "FREE", onboardingCompleted: false, businessSegment: "odontologia" },
     profile: null as Record<string, unknown> | null,
     knowledge: [] as { question: string; answer: string }[],
     status: "coletando",
@@ -91,7 +91,7 @@ const prompt = () => String(db.state.agent.systemPrompt);
 const action = (key: string) => db.state.actions.get(key)!;
 
 beforeEach(() => {
-  db.state.tenant = { name: "Clínica Exemplo", planKey: "FREE", onboardingCompleted: false };
+  db.state.tenant = { name: "Clínica Exemplo", planKey: "FREE", onboardingCompleted: false, businessSegment: "odontologia" };
   db.state.profile = profile();
   db.state.knowledge = [];
   db.state.status = "coletando";
@@ -214,7 +214,7 @@ describe("resumo", () => {
   });
 
   it("sem agendamento ligado, não fala em Clinicorp", () => {
-    const summary = summarize({ values: { tasks: ["tirar_duvidas"] }, unconfirmed: [], missing: [], knowledgeCount: 0, actionLimit: 2, clinicorp: true });
+    const summary = summarize({ niche: "odontologia", values: { tasks: ["tirar_duvidas"] }, unconfirmed: [], missing: [], knowledgeCount: 0, actionLimit: 2, clinicorp: true });
     expect(summary.notices.join(" ")).not.toContain("Clinicorp");
   });
 });

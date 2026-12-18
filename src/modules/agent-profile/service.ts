@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { fieldByKey, parseFieldValue, progressOf, ODONTO_FIELDS, isFilled, type FieldDef, type ProfileValues, type ProfileView } from "./fields";
+import { fieldByKey, fieldsFor, isFilled, nicheOf, parseFieldValue, progressOf, type FieldDef, type Niche, type ProfileValues, type ProfileView } from "./fields";
 
 export type Origin = "chat" | "form" | "cadastro" | "clinicorp" | "fonte";
 
@@ -9,32 +9,40 @@ const FROM_SOURCE = "fonte:";
 
 type ProfileRow = Prisma.AgentProfileGetPayload<object>;
 
-export function valuesOf(row: ProfileRow | null): ProfileValues {
+export function valuesOf(row: ProfileRow | null, niche: Niche): ProfileValues {
   if (!row) return {};
-  const niche = (row.nicheFields ?? {}) as Record<string, unknown>;
+  const stored = (row.nicheFields ?? {}) as Record<string, unknown>;
   const values: ProfileValues = {};
-  for (const field of ODONTO_FIELDS) {
-    const value = field.niche ? niche[field.key] : (row as unknown as Record<string, unknown>)[field.key];
+  for (const field of fieldsFor(niche)) {
+    const value = field.niche ? stored[field.key] : (row as unknown as Record<string, unknown>)[field.key];
     if (isFilled(value)) values[field.key] = value;
   }
   return values;
 }
 
-function viewOf(row: ProfileRow | null): ProfileView {
-  const values = valuesOf(row);
+function viewOf(row: ProfileRow | null, niche: Niche): ProfileView {
+  const values = valuesOf(row, niche);
   const unconfirmed = row?.unconfirmed ?? [];
   const marks = row?.imported ?? [];
   return {
+    niche,
     values,
     unconfirmed,
-    progress: progressOf(values, unconfirmed),
+    progress: progressOf(values, unconfirmed, niche),
     imported: marks.filter((key) => !key.startsWith(FROM_SOURCE)),
     fromSource: marks.filter((key) => key.startsWith(FROM_SOURCE)).map((key) => key.slice(FROM_SOURCE.length)),
   };
 }
 
+/** O roteiro sai do segmento escolhido no cadastro. */
+export async function nicheOfTenant(tenantId: string): Promise<Niche> {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { businessSegment: true } });
+  return nicheOf(tenant?.businessSegment);
+}
+
 export async function getProfile(tenantId: string): Promise<ProfileView> {
-  return viewOf(await prisma.agentProfile.findUnique({ where: { tenantId } }));
+  const [row, niche] = await Promise.all([prisma.agentProfile.findUnique({ where: { tenantId } }), nicheOfTenant(tenantId)]);
+  return viewOf(row, niche);
 }
 
 export type SetResult = { ok: true; profile: ProfileView; field: FieldDef } | { ok: false; error: string };
@@ -47,7 +55,8 @@ export async function setProfileField(
   tenantId: string,
   input: { field: string; value: unknown; origin: Origin; confirmed: boolean; custom?: boolean },
 ): Promise<SetResult> {
-  const field = fieldByKey(input.field);
+  const niche = await nicheOfTenant(tenantId);
+  const field = fieldByKey(input.field, niche);
   if (!field) return { ok: false, error: `Campo desconhecido: ${input.field}.` };
 
   const erase = input.value === null && input.origin === "form";
@@ -64,7 +73,7 @@ export async function setProfileField(
   }
 
   const row = await prisma.agentProfile.upsert({ where: { tenantId }, create: { tenantId }, update: {} });
-  if (input.origin === "fonte" && valuesOf(row)[field.key] !== undefined) {
+  if (input.origin === "fonte" && valuesOf(row, niche)[field.key] !== undefined) {
     return { ok: false, error: `"${field.label}" já está preenchido.` };
   }
   if (input.origin !== "form" && row.manual.includes(field.key) && !input.confirmed) {
@@ -80,7 +89,7 @@ export async function setProfileField(
   if (input.origin === "clinicorp" && !confirmed) imported.push(field.key);
   if (input.origin === "fonte") imported.push(FROM_SOURCE + field.key);
 
-  const before = valuesOf(row)[field.key];
+  const before = valuesOf(row, niche)[field.key];
   const column: Record<string, unknown> = {};
   if (field.niche) {
     const niche = { ...((row.nicheFields ?? {}) as Record<string, unknown>) };
@@ -99,7 +108,7 @@ export async function setProfileField(
     }),
   ]);
 
-  const profile = viewOf(updated);
+  const profile = viewOf(updated, niche);
   await prisma.onboardingSession.updateMany({ where: { tenantId }, data: { progress: profile.progress } });
   return { ok: true, profile, field };
 }

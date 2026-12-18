@@ -8,11 +8,11 @@ import { planOf } from "@/modules/billing/plans";
 import { answerLabels, type Answers } from "@/modules/signup/questions";
 import { fieldByKey, missingFields, type FieldKey, type ProfileView } from "@/modules/agent-profile/fields";
 import { getProfile, setProfileField } from "@/modules/agent-profile/service";
-import { askConfirm, askSeparations, buttons, foundIn, nextQuestion, outOfScriptMessage, planMessage, quickAnswer, usesClinicorp, type Say } from "./discovery";
+import { askConfirm, askSeparations, buttons, foundIn, needQuestion, nextQuestion, outOfScriptMessage, planMessage, quickAnswer, usesClinicorp, type Say } from "./discovery";
 import { completeOnboarding } from "./llm";
 import { systemPrompt } from "./prompt";
 import { toChatMessage, type ChatMessage } from "./session";
-import { ONBOARDING_TOOLS, runOnboardingTool, type ChatOptions, type ToolOutcome } from "./tools";
+import { onboardingTools, runOnboardingTool, type ChatOptions, type ToolOutcome } from "./tools";
 import { writtenButtons } from "./written-buttons";
 
 export type TurnEvent =
@@ -54,24 +54,33 @@ export async function runOnboardingTurn(
   const log: { name: string; arguments: unknown; result: unknown }[] = [];
   const rejections = new Map<FieldKey, number>();
   let profile = await getProfile(tenantId);
+  const { niche } = profile;
   let tokens = 0;
   let reply = "";
   let options: ChatOptions | null = null;
 
   const answers = (tenant.signupAnswers ?? {}) as Answers;
   const limit = planOf(tenant.planKey).maxAgents;
+  const pains = answerLabels(niche, answers, "pains");
   const hadPlan = Boolean(profile.values.separations);
+  const hadBusinessType = Boolean(profile.values.businessType) && !profile.unconfirmed.includes("businessType");
   const hadTasks = JSON.stringify(profile.values.tasks ?? null);
   let changed = false;
   /** Fala do sistema que substitui a da IA enquanto a necessidade não está fechada. */
   let outOfScript: string | undefined;
   const scripted = (): Say | null => {
-    if (outOfScript) return outOfScriptMessage(outOfScript);
-    if (!hadPlan && profile.values.separations) return planMessage(profile, limit, usesClinicorp(answers));
+    if (outOfScript) return outOfScriptMessage(outOfScript, niche);
+    // "Outro": sabendo o que a empresa faz, a conversa passa para a necessidade.
+    const knowsBusiness = Boolean(profile.values.businessType) && !profile.unconfirmed.includes("businessType");
+    if (niche === "outro" && !hadBusinessType && knowsBusiness && !profile.values.tasks) {
+      const need = needQuestion(pains?.split(", ")[0]);
+      return { ...need, content: `Anotado.\n\n${need.content}` };
+    }
+    if (!hadPlan && profile.values.separations) return planMessage(profile, limit, usesClinicorp(answers, niche));
     const newTasks = JSON.stringify(profile.values.tasks ?? null) !== hadTasks;
     if (newTasks && !profile.values.separations) return askSeparations(profile);
     // Avançou e o próximo já veio do cadastro: confere em vez de perguntar do zero.
-    const next = changed ? missingFields(profile.values, profile.unconfirmed)[0] : undefined;
+    const next = changed ? missingFields(profile.values, profile.unconfirmed, niche)[0] : undefined;
     if (!next || !profile.unconfirmed.includes(next.key)) return null;
     const confirm = askConfirm(next, profile.values[next.key], foundIn(profile, next.key));
     return { ...confirm, content: `Anotado.\n\n${confirm.content}` };
@@ -118,13 +127,13 @@ export async function runOnboardingTurn(
       const prompt = systemPrompt({
         businessName: tenant.name,
         userName: user?.name ?? "o responsável",
-        pains: answerLabels("odontologia", answers, "pains"),
+        pains,
         agentLimit: limit,
         profile,
         answering: changed ? undefined : pending,
       });
       // Na última rodada a IA fica sem funções, para não terminar sem resposta.
-      const tools = round === MAX_ROUNDS - 1 ? [] : ONBOARDING_TOOLS;
+      const tools = round === MAX_ROUNDS - 1 ? [] : onboardingTools(niche);
       const result = await completeOnboarding([{ role: "system", content: prompt }, ...history, ...exchanged], tools);
       tokens += result.usage?.totalTokens ?? 0;
 
@@ -144,7 +153,7 @@ export async function runOnboardingTurn(
         reasked ||= blocked;
         const outcome: ToolOutcome = blocked
           ? { result: { ok: false, erro: "Você já fez essa pergunta e o cliente respondeu. Grave a resposta com a função do campo (fora_das_opcoes: true se nenhuma opção disser o mesmo). Se for uma dúvida, responda antes de perguntar de novo." } }
-          : await runOnboardingTool(tenantId, call, asked);
+          : await runOnboardingTool(tenantId, call, niche, asked);
         log.push({ name: call.name, arguments: call.arguments, result: outcome.result });
         exchanged.push({ role: "tool", toolCallId: call.id, content: JSON.stringify(outcome.result) });
         offered = outcome.offer ?? offered;
@@ -181,18 +190,18 @@ export async function runOnboardingTurn(
     }
   }
 
-  const written = writtenButtons(reply);
+  const written = writtenButtons(reply, niche);
   const fromAi: Say = { content: written.content || "Anotado. Pode me contar mais?", options: options ?? written.options };
 
   // A IA perguntou por escrito: os botões vêm do sistema.
-  const answeringField = pending ? fieldByKey(pending) : null;
-  const next = changed && profile.values.separations ? missingFields(profile.values, profile.unconfirmed)[0] : undefined;
+  const answeringField = pending ? fieldByKey(pending, niche) : null;
+  const next = changed && profile.values.separations ? missingFields(profile.values, profile.unconfirmed, niche)[0] : undefined;
   if (!fromAi.options && next?.options) {
     const ack = fromAi.content.replace(/[^.!?\n]*\?\s*$/, "").trim();
     fromAi.content = `${ack || "Anotado."}\n\n${next.question}`;
-    fromAi.options = buttons(next.key, next.kind === "multi");
+    fromAi.options = buttons(next.key, next.kind === "multi", niche);
   } else if (!fromAi.options && !changed && answeringField?.options && fromAi.content.endsWith("?")) {
-    fromAi.options = buttons(answeringField.key, answeringField.kind === "multi");
+    fromAi.options = buttons(answeringField.key, answeringField.kind === "multi", niche);
   }
 
   const say = scripted() ?? fromAi;

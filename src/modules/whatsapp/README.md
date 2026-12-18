@@ -342,11 +342,23 @@ código de aparência perfeita:
    fazia) é reexibir um código morto com o contador ainda correndo.
 2. **A Evolution corta a sessão em `QRCODE_LIMIT` QRs gerados** (30 por padrão):
    manda `state: "refused"` e passa a recusar toda leitura. O contador só zera
-   com um logout de verdade. Por isso `connectWhatsapp()` desloga antes de pedir
-   o código — **só quando a instância não está `connected`**, porque deslogar um
-   número que está atendendo derruba o atendimento para gerar um QR que ninguém
-   pediu. O logout falhando não impede o QR: sessão já limpa devolve erro, e é
-   exatamente o estado que queríamos.
+   quando a própria Evolution encerra a sessão ao bater o limite (`no.connection`
+   → `qrcode = { count: 0 }`); o pedido seguinte recebe código novo. Por isso
+   `connectWhatsapp()` pede o código sem logout antes (logout de sessão fechada
+   dá 400) e, se o código não vier, tenta mais uma vez (`qrWithRetry`).
+   **Não apague a instância para zerar o contador:** `/instance/delete` apaga em
+   cascata mensagens, conversas e contatos guardados na Evolution, de que
+   dependem a recuperação de histórico e a origem do anúncio.
+3. **Sessão aberta não é tocada (18/12/2026).** `connectWhatsapp()` lê o estado
+   vivo (`getConnectionState`); aberta, devolve `connected` sem logout e sem
+   `/instance/connect`. Sem resposta do provedor vale o banco, e conectado no
+   banco vira "não gerei código novo". Um clique em "Conectar" com a sessão
+   aberta já derrubou um número recém-conectado (401). Trocar de número é
+   `replaceWhatsappNumber()`, que a tela só chama depois de confirmar: é o
+   único caminho que faz logout antes do código.
+4. **Erros em português.** A tela recebe frases (`QR_UNREACHABLE`,
+   `QR_UNCONFIRMED`) e, quando a sessão anterior caiu por logout ou bloqueio,
+   um aviso (`notice`). O detalhe técnico vai para o log.
 
 ## Bloqueio de número: comparar é o problema, não a lista
 

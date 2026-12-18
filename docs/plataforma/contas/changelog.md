@@ -1,5 +1,11 @@
 # Cadastro e onboarding — Histórico
 
+## 2026-12-18 — Configuração por conversa para todos os negócios
+
+- A configuração por conversa abre para toda conta, não só para clínica. Cada tipo de negócio tem o próprio roteiro em [fields.ts](../../../src/modules/agent-profile/fields.ts): **Clínica** como antes; **Imobiliária** pergunta operação, tipos de imóvel, regiões, o que perguntar ao contato e quem marca a visita; **Outro** começa descobrindo o que a empresa faz e quem são os clientes, e usa isso como ramo do agente. O Clinicorp e o limite fixo de diagnóstico ficam só na clínica.
+- O envio de site, PDF ou foto explica o motivo de cada falha (arquivo com senha, corrompido, escaneado, grande demais, IA sobrecarregada, tempo esgotado) e diz quando o problema não é o arquivo.
+- A janela "Como você atua na equipe?" não pergunta de novo a função informada no cadastro. Quem marcou "Dono(a) / Dentista" fica como Dono(a) e responde só o tempo na função e a faixa etária.
+
 ## 2026-12-16 — Envio das opções e conversa por áudio
 
 O botão principal e Enter consideram a seleção da pergunta atual. O chat e o teste aceitam gravação, arquivo de áudio e leitura da resposta. A pessoa revisa a transcrição antes de enviá-la. [Controles](telas.md#configuração-por-conversa-e-áudio) · [Validações](actions.md)

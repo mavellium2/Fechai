@@ -1,7 +1,8 @@
 /** Lê uma fonte, preenche o que está vazio na ficha e diz na conversa o que achou. */
 import { prisma } from "@/lib/prisma";
-import { fieldByKey, type FieldKey, type ProfileView } from "@/modules/agent-profile/fields";
-import { getProfile, setProfileField } from "@/modules/agent-profile/service";
+import { isAiError } from "@/modules/ai";
+import { fieldByKey, type FieldKey, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
+import { getProfile, nicheOfTenant, setProfileField } from "@/modules/agent-profile/service";
 import { nextQuestion } from "./discovery";
 import { toChatMessage, type ChatMessage } from "./session";
 import { SourceError } from "./source-error";
@@ -42,7 +43,28 @@ function sourceName(input: SourceInput): string {
 
 const kindOf = (input: SourceInput) => ("url" in input ? "site" : /\.pdf$/i.test(input.fileName) ? "pdf" : "imagem");
 
-const labelList = (keys: FieldKey[]) => keys.map((key) => fieldByKey(key)!.label.toLowerCase()).join(", ");
+const labelList = (keys: FieldKey[], niche: Niche) => keys.map((key) => fieldByKey(key, niche)!.label.toLowerCase()).join(", ");
+
+/**
+ * Falha que não é do arquivo: diz o que aconteceu e o que fazer, sem código.
+ * O detalhe técnico fica no log.
+ */
+export function readFailureMessage(error: unknown): string {
+  const name = error instanceof Error ? `${error.name} ${error.cause instanceof Error ? error.cause.name : ""}` : "";
+  if (/Timeout|Abort/i.test(name)) {
+    return "A leitura passou do tempo limite, porque o material é grande. Mande só as páginas com serviços, preços e horários, ou uma foto delas.";
+  }
+  if (isAiError(error)) {
+    if (error.code === "rate_limit" || error.code === "provider") {
+      return "A inteligência artificial que lê o material está sobrecarregada agora. O seu arquivo não tem problema: tente de novo em um ou dois minutos.";
+    }
+    if (error.code === "quota_exceeded") {
+      return "A leitura de materiais está pausada porque atingimos o limite de uso da inteligência artificial por hoje. O seu arquivo não tem problema. Enquanto isso, me conte as informações aqui no chat.";
+    }
+    return "A leitura de materiais está fora do ar por um problema de configuração do nosso lado, não do seu arquivo. Enquanto isso, me conte as informações aqui no chat.";
+  }
+  return "Tive um erro inesperado do nosso lado ao ler o material. O seu arquivo não tem problema: tente de novo em instantes ou me conte as informações aqui no chat.";
+}
 
 export async function processSource(tenantId: string, sessionId: string, input: SourceInput): Promise<SourceResult> {
   let name: string;
@@ -57,8 +79,9 @@ export async function processSource(tenantId: string, sessionId: string, input: 
     prisma.onboardingSource.updateMany({ where: { id: source.id, tenantId }, data });
 
   try {
+    const niche = await nicheOfTenant(tenantId);
     const content = await load(input);
-    const { proposals, tokens } = await extractFields(content);
+    const { proposals, tokens } = await extractFields(content, niche);
     if (tokens) {
       await prisma.onboardingSession.updateMany({ where: { id: sessionId, tenantId }, data: { llmTokens: { increment: tokens } } });
     }
@@ -74,8 +97,8 @@ export async function processSource(tenantId: string, sessionId: string, input: 
     const unsure = proposals.filter((p) => p.confidence < SURE && filled.includes(p.field)).map((p) => p.field);
     const summary = filled.length
       ? [
-          `Li o que você mandou e puxei: ${labelList(filled)}. Está marcado como “A confirmar” para você conferir.`,
-          unsure.length ? `Olhe com mais atenção: ${labelList(unsure)}.` : "",
+          `Li o que você mandou e puxei: ${labelList(filled, niche)}. Está marcado como “A confirmar” para você conferir.`,
+          unsure.length ? `Olhe com mais atenção: ${labelList(unsure, niche)}.` : "",
         ].filter(Boolean).join(" ")
       : "Li o que você mandou, mas não achei nada que já não estivesse na ficha, então seguimos pela conversa.";
     const saved = await prisma.onboardingMessage.create({
@@ -84,7 +107,7 @@ export async function processSource(tenantId: string, sessionId: string, input: 
     return { ok: true, message: toChatMessage(saved), profile };
   } catch (error) {
     if (!(error instanceof SourceError)) console.error("[onboarding] leitura de fonte falhou:", error);
-    const message = error instanceof SourceError ? error.message : "Não consegui ler agora. Tente de novo em instantes ou me conte no chat.";
+    const message = error instanceof SourceError ? error.message : readFailureMessage(error);
     await finish({ status: "falhou", error: message });
     return { ok: false, error: message };
   }

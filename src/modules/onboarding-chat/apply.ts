@@ -44,7 +44,7 @@ async function load(tenantId: string) {
     knowledge: knowledge.reverse(),
     session,
     clinicorp: Boolean(clinicorp),
-    missing: missingFields(profile.values, profile.unconfirmed).map((field) => field.label),
+    missing: missingFields(profile.values, profile.unconfirmed, profile.niche).map((field) => field.label),
   };
 }
 
@@ -53,6 +53,7 @@ export async function getAgentSummary(tenantId: string): Promise<AgentSummary | 
   const { tenant, profile, knowledge, clinicorp, missing } = await load(tenantId);
   if (!tenant) return null;
   return summarize({
+    niche: profile.niche,
     values: profile.values,
     unconfirmed: profile.unconfirmed,
     missing,
@@ -75,7 +76,7 @@ export async function applyProfileToAgent(tenantId: string): Promise<ApplyResult
 
   const values = confirmedValues(profile.values, profile.unconfirmed);
   const actions = enabledActions(values, planOf(tenant.planKey).maxActiveActions);
-  const persona = personaFromProfile(values, knowledge, tenant.name, actions);
+  const persona = personaFromProfile(values, knowledge, tenant.name, actions, profile.niche);
 
   return prisma.$transaction(async (tx: Prisma.TransactionClient): Promise<ApplyResult> => {
     // Trava a linha da conta e confere de novo: o passo a passo pode ter
@@ -93,9 +94,9 @@ export async function applyProfileToAgent(tenantId: string): Promise<ApplyResult
     const current = await tx.tenantAction.findMany({ where: { tenantId, agentId: agent.id }, select: { key: true, config: true } });
     const configOf = (key: string) => current.find((action) => action.key === key)?.config;
     const configs: Record<string, object> = {
-      schedule_meeting: scheduleFromProfile(values, configOf("schedule_meeting")),
+      schedule_meeting: scheduleFromProfile(values, configOf("schedule_meeting"), profile.niche),
       // Só o motivo: o grupo de aviso é escolhido pelo dono, nunca inventado.
-      handoff_human: { ...parseHandoffConfig(configOf("handoff_human")), groupReason: handoffReason(values) },
+      handoff_human: { ...parseHandoffConfig(configOf("handoff_human")), groupReason: handoffReason(values, profile.niche) },
     };
 
     await tx.agent.update({

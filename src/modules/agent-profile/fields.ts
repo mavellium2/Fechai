@@ -2,8 +2,8 @@
  * Campos da ficha do agente. Tela, servidor e IA leem esta lista, então um campo
  * novo é um item aqui. Importável por client component.
  *
- * Fase 1: campos comuns e de clínica odontológica
- * (docs/SDD/onboarding-conversacional.md).
+ * Um roteiro por nicho (docs/SDD/onboarding-conversacional.md): clínica
+ * odontológica, imobiliária e "outro", que começa descobrindo o que a empresa faz.
  */
 import { formatBRL } from "@/lib/format";
 
@@ -33,7 +33,14 @@ export type FieldKind =
   | "hours"
   | "money";
 
+/** Roteiro da ficha. Segmento fora da lista (inclusive os antigos) cai em "outro". */
+export type Niche = "odontologia" | "imobiliaria" | "outro";
+
+export const nicheOf = (segment: string | null | undefined): Niche =>
+  segment === "odontologia" || segment === "imobiliaria" ? segment : "outro";
+
 export type FieldKey =
+  | "businessType"
   | "tasks"
   | "separations"
   | "address"
@@ -47,6 +54,12 @@ export type FieldKey =
   | "urgency"
   | "dentists"
   | "payment"
+  | "operation"
+  | "propertyTypes"
+  | "regions"
+  | "leadQualification"
+  | "visits"
+  | "leadDistribution"
   | "agentName"
   | "tone"
   | "canQuotePrice"
@@ -74,79 +87,177 @@ export type FieldDef = {
 const opts = (...pairs: [string, string][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
 
 /** Na ordem preferida da conversa. */
-export const ODONTO_FIELDS: readonly FieldDef[] = [
-  // A necessidade vem antes da ficha: é dela que sai quantos agentes são (`agent-plan.ts`).
-  {
+function build(niche: Niche): readonly FieldDef[] {
+  const odonto = niche === "odontologia";
+  const imob = niche === "imobiliaria";
+  const who = odonto ? "pacientes" : "clientes";
+  const place = odonto ? "da clínica" : imob ? "da imobiliária" : "da empresa";
+
+  const tasks: FieldDef = {
     key: "tasks", label: "O que o agente vai fazer", kind: "multi", required: true, niche: true, question: "O que você quer que o agente faça?",
-    options: opts(
-      ["tirar_duvidas", "Tirar dúvidas"], ["agendar", "Agendar consultas"], ["confirmar_consulta", "Confirmar consultas e reduzir faltas"],
-      ["recuperar_orcamento", "Retomar quem sumiu depois do orçamento"], ["qualificar", "Qualificar contatos novos"], ["pos_atendimento", "Pós-consulta e retorno"],
-    ),
-  },
-  {
+    options: odonto
+      ? opts(
+          ["tirar_duvidas", "Tirar dúvidas"], ["agendar", "Agendar consultas"], ["confirmar_consulta", "Confirmar consultas e reduzir faltas"],
+          ["recuperar_orcamento", "Retomar quem sumiu depois do orçamento"], ["qualificar", "Qualificar contatos novos"], ["pos_atendimento", "Pós-consulta e retorno"],
+        )
+      : imob
+        ? opts(
+            ["tirar_duvidas", "Tirar dúvidas sobre os imóveis"], ["agendar", "Agendar visitas"], ["confirmar_consulta", "Confirmar visitas e reduzir faltas"],
+            ["recuperar_orcamento", "Retomar quem parou de responder"], ["qualificar", "Qualificar contatos novos"],
+          )
+        : opts(
+            ["tirar_duvidas", "Tirar dúvidas"], ["agendar", "Agendar horários"], ["confirmar_consulta", "Confirmar horários e reduzir faltas"],
+            ["recuperar_orcamento", "Retomar quem sumiu depois do orçamento"], ["qualificar", "Qualificar contatos novos"], ["pos_atendimento", "Pós-venda e retorno"],
+          ),
+  };
+  const separations: FieldDef = {
     key: "separations", label: "Atendimentos separados", kind: "multi", closed: true, required: true, niche: true,
     question: "Algum atendimento precisa ficar separado do principal?",
-    options: opts(["nenhuma", "Não, é um atendimento só"], ["unidade", "Outra unidade com número próprio"], ["campanha", "Uma campanha com atendimento diferente"], ["outro_publico", "Outro público, que não são pacientes"]),
-  },
-  { key: "address", label: "Endereço", kind: "text", required: true, question: "Qual o endereço da clínica?" },
-  { key: "businessHours", label: "Horário de atendimento", kind: "hours", required: true, question: "Em que dias e horários vocês atendem?" },
-  { key: "services", label: "Serviços", kind: "services", required: true, question: "Quais serviços vocês oferecem? Se quiser, com o preço." },
-  {
-    key: "attendance", label: "Atendimento", kind: "choice", required: true, niche: true, question: "Vocês atendem particular, convênio ou os dois?",
-    options: opts(["particular", "Só particular"], ["misto", "Particular e convênio"], ["convenio", "Mais convênio"]),
-  },
-  {
-    key: "insurances", label: "Convênios aceitos", kind: "list", required: false, niche: true, question: "Quais convênios vocês aceitam?",
-    requiredWhen: { key: "attendance", in: ["misto", "convenio"] },
-  },
-  {
-    key: "treatments", label: "Tratamentos principais", kind: "multi", required: true, niche: true, question: "Quais são os tratamentos principais?",
-    options: opts(["implante", "Implante"], ["ortodontia", "Ortodontia"], ["estetica", "Estética/lentes"], ["clinica_geral", "Clínico geral"], ["harmonizacao", "Harmonização"]),
-  },
-  {
-    key: "evaluation", label: "Avaliação", kind: "choice", required: true, niche: true, question: "A avaliação é gratuita, paga ou vocês não fazem?",
-    options: opts(["gratuita", "Gratuita"], ["paga", "Paga"], ["nao_fazemos", "Não fazemos"]),
-  },
-  {
-    key: "evaluationPriceCents", label: "Valor da avaliação", kind: "money", required: false, niche: true, question: "Quanto custa a avaliação?",
-    requiredWhen: { key: "evaluation", in: ["paga"] },
-  },
-  {
-    key: "urgency", label: "Urgência odontológica", kind: "choice", required: true, niche: true, question: "E quando chega uma urgência?",
-    options: opts(["no_dia", "Atendemos no dia"], ["encaixe", "Encaixe quando der"], ["equipe", "Passa para a equipe"], ["nao_atende", "Não atendemos"]),
-  },
-  { key: "dentists", label: "Dentistas", kind: "list", required: false, niche: true, question: "Quem são os dentistas e as especialidades?" },
-  {
+    options: opts(["nenhuma", "Não, é um atendimento só"], ["unidade", "Outra unidade com número próprio"], ["campanha", "Uma campanha com atendimento diferente"], ["outro_publico", `Outro público, que não são ${who}`]),
+  };
+  const address: FieldDef = { key: "address", label: "Endereço", kind: "text", required: true, question: `Qual o endereço ${place}?` };
+  const businessHours: FieldDef = { key: "businessHours", label: "Horário de atendimento", kind: "hours", required: true, question: "Em que dias e horários vocês atendem?" };
+  const services: FieldDef = odonto
+    ? { key: "services", label: "Serviços", kind: "services", required: true, question: "Quais serviços vocês oferecem? Se quiser, com o preço." }
+    : imob
+      ? { key: "services", label: "Serviços", kind: "services", required: true, question: "Quais serviços vocês oferecem? Por exemplo: venda, locação, administração de imóveis." }
+      : { key: "services", label: "Serviços e produtos", kind: "services", required: true, question: "Quais serviços ou produtos vocês oferecem? Se quiser, com o preço." };
+  const payment: FieldDef = {
     key: "payment", label: "Pagamento", kind: "multi", required: false, niche: true, question: "Quais formas de pagamento vocês aceitam?",
     options: opts(["pix", "Pix"], ["cartao", "Cartão"], ["parcelamento", "Parcelamento"], ["boleto", "Boleto"]),
-  },
-  { key: "agentName", label: "Nome do agente", kind: "text", required: true, question: "Como seu agente vai se chamar?" },
-  {
-    key: "tone", label: "Tom de voz", kind: "choice", required: true, question: "Como vocês falam com os pacientes?",
-    options: opts(["formal", "Formal"], ["proximo", "Próximo e educado"], ["descontraido", "Descontraído"]),
-  },
-  {
-    key: "canQuotePrice", label: "Pode falar preço", kind: "choice", required: true, sensitive: true, question: "O agente pode passar valores?",
-    options: opts(["sim", "Sim"], ["a_partir_de", "Só “a partir de”"], ["nao", "Não, só na avaliação"]),
-  },
-  {
-    key: "goal", label: "Objetivo da conversa", kind: "choice", required: true, sensitive: true, question: "Qual o objetivo principal do agente?",
-    options: opts(["agendar", "Agendar"], ["qualificar", "Qualificar e passar pra equipe"], ["duvidas", "Tirar dúvidas"]),
-  },
-  {
-    key: "handoffRules", label: "Chamar a equipe quando", kind: "multi", required: true, sensitive: true, question: "Quando o agente deve chamar alguém da equipe?",
-    options: opts(["reclamacao", "Reclamação"], ["urgencia", "Urgência"], ["pedido_humano", "Pedido de falar com alguém"], ["negociacao", "Negociação de valor"]),
-  },
-];
+  };
+  const common: FieldDef[] = [
+    { key: "agentName", label: "Nome do agente", kind: "text", required: true, question: "Como seu agente vai se chamar?" },
+    {
+      key: "tone", label: "Tom de voz", kind: "choice", required: true, question: `Como vocês falam com os ${who}?`,
+      options: opts(["formal", "Formal"], ["proximo", "Próximo e educado"], ["descontraido", "Descontraído"]),
+    },
+    {
+      key: "canQuotePrice", label: "Pode falar preço", kind: "choice", required: true, sensitive: true, question: "O agente pode passar valores?",
+      options: opts(["sim", "Sim"], ["a_partir_de", "Só “a partir de”"], ["nao", odonto ? "Não, só na avaliação" : "Não, só com a equipe"]),
+    },
+    {
+      key: "goal", label: "Objetivo da conversa", kind: "choice", required: true, sensitive: true, question: "Qual o objetivo principal do agente?",
+      options: opts(["agendar", imob ? "Agendar visitas" : "Agendar"], ["qualificar", "Qualificar e passar pra equipe"], ["duvidas", "Tirar dúvidas"]),
+    },
+    {
+      key: "handoffRules", label: "Chamar a equipe quando", kind: "multi", required: true, sensitive: true, question: "Quando o agente deve chamar alguém da equipe?",
+      options: opts(["reclamacao", "Reclamação"], ["urgencia", "Urgência"], ["pedido_humano", "Pedido de falar com alguém"], ["negociacao", "Negociação de valor"]),
+    },
+  ];
+
+  if (imob) {
+    return [
+      tasks,
+      separations,
+      {
+        key: "operation", label: "Operação", kind: "choice", required: true, niche: true, question: "Vocês trabalham com venda, locação ou os dois?",
+        options: opts(["venda", "Venda"], ["locacao", "Locação"], ["ambos", "Venda e locação"]),
+      },
+      {
+        key: "propertyTypes", label: "Tipos de imóvel", kind: "multi", required: true, niche: true, question: "Com que tipos de imóvel vocês trabalham?",
+        options: opts(["residencial", "Residencial"], ["comercial", "Comercial"], ["alto_padrao", "Alto padrão"], ["popular_mcmv", "Popular/MCMV"], ["rural", "Rural"]),
+      },
+      { key: "regions", label: "Regiões atendidas", kind: "list", required: true, niche: true, question: "Em quais cidades e bairros vocês atuam?" },
+      address,
+      businessHours,
+      services,
+      {
+        key: "leadQualification", label: "O que perguntar ao contato", kind: "multi", required: true, niche: true,
+        question: "O que o agente deve perguntar para entender o que a pessoa procura?",
+        options: opts(["faixa_preco", "Faixa de preço"], ["bairro", "Bairro ou região"], ["quartos", "Número de quartos"], ["financiamento", "Se vai financiar"], ["prazo", "Prazo para mudar"]),
+      },
+      {
+        key: "visits", label: "Visitas", kind: "choice", required: true, niche: true, question: "Quando alguém quer visitar um imóvel, o que o agente faz?",
+        options: opts(["agenda", "O agente agenda a visita"], ["corretor", "Passa para um corretor"]),
+      },
+      {
+        key: "leadDistribution", label: "Distribuição dos contatos", kind: "choice", required: false, niche: true, question: "Como os contatos são divididos entre os corretores?",
+        options: opts(["rodizio", "Rodízio"], ["regiao", "Por região"], ["mesmo", "Sempre o mesmo corretor"]),
+      },
+      ...common,
+    ];
+  }
+
+  if (!odonto) {
+    return [
+      { key: "businessType", label: "O que a empresa faz", kind: "text", required: true, niche: true, question: "O que a sua empresa faz e quem são os seus clientes?" },
+      tasks,
+      separations,
+      address,
+      businessHours,
+      services,
+      payment,
+      ...common,
+    ];
+  }
+
+  return [
+    // A necessidade vem antes da ficha: é dela que sai quantos agentes são (`agent-plan.ts`).
+    tasks,
+    separations,
+    address,
+    businessHours,
+    services,
+    {
+      key: "attendance", label: "Atendimento", kind: "choice", required: true, niche: true, question: "Vocês atendem particular, convênio ou os dois?",
+      options: opts(["particular", "Só particular"], ["misto", "Particular e convênio"], ["convenio", "Mais convênio"]),
+    },
+    {
+      key: "insurances", label: "Convênios aceitos", kind: "list", required: false, niche: true, question: "Quais convênios vocês aceitam?",
+      requiredWhen: { key: "attendance", in: ["misto", "convenio"] },
+    },
+    {
+      key: "treatments", label: "Tratamentos principais", kind: "multi", required: true, niche: true, question: "Quais são os tratamentos principais?",
+      options: opts(["implante", "Implante"], ["ortodontia", "Ortodontia"], ["estetica", "Estética/lentes"], ["clinica_geral", "Clínico geral"], ["harmonizacao", "Harmonização"]),
+    },
+    {
+      key: "evaluation", label: "Avaliação", kind: "choice", required: true, niche: true, question: "A avaliação é gratuita, paga ou vocês não fazem?",
+      options: opts(["gratuita", "Gratuita"], ["paga", "Paga"], ["nao_fazemos", "Não fazemos"]),
+    },
+    {
+      key: "evaluationPriceCents", label: "Valor da avaliação", kind: "money", required: false, niche: true, question: "Quanto custa a avaliação?",
+      requiredWhen: { key: "evaluation", in: ["paga"] },
+    },
+    {
+      key: "urgency", label: "Urgência odontológica", kind: "choice", required: true, niche: true, question: "E quando chega uma urgência?",
+      options: opts(["no_dia", "Atendemos no dia"], ["encaixe", "Encaixe quando der"], ["equipe", "Passa para a equipe"], ["nao_atende", "Não atendemos"]),
+    },
+    { key: "dentists", label: "Dentistas", kind: "list", required: false, niche: true, question: "Quem são os dentistas e as especialidades?" },
+    payment,
+    ...common,
+  ];
+}
+
+const FIELDS: Record<Niche, readonly FieldDef[]> = {
+  odontologia: build("odontologia"),
+  imobiliaria: build("imobiliaria"),
+  outro: build("outro"),
+};
+
+export const fieldsFor = (niche: Niche): readonly FieldDef[] => FIELDS[niche];
+
+export const ODONTO_FIELDS = FIELDS.odontologia;
 
 /** Limite fixo da clínica: aparece na ficha e vai para a IA, sem opção de mudar. */
 export const ODONTO_FIXED_LIMIT = "O agente nunca dá diagnóstico nem orientação de tratamento.";
 
-export const fieldByKey = (key: string): FieldDef | null => ODONTO_FIELDS.find((field) => field.key === key) ?? null;
+/** Só a clínica tem limite fixo (SDD). */
+export const fixedLimitOf = (niche: Niche): string | null => (niche === "odontologia" ? ODONTO_FIXED_LIMIT : null);
+
+export const fieldByKey = (key: string, niche: Niche): FieldDef | null => FIELDS[niche].find((field) => field.key === key) ?? null;
+
+/** "da clínica", "da imobiliária", "da empresa". */
+export const placeOf = (niche: Niche) => (niche === "odontologia" ? "da clínica" : niche === "imobiliaria" ? "da imobiliária" : "da empresa");
+
+/** Quem o agente atende. */
+export const audienceOf = (niche: Niche) => (niche === "odontologia" ? "pacientes" : "clientes");
 
 export type ProfileValues = Partial<Record<FieldKey, unknown>>;
 
 export type ProfileView = {
+  /** Roteiro da conta: decide os campos, os textos e o que é obrigatório. */
+  niche: Niche;
   values: ProfileValues;
   /** Preenchidos mas não confirmados: não contam como prontos. */
   unconfirmed: string[];
@@ -168,11 +279,11 @@ const isReady = (field: FieldDef, values: ProfileValues, unconfirmed: readonly s
   isFilled(values[field.key]) && !unconfirmed.includes(field.key);
 
 /** Obrigatórios que ainda faltam preencher ou confirmar. */
-export const missingFields = (values: ProfileValues, unconfirmed: readonly string[]): FieldDef[] =>
-  ODONTO_FIELDS.filter((field) => isRequired(field, values) && !isReady(field, values, unconfirmed));
+export const missingFields = (values: ProfileValues, unconfirmed: readonly string[], niche: Niche): FieldDef[] =>
+  FIELDS[niche].filter((field) => isRequired(field, values) && !isReady(field, values, unconfirmed));
 
-export function progressOf(values: ProfileValues, unconfirmed: readonly string[]): number {
-  const required = ODONTO_FIELDS.filter((field) => isRequired(field, values));
+export function progressOf(values: ProfileValues, unconfirmed: readonly string[], niche: Niche): number {
+  const required = FIELDS[niche].filter((field) => isRequired(field, values));
   const ready = required.filter((field) => isReady(field, values, unconfirmed));
   return Math.floor((ready.length / required.length) * 100);
 }

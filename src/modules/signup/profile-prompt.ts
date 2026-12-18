@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
 import type { Member } from "@/lib/session";
-import { needsPersonal, nextClinicQuestion, personalSchema } from "./progressive-profile";
+import { needsPersonal, nextClinicQuestion, personalSchema, signupJob } from "./progressive-profile";
 
 export async function profilePrompt(member: Member, now = Date.now()) {
   if (member.impersonating || !hasPermission(member, "perfil:responder")) return null;
@@ -12,7 +12,7 @@ export async function profilePrompt(member: Member, now = Date.now()) {
   });
   if (!user) return null;
   if (needsPersonal(user.workProfile, now)) {
-    return { prompt: { kind: "personal" as const, job: user.jobFunction }, previous: user.workProfile };
+    return { prompt: { kind: "personal" as const, knownJob: signupJob(user.jobFunction) }, previous: user.workProfile };
   }
   if (!hasPermission(member, "conta:gerenciar") || !personalSchema.safeParse(user.workProfile).success) return null;
   const nextAt = (user.workProfile as { nextAt?: number }).nextAt;

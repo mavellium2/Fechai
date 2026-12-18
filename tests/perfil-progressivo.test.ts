@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clinicLines, nextClinicQuestion, personalSchema, needsPersonal, tomorrow, validChoices } from "@/modules/signup/progressive-profile";
+import { clinicLines, nextClinicQuestion, personalSchema, needsPersonal, signupJob, tomorrow, validChoices } from "@/modules/signup/progressive-profile";
 
 const clinic = {
   businessSegment: "odontologia", clinicSurvey: null,
@@ -33,5 +33,15 @@ describe("Perfil individual e perguntas progressivas", () => {
     expect(validChoices(q, ["implante", "implante"])).toBe(false);
     expect(validChoices(q, ["inválida"])).toBe(false);
     expect(clinicLines({ answers: { specialties: ["implante", "ortodontia"] } })[0][1]).toBe("Implante, Ortodontia");
+  });
+});
+
+describe("função já respondida no cadastro", () => {
+  it("não pergunta de novo a quem disse que é dono", () => {
+    expect(signupJob("dono_dentista")).toBe("dono");
+    expect(signupJob("gerente")).toBe("gerente");
+    expect(signupJob("outro")).toBe("outro");
+    expect(signupJob("cargo_inventado")).toBeNull();
+    expect(signupJob(null)).toBeNull();
   });
 });

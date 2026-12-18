@@ -90,7 +90,12 @@ export function KnowledgeManager({ agentId, documents, addOnly = false }: { agen
       const warnings = results.filter((r) => r.ok && r.info && r.info !== "Documento adicionado à base.").map((r) => r.info);
       setState({ ok: failed.length === 0,
         info: succeeded.size ? `${succeeded.size} documento(s) adicionado(s). ${warnings.join(" ")}` : undefined,
-        error: failed.length ? `${failed.length} documento(s) não foram enviados. ${failed.find((r) => r.id === "pasted-text")?.error ?? "Os arquivos com falha continuam selecionados para tentar novamente."}` : undefined,
+        // Um só com falha: o motivo vai direto no aviso, não só embaixo do arquivo.
+        error: failed.length === 1
+          ? `${failed[0].error ?? "Não consegui enviar o documento."}${failed[0].id === "pasted-text" ? "" : " O arquivo continua selecionado para tentar de novo."}`
+          : failed.length
+            ? `${failed.length} documentos não foram enviados. O motivo de cada um aparece embaixo do arquivo, que continua selecionado para tentar de novo.`
+            : undefined,
       });
     } finally { setPending(false); setProgress(""); }
   }

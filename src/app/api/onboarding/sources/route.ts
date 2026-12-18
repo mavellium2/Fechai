@@ -4,13 +4,12 @@ import { PermissionDeniedError, requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { chatOnboardingEnabled } from "@/modules/onboarding-chat/session";
-import { MAX_SOURCE_FILE_BYTES } from "@/modules/onboarding-chat/source-files";
+import { MAX_SOURCE_FILE_BYTES, tooBigMessage } from "@/modules/onboarding-chat/source-files";
 import { MAX_SOURCES, processSource, type SourceInput } from "@/modules/onboarding-chat/source-service";
 
 const schema = z.object({ url: z.string().trim().min(4).max(500) });
 /** Folga para o envelope do multipart. */
 const MAX_BODY = MAX_SOURCE_FILE_BYTES + 64 * 1024;
-const TOO_BIG = "O arquivo passa de 10 MB. Mande uma versão menor.";
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -18,14 +17,15 @@ const fail = (error: string, status = 400) => NextResponse.json({ error }, { sta
 async function readInput(req: Request): Promise<SourceInput | Response> {
   if (!req.headers.get("content-type")?.startsWith("multipart/form-data")) {
     const parsed = schema.safeParse(await req.json().catch(() => null));
-    return parsed.success ? parsed.data : fail("Cole o link do site.");
+    return parsed.success ? parsed.data : fail("Não recebi o link. Cole o endereço do site, por exemplo www.suaempresa.com.br.");
   }
   // Confere antes de ler: `formData()` carrega o corpo inteiro na memória.
   const length = Number(req.headers.get("content-length"));
-  if (!length || length > MAX_BODY) return fail(TOO_BIG, 413);
+  if (!length) return fail("O arquivo não chegou inteiro. Confira a internet e mande de novo.");
+  if (length > MAX_BODY) return fail(tooBigMessage(length), 413);
   const file = (await req.formData().catch(() => null))?.get("file");
-  if (!(file instanceof File) || !file.size) return fail("Escolha um arquivo.");
-  if (file.size > MAX_SOURCE_FILE_BYTES) return fail(TOO_BIG, 413);
+  if (!(file instanceof File) || !file.size) return fail("O arquivo chegou vazio. Confira se ele abre no seu computador e mande de novo.");
+  if (file.size > MAX_SOURCE_FILE_BYTES) return fail(tooBigMessage(file.size), 413);
   return { fileName: file.name, data: new Uint8Array(await file.arrayBuffer()) };
 }
 
@@ -42,10 +42,12 @@ export async function POST(req: Request) {
   }
 
   const session = await prisma.onboardingSession.findUnique({ where: { tenantId }, select: { id: true } });
-  if (!session) return fail("Conversa não encontrada.", 404);
-  if (!(await rateLimit("onboarding:fonte", tenantId, 10, 600)).allowed) return fail("Muitos envios seguidos. Espere alguns minutos.", 429);
+  if (!session) return fail("A conversa de configuração ainda não começou. Atualize a página e mande de novo.", 404);
+  if (!(await rateLimit("onboarding:fonte", tenantId, 10, 600)).allowed) {
+    return fail("Você mandou 10 materiais em menos de 10 minutos, que é o limite. Espere alguns minutos e mande de novo.", 429);
+  }
   if ((await prisma.onboardingSource.count({ where: { tenantId, sessionId: session.id } })) >= MAX_SOURCES) {
-    return fail("Você já enviou o máximo de materiais. Siga pela conversa ou pela ficha.", 429);
+    return fail(`Você já mandou ${MAX_SOURCES} materiais, que é o máximo nesta configuração. Siga pela conversa ou corrija direto na ficha.`, 429);
   }
 
   const input = await readInput(req);

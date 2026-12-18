@@ -64,12 +64,17 @@ export function ProfileQuestions({ prompt }: { prompt: ProfilePrompt }) {
       <p className="mt-2 text-sm text-white/70">A equipe da Mavellium usa essas respostas para conhecer quem usa o Fechai. Sua função não altera suas permissões.</p>
       <form action={action} className="mt-5 space-y-4 text-sm">
         <input type="hidden" name="key" value="personal" />
-        <label className="block">Sua função
-          <select className={control} name="job" required defaultValue={prompt.job === "dono_dentista" ? "" : prompt.job ?? ""}>
-            <option value="">Selecione a função</option>
-            {Object.entries(jobs).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-        </label>
+        {prompt.knownJob ? (
+          // Já respondida no cadastro: só mostra, sem perguntar de novo.
+          <p>Sua função: <strong>{jobs[prompt.knownJob]}</strong>, como você informou no cadastro.</p>
+        ) : (
+          <label className="block">Sua função
+            <select className={control} name="job" required defaultValue="">
+              <option value="">Selecione a função</option>
+              {Object.entries(jobs).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+        )}
         <label className="block">Há quanto tempo está nessa função?
           <select className={control} name="tenure" required defaultValue="">
             <option value="">Selecione o tempo</option>
