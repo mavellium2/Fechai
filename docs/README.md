@@ -42,6 +42,7 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 - [Interface, tema e notificações](plataforma/interface/_index.md)
 - [Ambiente local, laboratório, deploy e backup](plataforma/ambientes/_index.md)
 - [Site público e SEO](plataforma/site-publico/_index.md)
+- [Padrões de código e manutenção](plataforma/padroes-de-codigo/_index.md)
 
 ## Referências do projeto
 

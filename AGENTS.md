@@ -19,6 +19,8 @@ Use [docs/README.md](docs/README.md) para localizar a área e abra o `_index.md`
 - Mudança de schema exige `prisma db push` na base do ambiente e `prisma generate` para web e worker. Prepare índices únicos novos em `prisma/manual/NNN-*.sql` antes do push. [Ambientes e deploy](docs/plataforma/ambientes/_index.md)
 - Preserve hashes de senha, o acesso cifrado a credenciais de terceiros e o mascaramento previsto nos guias. Trate dinheiro em centavos e formate com `formatBRL()` de `src/lib/format.ts`.
 
+- Antes de criar, alterar ou refatorar código em `src/` ou `workers/`, siga a [skill de manutenção](.claude/skills/manutencao/SKILL.md). Regra e consulta ficam em `src/modules/`, função grande não cresce e módulos não ganham ciclos novos. Confira com `node .claude/skills/manutencao/scripts/medir.mjs --base origin/main`. [Padrões](docs/plataforma/padroes-de-codigo/_index.md) · [Plano](docs/plans/2026-12-22-manutencao-do-codigo.md)
+
 ## Antes de editar uma área
 
 | Área | Leitura |
