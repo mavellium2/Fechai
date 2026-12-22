@@ -6,7 +6,7 @@ import { systemScope } from "@/lib/tenant-scope";
 import { appBaseUrl } from "@/lib/app-url";
 import { sendMail } from "@/lib/mail";
 import { formatWait, rateLimit, payloadTooLarge } from "@/lib/rate-limit";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { issueResetToken } from "@/modules/auth/password-reset";
 import { buildPasswordResetEmail } from "@/modules/auth/reset-email";
 

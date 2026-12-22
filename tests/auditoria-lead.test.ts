@@ -4,7 +4,7 @@ const db = vi.hoisted(() => ({ auditLog: { findMany: vi.fn(), findUnique: vi.fn(
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 import { tenantScopeProblem } from "@/lib/tenant-scope";
-import { getAuditLog, LEAD_NOT_FOUND, listAuditLogs } from "@/modules/audit/query";
+import { getAuditLog, LEAD_NOT_FOUND, listAuditLogs } from "@/modules/admin/audit-query";
 
 function event(id: string, tenantId: string, targetId: string, extra: Record<string, unknown> = {}) {
   return { id, tenantId, event: "crm.stage_changed", targetType: "Lead", targetId, targetLabel: null, ...extra };

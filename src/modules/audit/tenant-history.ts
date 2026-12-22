@@ -4,8 +4,8 @@ import { isCalendarDate } from "@/lib/calendar-date";
 import { hasPermission, isTeamRoleKey, TEAM_ROLE_LABELS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import type { Member } from "@/lib/session";
-import { RETENTION_PREVIEW_LABELS, RETENTION_PURGE_LABELS } from "@/modules/privacy/retention-shape";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { RETENTION_PREVIEW_LABELS, RETENTION_PURGE_LABELS } from "@/modules/audit/retention-shape";
+import { parseLocalDateTime } from "@/lib/time";
 import { unitsOfMember } from "@/modules/units/units";
 import { AUDIT_EVENTS, eventLabel } from "./events";
 

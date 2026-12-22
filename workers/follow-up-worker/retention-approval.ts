@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { RETENTION_MAX_DAYS, RETENTION_MIN_DAYS, retentionThresholdsSchema } from "../../src/modules/privacy/retention-shape";
+import { RETENTION_MAX_DAYS, RETENTION_MIN_DAYS, retentionThresholdsSchema } from "../../src/modules/audit/retention-shape";
 import { tryRecordAudit } from "../../src/modules/audit/log";
 
 const id = z.string().regex(/^[a-z0-9_-]{1,100}$/i);

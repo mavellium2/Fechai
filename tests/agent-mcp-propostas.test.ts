@@ -84,7 +84,7 @@ vi.mock("@/lib/app-url", () => ({ appBaseUrl: vi.fn(async () => "https://fechai.
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));
 vi.mock("@/modules/agent-engine/orchestrator", () => ({ runAgentTurn: mocks.runTurn }));
-vi.mock("@/modules/agent-engine/conversation", () => ({ getOrCreateConversation: mocks.getOrCreateConversation }));
+vi.mock("@/modules/crm/conversation", () => ({ getOrCreateConversation: mocks.getOrCreateConversation }));
 
 import { POST } from "@/app/api/mcp/route";
 import { composeSystemPrompt } from "@/modules/agent-engine/persona";

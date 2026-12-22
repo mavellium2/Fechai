@@ -8,7 +8,7 @@ import { isFrameworkSignal } from "@/components/ui/toast/save-service";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { requireCrmSession } from "@/modules/crm/access";
 import { HANDOFF_SLA_MAX_MINUTES } from "@/modules/crm/handoff-sla";
-import { AUTO_RETURN_MAX_HOURS } from "@/modules/crm/handoff-auto-return";
+import { AUTO_RETURN_MAX_HOURS } from "@/modules/agent-engine/handoff-auto-return";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 const minutes = z.coerce.number().int().min(1).max(HANDOFF_SLA_MAX_MINUTES);

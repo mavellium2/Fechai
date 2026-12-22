@@ -7,7 +7,7 @@ import {
   validateListInput,
 } from "@/modules/broadcasts/contacts";
 import { parseBroadcastRows } from "@/modules/broadcasts/import";
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
 
 const db = vi.hoisted(() => ({
   findMany: vi.fn(),
@@ -135,7 +135,7 @@ describe("quem não tem nome", () => {
 
 describe("versão sem o nome", () => {
   it("tira o espaço do nome e arruma a pontuação", async () => {
-    const { removeVariables } = await import("@/modules/broadcasts/template-draft");
+    const { removeVariables } = await import("@/modules/whatsapp/template-draft");
     expect(removeVariables("Oi {{1}}! Aqui é da clínica.", [1])).toBe("Oi! Aqui é da clínica.");
     expect(removeVariables("Olá, {{1}}, temos {{2}} hoje.", [1])).toBe("Olá, temos {{1}} hoje.");
     expect(removeVariables("{{1}}, sua consulta é {{2}}.", [1])).toBe("Sua consulta é {{1}}.");
@@ -143,7 +143,7 @@ describe("versão sem o nome", () => {
 
   it("acha a versão aprovada e escolhe a mensagem de cada contato", async () => {
     const { findNamelessVersion, recipientTemplate, templatesStillApproved } = await import(
-      "@/modules/broadcasts/template"
+      "@/modules/whatsapp/template"
     );
     const main = { ...template, name: "oferta", body: "Oi {{1}}, temos {{2}}." };
     const alt = { ...template, id: "t2", name: "oferta_sem_nome", body: "Oi, temos {{1}}.", parameterCount: 1 };
@@ -218,7 +218,7 @@ describe("filtro de período", () => {
 
 describe("ajuda do editor de modelos", () => {
   it("renumera variáveis pela ordem e sugere nome", async () => {
-    const m = await import("@/modules/broadcasts/template-draft");
+    const m = await import("@/modules/whatsapp/template-draft");
     expect(m.renumberVariables("Oi {{3}}, dia {{1}} e {{3}}.")).toEqual({
       body: "Oi {{1}}, dia {{2}} e {{1}}.",
       order: [3, 1],

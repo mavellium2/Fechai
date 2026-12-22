@@ -316,7 +316,7 @@ LID (`learnTeamMemberLid`, uma consulta por chave única, nunca lança). Regras
 em [`crm/team-whatsapp.ts`](../crm/team-whatsapp.ts).
 
 Logo depois, ainda antes de "ignorar grupos", vem o **grupo de transbordo**
-(CRM-08, [`crm/handoff-group.ts`](../crm/handoff-group.ts)): se o grupo é o
+(CRM-08, [`agent-engine/handoff-group.ts`](../crm/handoff-group.ts)): se o grupo é o
 escolhido na ação de transbordo de algum agente, ou já recebeu um aviso,
 `handleHandoffGroupEvent` devolve `handled` e **nada** dele vira conversa,
 cadastro, mensagem ou turno, nem com "ignorar grupos" desligado. Só são lidos

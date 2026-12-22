@@ -7,9 +7,9 @@ describe.skipIf(!testUrl)("reversão da auditoria no PostgreSQL", () => {
   const tenantIds: string[] = [];
   const actor = { id: "superadmin-teste", email: "auditoria@example.test" };
   let db: typeof import("@/lib/prisma").prisma;
-  let revert: typeof import("@/modules/audit/revert").revertAuditLog;
-  let list: typeof import("@/modules/audit/query").listAuditLogs;
-  let get: typeof import("@/modules/audit/query").getAuditLog;
+  let revert: typeof import("@/modules/admin/audit-revert").revertAuditLog;
+  let list: typeof import("@/modules/admin/audit-query").listAuditLogs;
+  let get: typeof import("@/modules/admin/audit-query").getAuditLog;
 
   beforeAll(async () => {
     const test = new URL(testUrl!);
@@ -27,8 +27,8 @@ describe.skipIf(!testUrl)("reversão da auditoria no PostgreSQL", () => {
     vi.stubEnv("TENANT_SCOPE_GUARD", "throw");
     const { systemClient } = await import("@/lib/tenant-scope");
     db = systemClient((await import("@/lib/prisma")).prisma, "dados sintéticos do teste de reversão");
-    ({ revertAuditLog: revert } = await import("@/modules/audit/revert"));
-    ({ listAuditLogs: list, getAuditLog: get } = await import("@/modules/audit/query"));
+    ({ revertAuditLog: revert } = await import("@/modules/admin/audit-revert"));
+    ({ listAuditLogs: list, getAuditLog: get } = await import("@/modules/admin/audit-query"));
   }, 30_000);
 
   afterAll(async () => {

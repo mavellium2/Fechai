@@ -1,8 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { lockCrmAdmission, newLeadCrmFields } from "@/modules/crm/admission";
-import { canonicalPhone } from "./blocklist";
-import { blockedCanonicalPhones } from "./contact-suppression";
-import { historyPhoneAliases, type HistoryMessage } from "./evolution-history";
+import { canonicalPhone } from "@/modules/whatsapp/blocklist";
+import { blockedCanonicalPhones } from "@/modules/whatsapp/contact-suppression";
+import { historyPhoneAliases, type HistoryMessage } from "@/modules/whatsapp/evolution-history";
 import type { RecoveryStats } from "./history-recovery-types";
 
 /** Só banco. Nunca chama appendMessage, motor do agente ou qualquer envio. */

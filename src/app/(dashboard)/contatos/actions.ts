@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
+import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/crm/conversation";
 import { recordAudit } from "@/modules/audit/log";
 import { addNote, removeNote } from "@/modules/contacts/notes";
 import { ADDRESS_KEYS } from "@/modules/contacts/address";

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { crmOriginLabel } from "@/modules/crm/lead-origin";
+import { crmOriginLabel } from "./lead-origin";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import {
   findWhatsappChannel,
@@ -123,7 +123,7 @@ export async function handoffPausesAgent(tenantId: string, agentId: string | nul
 
 /**
  * Liga os comandos do grupo na linha final do aviso ("assumo", 👍 e "#ia"),
- * lidos por `crm/handoff-group.ts` (CRM-08) no webhook da Evolution.
+ * lidos por `agent-engine/handoff-group.ts` (CRM-08) no webhook da Evolution.
  */
 export const HANDOFF_GROUP_COMMANDS = true;
 

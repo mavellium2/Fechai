@@ -24,19 +24,19 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }));
 vi.mock("@/modules/units/units", () => ({ unitAgentId: mocks.unitAgentId }));
-vi.mock("@/modules/reports/events", () => ({ recordReportEvent: vi.fn(async () => {}) }));
+vi.mock("@/modules/report-events/conversation", () => ({ recordReportEvent: vi.fn(async () => {}) }));
 vi.mock("@/modules/whatsapp/blocklist", () => ({ isPhoneBlocked: mocks.isPhoneBlocked }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   appendMessage: mocks.appendMessage, getOrCreateConversation: mocks.getOrCreateConversation,
 }));
 vi.mock("@/modules/agent-engine/orchestrator", () => ({ resolveAgent: mocks.resolveAgent, runAgentTurn: mocks.runAgentTurn }));
-vi.mock("@/modules/agent-engine/handoff", () => ({ notifyHandoffGroup: vi.fn(async () => {}) }));
-vi.mock("@/modules/agent-engine/handoff-notice", () => ({
+vi.mock("@/modules/crm/handoff", () => ({ notifyHandoffGroup: vi.fn(async () => {}) }));
+vi.mock("@/modules/crm/handoff-notice", () => ({
   closeHandoffNoticesTimed: mocks.closeNotices, markHandoffFirstReply: mocks.firstReply,
 }));
 vi.mock("@/modules/crm/automatic-stage", () => ({ moveLeadToStage: mocks.moveStage }));
 vi.mock("@/modules/crm/trail", () => ({ recordCrmTrail: mocks.trail, secondsBetween: () => 30 }));
-vi.mock("@/modules/crm/handoff-group", () => ({ handleHandoffGroupEvent: mocks.handoffGroup }));
+vi.mock("@/modules/agent-engine/handoff-group", () => ({ handleHandoffGroupEvent: mocks.handoffGroup }));
 vi.mock("@/modules/crm/handoff-panel", () => ({ reflectHandoffInGroup: mocks.reflect, teamMemberName: async () => "Ana" }));
 vi.mock("@/modules/crm/phone-reply", () => ({ phoneReplyGroupText: { known: (name: string) => `foi ${name}`, unknown: () => "quem foi?" } }));
 vi.mock("@/modules/crm/team-whatsapp-command", () => ({ handleTeamLinkCommand: mocks.teamLink }));
@@ -46,7 +46,7 @@ vi.mock("@/modules/satisfaction/echo", () => ({ isSurveyOutbound: async () => fa
 vi.mock("@/modules/campaign-reports/record", () => ({ recordLeadAdOrigin: mocks.adOrigin }));
 vi.mock("@/modules/whatsapp/automated-echo", () => ({ isOwnReminderEcho: async () => false }));
 vi.mock("@/modules/whatsapp/send-agent-reply", () => ({ sendAgentReply: mocks.sendAgentReply }));
-vi.mock("@/modules/whatsapp/button-reply", () => ({
+vi.mock("@/modules/inbound/button-reply", () => ({
   handleBlockButton: mocks.handleBlockButton, isBlockButton: (text: string) => text === "Bloquear",
 }));
 vi.mock("@/modules/whatsapp/instances", () => ({
@@ -55,7 +55,7 @@ vi.mock("@/modules/whatsapp/instances", () => ({
   setConversationChannel: vi.fn(async () => {}),
 }));
 
-import { processIncomingWhatsapp } from "@/modules/whatsapp/process-incoming";
+import { processIncomingWhatsapp } from "@/modules/inbound/process-incoming";
 import { SuppressedContactError } from "@/modules/whatsapp/contact-suppression";
 
 const provider = (name: string) => ({ name, getMediaAsBase64: mocks.media }) as unknown as WhatsAppProvider;

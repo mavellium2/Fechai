@@ -46,13 +46,13 @@ vi.mock("@/modules/whatsapp/meta-config", () => ({
   WHATSAPP_PROVIDER_SELECT: {},
   getWhatsAppProviderForInstance: () => provider,
 }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   getOrCreateConversation: engine.getOrCreateConversation,
   appendMessage: engine.appendMessage,
 }));
 vi.mock("@/modules/agent-engine/orchestrator", () => ({ resolveAgent: engine.resolveAgent, runAgentTurn: engine.runAgentTurn }));
-vi.mock("@/modules/agent-engine/handoff", () => ({ notifyHandoffGroup: vi.fn(async () => {}) }));
-vi.mock("@/modules/reports/events", () => ({ recordReportEvent: vi.fn(async () => {}) }));
+vi.mock("@/modules/crm/handoff", () => ({ notifyHandoffGroup: vi.fn(async () => {}) }));
+vi.mock("@/modules/report-events/conversation", () => ({ recordReportEvent: vi.fn(async () => {}) }));
 vi.mock("@/modules/ai/transcribe", () => ({ transcribeAudio: vi.fn() }));
 vi.mock("@/modules/voice/storage", () => ({ storeVoiceMessage: vi.fn(async () => null) }));
 vi.mock("@/modules/voice/reply", () => ({ speakReply: vi.fn(async () => ({ spoken: false })) }));
@@ -77,7 +77,7 @@ import { sendSurvey } from "@/modules/satisfaction/send";
 import { handleSurveyReply } from "@/modules/satisfaction/capture";
 import { isSurveyOutbound } from "@/modules/satisfaction/echo";
 import { parseMetaMessages } from "@/modules/whatsapp/meta-events";
-import { processIncomingWhatsapp } from "@/modules/whatsapp/process-incoming";
+import { processIncomingWhatsapp } from "@/modules/inbound/process-incoming";
 import { nextFollowUp, scanAndSendFollowUps } from "../workers/follow-up-worker/scan";
 import { scanSatisfactionSurveys } from "../workers/follow-up-worker/satisfaction";
 import { DEFAULT_FOLLOWUP_CONFIG } from "@/modules/follow-up/config";

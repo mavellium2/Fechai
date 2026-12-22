@@ -1,6 +1,6 @@
 import { Apple } from "lucide-react";
 import type { IcloudAgendaItem } from "@/modules/scheduling/icloud";
-import { timeInZone } from "@/modules/scheduling/time";
+import { timeInZone } from "@/lib/time";
 
 /**
  * Evento marcado direto no Calendário da Apple (iPhone), na lista do dia.

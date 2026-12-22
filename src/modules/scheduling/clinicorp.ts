@@ -3,7 +3,7 @@ import { logProtectedFailure } from "@/lib/protected-log";
 import type { ClinicorpIntegration } from "@prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { getCalendarFeatures } from "./features";
-import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, zonedTimeToUtc } from "./time";
+import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, zonedTimeToUtc } from "@/lib/time";
 
 /**
  * Integração opcional com o Clinicorp (sistema de gestão de clínicas).

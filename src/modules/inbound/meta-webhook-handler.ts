@@ -2,9 +2,9 @@ import { recordReminderReceipt } from "@/modules/scheduling/reminder-dispatch";
 import {
   getWhatsAppProviderForInstance,
   type WhatsappProviderInstance,
-} from "./meta-config";
+} from "@/modules/whatsapp/meta-config";
 import { processIncomingWhatsapp } from "./process-incoming";
-import { parseMetaMessages, parseMetaStatuses } from "./meta-events";
+import { parseMetaMessages, parseMetaStatuses } from "@/modules/whatsapp/meta-events";
 import { receiveBroadcastReceipt } from "@/modules/broadcasts/receipts";
 import { recordBroadcastResponse } from "@/modules/broadcasts/outcomes";
 

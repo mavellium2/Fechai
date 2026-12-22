@@ -1,4 +1,4 @@
-import { TIMEZONES, dayKeyInZone, partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
+import { TIMEZONES, dayKeyInZone, partsInZone, zonedTimeToUtc } from "@/lib/time";
 
 /**
  * Envio semanal do relatório de campanhas, por conta (`CampaignReportSettings`).

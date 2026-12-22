@@ -9,7 +9,7 @@ describe.skipIf(!testUrl)("fila de atendimento no PostgreSQL", () => {
   let loadServiceQueue: typeof import("@/modules/service-queue/queue").loadServiceQueue;
   let closeConversationService: typeof import("@/modules/service-queue/close").closeConversationService;
   let assumeConversation: typeof import("@/modules/crm/assignments").assumeConversation;
-  let conversationModule: typeof import("@/modules/agent-engine/conversation");
+  let conversationModule: typeof import("@/modules/crm/conversation");
 
   beforeAll(async () => {
     const target = new URL(testUrl!);
@@ -21,7 +21,7 @@ describe.skipIf(!testUrl)("fila de atendimento no PostgreSQL", () => {
     ({ loadServiceQueue } = await import("@/modules/service-queue/queue"));
     ({ closeConversationService } = await import("@/modules/service-queue/close"));
     ({ assumeConversation } = await import("@/modules/crm/assignments"));
-    conversationModule = await import("@/modules/agent-engine/conversation");
+    conversationModule = await import("@/modules/crm/conversation");
   }, 15_000);
 
   afterAll(async () => {

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { dayKeyInZone, parseLocalDateTime } from "@/modules/scheduling/time";
+import { dayKeyInZone, parseLocalDateTime } from "@/lib/time";
 import { CRM_TIME_ZONE } from "@/modules/crm/board-filters";
 import { memberLabel } from "@/modules/team/members";
 import type { ServiceSituation } from "./situation";

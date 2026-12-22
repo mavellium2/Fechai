@@ -11,7 +11,7 @@ import {
 import {
   buildEvent, eventUid, localDayRange, parseBusyBlocks, parseIcsOccurrences, type BusyBlock, type IcloudEventInput,
 } from "./ical";
-import { dayKeyInZone } from "./time";
+import { dayKeyInZone } from "@/lib/time";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 /**

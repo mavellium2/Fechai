@@ -16,7 +16,7 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("@/lib/rate-limit", () => ({ payloadTooLarge: () => null }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/modules/agent-engine/conversation-lock", () => ({
+vi.mock("@/modules/crm/conversation-lock", () => ({
   withConversationContactLock: (_tenantId: string, _phone: string, callback: (client: typeof db) => unknown) => callback(db),
 }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: vi.fn() }));

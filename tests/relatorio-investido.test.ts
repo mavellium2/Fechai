@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { partsInZone } from "@/modules/scheduling/time";
+import { partsInZone } from "@/lib/time";
 
 const TZ = "America/Sao_Paulo";
 

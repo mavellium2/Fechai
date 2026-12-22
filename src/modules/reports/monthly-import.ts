@@ -1,7 +1,7 @@
 import { planOf } from "@/modules/billing/plans";
 import { monthEnd, priceOn, type PriceSource } from "@/modules/billing/price";
 import { isScheduleTime, parseScheduleConfig } from "@/modules/scheduling/config";
-import { TIMEZONES, partsInZone } from "@/modules/scheduling/time";
+import { TIMEZONES, partsInZone } from "@/lib/time";
 import { getWeeklyAvailability, mergeRanges, validateWeeklyAvailability, type WeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import { monthKey, type MonthlyAssumptions } from "./monthly-config";
 

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const supportCookie = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/impersonation", () => ({ getSupportAccess: supportCookie }));
 vi.mock("@/auth", () => ({ auth: async () => null }));
-vi.mock("@/modules/auth/attempts", () => ({
+vi.mock("@/lib/request-context", () => ({
   requestContext: async () => ({ ip: "192.0.2.18", userAgent: null }),
 }));
 

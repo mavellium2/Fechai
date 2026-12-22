@@ -1,6 +1,6 @@
 # Relatórios Operacional e Financeiro — Padrões
 
-- Use `PANEL_TIME_ZONE` e os helpers de `scheduling/time.ts` para recortar dias, meses e horários no fuso do painel, inclusive no CSV.
+- Use `PANEL_TIME_ZONE` e os helpers de `src/lib/time.ts` para recortar dias, meses e horários no fuso do painel, inclusive no CSV.
 - Ao incluir uma métrica de atendimento, reutilize `contactActivity` e o classificador de contexto. Identifique envios automáticos pelos IDs da operação em `ReportEvent`, `ReminderDispatch` ou `BroadcastRecipient`.
 - Mantenha as fórmulas em `service.ts`. Gráficos recebem os agregados calculados pelo servidor, usam `chartColor` e oferecem rótulos textuais e tabela.
 - Guarde dinheiro em centavos e exiba com `formatBRL`. Use “estimado” para números derivados de premissas financeiras.

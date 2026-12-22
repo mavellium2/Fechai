@@ -1,14 +1,14 @@
 import type { LlmToolSchema } from "@/modules/ai";
 import { isWithinBusinessHours, type ScheduleConfig } from "@/modules/scheduling/config";
 import { cancelAppointment, findLeadAppointment, hasConflictAnywhere, listFreeSlots, listUpcomingLeadAppointments, rescheduleAppointment } from "@/modules/scheduling/repository";
-import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, timeInZone } from "@/lib/time";
 import type { ToolContext } from "./tools";
 import { relativeDayLabel } from "./time-context";
 import { conversationAgendaUnit } from "./agenda-unit";
 import { agendaUnit } from "@/modules/units/units";
 import { describeRanges, getWeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import { clinicorpConfirmationPending } from "@/modules/scheduling/clinicorp";
-import { campaignOutsideReply, campaignSlotsForTool } from "@/modules/campaigns/agent";
+import { campaignOutsideReply, campaignSlotsForTool } from "@/modules/agent-engine/campaign-tools";
 import { findLeadCampaign } from "@/modules/campaigns/active";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
 import { checkCampaignSlot } from "@/modules/campaigns/slots";

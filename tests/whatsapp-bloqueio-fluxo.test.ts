@@ -17,7 +17,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ allowed: true })),
 }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   appendMessage: vi.fn(),
   getOrCreateConversation: mocks.getOrCreateConversation,
 }));
@@ -25,13 +25,13 @@ vi.mock("@/modules/agent-engine/orchestrator", () => ({
   resolveAgent: mocks.resolveAgent,
   runAgentTurn: mocks.runAgentTurn,
 }));
-vi.mock("@/modules/agent-engine/handoff", () => ({ notifyHandoffGroup: vi.fn() }));
+vi.mock("@/modules/crm/handoff", () => ({ notifyHandoffGroup: vi.fn() }));
 vi.mock("@/modules/ai/transcribe", () => ({ transcribeAudio: vi.fn() }));
 vi.mock("@/modules/voice/reply", () => ({ speakReply: vi.fn() }));
 vi.mock("@/modules/voice/storage", () => ({ storeVoiceMessage: vi.fn() }));
 
 import { EvolutionProvider } from "@/modules/whatsapp/evolution";
-import { processIncomingWhatsapp } from "@/modules/whatsapp/process-incoming";
+import { processIncomingWhatsapp } from "@/modules/inbound/process-incoming";
 
 beforeEach(() => {
   vi.clearAllMocks();

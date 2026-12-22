@@ -1,4 +1,4 @@
-import { dayKeyInZone, partsInZone, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, partsInZone, timeInZone } from "@/lib/time";
 
 /**
  * Data e hora de agora para o LLM, e o aviso de que o histórico pode ser de

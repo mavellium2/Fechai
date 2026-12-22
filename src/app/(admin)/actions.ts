@@ -37,8 +37,8 @@ import { saveChain } from "@/modules/ai/chain";
 import { isEncryptionConfigured } from "@/lib/crypto";
 import { recordAudit, recordChange } from "@/modules/audit/log";
 import { closeWhatsappIncidents } from "@/modules/whatsapp/incidents";
-import { revertAuditLog } from "@/modules/audit/revert";
-import { requestContext } from "@/modules/auth/attempts";
+import { revertAuditLog } from "@/modules/admin/audit-revert";
+import { requestContext } from "@/lib/request-context";
 import { blockIp, unblockIp, ipActivity } from "@/modules/auth/ip-block";
 import { setCrmEnabled } from "@/modules/crm/activation";
 

@@ -1,9 +1,9 @@
-import { dayKeyInZone, isKnownTimeZone, parseLocalDateTime, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, isKnownTimeZone, parseLocalDateTime, timeInZone } from "@/lib/time";
 
 /**
  * Período da campanha: o DIA que a pessoa escolhe na tela vira instante UTC e
  * volta a ser dia na hora de exibir. Toda a conta de fuso passa por
- * `scheduling/time.ts` — o servidor roda em UTC e "30/11" tem de ser o dia
+ * `src/lib/time.ts` — o servidor roda em UTC e "30/11" tem de ser o dia
  * 30 da clínica, não o de Greenwich.
  */
 

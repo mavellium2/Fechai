@@ -16,7 +16,7 @@ import {
   validateVariableDefinitions,
   variablesSystemContext,
   withContactDefaults,
-} from "@/modules/agent-engine/variables";
+} from "@/modules/crm/variables";
 import { getToolSchemas, runToolHandler } from "@/modules/agent-engine/tools";
 
 const custom = [{ key: "convenio", description: "Convênio informado pelo contato" }];

@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { ACTION_BY_KEY, AVAILABLE_ACTIONS } from "@/modules/agent-engine/actions";
-import { describeHandoff, parseHandoffConfig } from "@/modules/agent-engine/handoff-config";
+import { describeHandoff, parseHandoffConfig } from "@/modules/crm/handoff-config";
 import { composeSystemPrompt, type PersonaAnswers } from "@/modules/agent-engine/persona";
-import { allVariableDefinitions, parseVariableDefinitions } from "@/modules/agent-engine/variables";
+import { allVariableDefinitions, parseVariableDefinitions } from "@/modules/crm/variables";
 import { describeFollowUp, parseFollowUpConfig } from "@/modules/follow-up/config";
 import { describeSchedule, parseScheduleConfig } from "@/modules/scheduling/config";
 import { parseVoiceStyle } from "@/modules/voice/style";

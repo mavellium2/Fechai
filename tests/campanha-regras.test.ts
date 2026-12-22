@@ -50,8 +50,8 @@ vi.mock("@/modules/scheduling/clinicorp", () => ({
 vi.mock("@/modules/scheduling/clinicorp-sync", () => ({
   syncAppointmentToClinicorp: (tenantId: string, _id: string, input: unknown) => mirrors.clinicorpPush(tenantId, input),
 }));
-vi.mock("@/modules/agent-engine/handoff", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/agent-engine/handoff")>()),
+vi.mock("@/modules/crm/handoff", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/crm/handoff")>()),
   notifyHandoffGroup: vi.fn(),
 }));
 

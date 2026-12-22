@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { ManagedTemplate } from "./template-draft";
+import type { ManagedTemplate } from "@/modules/whatsapp/template-draft";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 /**

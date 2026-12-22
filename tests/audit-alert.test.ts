@@ -5,7 +5,7 @@ import { recordAudit, tryRecordAudit } from "@/modules/audit/log";
 
 const insert = vi.hoisted(() => vi.fn());
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/modules/auth/attempts", () => ({ requestContext: vi.fn() }));
+vi.mock("@/lib/request-context", () => ({ requestContext: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { auditLog: { create: insert } } }));
 
 const fetchMock = vi.fn();

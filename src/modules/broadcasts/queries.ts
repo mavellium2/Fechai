@@ -2,8 +2,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getBroadcastWorkerHealth } from "./health";
 import { broadcastFunnel, broadcastFunnelSelect, loadBroadcastAttendance } from "./funnel";
-import type { BroadcastTemplate } from "./template";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
+import { parseLocalDateTime } from "@/lib/time";
 
 export type BroadcastFilter = {
   query?: string;

@@ -1,17 +1,17 @@
 import { prisma } from "@/lib/prisma";
-import { appendMessage, getOrCreateConversation } from "@/modules/agent-engine/conversation";
+import { appendMessage, getOrCreateConversation } from "@/modules/crm/conversation";
 import { resolveAgent, runAgentTurn } from "@/modules/agent-engine/orchestrator";
 import { recordLeadAdOrigin } from "@/modules/campaign-reports/record";
 import { handleSurveyReply } from "@/modules/satisfaction/capture";
 import { unitAgentId } from "@/modules/units/units";
 import { UNTRANSCRIBED_AUDIO } from "@/modules/voice/received-audio";
-import { isPhoneBlocked } from "./blocklist";
+import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { handleBlockButton, isBlockButton } from "./button-reply";
-import { contactWhatsappInbound } from "./inbound-proof";
+import { contactWhatsappInbound } from "@/modules/whatsapp/inbound-proof";
 import { ok, type AcceptedMessage, type IncomingConversation, type IncomingWebhookResult } from "./incoming-result";
-import { agentRepliesOn } from "./instances";
+import { agentRepliesOn } from "@/modules/whatsapp/instances";
 import { receiveAudio } from "./receive-audio";
-import { sendAgentReply } from "./send-agent-reply";
+import { sendAgentReply } from "@/modules/whatsapp/send-agent-reply";
 
 /** Mensagem escrita pelo contato: abre a conversa, atende pedidos fixos e chama o agente. */
 

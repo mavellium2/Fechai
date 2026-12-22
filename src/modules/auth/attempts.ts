@@ -1,5 +1,5 @@
-import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import type { RequestContext } from "@/lib/request-context";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { systemScope } from "@/lib/tenant-scope";
 
@@ -10,21 +10,6 @@ import { systemScope } from "@/lib/tenant-scope";
  * tentar*, este só registra *o que aconteceu*. Misturar os dois faria a
  * auditoria depender do Redis e o bloqueio depender do Postgres.
  */
-
-export type RequestContext = { ip: string; userAgent: string | null };
-
-/**
- * Atrás do proxy o IP real é o primeiro item de `x-forwarded-for` — o
- * `request.ip` seria o do proxy, igual para todo mundo, o que anularia
- * qualquer contagem por IP.
- */
-export async function requestContext(): Promise<RequestContext> {
-  const headersList = await headers();
-  const forwarded = headersList.get("x-forwarded-for");
-  const ip =
-    forwarded?.split(",")[0]?.trim() || headersList.get("x-real-ip") || "desconhecido";
-  return { ip, userAgent: headersList.get("user-agent") };
-}
 
 export type AttemptReason =
   | "bad_password"

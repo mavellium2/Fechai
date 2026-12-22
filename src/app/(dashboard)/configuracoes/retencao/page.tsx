@@ -10,7 +10,7 @@ import { requireProductAccess } from "@/lib/require-product";
 import { requirePagePermission } from "@/lib/session";
 import { getRetentionPolicy } from "@/modules/privacy/retention-policy";
 import { getRetentionPreview } from "@/modules/privacy/retention-preview";
-import { RETENTION_PREVIEW_LABELS, RETENTION_THRESHOLD_FIELDS } from "@/modules/privacy/retention-shape";
+import { RETENTION_PREVIEW_LABELS, RETENTION_THRESHOLD_FIELDS } from "@/modules/audit/retention-shape";
 import { RetentionDraftForm } from "./RetentionDraftForm";
 
 export const metadata: Metadata = { title: "Retenção de dados" };

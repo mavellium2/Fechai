@@ -54,7 +54,7 @@ import {
   stampLegacyConversations,
   summarizeWhatsappStatus,
 } from "@/modules/whatsapp/instances";
-import { sendManualReply } from "@/modules/agent-engine/conversation";
+import { sendManualReply } from "@/modules/crm/conversation";
 
 const row = (provider: string, status = "connected", externalId: string | null = `${provider}-1`) => ({
   provider,

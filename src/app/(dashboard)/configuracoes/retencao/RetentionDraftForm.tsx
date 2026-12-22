@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useActionToast } from "@/components/ui/toast";
 import {
   RETENTION_MAX_DAYS, RETENTION_MIN_DAYS, RETENTION_THRESHOLD_FIELDS, type RetentionThresholds,
-} from "@/modules/privacy/retention-shape";
+} from "@/modules/audit/retention-shape";
 import { updateRetentionDraft } from "./actions";
 
 const LABELS: Record<keyof RetentionThresholds, string> = {

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { withConversationContactLock } from "@/modules/agent-engine/conversation-lock";
+import { withConversationContactLock } from "@/modules/crm/conversation-lock";
 import { isContactSuppressed } from "@/modules/whatsapp/contact-suppression";
 import { lockCrmAdmission } from "./admission";
 import { DEFAULT_PIPELINE_KEY } from "./pipeline";

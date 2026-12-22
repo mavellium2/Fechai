@@ -15,7 +15,7 @@
  * O bloco é **arrancado** do texto antes de o resumo ser exibido ou salvo: ele
  * é protocolo interno, não faz parte do que o dono da conta pediu para ler.
  */
-import type { ConversationVariables, VariableDefinition } from "./variable-definitions";
+import type { ConversationVariables, VariableDefinition } from "@/modules/crm/variable-definitions";
 
 /**
  * Delimitador em vez de "responda em JSON": o resumo é texto livre para leitura

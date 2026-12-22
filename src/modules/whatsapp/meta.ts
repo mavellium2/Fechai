@@ -1,5 +1,5 @@
 import { parseMetaMessages } from "./meta-events";
-import { broadcastMetaFailure } from "@/modules/broadcasts/meta-failure";
+import { broadcastMetaFailure } from "@/modules/whatsapp/meta-failure";
 import type {
   CreateInstanceResult,
   IncomingMessage,
@@ -10,13 +10,13 @@ import {
   supportedTemplate,
   type BroadcastTemplate,
   type MetaTemplateRecord,
-} from "@/modules/broadcasts/template";
+} from "@/modules/whatsapp/template";
 import {
   managedTemplate,
   type ManagedTemplate,
   type MetaManagedTemplateRecord,
   type TemplatePayload,
-} from "@/modules/broadcasts/template-draft";
+} from "@/modules/whatsapp/template-draft";
 
 /**
  * Credenciais de uma conta na WhatsApp Cloud API oficial.

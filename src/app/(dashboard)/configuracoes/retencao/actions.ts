@@ -5,7 +5,7 @@ import type { ActionResult } from "@/components/ui/toast/types";
 import { requireProductAccess } from "@/lib/require-product";
 import { PermissionDeniedError, requirePermission } from "@/lib/session";
 import { saveRetentionPolicy } from "@/modules/privacy/retention-policy";
-import { RETENTION_THRESHOLD_FIELDS } from "@/modules/privacy/retention-shape";
+import { RETENTION_THRESHOLD_FIELDS } from "@/modules/audit/retention-shape";
 
 export async function updateRetentionDraft(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   const access = await requirePermission("conta:gerenciar").catch((error: unknown) => {

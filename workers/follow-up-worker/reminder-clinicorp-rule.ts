@@ -2,7 +2,7 @@ import type { CampaignRules } from "../../src/modules/campaigns/rules";
 import { listClinicorpAgendas, listClinicorpCategories, type ClinicorpAgendaItem } from "../../src/modules/scheduling/clinicorp";
 import { clinicorpReminderFor, DEFAULT_REMINDER_MINUTES, type ScheduleConfig } from "../../src/modules/scheduling/config";
 import { parseReminderOverride } from "../../src/modules/scheduling/reminder-override";
-import { dayKeyInZone, partsInZone } from "../../src/modules/scheduling/time";
+import { dayKeyInZone, partsInZone } from "../../src/lib/time";
 import { tenantClinicorpBusinesses } from "../../src/modules/units/units";
 import { isReminderSendDay } from "./reminder-rules";
 import type { ReminderAppointment } from "./reminder-scan-data";

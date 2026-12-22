@@ -18,7 +18,7 @@ import { ConversationThread } from "./ConversationThread";
 
 import { SandboxDialog } from "./SandboxDialog";
 import { ViewSwitch } from "./ViewSwitch";
-import { parseConversationVariables, parseVariableDefinitions, withContactDefaults } from "@/modules/agent-engine/variables";
+import { parseConversationVariables, parseVariableDefinitions, withContactDefaults } from "@/modules/crm/variables";
 import { listTeamMembers, memberLabel } from "@/modules/team/members";
 import { conversationWhereForUnits, resolveUnitScope } from "@/modules/units/units";
 import { hasPermission } from "@/lib/permissions";

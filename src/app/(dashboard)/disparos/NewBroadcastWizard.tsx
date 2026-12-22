@@ -11,7 +11,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { useOptionalToast } from "@/components/ui/toast/toast-provider";
 import { useSaveFeedback } from "@/components/ui/toast/use-save-feedback";
 import { cn } from "@/lib/utils";
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
 import type { ColumnMapping, ImportedRecipient } from "@/modules/broadcasts/import";
 import {
   defaultVariables,
@@ -25,8 +25,8 @@ import {
   type NamelessMode,
   type VariableSource,
 } from "@/modules/broadcasts/contacts";
-import { findNamelessVersion } from "@/modules/broadcasts/template";
-import type { CampaignMedia, UploadedMedia } from "@/modules/broadcasts/media";
+import { findNamelessVersion } from "@/modules/whatsapp/template";
+import type { CampaignMedia, UploadedMedia } from "@/modules/whatsapp/template-media";
 import { MediaPanel, type MediaMode } from "./MediaPanel";
 import { NamelessPanel } from "./NamelessPanel";
 import { ContactPicker, type PickedContacts } from "./ContactPicker";

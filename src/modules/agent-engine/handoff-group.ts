@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import type { IncomingMessage, WhatsAppProvider } from "@/modules/whatsapp/provider";
-import { moveLeadToStage } from "./automatic-stage";
-import { returnToAiAndReply, teamMemberName } from "./handoff-panel";
-import { attributePhoneReplies } from "./phone-reply";
-import { recordCrmTrail, secondsBetween } from "./trail";
-import { resolveGroupMember, type GroupMember } from "./team-whatsapp";
+import { moveLeadToStage } from "@/modules/crm/automatic-stage";
+import { teamMemberName } from "@/modules/crm/handoff-panel";
+import { returnToAiAndReply } from "./return-to-ai";
+import { attributePhoneReplies } from "@/modules/crm/phone-reply";
+import { recordCrmTrail, secondsBetween } from "@/modules/crm/trail";
+import { resolveGroupMember, type GroupMember } from "@/modules/crm/team-whatsapp";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 /**

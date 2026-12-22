@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mail";
-import { partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
+import { partsInZone, zonedTimeToUtc } from "@/lib/time";
 import { sendToInternalGroup } from "./group";
 import { clinicAnswers, mavelliumAnswers, parseGapSettings, type GapSettings } from "./settings";
 import { MANAGER_ROLES, teamMemberWhere } from "@/modules/team/members";

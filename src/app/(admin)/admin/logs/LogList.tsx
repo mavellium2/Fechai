@@ -28,7 +28,7 @@ export type LogRow = {
   targetType: string | null;
   targetId: string | null;
   targetLabel: string | null;
-  /** Quem é o lead, quando o evento só gravou o id (ver `audit/query.ts`). */
+  /** Quem é o lead, quando o evento só gravou o id (ver `admin/audit-query.ts`). */
   leadLabel: string | null;
   before: unknown;
   after: unknown;

@@ -1,6 +1,6 @@
 ﻿import { ScrollText, ShieldBan } from "lucide-react";
 import { requireSuperadmin } from "@/lib/session";
-import { listAuditLogs, AUDIT_PAGE_SIZE } from "@/modules/audit/query";
+import { listAuditLogs, AUDIT_PAGE_SIZE } from "@/modules/admin/audit-query";
 import { AUDIT_GROUPS, type AuditGroup } from "@/modules/audit/events";
 import { activeBlocksAmong, countActiveBlocks, listBlockedIps } from "@/modules/auth/ip-block";
 import { EmptyState } from "@/components/ui/empty-state";

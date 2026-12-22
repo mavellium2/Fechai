@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, Bot, MoreHorizontal } from "lucide-react";
-import type { AgentUsage } from "@/modules/agent-engine/agents";
+import type { AgentUsage } from "@/modules/agents/manage";
 import { NewAgentButton } from "./NewAgentButton";
 import { ImportAgentButton } from "./ImportAgentButton";
 

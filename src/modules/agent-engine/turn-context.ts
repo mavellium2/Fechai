@@ -1,18 +1,18 @@
 import { prisma } from "@/lib/prisma";
 import type { LeadCampaign } from "@/modules/campaigns/active";
-import { campaignHandoffSchema, sendCampaignMediaSchema } from "@/modules/campaigns/agent";
+import { campaignHandoffSchema, sendCampaignMediaSchema } from "@/modules/agent-engine/campaign-tools";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
 import { parseScheduleConfig, scheduleSystemContext } from "@/modules/scheduling/config";
 import type { ResolvedAgent } from "./agent-resolver";
-import { getRecentMessages } from "./conversation";
-import { parseHandoffConfig } from "./handoff-config";
-import { autoReturnTurnInstruction } from "./handoff-notice";
+import { getRecentMessages } from "@/modules/crm/conversation";
+import { parseHandoffConfig } from "@/modules/crm/handoff-config";
+import { autoReturnTurnInstruction } from "@/modules/crm/handoff-notice";
 import { retrieveContext } from "./knowledge-context";
 import { leadAppointmentsContext } from "./scheduling-tools";
 import { conversationTimeContext, DEFAULT_AGENT_TIMEZONE } from "./time-context";
 import { getToolSchemas } from "./tools";
 import type { AgentTurnInput } from "./turn-types";
-import { loadConversationVariables, loadEditedVariableKeys, parseVariableDefinitions } from "./variables";
+import { loadConversationVariables, loadEditedVariableKeys, parseVariableDefinitions } from "@/modules/crm/variables";
 
 /** Quem atende o turno e em que condições, já decidido por `runAgentTurn`. */
 export type TurnScope = {

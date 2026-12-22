@@ -1,4 +1,4 @@
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { percent, type CampaignSummary } from "./summary";
 
 /** Anúncios listados no grupo; o resto vira "e mais N" (a lista completa fica no painel). */

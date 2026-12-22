@@ -169,7 +169,7 @@ sabemos enviar (telefone, link com variável) some da lista de disparo.
 - **O toque chega como `type: "button"`** no webhook (não `interactive`):
   `meta-events.ts` vira mensagem com o texto do botão e `viaButton: true`. Antes
   isso era descartado em silêncio. "Eu quero" segue o atendimento normal.
-- **"Bloquear" / "Parar mensagens" / "Sair"** (`whatsapp/block-button.ts`, só no
+- **"Bloquear" / "Parar mensagens" / "Sair"** (`inbound/block-button.ts`, só no
   toque do botão): `handleBlockButton` marca `followUpReason: "stop"` (a regra que
   Disparos e follow-up já respeitam), guarda o toque e confirma com texto livre
   (dentro das 24h abertas pelo toque). Fora do turno do agente: sem LLM e sem
@@ -320,7 +320,7 @@ ordenada por `nextAttemptAt`, até 20 tenants por ciclo; cada campanha processa
 até 25 contatos, com 250 ms entre tentativas. A próxima tentativa avança mesmo
 em falhas: recuo de 10 s, 20 s, 40 s… até 5 min. Uma conta indisponível não ocupa
 permanentemente todas as vagas. A faixa diária é checada antes de cada contato,
-usando exclusivamente as conversões de `scheduling/time.ts`.
+usando exclusivamente as conversões de `src/lib/time.ts`.
 
 Claim condicional (`pending` + estado da campanha) impede duas reservas. Pausa
 após o claim e antes da chamada devolve o contato a `pending`. Cancelamento

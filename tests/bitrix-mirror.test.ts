@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BitrixFailure } from "@/modules/bitrix/client";
 import { activityFields, mirrorAppointment, mirrorLead, reference, type MirrorContext } from "@/modules/bitrix/mirror";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { parseLocalDateTime } from "@/lib/time";
 const lead = { id: "lead-a", name: "Contato de teste", phone: "5511999991111", status: "scheduled" };
 const appointment = { id: "appointment-a", leadId: lead.id, title: "Avaliação", notes: "Informação registrada pela clínica", patientName: "Paciente teste", status: "scheduled",
   startsAt: parseLocalDateTime("2026-10-20", "14:00", "America/Sao_Paulo")!.toISOString(), endsAt: "2026-10-20T17:30:00.000Z" };

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { returnHandoffNotices } from "@/modules/agent-engine/handoff-notice";
+import { returnHandoffNotices } from "@/modules/crm/handoff-notice";
 import { handoffGroupText, reflectHandoffInGroup, teamMemberName } from "@/modules/crm/handoff-panel";
 import { recordCrmTrail } from "@/modules/crm/trail";
 import { logProtectedFailure } from "@/lib/protected-log";

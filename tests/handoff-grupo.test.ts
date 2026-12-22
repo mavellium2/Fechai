@@ -38,7 +38,7 @@ const metaProvider = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/modules/reports/events", () => ({ recordReportEvent: vi.fn(async () => {}) }));
+vi.mock("@/modules/report-events/conversation", () => ({ recordReportEvent: vi.fn(async () => {}) }));
 vi.mock("@/modules/whatsapp", () => ({
   getWhatsAppProvider: (name: string) => (name === "meta" ? metaProvider : provider),
 }));
@@ -47,7 +47,7 @@ import {
   notifyHandoffGroup,
   formatHandoffNotice,
   listWhatsAppGroups,
-} from "@/modules/agent-engine/handoff";
+} from "@/modules/crm/handoff";
 import {
   describeHandoff,
   handoffToolDescription,
@@ -56,9 +56,9 @@ import {
   normalizeGroupId,
   parseHandoffConfig,
   type HandoffConfig,
-} from "@/modules/agent-engine/handoff-config";
+} from "@/modules/crm/handoff-config";
 import { getToolSchemas, runToolHandler } from "@/modules/agent-engine/tools";
-import { handoffConfigSchema } from "@/modules/agent-engine/handoff-form";
+import { handoffConfigSchema } from "@/modules/crm/handoff-form";
 import { EvolutionProvider } from "@/modules/whatsapp/evolution";
 
 const TENANT = "tenant-1";
@@ -228,7 +228,7 @@ describe("Motivo na descrição da tool (handoffToolDescription)", () => {
   });
 });
 
-/** O schema do formulário é o mesmo da action (`agent-engine/handoff-form.ts`). */
+/** O schema do formulário é o mesmo da action (`crm/handoff-form.ts`). */
 const schema = handoffConfigSchema;
 
 describe("Envio do formulário de transferência", () => {

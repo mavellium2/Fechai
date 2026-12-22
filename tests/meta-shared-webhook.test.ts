@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: { whatsappInstance: { findMany: mocks.rows, update: mocks.update } },
 }));
-vi.mock("@/modules/whatsapp/process-incoming", () => ({
+vi.mock("@/modules/inbound/process-incoming", () => ({
   processIncomingWhatsapp: mocks.process,
 }));
 vi.mock("@/modules/broadcasts/receipts", () => ({

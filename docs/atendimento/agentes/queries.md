@@ -8,4 +8,4 @@
 | `getAgentsNavigation(tenantId)` | Em `AgentsFrame.tsx`, reúne diretório e capacidade para o mesmo ciclo de renderização. |
 | Página `/agentes/[id]` | Depois da verificação de posse, lê metadados dos documentos, habilidades, configuração de agenda, follow-up, transferência e disponibilidade das integrações. |
 
-[Consultas de agentes](../../../src/modules/agent-engine/agents.ts) · [Frame de Agentes](../../../src/app/(dashboard)/agentes/AgentsFrame.tsx)
+[Consultas de agentes](../../../src/modules/agents/manage.ts) · [Frame de Agentes](../../../src/app/(dashboard)/agentes/AgentsFrame.tsx)

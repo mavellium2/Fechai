@@ -11,7 +11,8 @@ import { editCrmLead, parseCrmTaskDue } from "@/modules/crm/lead-detail-actions"
 import { editContactProfile, readContactProfileForm } from "@/modules/crm/contact-profile";
 import { setLeadStage } from "@/modules/crm/lead-stage";
 import { claimCrmConversation } from "@/modules/crm/assignments";
-import { currentAssigneeName, returnToAiAndReply, transferCrmConversation } from "@/modules/crm/handoff-panel";
+import { currentAssigneeName, transferCrmConversation } from "@/modules/crm/handoff-panel";
+import { returnToAiAndReply } from "@/modules/agent-engine/return-to-ai";
 import { claimPhoneReplies } from "@/modules/crm/phone-reply";
 import { CRM_MANUAL_NAME_MAX } from "@/modules/crm/limits";
 import {

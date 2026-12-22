@@ -2,7 +2,7 @@
 
 import { signIn } from "@/auth";
 import { formatRetryAfter, peekLoginBlock } from "@/lib/login-throttle";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { isIpBlocked } from "@/modules/auth/ip-block";
 
 /**

@@ -4,7 +4,7 @@ import { prisma } from "../../src/lib/prisma";
 import { logProtectedFailure } from "../../src/lib/protected-log";
 import { listClinicorpAgendas, listClinicorpCategories } from "../../src/modules/scheduling/clinicorp";
 import { DEFAULT_REMINDER_MINUTES, type ScheduleConfig } from "../../src/modules/scheduling/config";
-import { dayKeyInZone } from "../../src/modules/scheduling/time";
+import { dayKeyInZone } from "../../src/lib/time";
 import { tenantClinicorpBusinesses } from "../../src/modules/units/units";
 import { channelsFor, type Channels } from "./clinicorp-channels";
 import { sendClinicorpConfirmation } from "./clinicorp-confirmation";

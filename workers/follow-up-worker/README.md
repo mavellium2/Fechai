@@ -30,7 +30,7 @@ A fila `handoff-sla` (prazo do transbordo, CRM-10) roda a cada
 `HANDOFF_SLA_SCAN_EVERY_SECONDS` (padrão 60, mínimo 15), com concorrência global 1:
 `scanHandoffSla()` (`src/modules/crm/handoff-sla.ts`) avisa o grupo no 1º prazo e
 escalona aos donos no 2º, uma vez cada, só para contas com o CRM ligado. Na mesma
-volta, `scanAutoReturn()` (`src/modules/crm/handoff-auto-return.ts`) devolve para a
+volta, `scanAutoReturn()` (`src/modules/agent-engine/handoff-auto-return.ts`) devolve para a
 IA as conversas sem resposta humana no prazo da conta (CRM-12, desligado por padrão;
 a IA pode responder a mensagem pendente nessa hora). Ver
 `docs/painel/crm/domain.md#prazo-do-transbordo` e

@@ -243,7 +243,7 @@ erDiagram
   true` (`conversas/page.tsx`, `crm/assignments.ts`, `crm/board.ts`,
   `crm/handoff-panel.ts`, `crm/handoff-sla.ts`, `crm/lead-detail.ts`,
   `crm/lead-detail-actions.ts`, `knowledge-gaps/notify.ts`,
-  `admin/relatorios`); `crm/handoff-group.ts`; troca de senha em
+  `admin/relatorios`); `agent-engine/handoff-group.ts`; troca de senha em
   `configuracoes/actions.ts`, `modules/auth/password-reset.ts` e
   `modules/admin/service.ts`.
 - **C3, permissões e autoria (SEG-05, SEG-08):** `src/lib/permissions.ts`;
@@ -251,7 +251,7 @@ erDiagram
   `crm/access.ts`, `campaigns/access.ts` e `broadcasts/access.ts`; os 34
   arquivos com `requireTenant`; `src/app/api/`; `src/modules/agent-mcp/`;
   `(dashboard)/layout.tsx`; `tests/autorizacao.test.ts`;
-  `agent-engine/conversation.ts`, `crm/reply-actions.ts`,
+  `crm/conversation.ts`, `crm/reply-actions.ts`,
   `crm/handoff-panel.ts`, `broadcasts/send.ts`, `knowledge-gaps/resume.ts`,
   `ConversationThread.tsx`, `CrmLeadDetail.tsx` e `audit/events.ts`.
 - **C4, equipe e responsável (SEG-06, SEG-11):** `Invitation` no schema;
@@ -264,5 +264,5 @@ erDiagram
   `whatsapp/embedded-signup.ts` e os webhooks; os 18 arquivos que leem
   `whatsappProvider`; `agent-engine/orchestrator.ts`; o espelho do Clinicorp;
   filtros de Conversas, Agenda e Relatórios; `billing/plans.ts`,
-  `admin/service.ts`, `TenantRow.tsx` e `audit/revert.ts`; `AGENTS.md` e
+  `admin/service.ts`, `TenantRow.tsx` e `admin/audit-revert.ts`; `AGENTS.md` e
   `src/modules/whatsapp/README.md`.

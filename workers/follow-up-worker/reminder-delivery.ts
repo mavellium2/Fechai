@@ -1,8 +1,8 @@
 import { logProtectedFailure } from "../../src/lib/protected-log";
 import { getBroadcastConnection } from "../../src/modules/broadcasts/connection";
-import { renderBroadcast } from "../../src/modules/broadcasts/template";
+import { renderBroadcast } from "../../src/modules/whatsapp/template";
 import { metaReminderParameters, outsideMetaWindow } from "../../src/modules/scheduling/meta-reminder";
-import { dateInZone, timeInZone } from "../../src/modules/scheduling/time";
+import { dateInZone, timeInZone } from "../../src/lib/time";
 import { findWhatsappChannel } from "../../src/modules/whatsapp/instances";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
 import type { PreparedReminder } from "./reminder-recheck";

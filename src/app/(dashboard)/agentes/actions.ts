@@ -11,7 +11,7 @@ import { payloadTooLarge } from "@/lib/rate-limit";
 import { planOf } from "@/modules/billing/plans";
 import { applyPersonaAnswers, personaSchema, rulesSchema } from "@/modules/agent-engine/persona-apply";
 import { ACTION_BY_KEY, type ActionKey } from "@/modules/agent-engine/actions";
-import { createAgent, getAgentOwned, getAgentUsage, saveFollowUpConfig } from "@/modules/agent-engine/agents";
+import { createAgent, getAgentOwned, getAgentUsage, saveFollowUpConfig } from "@/modules/agents/manage";
 import { validateQrRiskConsent, createQrRiskAcceptance } from "@/modules/scheduling/qr-risk-terms";
 import { saveScheduleConfig } from "@/modules/scheduling/repository";
 import { parseWeeklyAvailability, validateWeeklyAvailability, type WeeklyAvailability } from "@/modules/scheduling/weekly-availability";
@@ -41,7 +41,7 @@ import {
 } from "@/modules/scheduling/meta-reminder";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
 import { isEvolutionEnabled } from "@/modules/whatsapp/instances";
-import { sameBroadcastTemplate, type BroadcastTemplate } from "@/modules/broadcasts/template";
+import { sameBroadcastTemplate, type BroadcastTemplate } from "@/modules/whatsapp/template";
 import {
   MAX_FOLLOWUP_DELAY_MINUTES,
   MAX_FOLLOWUP_MESSAGE_LENGTH,
@@ -52,9 +52,9 @@ import {
   listWhatsAppGroups,
   saveHandoffConfig,
   type GroupListResult,
-} from "@/modules/agent-engine/handoff";
-import { handoffConfigSchema } from "@/modules/agent-engine/handoff-form";
-import { validateVariableDefinitions, type VariableDefinition } from "@/modules/agent-engine/variables";
+} from "@/modules/crm/handoff";
+import { handoffConfigSchema } from "@/modules/crm/handoff-form";
+import { validateVariableDefinitions, type VariableDefinition } from "@/modules/crm/variables";
 import {
   ingestDocument,
   deleteDocument,
@@ -1325,7 +1325,7 @@ export async function saveFollowUpConfigAction(
 }
 
 // ----------------------------------------------------- config da transferência
-// O schema do formulário mora em `agent-engine/handoff-form.ts`.
+// O schema do formulário mora em `crm/handoff-form.ts`.
 
 /**
  * Grupos do número conectado, para a tela da transferência escolher em vez de

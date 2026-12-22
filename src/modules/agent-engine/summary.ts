@@ -14,7 +14,7 @@ import {
   parseConversationVariables,
   parseVariableDefinitions,
   withContactDefaults,
-} from "./variables";
+} from "@/modules/crm/variables";
 
 /**
  * Resumo de conversa — "o que rolou aqui, em 30 segundos".

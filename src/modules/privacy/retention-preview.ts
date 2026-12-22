@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { retentionThresholdsSchema, type RetentionThresholds } from "./retention-shape";
+import { retentionThresholdsSchema, type RetentionThresholds } from "@/modules/audit/retention-shape";
 
 const DAY_MS = 86_400_000;
 

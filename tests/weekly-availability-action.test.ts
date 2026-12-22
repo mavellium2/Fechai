@@ -12,7 +12,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("@/lib/rate-limit", () => ({ payloadTooLarge: vi.fn(() => null) }));
-vi.mock("@/modules/agent-engine/agents", () => ({ getAgentOwned: mocks.owned }));
+vi.mock("@/modules/agents/manage", () => ({ getAgentOwned: mocks.owned }));
 vi.mock("@/modules/scheduling/repository", () => ({ saveScheduleConfig: mocks.save }));
 vi.mock("@/modules/whatsapp", () => ({}));
 vi.mock("@/lib/widget/deploy", () => ({}));

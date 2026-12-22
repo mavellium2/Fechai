@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { notifyAuditFailure } from "./alert";
 import { diffFields, hasChanges } from "./diff";
 import { AUDIT_EVENTS, eventDef, type AuditEvent } from "./events";

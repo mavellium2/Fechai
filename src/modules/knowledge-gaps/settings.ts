@@ -1,4 +1,4 @@
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 
 /**
  * Regra e avisos da fila de perguntas sem resposta, por conta

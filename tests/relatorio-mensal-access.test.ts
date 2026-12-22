@@ -22,7 +22,7 @@ vi.mock("@/modules/scheduling/clinicorp", () => ({ readClinicorpReport: integrat
 vi.mock("@/modules/audit/log", () => ({ recordAudit: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 import { computeMonthlyReport } from "@/modules/reports/monthly";
-import { recordReportEvent } from "@/modules/reports/events";
+import { recordReportEvent } from "@/modules/report-events/conversation";
 import { saveMonthlyRoi, finalizeMonthlyRoi, reopenMonthlyRoi, recordMonthlyDelivery, previewMonthlyRoiImport } from "@/app/(admin)/admin/relatorios/[tenantId]/actions";
 import { GET as ownerPdf } from "@/app/(dashboard)/relatorios/mensal/pdf/route";
 import { GET as adminPdf } from "@/app/(admin)/admin/relatorios/[tenantId]/pdf/route";

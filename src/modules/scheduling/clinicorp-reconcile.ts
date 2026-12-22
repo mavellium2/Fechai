@@ -3,7 +3,7 @@ import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { listClinicorpAgenda, type ClinicorpAgenda, type ClinicorpAgendaItem } from "./clinicorp";
 import { deleteEventFromGoogle, pushEventToGoogle } from "./google";
 import { deleteIcloudEvent, updateIcloudEvent } from "./icloud";
-import { dayKeyInZone, timeInZone } from "./time";
+import { dayKeyInZone, timeInZone } from "@/lib/time";
 
 /**
  * Acompanha o Clinicorp: o que o fechai espelhou lá pode ser mudado pela

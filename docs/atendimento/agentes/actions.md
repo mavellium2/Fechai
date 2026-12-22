@@ -16,4 +16,4 @@ As actions de `src/app/(dashboard)/agentes/actions.ts` derivam o tenant da sess�
 
 [Actions](../../../src/app/(dashboard)/agentes/actions.ts) · [Pacotes de agente](../../../src/modules/agent-engine/agent-package.ts) · [Sandbox](../../../src/app/api/sandbox/route.ts)
 
-- `saveHandoffConfigAction` valida o formulário com `handoffConfigSchema` (`agent-engine/handoff-form.ts`, o mesmo usado nos testes) e grava `TenantAction.config`, inclusive `whileWaiting`. Sem o campo, a IA continua respondendo.
+- `saveHandoffConfigAction` valida o formulário com `handoffConfigSchema` (`crm/handoff-form.ts`, o mesmo usado nos testes) e grava `TenantAction.config`, inclusive `whileWaiting`. Sem o campo, a IA continua respondendo.

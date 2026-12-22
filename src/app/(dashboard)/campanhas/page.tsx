@@ -6,7 +6,7 @@ import { loadCampaignCounts } from "@/modules/campaigns/results";
 import { hasSpecialRules, parseCampaignRules } from "@/modules/campaigns/rules";
 import { parseStatusFilter } from "@/modules/campaigns/status";
 import { toCampaignView } from "@/modules/campaigns/view";
-import { todayInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
+import { todayInZone, zonedTimeToUtc } from "@/lib/time";
 import { CampaignsOverview, type PeriodFilter } from "./CampaignsOverview";
 
 export const metadata: Metadata = { title: "Campanhas" };

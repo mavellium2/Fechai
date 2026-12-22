@@ -10,7 +10,7 @@ import {
   RETENTION_THRESHOLD_FIELDS,
   retentionThresholdsSchema,
   type RetentionThresholds,
-} from "./retention-shape";
+} from "@/modules/audit/retention-shape";
 
 const THRESHOLD_SELECT = { conversationDays: true, audioDays: true, auditDays: true } as const;
 const DISABLED: RetentionThresholds = { conversationDays: null, audioDays: null, auditDays: null };

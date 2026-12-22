@@ -6,7 +6,7 @@ import { ACTION_CATALOG, isActionAvailable } from "./actions";
 import { catalogVoiceByReferenceId, findCatalogVoice } from "@/modules/voice/catalog";
 import type { AgentPackage } from "./agent-package";
 import { AGENT_PACKAGE_FORMAT, AGENT_PACKAGE_VERSION } from "./agent-package";
-import { parseVariableDefinitions } from "./variables";
+import { parseVariableDefinitions } from "@/modules/crm/variables";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 export type AgentTransferResult =

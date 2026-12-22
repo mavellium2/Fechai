@@ -15,7 +15,7 @@ vi.mock("@/modules/whatsapp/meta-config", () => ({
   verifyMetaWebhookSignature: mocks.verify,
   getWhatsAppProviderForInstance: () => ({ name: "meta" }),
 }));
-vi.mock("@/modules/whatsapp/process-incoming", () => ({
+vi.mock("@/modules/inbound/process-incoming", () => ({
   processIncomingWhatsapp: mocks.process,
 }));
 vi.mock("@/modules/broadcasts/receipts", () => ({

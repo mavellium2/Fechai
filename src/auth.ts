@@ -12,7 +12,8 @@ import {
   peekLoginBlock,
   registerLoginFailure,
 } from "@/lib/login-throttle";
-import { recordLoginAttempt, requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
+import { recordLoginAttempt } from "@/modules/auth/attempts";
 import { isIpBlocked } from "@/modules/auth/ip-block";
 import { clearTotpChallenge, readTotpChallenge, TOTP_SETTINGS_PATH } from "@/modules/auth/totp-challenge";
 import { beginGoogleTotpChallenge, beginTotpEnrollment, totpRequired, verifyLoginTotp } from "@/modules/auth/totp-login";

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { isWithinBusinessHours, type ScheduleConfig } from "@/modules/scheduling/config";
-import { dayKeyInZone, parseLocalDateTime, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, parseLocalDateTime, timeInZone } from "@/lib/time";
 import { findLeadCampaign, type LeadCampaign } from "./active";
 import { campaignSlotProblem, formatRuleDay, restrictsSchedule, timesFor, type CampaignRules } from "./rules";
 

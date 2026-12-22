@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import { blockedCanonicalPhones } from "@/modules/whatsapp/contact-suppression";
-import { broadcastPhoneVariants } from "./phone";
+import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
 import { canRepeatBroadcastAttempt } from "./retry-policy";
 import { recentlyContacted } from "./recent";
 

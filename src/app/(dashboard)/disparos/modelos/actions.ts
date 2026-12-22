@@ -8,7 +8,7 @@ import {
   validateTemplateDraft,
   type ManagedTemplate,
   type TemplateDraftErrors,
-} from "@/modules/broadcasts/template-draft";
+} from "@/modules/whatsapp/template-draft";
 import { MetaTemplateRejected } from "@/modules/whatsapp/meta";
 import { recordTemplateCreated, withCreatedAt } from "@/modules/broadcasts/template-log";
 import {
@@ -16,7 +16,7 @@ import {
   isMediaFormat,
   mediaFileProblem,
   mediaMime,
-} from "@/modules/broadcasts/media";
+} from "@/modules/whatsapp/template-media";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 const NOT_CONNECTED =

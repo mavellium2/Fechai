@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { requireBroadcastActor } from "@/modules/broadcasts/access";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
-import { normalizeBroadcastPhone } from "@/modules/broadcasts/phone";
+import { normalizeBroadcastPhone } from "@/modules/whatsapp/phone";
 import { looksBrazilianWithoutCountry } from "@/modules/broadcasts/contacts";
 import { DisparosNav } from "../DisparosNav";
 import { Alert } from "@/components/ui/alert";

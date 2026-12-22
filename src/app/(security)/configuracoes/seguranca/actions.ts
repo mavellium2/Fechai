@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { requirePermission } from "@/lib/session";
 import { recordAudit } from "@/modules/audit/log";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { isIpBlocked } from "@/modules/auth/ip-block";
 import { forgetSessionState } from "@/modules/auth/session-state";
 import { generateRecoveryCodes, generateTotpSecret, hashRecoveryCode, matchTotpStep, totpUri } from "@/modules/auth/totp";

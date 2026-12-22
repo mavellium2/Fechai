@@ -407,7 +407,7 @@ lead pelo número de atendimento.
 | caminho | onde | o que marca |
 | --- | --- | --- |
 | tool `handoff_human` | `tools.ts` (o LLM decide) | `needsHuman` (+ `agentPaused` com a opção "pausa") |
-| fila de perguntas (`report_unanswered` na regra `handoff`) e regra da campanha | `tools.ts`, `campaigns/agent.ts` | o mesmo `transferToHuman` |
+| fila de perguntas (`report_unanswered` na regra `handoff`) e regra da campanha | `tools.ts`, `agent-engine/campaign-tools.ts` | o mesmo `transferToHuman` |
 | reação do atendente pelo número da empresa | webhook do WhatsApp | `needsHuman` + `agentPaused` |
 
 A reação depende de `Agent.stopOnEmoji`, ligado por padrão. Reação do cliente
@@ -463,7 +463,7 @@ chamada de IA nem grava o aviso como resposta ao lead.
 
 O aviso termina com "Responda *assumo* ou reaja 👍 para ficar com este lead.
 *#ia* devolve para a IA." (`HANDOFF_GROUP_COMMANDS = true`). Quem lê esses
-comandos é `crm/handoff-group.ts` (CRM-08), no webhook da Evolution: só vale o
+comandos é `agent-engine/handoff-group.ts` (CRM-08), no webhook da Evolution: só vale o
 que cita o aviso (ou reage nele), o primeiro a assumir vence e o grupo nunca
 recebe resposta do agente. Ver `docs/painel/crm/domain.md`.
 
@@ -485,7 +485,7 @@ ao responder, a conversa volta a pedir a equipe com uma espera nova).
 Transferir muda a pessoa da espera assumida. Assumir, responder, transferir,
 resolver e devolver respondem no grupo citando o aviso (`reflectHandoffInGroup`,
 nunca lança), só quando mexem no atendimento em curso: uma espera antiga nunca
-volta ao grupo. A **devolução automática** (CRM-12, `crm/handoff-auto-return.ts`,
+volta ao grupo. A **devolução automática** (CRM-12, `agent-engine/handoff-auto-return.ts`,
 desligada por padrão) usa o mesmo `returnConversationToAi` com `via: "auto"`;
 enquanto a IA não respondeu depois dela, o turno recebe
 `AUTO_RETURN_INSTRUCTION` (`autoReturnTurnInstruction` em `handoff-notice.ts`)

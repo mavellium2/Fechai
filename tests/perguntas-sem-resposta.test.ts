@@ -47,14 +47,14 @@ const kb = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/knowledge-base/embeddings", () => embed);
 vi.mock("@/modules/knowledge-base/repository", () => kb);
-vi.mock("@/modules/reports/events", () => events);
-vi.mock("@/modules/agent-engine/handoff", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/agent-engine/handoff")>()),
+vi.mock("@/modules/report-events/conversation", () => events);
+vi.mock("@/modules/crm/handoff", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/crm/handoff")>()),
   notifyHandoffGroup: handoff.notifyHandoffGroup,
 }));
 vi.mock("@/modules/whatsapp/meta-config", () => ({ WHATSAPP_PROVIDER_SELECT: {}, getWhatsAppProviderForInstance: () => provider }));
 vi.mock("@/modules/whatsapp/blocklist", () => blocked);
-vi.mock("@/modules/agent-engine/conversation", () => convo);
+vi.mock("@/modules/crm/conversation", () => convo);
 vi.mock("@/lib/mail", () => mail);
 
 import { HIDDEN_NAME, HIDDEN_NUMBER, maskName, maskPhone, maskText } from "@/modules/knowledge-gaps/mask";

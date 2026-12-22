@@ -13,7 +13,7 @@ describe.skipIf(!testUrl)("funis de oportunidades no PostgreSQL", () => {
   let setCrmEnabled: typeof import("@/modules/crm/activation").setCrmEnabled;
   let setLeadStage: typeof import("@/modules/crm/lead-stage").setLeadStage;
   let getCrmBoard: typeof import("@/modules/crm/board").getCrmBoard;
-  let getOrCreateConversation: typeof import("@/modules/agent-engine/conversation").getOrCreateConversation;
+  let getOrCreateConversation: typeof import("@/modules/crm/conversation").getOrCreateConversation;
 
   beforeAll(async () => {
     const target = new URL(testUrl!);
@@ -26,7 +26,7 @@ describe.skipIf(!testUrl)("funis de oportunidades no PostgreSQL", () => {
     ({ setCrmEnabled } = await import("@/modules/crm/activation"));
     ({ setLeadStage } = await import("@/modules/crm/lead-stage"));
     ({ getCrmBoard } = await import("@/modules/crm/board"));
-    ({ getOrCreateConversation } = await import("@/modules/agent-engine/conversation"));
+    ({ getOrCreateConversation } = await import("@/modules/crm/conversation"));
   }, 15_000);
 
   afterAll(async () => {

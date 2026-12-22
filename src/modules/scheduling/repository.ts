@@ -13,7 +13,7 @@ import {
   pushAppointmentToClinicorp,
   type ClinicorpSyncResult,
 } from "./clinicorp";
-import { dayKeyInZone, monthRangeUtc, parseLocalDateTime, partsInZone, timeInZone, zonedTimeToUtc } from "./time";
+import { dayKeyInZone, monthRangeUtc, parseLocalDateTime, partsInZone, timeInZone, zonedTimeToUtc } from "@/lib/time";
 import { canConfirm, canMarkAttendance, type AppointmentKind, type Attendance } from "./dimensions";
 import { syncAppointmentToClinicorp } from "./clinicorp-sync";
 import { agendaUnit, type AgendaUnit } from "@/modules/units/units";

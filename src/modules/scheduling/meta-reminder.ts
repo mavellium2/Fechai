@@ -1,4 +1,4 @@
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
 
 /**
  * Template aprovado da Meta para o lembrete de quem está **fora da janela de

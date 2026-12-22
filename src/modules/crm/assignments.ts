@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { lockCrmAdmission } from "./admission";
 import { moveLeadToStage } from "./automatic-stage";
 import { realBoardLeads } from "./lead-scope";
-import { closeHandoffNoticesTimed } from "@/modules/agent-engine/handoff-notice";
+import { closeHandoffNoticesTimed } from "@/modules/crm/handoff-notice";
 import { handoffGroupText, reflectHandoffInGroup, reopenHandoffAfterRelease, teamMemberName } from "./handoff-panel";
 import { recordCrmTrail, secondsBetween } from "./trail";
 import { teamMemberWhere } from "@/modules/team/members";

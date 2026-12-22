@@ -6,7 +6,7 @@ import { campaignAgentFor } from "@/modules/campaigns/agent-routing";
 import { attributeByKeyword } from "@/modules/campaigns/attribution";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { resolveAgent } from "./agent-resolver";
-import { appendMessage } from "./conversation";
+import { appendMessage } from "@/modules/crm/conversation";
 import { sanitizeUnresolvedPlaceholders } from "./reply-sanitizer";
 import { newLoopState, runToolLoop, type LoopOutcome, type LoopState } from "./tool-loop";
 import { hasToolMarkup } from "./tool-markup";
@@ -14,7 +14,7 @@ import type { ToolContext } from "./tools";
 import { loadTurnContext, turnToolSchemas, type TurnContext, type TurnScope } from "./turn-context";
 import { buildSystemPrompt, personaPromptOf } from "./turn-prompt";
 import type { AgentTurn, AgentTurnInput, TurnStatus } from "./turn-types";
-import { loadConversationVariables } from "./variables";
+import { loadConversationVariables } from "@/modules/crm/variables";
 
 export { resolveAgent } from "./agent-resolver";
 export type { AgentTurn, TurnStatus } from "./turn-types";

@@ -3,23 +3,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({ conversation: { updateMany: vi.fn() } }));
 const appended = vi.hoisted(() => vi.fn(async () => ({})));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/modules/agent-engine/conversation", () => ({ appendMessage: appended }));
+vi.mock("@/modules/crm/conversation", () => ({ appendMessage: appended }));
 
 import { parseMetaMessages } from "@/modules/whatsapp/meta-events";
-import { isBlockButton } from "@/modules/whatsapp/block-button";
-import { handleBlockButton } from "@/modules/whatsapp/button-reply";
+import { isBlockButton } from "@/modules/inbound/block-button";
+import { handleBlockButton } from "@/modules/inbound/button-reply";
 import {
   renderBroadcast,
   sameBroadcastTemplate,
   supportedTemplate,
   type BroadcastTemplate,
-} from "@/modules/broadcasts/template";
-import { metaButtons, validateButtons } from "@/modules/broadcasts/template-buttons";
+} from "@/modules/whatsapp/template";
+import { metaButtons, validateButtons } from "@/modules/whatsapp/template-buttons";
 import {
   managedTemplate,
   templatePayload,
   validateTemplateDraft,
-} from "@/modules/broadcasts/template-draft";
+} from "@/modules/whatsapp/template-draft";
 
 const record = {
   id: "t1",

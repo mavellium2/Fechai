@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { MetaDeliveryReceipt } from "@/modules/whatsapp/meta-events";
-import { broadcastPhoneVariants } from "./phone";
+import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
 
 /** Inbox durável: o callback pode chegar antes de o worker gravar o wamid. */
 export async function receiveBroadcastReceipt(

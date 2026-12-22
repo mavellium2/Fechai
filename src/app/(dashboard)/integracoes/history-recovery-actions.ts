@@ -3,8 +3,8 @@
 import { requireSuperadmin, requirePermission } from "@/lib/session";
 import { requireProductAccess } from "@/lib/require-product";
 import { recordAudit } from "@/modules/audit/log";
-import { readHistoryRecovery, startHistoryRecovery } from "@/modules/whatsapp/history-recovery";
-import type { HistoryRecoveryView } from "@/modules/whatsapp/history-recovery-types";
+import { readHistoryRecovery, startHistoryRecovery } from "@/modules/inbound/history-recovery";
+import type { HistoryRecoveryView } from "@/modules/inbound/history-recovery-types";
 import { isFrameworkSignal } from "@/components/ui/toast/save-service";
 
 export type HistoryRecoveryResult = { ok: boolean; error?: string; info?: string; run?: HistoryRecoveryView | null } | null;

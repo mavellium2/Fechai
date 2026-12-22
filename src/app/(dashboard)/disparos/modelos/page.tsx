@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireBroadcastAccess } from "@/modules/broadcasts/access";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
-import type { ManagedTemplate } from "@/modules/broadcasts/template-draft";
+import type { ManagedTemplate } from "@/modules/whatsapp/template-draft";
 import { withCreatedAt } from "@/modules/broadcasts/template-log";
 import { ConnectMetaCard } from "../ConnectMetaCard";
 import { TemplateLibrary } from "./TemplateLibrary";

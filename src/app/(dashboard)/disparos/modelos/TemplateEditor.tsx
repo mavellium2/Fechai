@@ -20,20 +20,20 @@ import {
   validateTemplateDraft,
   variablesOutOfOrder,
   type TemplateCategory,
-} from "@/modules/broadcasts/template-draft";
-import { isBlockButton } from "@/modules/whatsapp/block-button";
+} from "@/modules/whatsapp/template-draft";
+import { isBlockButton } from "@/modules/inbound/block-button";
 import {
   BUTTON_LIMITS,
   QUICK_REPLY_PRESETS,
   type ButtonKind,
   type TemplateButton,
-} from "@/modules/broadcasts/template-buttons";
+} from "@/modules/whatsapp/template-buttons";
 import {
   mediaAccept,
   mediaFileProblem,
   MEDIA_RULES,
   type MediaFormat,
-} from "@/modules/broadcasts/media";
+} from "@/modules/whatsapp/template-media";
 import {
   createMessageTemplate,
   uploadTemplateExample,

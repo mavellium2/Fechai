@@ -42,7 +42,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/billing/usage", () => ({
   getUsageSummary: vi.fn(async () => ({ atLimit: false })),
 }));
-vi.mock("@/modules/agent-engine/conversation", () => conversation);
+vi.mock("@/modules/crm/conversation", () => conversation);
 vi.mock("@/modules/knowledge-base/embeddings", () => ({ embedQuery: vi.fn(async () => null) }));
 vi.mock("@/modules/knowledge-base/repository", () => ({
   searchSimilarChunks: vi.fn(async () => []),

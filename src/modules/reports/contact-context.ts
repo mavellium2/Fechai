@@ -1,3 +1,4 @@
+import { PURPOSE_KINDS } from "@/modules/report-events/message-purpose";
 import { contactActivity, resolutionOf, type ActivityMessage, type Resolution } from "./contact-activity";
 
 export const CONTACT_CONTEXT_LABEL = {
@@ -18,8 +19,6 @@ export type ContactContext = keyof typeof CONTACT_CONTEXT_LABEL;
  * e continuidade do período anterior também (quem começou não está nesta janela).
  */
 export const PATIENT_CONTEXTS: readonly ContactContext[] = ["inbound_new", "inbound_existing"];
-/** Operações que registram a finalidade pelo id da mensagem (`contact-context-events.ts`). */
-export const PURPOSE_KINDS = ["contact_reminder", "contact_campaign", "contact_followup"] as const;
 const purposeKinds = new Set<string>(PURPOSE_KINDS);
 export type ContextMessage = ActivityMessage & { id?: string; contactCreatedAt?: Date; beforeWindow?: ActivityMessage & { id?: string } };
 export type ContextContact = { id: string; messages: readonly ContextMessage[]; firstMessage?: ContextMessage | null };

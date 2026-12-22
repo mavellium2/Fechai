@@ -9,7 +9,7 @@
  * O topo pode ser imagem, vídeo ou documento (`headerMedia`); esse modelo serve
  * só para os Disparos, que escolhem o arquivo a cada envio.
  */
-import { isMediaFormat, type MediaFormat } from "./media";
+import { isMediaFormat, type MediaFormat } from "./template-media";
 import { metaButtons, validateButtons, type TemplateButton } from "./template-buttons";
 
 export const TEMPLATE_CATEGORIES = ["UTILITY", "MARKETING"] as const;

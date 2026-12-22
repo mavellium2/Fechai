@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { dayKeyInZone, parseLocalDateTime } from "@/modules/scheduling/time";
+import { dayKeyInZone, parseLocalDateTime } from "@/lib/time";
 import { requireCrmAccess } from "./access";
 import { realBoardLeads } from "./lead-scope";
 import { CRM_TIME_ZONE, validCrmId } from "./board-filters";

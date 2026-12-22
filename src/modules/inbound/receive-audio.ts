@@ -1,7 +1,7 @@
 import { transcribeAudio } from "@/modules/ai/transcribe";
 import { audioDurationSeconds } from "@/modules/voice/received-audio";
 import { storeVoiceMessage } from "@/modules/voice/storage";
-import type { IncomingMessage, WhatsAppProvider } from "./provider";
+import type { IncomingMessage, WhatsAppProvider } from "@/modules/whatsapp/provider";
 
 /** Baixa, guarda e (se pedido) transcreve o áudio. Nunca lança: devolve o que conseguiu. */
 export async function receiveAudio(input: {

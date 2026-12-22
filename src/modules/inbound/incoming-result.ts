@@ -1,5 +1,5 @@
-import type { getOrCreateConversation } from "@/modules/agent-engine/conversation";
-import type { IncomingMessage, WhatsAppProvider } from "./provider";
+import type { getOrCreateConversation } from "@/modules/crm/conversation";
+import type { IncomingMessage, WhatsAppProvider } from "@/modules/whatsapp/provider";
 
 export type IncomingWebhookResult = {
   body: Record<string, unknown>;

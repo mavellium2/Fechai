@@ -1,5 +1,5 @@
 import ICAL from "ical.js";
-import { isKnownTimeZone, parseLocalDateTime, partsInZone, zonedTimeToUtc, zoneOffsetMinutes } from "./time";
+import { isKnownTimeZone, parseLocalDateTime, partsInZone, zonedTimeToUtc, zoneOffsetMinutes } from "@/lib/time";
 
 /**
  * iCalendar (RFC 5545) do Calendário da Apple: escrita do evento do fechai e

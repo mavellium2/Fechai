@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
 import { maskPhone } from "@/modules/crm/trail";
-import { AUDIT_GROUPS, AUDIT_EVENTS, eventLabel, type AuditGroup } from "./events";
+import { AUDIT_GROUPS, AUDIT_EVENTS, eventLabel, type AuditGroup } from "@/modules/audit/events";
 
 /**
  * Leitura da trilha para o painel do admin.

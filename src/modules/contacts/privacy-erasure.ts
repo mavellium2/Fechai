@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
 import type { Member } from "@/lib/session";
-import { withConversationContactLock } from "@/modules/agent-engine/conversation-lock";
+import { withConversationContactLock } from "@/modules/crm/conversation-lock";
 import { tryRecordAudit } from "@/modules/audit/log";
 import { reference as bitrixReference } from "@/modules/bitrix/mirror";
 import { eventUrl } from "@/modules/scheduling/icloud";

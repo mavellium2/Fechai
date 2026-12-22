@@ -3,7 +3,7 @@ import { leadInsightRule } from "@/modules/lead-insights/tool";
 import { INJECTION_GUARD } from "./injection-guard";
 import type { TurnContext, TurnScope } from "./turn-context";
 import { unansweredRule } from "./unanswered-rule";
-import { variablesSystemContext } from "./variables";
+import { variablesSystemContext } from "@/modules/crm/variables";
 
 const DEFAULT_SYSTEM =
   "Você é um atendente virtual comercial. Seja cordial e objetivo. Configure a persona em Configuração.";

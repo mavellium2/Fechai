@@ -1,6 +1,6 @@
 import type { HandoffAssumedVia } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { leadOfConversation, recordCrmTrail } from "@/modules/crm/trail";
+import { leadOfConversation, recordCrmTrail } from "./trail";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 /**

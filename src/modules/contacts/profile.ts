@@ -3,7 +3,7 @@ import { appointmentWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "
 import { effectiveAddress } from "./address";
 import { attendedPeople, buildContactHistory } from "./history";
 import { contactSituation } from "./situation";
-import { broadcastPhoneVariants } from "@/modules/broadcasts/phone";
+import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
 import { saidAddress } from "./said-address";
 
 /** Leituras mais recentes de cada fonte do histórico; a tela avisa quando alguma bate no teto. */

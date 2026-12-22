@@ -19,7 +19,7 @@ import { MetaReminderTemplatePicker } from "./MetaReminderTemplatePicker";
 import { ClinicorpReminderSettings } from "./ClinicorpReminderSettings";
 import { ReminderAudienceSettings } from "./ReminderAudienceSettings";
 import type { MetaReminderTemplate } from "@/modules/scheduling/meta-reminder";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
 import { InfoHint } from "@/components/ui/info-hint";

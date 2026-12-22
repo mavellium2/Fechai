@@ -14,12 +14,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MetaTemplateRejected, type MetaCloudProvider } from "@/modules/whatsapp/meta";
-import { supportedTemplate, type MetaTemplateRecord } from "./template";
+import { supportedTemplate, type MetaTemplateRecord } from "@/modules/whatsapp/template";
 import {
   managedTemplate,
   type MetaManagedTemplateRecord,
   type TemplatePayload,
-} from "./template-draft";
+} from "@/modules/whatsapp/template-draft";
 
 export function isBroadcastSimulation(): boolean {
   return (

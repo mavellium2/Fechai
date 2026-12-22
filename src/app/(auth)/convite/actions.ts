@@ -7,7 +7,7 @@ import { strongPassword } from "@/lib/password-schema";
 import { payloadTooLarge, rateLimit } from "@/lib/rate-limit";
 import { TEAM_ROLE_LABELS } from "@/lib/permissions";
 import { recordAudit } from "@/modules/audit/log";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { acceptInvitation } from "@/modules/team/invitations";
 
 const schema = z

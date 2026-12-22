@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
-import { dayKeyInZone, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, timeInZone } from "@/lib/time";
 import { dayLabel, durationLabel, estimateBroadcast } from "@/modules/broadcasts/estimate";
 
 /**

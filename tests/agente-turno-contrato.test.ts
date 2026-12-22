@@ -20,19 +20,19 @@ const m = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/billing/usage", () => ({ getUsageSummary: m.usage }));
-vi.mock("@/modules/agent-engine/conversation", () => ({ appendMessage: m.append, getRecentMessages: m.history }));
+vi.mock("@/modules/crm/conversation", () => ({ appendMessage: m.append, getRecentMessages: m.history }));
 vi.mock("@/modules/agent-engine/tools", () => ({ getToolSchemas: m.schemas, runToolHandler: m.handler }));
 vi.mock("@/modules/agent-engine/scheduling-tools", () => ({ leadAppointmentsContext: m.appointments }));
-vi.mock("@/modules/agent-engine/handoff-notice", () => ({ autoReturnTurnInstruction: m.autoReturn }));
-vi.mock("@/modules/agent-engine/variables", async (original) => ({
-  ...await original<typeof import("@/modules/agent-engine/variables")>(),
+vi.mock("@/modules/crm/handoff-notice", () => ({ autoReturnTurnInstruction: m.autoReturn }));
+vi.mock("@/modules/crm/variables", async (original) => ({
+  ...await original<typeof import("@/modules/crm/variables")>(),
   loadConversationVariables: m.variables, loadEditedVariableKeys: async () => [],
 }));
 vi.mock("@/modules/crm/automatic-stage", () => ({ moveLeadToStage: m.stage }));
 vi.mock("@/modules/campaigns/active", () => ({ findLeadCampaign: m.campaign }));
 vi.mock("@/modules/campaigns/agent-routing", () => ({ campaignAgentFor: m.campaignAgent }));
 vi.mock("@/modules/campaigns/attribution", () => ({ attributeByKeyword: m.keyword }));
-vi.mock("@/modules/campaigns/agent", () => ({
+vi.mock("@/modules/agent-engine/campaign-tools", () => ({
   campaignHandoffSchema: { name: "campaign_handoff" }, sendCampaignMediaSchema: (ids: string[]) => ({ name: "send_campaign_media", ids }),
 }));
 vi.mock("@/modules/knowledge-base/embeddings", () => ({ embedQuery: async () => [1], embedTexts: vi.fn() }));

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { prisma } from "@/lib/prisma";
 import { captureBitrix, processBitrixJob, scanBitrixSync } from "@/modules/bitrix/worker";
 import { disconnectBitrix, saveBitrix, setBitrixEnabled } from "@/modules/bitrix/integration";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { parseLocalDateTime } from "@/lib/time";
 
 const target = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
 assert.equal(target.hostname, "127.0.0.1", "Este teste só pode usar o PostgreSQL local isolado");

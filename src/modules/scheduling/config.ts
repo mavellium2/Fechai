@@ -1,5 +1,5 @@
 import { parseQrRiskAcceptance, type QrRiskAcceptance } from "./qr-risk-terms";
-import { partsInZone } from "./time";
+import { partsInZone } from "@/lib/time";
 import { parseMetaReminderTemplate, type MetaReminderTemplate } from "./meta-reminder";
 import { parseClinicorpReminderRule, type ClinicorpReminderRule } from "./clinicorp-reminder-rule";
 import { describeRanges, getWeeklyAvailability, mergeRanges, minuteLabel, parseWeeklyAvailability, type WeeklyAvailability } from "./weekly-availability";

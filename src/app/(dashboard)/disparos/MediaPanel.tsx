@@ -10,7 +10,7 @@ import {
   MEDIA_RULES,
   type MediaFormat,
   type UploadedMedia,
-} from "@/modules/broadcasts/media";
+} from "@/modules/whatsapp/template-media";
 import { uploadBroadcastMedia } from "./actions";
 
 export type MediaMode = "file" | "column";

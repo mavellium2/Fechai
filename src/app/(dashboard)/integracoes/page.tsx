@@ -33,7 +33,7 @@ import { embeddedSignupPublicConfig } from "@/modules/whatsapp/embedded-signup-c
 import { AttendanceControls } from "./WhatsappControls";
 import { SnippetBox } from "./SnippetBox";
 import { WhatsappHistoryRecovery } from "./WhatsappHistoryRecovery";
-import { readHistoryRecovery } from "@/modules/whatsapp/history-recovery";
+import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
 import { listUnits } from "@/modules/units/units";
 
 export const metadata: Metadata = { title: "Integrações" };

@@ -1,9 +1,9 @@
-import { SuppressedContactError } from "./contact-suppression";
+import { SuppressedContactError } from "@/modules/whatsapp/contact-suppression";
 import { handleContactMessage } from "./incoming-contact-message";
 import { passIncomingGate } from "./incoming-gate";
 import { ok, type IncomingWebhookResult } from "./incoming-result";
 import { handleTeamMessage } from "./incoming-team-message";
-import type { IncomingMessage, WhatsAppProvider } from "./provider";
+import type { IncomingMessage, WhatsAppProvider } from "@/modules/whatsapp/provider";
 
 export type { IncomingWebhookResult } from "./incoming-result";
 

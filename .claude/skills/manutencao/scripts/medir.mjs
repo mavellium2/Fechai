@@ -47,6 +47,12 @@ function readCommit(commit) {
   return files;
 }
 
+/** Arquivo que só mudou de pasta continua com a dívida que já tinha: compara com o nome antigo. */
+function readRenames(commit) {
+  const rows = lines(git(["-c", "core.quotepath=off", "diff", "--name-status", "-M", "--diff-filter=R", commit, "--", "src", "workers"]));
+  return new Map(rows.map((row) => row.split("\t")).map(([, from, to]) => [to, from]));
+}
+
 const BRANCHES = new Set([
   ts.SyntaxKind.IfStatement, ts.SyntaxKind.ForStatement, ts.SyntaxKind.ForOfStatement, ts.SyntaxKind.ForInStatement,
   ts.SyntaxKind.WhileStatement, ts.SyntaxKind.DoStatement, ts.SyntaxKind.CaseClause, ts.SyntaxKind.CatchClause,
@@ -153,24 +159,25 @@ function totals({ functions, fileLines, databaseCalls, cycles }) {
   };
 }
 
-function regressions(before, after) {
+function regressions(before, after, renames) {
   const found = [];
+  const oldName = (file) => (before.fileLines.has(file) ? file : renames.get(file) ?? file);
   for (const [key, fn] of after.functions) {
     if (!isLarge(fn)) continue;
-    const old = before.functions.get(key);
+    const old = before.functions.get(key.replace(fn.file, () => oldName(fn.file)));
     if (!old || !isLarge(old)) found.push(`Função acima do limite: ${describe(fn)}`);
     else if (fn.lines > old.lines + LIMITS.slack.functionLines || fn.complexity > old.complexity)
       found.push(`Função grande que cresceu: ${describe(fn)}; antes ${old.lines} linhas, complexidade ${old.complexity}`);
   }
   for (const [file, count] of after.fileLines) {
-    const old = before.fileLines.get(file) ?? 0;
+    const old = before.fileLines.get(oldName(file)) ?? 0;
     if (count > LIMITS.fileLines && (old <= LIMITS.fileLines || count > old + LIMITS.slack.fileLines)) found.push(`Arquivo grande que cresceu: ${file} (${old} -> ${count} linhas)`);
   }
   for (const [pair, imports] of after.cycles) {
     if (!before.cycles.has(pair)) found.push(`Ciclo novo entre módulos: ${pair}\n    ${imports.join("\n    ")}`);
   }
   for (const [file, count] of after.databaseCalls) {
-    const old = before.databaseCalls.get(file) ?? 0;
+    const old = before.databaseCalls.get(oldName(file)) ?? 0;
     if (count > old) found.push(`Consulta nova ao banco em src/app: ${file} (${old} -> ${count})`);
   }
   return found;
@@ -187,7 +194,7 @@ function main(argv) {
     const before = totals(previous);
     console.log(`Comparação com ${argv[1]} (${commit.slice(0, 8)}), antes -> agora`);
     for (const [label, value] of Object.entries(totals(current))) console.log(`  ${label}: ${before[label]} -> ${value}`);
-    const found = regressions(previous, current);
+    const found = regressions(previous, current, readRenames(commit));
     if (!found.length) return console.log("\nNada piorou.");
     console.log(`\n${found.length} ponto(s) pioraram:`);
     for (const item of found) console.log(`- ${item}`);

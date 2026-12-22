@@ -1,15 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { systemScope } from "@/lib/tenant-scope";
-import { getOrCreateConversation } from "@/modules/agent-engine/conversation";
-import { handleHandoffGroupEvent } from "@/modules/crm/handoff-group";
+import { getOrCreateConversation } from "@/modules/crm/conversation";
+import { handleHandoffGroupEvent } from "@/modules/agent-engine/handoff-group";
 import { learnTeamMemberLid } from "@/modules/crm/team-whatsapp";
 import { handleTeamLinkCommand } from "@/modules/crm/team-whatsapp-command";
-import { isPhoneBlocked } from "./blocklist";
+import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { handleBlockButton, isBlockButton } from "./button-reply";
 import { ok, type AcceptedMessage, type IncomingWebhookResult } from "./incoming-result";
-import { agentRepliesOn, isWhatsappProviderName, setConversationChannel } from "./instances";
-import type { IncomingMessage, WhatsAppProvider } from "./provider";
+import { agentRepliesOn, isWhatsappProviderName, setConversationChannel } from "@/modules/whatsapp/instances";
+import type { IncomingMessage, WhatsAppProvider } from "@/modules/whatsapp/provider";
 
 /**
  * As portas da entrada, na ordem em que precisam acontecer: quem é barrado aqui

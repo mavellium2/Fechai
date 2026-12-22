@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { PURPOSE_KINDS } from "@/modules/reports/contact-context";
+import { PURPOSE_KINDS } from "@/modules/report-events/message-purpose";
 
 const BATCH_SIZE = 200;
 

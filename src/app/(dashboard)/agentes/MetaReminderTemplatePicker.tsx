@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Download } from "lucide-react";
-import { renderBroadcast, type BroadcastTemplate } from "@/modules/broadcasts/template";
+import { renderBroadcast, type BroadcastTemplate } from "@/modules/whatsapp/template";
 import {
   META_REMINDER_VARIABLES,
   metaReminderParameters,

@@ -74,7 +74,7 @@ Adiamento, silêncio, confirmação de presença, falta, desfazer comparecimento
 
 ## Aviso de transbordo
 
-[`handoff-notice.ts`](../../../src/modules/agent-engine/handoff-notice.ts) registra cada espera da equipe (CRM-06).
+[`handoff-notice.ts`](../../../src/modules/crm/handoff-notice.ts) registra cada espera da equipe (CRM-06).
 
 - `HandoffNotice` tem `tenantId`, `conversationId` (chave composta com a conta), `trigger` (`agent`, `reaction`, `unanswered`, `campaign`), `reason`, `groupId`, `messageId`, `sentAt`, `status` (`waiting`, `assumed`, `returned`, `expired`), `assignedUserId`, `assumedAt`, `assumedVia` (`group`, `panel`, `phone`), `assumedByPhone` (CRM-08), `closedAt` e `repeatCount`.
 - Todo transbordo real abre uma espera, mesmo sem grupo: a conta só com a Meta tem o card em Aguardando humano e a espera registrada. Só uma espera fica `waiting` por conversa; um novo transbordo com ela aberta só soma `repeatCount` e guarda o motivo, sem novo aviso no grupo.
@@ -84,7 +84,7 @@ Adiamento, silêncio, confirmação de presença, falta, desfazer comparecimento
 
 ## Grupo de transbordo
 
-[`handoff-group.ts`](../../../src/modules/crm/handoff-group.ts) lê o grupo da equipe (CRM-08), só pelo QR (Evolution).
+[`handoff-group.ts`](../../../src/modules/agent-engine/handoff-group.ts) lê o grupo da equipe (CRM-08), só pelo QR (Evolution).
 
 - **Que grupo:** o escolhido na ação de transbordo de algum agente (`TenantAction.config.groupId`) ou um grupo que já recebeu aviso. Tudo o que chega dele para em `handleHandoffGroupEvent`, antes de "ignorar grupos": nada vira conversa, cadastro, mensagem ou turno, e o agente nunca responde no grupo. Nenhuma mensagem do grupo é gravada; só o efeito do comando.
 - **Comandos:** só valem ligados a um aviso (`HandoffNotice.messageId`), pela citação (`quotedMessageId`) ou pelo alvo da reação (`reactionTargetId`). "assumo", "eu assumo", "eu", "pego", "eu pego" e "deixa comigo" (sem acento, maiúscula ou pontuação) e 👍 (qualquer tom de pele) assumem; "#ia" devolve. Sem citação, ou citando outra mensagem, é ignorado. O eco das nossas respostas (`fromMe`) também.
@@ -135,7 +135,7 @@ Adiamento, silêncio, confirmação de presença, falta, desfazer comparecimento
 
 ## Devolução automática para a IA
 
-[`handoff-auto-return.ts`](../../../src/modules/crm/handoff-auto-return.ts) devolve o lead para a IA quando a equipe passou do prazo sem responder (CRM-12). **Desligada por padrão**: as contas não mudam de comportamento.
+[`handoff-auto-return.ts`](../../../src/modules/agent-engine/handoff-auto-return.ts) devolve o lead para a IA quando a equipe passou do prazo sem responder (CRM-12). **Desligada por padrão**: as contas não mudam de comportamento.
 
 - **Configuração** na mesma `HandoffSlaSettings`: `autoReturnHours` (null = desligado; a tela sugere 4 h, até 168), `autoReturnBusinessHoursOnly` (conta só o horário de atendimento cadastrado) e `autoReturnHumanStage` (vale também para quem já está em atendimento humano).
 - **Quando volta:** na mesma volta do worker do prazo (fila `handoff-sla`), só a espera mais recente de cada conversa conta.

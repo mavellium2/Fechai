@@ -2,10 +2,10 @@ import { Prisma, type AuditLog } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { systemScope } from "@/lib/tenant-scope";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { lockCrmAdmission, newLeadCrmFields } from "@/modules/crm/admission";
-import { AUDIT_EVENTS, eventDef } from "./events";
-import { containsRedacted, isTruncated, redactSnapshot } from "./redact";
+import { AUDIT_EVENTS, eventDef } from "@/modules/audit/events";
+import { containsRedacted, isTruncated, redactSnapshot } from "@/modules/audit/redact";
 
 /**
  * Desfazer um evento da trilha.

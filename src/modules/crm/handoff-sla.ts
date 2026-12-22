@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
 import { sendMail } from "@/lib/mail";
-import { panelBaseUrl } from "@/modules/agent-engine/handoff";
+import { panelBaseUrl } from "@/modules/crm/handoff";
 import { parseScheduleConfig } from "@/modules/scheduling/config";
-import { partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
+import { partsInZone, zonedTimeToUtc } from "@/lib/time";
 import { getWeeklyAvailability, type WeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import { reflectHandoffInGroup } from "./handoff-panel";
 import { crmDurationLabel } from "./sla";

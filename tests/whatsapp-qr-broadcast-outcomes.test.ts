@@ -9,7 +9,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { whatsappInstance: { findFirst: mocks.
 vi.mock("@/modules/whatsapp", () => ({
   getWhatsAppProvider: () => ({ name: "evolution", parseWebhook: () => mocks.incoming }),
 }));
-vi.mock("@/modules/whatsapp/process-incoming", () => ({ processIncomingWhatsapp: mocks.process }));
+vi.mock("@/modules/inbound/process-incoming", () => ({ processIncomingWhatsapp: mocks.process }));
 vi.mock("@/modules/broadcasts/outcomes", () => ({ recordBroadcastResponse: mocks.outcome }));
 vi.mock("@/modules/scheduling/reminder-dispatch", () => ({ recordReminderReceipt: vi.fn() }));
 

@@ -6,7 +6,7 @@ import { leadStatusLabel } from "./leadStatus";
 import { ConversationSummary } from "./ConversationSummary";
 import { ResolveButton } from "./ResolveButton";
 import type { ContactProfileData } from "@/modules/crm/contact-profile-shape";
-import type { ConversationVariables as Values, VariableDefinition } from "@/modules/agent-engine/variables";
+import type { ConversationVariables as Values, VariableDefinition } from "@/modules/crm/variables";
 
 export type LeadPanelData = {
   id: string;

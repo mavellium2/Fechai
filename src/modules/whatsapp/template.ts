@@ -1,5 +1,5 @@
 import { removeVariables } from "./template-draft";
-import { isMediaFormat, MEDIA_RULES, type MediaFormat } from "./media";
+import { isMediaFormat, MEDIA_RULES, type MediaFormat } from "./template-media";
 import { buttonsLabel, metaButtons, sameButtons, type TemplateButton } from "./template-buttons";
 /**
  * Template aprovado com variáveis posicionais no corpo. O topo é texto fixo ou,

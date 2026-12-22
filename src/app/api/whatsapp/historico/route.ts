@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireProductAccess } from "@/lib/require-product";
 import { requireSuperadmin, requirePermission } from "@/lib/session";
-import { readHistoryRecovery, recoveryConnection } from "@/modules/whatsapp/history-recovery";
+import { readHistoryRecovery, recoveryConnection } from "@/modules/inbound/history-recovery";
 
 export async function GET() {
   await requireSuperadmin();

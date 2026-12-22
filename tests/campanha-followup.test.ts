@@ -18,7 +18,7 @@ const send = vi.hoisted(() => ({ sendMessage: vi.fn() }));
 
 vi.mock("../src/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("../src/modules/reports/contact-context-events", () => ({ recordMessageContext: vi.fn() }));
+vi.mock("../src/modules/report-events/message-purpose", () => ({ recordMessageContext: vi.fn() }));
 vi.mock("../src/modules/whatsapp/blocklist", () => ({ isPhoneBlocked: async () => false }));
 vi.mock("../src/modules/whatsapp/instances", () => ({
   agentRepliesOn: () => true,

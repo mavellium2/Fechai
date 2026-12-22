@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { PURPOSE_KINDS } from "./contact-context";
 
+/** Operações que registram a finalidade pelo id da mensagem. */
+export const PURPOSE_KINDS = ["contact_reminder", "contact_campaign", "contact_followup"] as const;
 export type ContactPurpose = typeof PURPOSE_KINDS[number];
 const purposes = new Set<string>(PURPOSE_KINDS);
 export function contextEventMessageId(kind: string, dedupKey: string): string | undefined {

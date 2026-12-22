@@ -17,9 +17,9 @@ import { scanBitrixSync } from "../../src/modules/bitrix/worker";
 import { scanClinicorpSync } from "../../src/modules/scheduling/clinicorp-sync";
 import { scanIcloudSync } from "../../src/modules/scheduling/icloud-sync";
 import { scanIcloudHealth } from "../../src/modules/scheduling/icloud-health";
-import { scanWhatsappHistoryRecovery } from "../../src/modules/whatsapp/history-recovery-worker";
+import { scanWhatsappHistoryRecovery } from "../../src/modules/inbound/history-recovery-worker";
 import { scanHandoffSla } from "../../src/modules/crm/handoff-sla";
-import { scanAutoReturn } from "../../src/modules/crm/handoff-auto-return";
+import { scanAutoReturn } from "../../src/modules/agent-engine/handoff-auto-return";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
 import { logProtectedFailure } from "../../src/lib/protected-log";
 

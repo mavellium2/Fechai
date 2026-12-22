@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
-import { loadBusinessCalendar, slaMinutes, type HandoffSla } from "./handoff-sla";
-import { reflectHandoffInGroup, replyPendingAfterReturn, returnConversationToAi } from "./handoff-panel";
+import { loadBusinessCalendar, slaMinutes, type HandoffSla } from "@/modules/crm/handoff-sla";
+import { reflectHandoffInGroup, returnConversationToAi } from "@/modules/crm/handoff-panel";
+import { replyPendingAfterReturn } from "./return-to-ai";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 /**

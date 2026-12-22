@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { blockedCanonicalPhones, isContactSuppressed, preserveContactSuppression } from "@/modules/whatsapp/contact-suppression";
-import { recoveryStats } from "@/modules/whatsapp/history-recovery-types";
+import { recoveryStats } from "@/modules/inbound/history-recovery-types";
 
 const url = process.env.CRM_TEST_DATABASE_URL?.trim();
 const key = "chave-de-supressao-sintetica-para-integracao";
@@ -58,7 +58,7 @@ describe.skipIf(!url)("supressão após eliminação no PostgreSQL", () => {
     expect(rows).toHaveLength(2);
     expect(JSON.stringify(rows)).not.toMatch(/1187654321|11987654321|Rótulo reservado/);
 
-    const { importHistoryMessages } = await import("@/modules/whatsapp/history-recovery-import");
+    const { importHistoryMessages } = await import("@/modules/inbound/history-recovery-import");
     const stats = recoveryStats();
     await db.$transaction((tx) => importHistoryMessages(tx, tenantId, [{
       sourceId: "fixture", id: "fixture", text: "Texto sintético", phone: alias,

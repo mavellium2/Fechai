@@ -36,14 +36,14 @@ import {
   campaignTemplates,
   templatesStillApproved,
   type BroadcastTemplate,
-} from "@/modules/broadcasts/template";
+} from "@/modules/whatsapp/template";
 import ExcelJS from "exceljs";
 import {
   parseBroadcastSchedule,
   nextBroadcastTime,
   type ScheduleInput,
 } from "@/modules/broadcasts/schedule";
-import { broadcastPhoneVariants, normalizeBroadcastPhone } from "@/modules/broadcasts/phone";
+import { broadcastPhoneVariants, normalizeBroadcastPhone } from "@/modules/whatsapp/phone";
 import { sendBroadcastRecipient } from "@/modules/broadcasts/send";
 import { recentlyContacted } from "@/modules/broadcasts/recent";
 import { broadcastCsv } from "@/modules/broadcasts/csv";
@@ -52,7 +52,7 @@ import {
   isMediaFormat,
   parseCampaignMedia,
   type CampaignMedia,
-} from "@/modules/broadcasts/media";
+} from "@/modules/whatsapp/template-media";
 import {
   checkBroadcastMedia,
   storeBroadcastMedia,

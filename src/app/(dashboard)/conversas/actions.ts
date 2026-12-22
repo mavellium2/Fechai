@@ -7,19 +7,13 @@ import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { assumeConversation, releaseConversation } from "@/modules/crm/assignments";
 import { closeConversationService } from "@/modules/service-queue/close";
 import { conversationUnitWhere, conversationWhereForUnits, memberUnitScope } from "@/modules/units/units";
-import {
-  currentAssigneeName,
-  handoffGroupText,
-  reflectHandoffInGroup,
-  returnToAiAndReply,
-  teamMemberName,
-  transferCrmConversation,
-} from "@/modules/crm/handoff-panel";
+import { currentAssigneeName, handoffGroupText, reflectHandoffInGroup, teamMemberName, transferCrmConversation } from "@/modules/crm/handoff-panel";
+import { returnToAiAndReply } from "@/modules/agent-engine/return-to-ai";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
+import { messageAuthorOf, sendManualReply } from "@/modules/crm/conversation";
 import { summarizeConversation } from "@/modules/agent-engine/summary";
 import { runAgentTurn, resolveAgent } from "@/modules/agent-engine/orchestrator";
-import { closeHandoffNoticesTimed } from "@/modules/agent-engine/handoff-notice";
+import { closeHandoffNoticesTimed } from "@/modules/crm/handoff-notice";
 import { leadOfConversation, recordCrmTrail, secondsBetween } from "@/modules/crm/trail";
 import { transcribeAudio } from "@/modules/ai/transcribe";
 import { MAX_TTS_CHARS, isFishAudioConfigured, synthesize } from "@/modules/voice/fish";
@@ -131,7 +125,7 @@ export async function reopenConversation(id: string): Promise<Result> {
 /**
  * Responder manualmente pelo painel — dono da conta digitando no lugar do
  * agente, a partir de uma conversa já aberta. `sendManualReply`
- * (`agent-engine/conversation.ts`) decide envio real vs. simulação de teste,
+ * (`crm/conversation.ts`) decide envio real vs. simulação de teste,
  * grava com `sentBy: "human"` e pausa o agente nesta conversa; mesmo núcleo
  * usado por `sendMessageToContact` (`contatos/actions.ts`), a partir de um lead.
  */

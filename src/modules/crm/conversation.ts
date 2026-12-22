@@ -1,14 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
 import type { LeadOriginChannel, Prisma } from "@prisma/client";
-import { newLeadCrmFields } from "@/modules/crm/admission";
-import { moveLeadToStage } from "@/modules/crm/automatic-stage";
-import { assumeConversation, claimCrmConversation } from "@/modules/crm/assignments";
-import { handoffGroupText, reflectHandoffInGroup, teamMemberName } from "@/modules/crm/handoff-panel";
+import { newLeadCrmFields } from "./admission";
+import { moveLeadToStage } from "./automatic-stage";
+import { assumeConversation, claimCrmConversation } from "./assignments";
+import { handoffGroupText, reflectHandoffInGroup, teamMemberName } from "./handoff-panel";
 import { closeHandoffNoticesTimed, markHandoffFirstReply } from "./handoff-notice";
-import { auditUnitForChannel, leadOfConversation, recordCrmTrail, secondsBetween } from "@/modules/crm/trail";
+import { auditUnitForChannel, leadOfConversation, recordCrmTrail, secondsBetween } from "./trail";
 import { eventDef } from "@/modules/audit/events";
-import { crmReplyPaused, crmWhatsappReplyTarget } from "@/modules/crm/whatsapp-reply";
+import { crmReplyPaused, crmWhatsappReplyTarget } from "./whatsapp-reply";
 import { outsideMetaWindow } from "@/modules/scheduling/meta-reminder";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import {

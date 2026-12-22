@@ -14,6 +14,6 @@
 | `generateConversationSummary(conversationId)` | Resume o histórico sob demanda e devolve data e contagem de mensagens. |
 | `sendTestClientMessage`, `deleteTestConversation` | Simulam uma fala do contato ou excluem uma conversa. O alvo deve ser de teste. |
 
-[Actions](../../../src/app/(dashboard)/conversas/actions.ts) · [Núcleo de conversa](../../../src/modules/agent-engine/conversation.ts)
+[Actions](../../../src/app/(dashboard)/conversas/actions.ts) · [Núcleo de conversa](../../../src/modules/crm/conversation.ts)
 
 Responder pelo painel faz quem respondeu assumir, se ninguém estava com a conversa, e fecha a espera como assumida por essa pessoa. Reativar o agente devolve para a IA; se a resposta pendente falhar, a conversa volta a pedir a equipe com uma espera nova. Cada passo que encerra ou muda o atendimento em curso responde no grupo citando o aviso (CRM-07, ver [CRM › ações](../../painel/crm/actions.md#transferir-e-devolver-para-a-ia)). Ver [transbordo](../../../src/modules/agent-engine/README.md#transferir-para-humano-e-o-grupo-do-whatsapp-handoffts).

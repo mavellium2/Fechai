@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { normalizeBroadcastPhone } from "@/modules/broadcasts/phone";
+import { normalizeBroadcastPhone } from "@/modules/whatsapp/phone";
 import {
   MAX_IMPORT_BYTES,
   parseBroadcastFile,
@@ -10,7 +10,7 @@ import {
   sameBroadcastTemplate,
   supportedTemplate,
   type BroadcastTemplate,
-} from "@/modules/broadcasts/template";
+} from "@/modules/whatsapp/template";
 
 const template: BroadcastTemplate = {
   id: "t1",

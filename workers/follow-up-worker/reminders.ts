@@ -1,12 +1,12 @@
 import { blockReminder, claimReminder, finishReminder, markReminderManual, reminderAlreadyHandled, reminderSource, type ReminderClaim } from "../../src/modules/scheduling/reminder-dispatch";
-import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
+import { recordMessageContext } from "../../src/modules/report-events/message-purpose";
 import { prisma } from "../../src/lib/prisma";
 import { DEFAULT_REMINDER_MINUTES, isReminderTypeAllowed, renderReminder, type ReminderRule, type ScheduleConfig } from "../../src/modules/scheduling/config";
 import { MISSING_IN_CLINICORP_REASON, reminderVerdict } from "../../src/modules/scheduling/clinicorp-reconcile";
 import { activePause } from "../../src/modules/campaigns/reminder-pause";
-import { parseConversationVariables } from "../../src/modules/agent-engine/variables";
+import { parseConversationVariables } from "../../src/modules/crm/variables";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
-import { dateInZone, timeInZone } from "../../src/modules/scheduling/time";
+import { dateInZone, timeInZone } from "../../src/lib/time";
 import { resolveSpecialReminder, type ClinicorpDays, type SpecialReminder } from "./reminder-clinicorp-rule";
 import { loadAccountScheduleConfigs } from "./reminder-config";
 import { deliverReminder } from "./reminder-delivery";

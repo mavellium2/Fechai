@@ -7,7 +7,7 @@ import {
   parseScheduleConfig,
   scheduleSystemContext,
 } from "@/modules/scheduling/config";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { parseLocalDateTime } from "@/lib/time";
 
 /**
  * Data bloqueada é a EXCEÇÃO da grade semanal: a grade só conhece dia da

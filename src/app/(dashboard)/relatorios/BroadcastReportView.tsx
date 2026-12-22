@@ -6,7 +6,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { formatInZone } from "@/modules/scheduling/time";
+import { formatInZone } from "@/lib/time";
 import { sumBroadcastCampaigns, type BroadcastCampaignReport } from "@/modules/reports/broadcast-campaigns";
 
 type Counts = ReturnType<typeof sumBroadcastCampaigns>;

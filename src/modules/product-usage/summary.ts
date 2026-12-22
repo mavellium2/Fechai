@@ -1,4 +1,4 @@
-import { partsInZone } from "@/modules/scheduling/time";
+import { partsInZone } from "@/lib/time";
 import { AREA_LABELS, isArea } from "./areas";
 
 /** Contas do uso do Fechai pela equipe do cliente. Puro. */

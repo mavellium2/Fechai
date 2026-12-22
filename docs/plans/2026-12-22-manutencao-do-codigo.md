@@ -82,7 +82,7 @@ A regra da campanha de implantes expirou em 19/11/2026, mas seis arquivos fora d
 
 Cada etapa segue a mesma ordem: completar os testes, extrair sem mudar comportamento e limpar depois. Uma etapa por entrega.
 
-**2.1 Entrada do WhatsApp:** `processAuthorizedMessage` em [`process-incoming.ts`](../../src/modules/whatsapp/process-incoming.ts), 391 linhas, complexidade 89. Nove arquivos de teste citam a entrada do fluxo, mas 3 deles a simulam; os outros 6 são a proteção real. Vem primeiro porque o corte é o mais natural:
+**2.1 Entrada do WhatsApp:** `processAuthorizedMessage` em [`process-incoming.ts`](../../src/modules/inbound/process-incoming.ts), 391 linhas, complexidade 89. Nove arquivos de teste citam a entrada do fluxo, mas 3 deles a simulam; os outros 6 são a proteção real. Vem primeiro porque o corte é o mais natural:
 1. identificar a conta e aplicar bloqueios, comandos da equipe, duplicidade e limite de taxa;
 2. tratar o que a própria equipe enviou (`isFromMe`), incluindo reação e ecos;
 3. tratar a mensagem do contato até chamar o agente.

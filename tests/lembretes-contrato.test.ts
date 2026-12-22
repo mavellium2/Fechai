@@ -46,8 +46,8 @@ vi.mock("@/modules/whatsapp/instances", async (load) => ({
 }));
 vi.mock("@/modules/broadcasts/connection", () => ({ getBroadcastConnection: m.connection }));
 vi.mock("@/modules/whatsapp/blocklist", () => ({ isPhoneBlocked: m.blocked }));
-vi.mock("@/modules/reports/contact-context-events", () => ({ recordMessageContext: m.context }));
-vi.mock("@/modules/agent-engine/conversation", () => ({ getOrCreateConversation: m.conversation }));
+vi.mock("@/modules/report-events/message-purpose", () => ({ recordMessageContext: m.context }));
+vi.mock("@/modules/crm/conversation", () => ({ getOrCreateConversation: m.conversation }));
 
 import { parseScheduleConfig } from "@/modules/scheduling/config";
 import { sendClinicorpConfirmation } from "../workers/follow-up-worker/clinicorp-reminders";

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { Filter, X } from "lucide-react";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { Button } from "./button";
 import { Input } from "./input";
 import { SelectMenu } from "./select-menu";

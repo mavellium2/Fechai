@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { isFrameworkSignal } from "@/components/ui/toast/save-service";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { requireCrmSession } from "@/modules/crm/access";
-import { messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
+import { messageAuthorOf, sendManualReply } from "@/modules/crm/conversation";
 import { memberOf } from "@/lib/session";
 import { validCrmId } from "@/modules/crm/board-filters";
 import { CRM_REPLY_LIMIT } from "@/modules/crm/limits";

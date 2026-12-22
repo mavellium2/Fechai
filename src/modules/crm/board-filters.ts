@@ -1,4 +1,4 @@
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { parseLocalDateTime } from "@/lib/time";
 import { crmOriginFilter, type CRM_ORIGIN_OPTIONS } from "./lead-origin";
 
 export const CRM_TIME_ZONE = "America/Sao_Paulo";

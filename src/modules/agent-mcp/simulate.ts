@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { rateLimitReserve } from "@/lib/rate-limit";
-import { getOrCreateConversation } from "@/modules/agent-engine/conversation";
+import { getOrCreateConversation } from "@/modules/crm/conversation";
 import { runAgentTurn, type TurnStatus } from "@/modules/agent-engine/orchestrator";
 import { maskText } from "@/modules/knowledge-gaps/mask";
 import { McpRateLimitedError, McpToolError } from "./errors";

@@ -3,14 +3,14 @@
 import { useActionState, useCallback, useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useActionToast } from "@/components/ui/toast";
-import type { GroupListResult } from "@/modules/agent-engine/handoff";
+import type { GroupListResult } from "@/modules/crm/handoff";
 import {
   WEEKDAYS,
   formatReportPhone,
   type CampaignDestination,
   type CampaignSettings,
 } from "@/modules/campaign-reports/settings";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { Field, Fieldset } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

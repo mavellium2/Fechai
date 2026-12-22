@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handoffGroupReplies, parseHandoffGroupCommand } from "@/modules/crm/handoff-group";
+import { handoffGroupReplies, parseHandoffGroupCommand } from "@/modules/agent-engine/handoff-group";
 import { EvolutionProvider } from "@/modules/whatsapp/evolution";
 
 /** CRM-08: o que conta como comando no grupo de transbordo e o que o parser lê. */

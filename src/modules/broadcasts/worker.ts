@@ -4,7 +4,7 @@ import { nextBroadcastTime } from "./schedule";
 import { sendBroadcastRecipient } from "./send";
 import { reconcileBroadcastReceipts } from "./receipts";
 import { dueBroadcastCampaigns } from "./queue";
-import { campaignTemplates, templatesStillApproved } from "./template";
+import { campaignTemplates, templatesStillApproved } from "@/modules/whatsapp/template";
 
 async function pauseUnavailable(id: string, tenantId: string, error: string) {
   await prisma.broadcastCampaign.updateMany({

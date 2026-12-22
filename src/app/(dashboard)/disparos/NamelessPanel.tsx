@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
 import type { NamelessMode } from "@/modules/broadcasts/contacts";
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
 import { MessagePreview } from "./TemplatePicker";
 
 /**

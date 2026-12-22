@@ -2,7 +2,7 @@ import { AppointmentConfirmation } from "./AppointmentConfirmation";
 import type { ReminderStatus } from "@/modules/scheduling/reminder-status";
 import { BellRing, Phone, User } from "lucide-react";
 import type { ClinicorpAgendaItem } from "@/modules/scheduling/clinicorp";
-import { formatInZone, timeInZone } from "@/modules/scheduling/time";
+import { formatInZone, timeInZone } from "@/lib/time";
 
 /**
  * Consulta marcada direto no Clinicorp, na lista do dia.

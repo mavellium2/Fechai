@@ -2,11 +2,11 @@ import type { LlmToolSchema } from "@/modules/ai";
 import { prisma } from "@/lib/prisma";
 import type { ScheduleConfig } from "@/modules/scheduling/config";
 import { hasConflictAnywhere, listFreeSlots } from "@/modules/scheduling/repository";
-import type { ToolContext } from "@/modules/agent-engine/tools";
-import { conversationAgendaUnit } from "@/modules/agent-engine/agenda-unit";
-import { findLeadCampaign } from "./active";
-import { describeAllowedSlots } from "./rules";
-import { campaignSlotsContext } from "./slots";
+import type { ToolContext } from "./tools";
+import { conversationAgendaUnit } from "./agenda-unit";
+import { findLeadCampaign } from "@/modules/campaigns/active";
+import { describeAllowedSlots } from "@/modules/campaigns/rules";
+import { campaignSlotsContext } from "@/modules/campaigns/slots";
 import { logProtectedFailure } from "@/lib/protected-log";
 
 /**

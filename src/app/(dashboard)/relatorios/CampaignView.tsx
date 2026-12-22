@@ -16,7 +16,7 @@ import {
 import { rangeLabel } from "@/modules/campaign-reports/message";
 import { NO_AD_KEY, NO_AD_LABEL, campaignBars, percent } from "@/modules/campaign-reports/summary";
 import type { CampaignReport } from "@/modules/campaign-reports/queries";
-import { formatInZone } from "@/modules/scheduling/time";
+import { formatInZone } from "@/lib/time";
 import { formatMinutes } from "@/modules/reports/monthly-time";
 import { CampaignHistoryImport, CampaignSendNowForm, CampaignSettingsForm } from "./CampaignSettingsForm";
 import { CampaignWeeklyPanel } from "./CampaignWeeklyPanel";

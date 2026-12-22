@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-import { broadcastPhoneVariants } from "./phone";
+import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
 export async function recentlyContacted(
   tenantId: string,
   phones: string[],

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireBroadcastAccess } from "@/modules/broadcasts/access";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
-import { removeVariables, templateName, type TemplateCategory } from "@/modules/broadcasts/template-draft";
+import { removeVariables, templateName, type TemplateCategory } from "@/modules/whatsapp/template-draft";
 import { Alert } from "@/components/ui/alert";
 import { DisparosNav } from "../../DisparosNav";
 import { ConnectMetaCard } from "../../ConnectMetaCard";

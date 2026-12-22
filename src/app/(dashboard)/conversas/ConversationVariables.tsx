@@ -1,4 +1,4 @@
-import { allVariableDefinitions, type ConversationVariables as Values, type VariableDefinition } from "@/modules/agent-engine/variable-definitions";
+import { allVariableDefinitions, type ConversationVariables as Values, type VariableDefinition } from "@/modules/crm/variable-definitions";
 
 export function ConversationVariables({ definitions, values }: { definitions: VariableDefinition[]; values: Values }) {
   const rows = allVariableDefinitions(definitions);

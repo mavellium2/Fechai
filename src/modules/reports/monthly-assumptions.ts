@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { partsInZone } from "@/modules/scheduling/time";
+import { partsInZone } from "@/lib/time";
 import { EMPTY_ASSUMPTIONS, monthlyWindow, parseMonthlyAssumptions, type MonthlyAssumptions } from "./monthly-config";
 import { evaluationOf } from "./monthly-data";
 

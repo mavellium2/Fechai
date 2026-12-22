@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ agent: vi.fn(), doc: vi.fn(), conversation: vi.fn(), turn: vi.fn(), reset: vi.fn() }));
 vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: async () => ({ tenantId: "tenant-1" }) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { agent: { findFirst: mock.agent }, knowledgeDocument: { findFirst: mock.doc } } }));
-vi.mock("@/modules/agent-engine/conversation", () => ({ getOrCreateConversation: mock.conversation, startFreshTestConversation: mock.reset }));
+vi.mock("@/modules/crm/conversation", () => ({ getOrCreateConversation: mock.conversation, startFreshTestConversation: mock.reset }));
 vi.mock("@/modules/agent-engine/orchestrator", () => ({ runAgentTurn: mock.turn }));
 import { POST, DELETE } from "@/app/api/sandbox/route";
 const draft = { documentId: "doc-1", title: "Horários", content: "Sábado fechado", baseTitle: "Horários", baseContent: "Sábado aberto" };

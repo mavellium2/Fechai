@@ -49,7 +49,7 @@ vi.mock("@/modules/whatsapp/meta-config", () => ({
   getWhatsAppProviderForInstance: () => evolution,
 }));
 vi.mock("@/modules/whatsapp/blocklist", () => blocklist);
-vi.mock("@/modules/agent-engine/conversation", () => conversations);
+vi.mock("@/modules/crm/conversation", () => conversations);
 
 vi.mock("@/modules/scheduling/reminder-dispatch", () => ({
   blockReminder: vi.fn(), claimReminder: vi.fn(async () => ({ id: "dispatch", token: "token", tenantId: "tenant-1" })),

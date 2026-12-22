@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
-import { getOrCreateConversation } from "@/modules/agent-engine/conversation";
+import { getOrCreateConversation } from "@/modules/crm/conversation";
 import { runAgentTurn } from "@/modules/agent-engine/orchestrator";
 import { logProtectedFailure } from "@/lib/protected-log";
 

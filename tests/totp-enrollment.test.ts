@@ -18,7 +18,7 @@ vi.mock("@/lib/login-throttle", () => ({
   registerLoginFailure: vi.fn(),
 }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: mocks.audit }));
-vi.mock("@/modules/auth/attempts", () => ({ requestContext: async () => ({ ip: "192.0.2.1" }) }));
+vi.mock("@/lib/request-context", () => ({ requestContext: async () => ({ ip: "192.0.2.1" }) }));
 vi.mock("@/modules/auth/ip-block", () => ({ isIpBlocked: async () => false }));
 vi.mock("@/modules/auth/session-state", () => ({ forgetSessionState: mocks.forget }));
 vi.mock("@/modules/auth/totp-challenge", () => ({ readTotpChallenge: mocks.readChallenge }));

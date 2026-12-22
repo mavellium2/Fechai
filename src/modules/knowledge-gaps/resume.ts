@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { appendMessage } from "@/modules/agent-engine/conversation";
+import { appendMessage } from "@/modules/crm/conversation";
 import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import {

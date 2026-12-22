@@ -7,7 +7,7 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/knowledge-gaps/register", () => ({ registerKnowledgeGap: vi.fn() }));
-vi.mock("@/modules/reports/events", () => ({ recordReportEvent: vi.fn() }));
+vi.mock("@/modules/report-events/conversation", () => ({ recordReportEvent: vi.fn() }));
 
 import { recordLeadInsight, scrubInsightText } from "@/modules/lead-insights/record";
 import { LEAD_INSIGHT_TOOL, leadInsightRule, leadInsightToolResult, leadInsightToolSchema } from "@/modules/lead-insights/tool";

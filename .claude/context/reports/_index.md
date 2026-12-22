@@ -10,7 +10,7 @@ Métricas do tenant para `/relatorios`, a home e o ROI mensal revisado pela Mave
 | Copy-paste | [patterns.md](patterns.md) · Histórico: [changelog.md](changelog.md) |
 
 Para usar, saiba:
-- [ ] Toda métrica filtra `tenantId` e `isTest: false`; dinheiro em centavos (`formatBRL`); fuso via `scheduling/time.ts`.
+- [ ] Toda métrica filtra `tenantId` e `isTest: false`; dinheiro em centavos (`formatBRL`); fuso via `src/lib/time.ts`.
 - [ ] ROI mensal fechado = **snapshot**; nunca recalcula nem consulta Clinicorp para exibir/exportar.
 - [ ] Cada número do ROI mensal tem **registros** (`evidence`) e **selo** (`quality`), da mesma passada do cálculo.
 - [ ] `missing` e as limitações só saem de `detectMonthlyPendencies`; receita/economia/ROI nunca são editados, só derivados.

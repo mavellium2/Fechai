@@ -1,6 +1,6 @@
 import { contactActivity, contactWasTransferred } from "./contact-activity";
 import { automatedMessageIds, summarizeContactContexts, type ContactContextSummary } from "./contact-context";
-import { partsInZone } from "@/modules/scheduling/time";
+import { partsInZone } from "@/lib/time";
 import { attendanceOf, parseKind } from "@/modules/scheduling/dimensions";
 import { doubtLabel, lossLabel } from "@/modules/lead-insights/categories";
 import { lossKeyOf, summarizeLeadQuality, type LeadRow } from "@/modules/lead-insights/summary";
@@ -9,7 +9,8 @@ import { financialEnabled, normalizeLabel, outsideHumanHours, type MonthlyAssump
 import type { MonthlyAppointment, MonthlyConversation, MonthlyInput } from "./monthly";
 import type { Bucket, CohortStatus, MonthlyEvidence } from "./monthly-evidence";
 import type { MonthlyTimeMetrics } from "./monthly-time";
-import { median, type AvailabilityIncident, type AvailabilityMetrics } from "./monthly-operations";
+import { type AvailabilityIncident, type AvailabilityMetrics } from "./monthly-operations";
+import { median } from "@/lib/median";
 import { buildSatisfaction } from "./monthly-satisfaction";
 import { buildCampaigns } from "./monthly-campaigns";
 

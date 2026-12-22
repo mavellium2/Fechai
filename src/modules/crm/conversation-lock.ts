@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { lockCrmAdmission } from "@/modules/crm/admission";
+import { lockCrmAdmission } from "./admission";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 
 /** O webhook e a recuperação compartilham a criação por conta/telefone. */

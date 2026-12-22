@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { appendMessage } from "@/modules/agent-engine/conversation";
-import type { WhatsAppProvider } from "./provider";
+import { appendMessage } from "@/modules/crm/conversation";
+import type { WhatsAppProvider } from "@/modules/whatsapp/provider";
 import { logProtectedFailure } from "@/lib/protected-log";
 export { isBlockButton } from "./block-button";
 

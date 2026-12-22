@@ -12,7 +12,7 @@ vi.mock("@/modules/voice/storage", async (original) => ({
 vi.mock("@/modules/scheduling/google", async (original) => ({
   ...await original<typeof import("@/modules/scheduling/google")>(), deleteEventFromGoogle: remote.google,
 }));
-vi.mock("@/modules/auth/attempts", () => ({
+vi.mock("@/lib/request-context", () => ({
   requestContext: async () => ({ ip: "192.0.2.15", userAgent: null }),
 }));
 

@@ -7,7 +7,7 @@ import { Stat } from "@/components/ui/stat";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { DataTable } from "@/components/ui/data-table";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import { SUGGESTION_DISCLAIMER, leadQualityHeadline, type LeadQuality, type RankItem } from "@/modules/lead-insights/summary";
 import { QUALITY_LEGEND, type QualityKey } from "@/modules/reports/monthly-quality";
 import { unverifiedMetrics } from "@/modules/reports/monthly-limitations";

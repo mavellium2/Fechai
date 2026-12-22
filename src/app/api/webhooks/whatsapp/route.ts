@@ -6,7 +6,7 @@ import { recordReminderReceipt } from "@/modules/scheduling/reminder-dispatch";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
-import { processIncomingWhatsapp } from "@/modules/whatsapp/process-incoming";
+import { processIncomingWhatsapp } from "@/modules/inbound/process-incoming";
 import { recordBroadcastResponse } from "@/modules/broadcasts/outcomes";
 
 /** Webhook exclusivo da Evolution. A Cloud API oficial usa `/meta/[tenantId]`. */

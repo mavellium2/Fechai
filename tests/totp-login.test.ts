@@ -26,9 +26,8 @@ vi.mock("@/lib/tenant-scope", () => ({ systemScope: (_name: string, run: () => u
 vi.mock("@/lib/login-throttle", () => ({
   peekLoginBlock: mocks.peekBlock, registerLoginFailure: mocks.registerFailure, clearLoginFailures: mocks.clearFailures,
 }));
-vi.mock("@/modules/auth/attempts", () => ({
-  requestContext: async () => ({ ip: "192.0.2.1", userAgent: null }), recordLoginAttempt: mocks.audit,
-}));
+vi.mock("@/lib/request-context", () => ({ requestContext: async () => ({ ip: "192.0.2.1", userAgent: null }) }));
+vi.mock("@/modules/auth/attempts", () => ({ recordLoginAttempt: mocks.audit }));
 vi.mock("@/modules/auth/ip-block", () => ({ isIpBlocked: async () => false }));
 vi.mock("@/modules/auth/session-state", () => ({
   touchLastSeen: async () => {}, renewSessionToken: vi.fn(),

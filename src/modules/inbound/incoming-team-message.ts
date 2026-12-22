@@ -1,19 +1,19 @@
 import { prisma } from "@/lib/prisma";
-import { appendMessage, getOrCreateConversation } from "@/modules/agent-engine/conversation";
-import { notifyHandoffGroup } from "@/modules/agent-engine/handoff";
-import { closeHandoffNoticesTimed, markHandoffFirstReply } from "@/modules/agent-engine/handoff-notice";
+import { appendMessage, getOrCreateConversation } from "@/modules/crm/conversation";
+import { notifyHandoffGroup } from "@/modules/crm/handoff";
+import { closeHandoffNoticesTimed, markHandoffFirstReply } from "@/modules/crm/handoff-notice";
 import { resolveAgent } from "@/modules/agent-engine/orchestrator";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { reflectHandoffInGroup, teamMemberName } from "@/modules/crm/handoff-panel";
 import { phoneReplyGroupText } from "@/modules/crm/phone-reply";
 import { recordCrmTrail, secondsBetween } from "@/modules/crm/trail";
-import { recordReportEvent } from "@/modules/reports/events";
+import { recordReportEvent } from "@/modules/report-events/conversation";
 import { isSurveyOutbound } from "@/modules/satisfaction/echo";
 import { UNTRANSCRIBED_AUDIO } from "@/modules/voice/received-audio";
-import { isOwnReminderEcho } from "./automated-echo";
+import { isOwnReminderEcho } from "@/modules/whatsapp/automated-echo";
 import { ok, type AcceptedMessage, type IncomingConversation, type IncomingWebhookResult } from "./incoming-result";
-import type { IncomingMessage } from "./provider";
-import { shouldPauseAgentForReaction } from "./reactions";
+import type { IncomingMessage } from "@/modules/whatsapp/provider";
+import { shouldPauseAgentForReaction } from "@/modules/whatsapp/reactions";
 import { receiveAudio } from "./receive-audio";
 
 /**

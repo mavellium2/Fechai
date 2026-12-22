@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { median } from "@/modules/reports/monthly-operations";
+import { median } from "@/lib/median";
 
 /**
  * Indicadores do transbordo por pessoa e período (CRM-11), lidos da trilha:

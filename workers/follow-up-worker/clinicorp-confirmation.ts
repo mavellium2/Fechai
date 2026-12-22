@@ -1,7 +1,7 @@
 import { blockReminder, claimReminder, finishReminder, markReminderManual, reminderAlreadyHandled, type ReminderClaim, type ReminderKey } from "../../src/modules/scheduling/reminder-dispatch";
 import { loadCampaignReminderOverrides, loadReminderPauses } from "../../src/modules/campaigns/active";
 import { activePause, pausedDue, type ReminderPause } from "../../src/modules/campaigns/reminder-pause";
-import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
+import { recordMessageContext } from "../../src/modules/report-events/message-purpose";
 import { prisma } from "../../src/lib/prisma";
 import { logProtectedFailure } from "../../src/lib/protected-log";
 import {
@@ -12,11 +12,11 @@ import {
 } from "../../src/modules/scheduling/clinicorp";
 import { clinicorpReminderFor, DEFAULT_REMINDER_MINUTES, isReminderTypeAllowed, renderReminder, type ReminderRule, type ScheduleConfig } from "../../src/modules/scheduling/config";
 import { metaReminderParameters } from "../../src/modules/scheduling/meta-reminder";
-import { dateInZone, dayKeyInZone, timeInZone } from "../../src/modules/scheduling/time";
-import { broadcastPhoneVariants, normalizeBroadcastPhone } from "../../src/modules/broadcasts/phone";
-import { renderBroadcast } from "../../src/modules/broadcasts/template";
-import { getOrCreateConversation } from "../../src/modules/agent-engine/conversation";
-import { parseConversationVariables } from "../../src/modules/agent-engine/variables";
+import { dateInZone, dayKeyInZone, timeInZone } from "../../src/lib/time";
+import { broadcastPhoneVariants, normalizeBroadcastPhone } from "../../src/modules/whatsapp/phone";
+import { renderBroadcast } from "../../src/modules/whatsapp/template";
+import { getOrCreateConversation } from "../../src/modules/crm/conversation";
+import { parseConversationVariables } from "../../src/modules/crm/variables";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
 import { listWhatsappChannels, pickWhatsappChannel, setConversationChannel } from "../../src/modules/whatsapp/instances";
 import { tenantClinicorpBusinesses } from "../../src/modules/units/units";

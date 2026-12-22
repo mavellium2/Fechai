@@ -2,8 +2,8 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../src/lib/prisma";
-import { importHistoryMessages } from "../src/modules/whatsapp/history-recovery-import";
-import { recoveryStats } from "../src/modules/whatsapp/history-recovery-types";
+import { importHistoryMessages } from "../src/modules/inbound/history-recovery-import";
+import { recoveryStats } from "../src/modules/inbound/history-recovery-types";
 import type { HistoryMessage } from "../src/modules/whatsapp/evolution-history";
 
 /** Banco LOCAL, transação desfeita integralmente. Não envia nem chama IA. */

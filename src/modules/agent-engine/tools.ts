@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
-import { recordReportEvent } from "@/modules/reports/events";
+import { recordReportEvent } from "@/modules/report-events/conversation";
 import { AvailabilityUnavailableError } from "@/modules/scheduling/availability-error";
 import type { LlmToolSchema } from "@/modules/ai";
 import { isWithinBusinessHours, parseScheduleConfig, resolveDuration, resolveScheduleServiceType, type ScheduleConfig } from "@/modules/scheduling/config";
@@ -13,23 +13,23 @@ import {
 } from "@/modules/scheduling/repository";
 import type { AgendaUnit } from "@/modules/units/units";
 import { conversationAgendaUnit } from "./agenda-unit";
-import { dayKeyInZone as dayKeyOf, formatInZone, parseLocalDateTime } from "@/modules/scheduling/time";
+import { dayKeyInZone as dayKeyOf, formatInZone, parseLocalDateTime } from "@/lib/time";
 import { parseKind } from "@/modules/scheduling/dimensions";
 import { clinicorpConfirmationPending } from "@/modules/scheduling/clinicorp";
 import { DISQUALIFY_REASONS, parseReason } from "./disqualify";
-import { handoffPausesAgent, notifyHandoffGroup } from "./handoff";
-import { handoffToolDescription, type HandoffConfig } from "./handoff-config";
-import type { HandoffTrigger } from "./handoff-notice";
+import { handoffPausesAgent, notifyHandoffGroup } from "@/modules/crm/handoff";
+import { handoffToolDescription, type HandoffConfig } from "@/modules/crm/handoff-config";
+import type { HandoffTrigger } from "@/modules/crm/handoff-notice";
 import { ACTION_BY_KEY, type ActionKey } from "./actions";
 import { offerAlternativeSlots, runSchedulingTool, SCHEDULING_TOOLS, schedulingToolAllowed } from "./scheduling-tools";
-import { allVariableDefinitions, parseVariableDefinitions, rememberConversationVariables, type VariableDefinition } from "./variables";
+import { allVariableDefinitions, parseVariableDefinitions, rememberConversationVariables, type VariableDefinition } from "@/modules/crm/variables";
 import { registerKnowledgeGap, type RegisterGapResult } from "@/modules/knowledge-gaps/register";
 import { recordLeadInsight } from "@/modules/lead-insights/record";
 import { LEAD_INSIGHT_TOOL, leadInsightToolResult, leadInsightToolSchema } from "@/modules/lead-insights/tool";
 import type { LeadCampaign } from "@/modules/campaigns/active";
 import { checkCampaignSlot, CampaignRuleError } from "@/modules/campaigns/slots";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
-import { CAMPAIGN_HANDOFF, campaignOutsideReply, campaignSlotsForTool, queueCampaignMedia, SEND_CAMPAIGN_MEDIA } from "@/modules/campaigns/agent";
+import { CAMPAIGN_HANDOFF, campaignOutsideReply, campaignSlotsForTool, queueCampaignMedia, SEND_CAMPAIGN_MEDIA } from "@/modules/agent-engine/campaign-tools";
 
 export type ToolContext = {
   tenantId: string;

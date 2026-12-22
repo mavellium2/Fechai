@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { monthRangeUtc } from "@/modules/scheduling/time";
+import { monthRangeUtc } from "@/lib/time";
 import type { ReminderStatus } from "@/modules/scheduling/reminder-status";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
@@ -25,7 +25,7 @@ import { AGENDA_MAX_OCCURRENCES, getIcloudStatus, listIcloudAgenda, type IcloudA
 import { placeIcloudItems } from "@/modules/scheduling/icloud-agenda-view";
 import { listMonthAppointments, listMonthAppointmentReschedules } from "@/modules/scheduling/repository";
 import { loadAppointmentOriginHours } from "@/modules/reports/origin-hours";
-import { clockInZone, dayKeyInZone, todayInZone } from "@/modules/scheduling/time";
+import { clockInZone, dayKeyInZone, todayInZone } from "@/lib/time";
 import { agendaUnitScope, agendaVersion, monthDays, warmNeighborMonths } from "@/modules/scheduling/agenda-pulse";
 import { leadWhereForUnits } from "@/modules/units/units";
 import { FilterTabs } from "@/components/ui/filter-tabs";

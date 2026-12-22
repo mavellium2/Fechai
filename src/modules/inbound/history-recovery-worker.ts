@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { readEvolutionHistoryPage, readHistoryMessage } from "./evolution-history";
+import { readEvolutionHistoryPage, readHistoryMessage } from "@/modules/whatsapp/evolution-history";
 import { recoveryConnection } from "./history-recovery";
 import { importHistoryMessages } from "./history-recovery-import";
 import { recoveryStats } from "./history-recovery-types";

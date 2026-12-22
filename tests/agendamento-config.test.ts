@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isWithinBusinessHours, parseScheduleConfig, resolveDuration, scheduleSystemContext, slotStartTimes, validateDurations, validateScheduleBreaks } from "@/modules/scheduling/config";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { parseLocalDateTime } from "@/lib/time";
 
 const cfg = parseScheduleConfig({ durationMinutes: 60, breaks: [
   { label: "Almoço", startTime: "12:00", endTime: "13:00" },

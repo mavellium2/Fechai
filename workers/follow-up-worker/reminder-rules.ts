@@ -1,7 +1,7 @@
 import type { ReminderRule, ScheduleConfig } from "../../src/modules/scheduling/config";
 import { parseReminderOverride } from "../../src/modules/scheduling/reminder-override";
 import type { CampaignRules } from "../../src/modules/campaigns/rules";
-import { dayKeyInZone, partsInZone, zonedTimeToUtc } from "../../src/modules/scheduling/time";
+import { dayKeyInZone, partsInZone, zonedTimeToUtc } from "../../src/lib/time";
 
 /** Regras de calendário dos lembretes. Só funções puras: sem banco, sem envio. */
 

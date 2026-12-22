@@ -3,7 +3,7 @@
 ## recordLeadAdOrigin
 - **Assinatura:** `({ tenantId, leadId, origin, at, via }) => { status: "created" | "exists" | "failed" }` — **nunca lança**.
 - **Fluxo:** `createMany skipDuplicates` → se já existia e a nova mensagem traz o código do **mesmo** `sourceId`, completa o que faltava.
-- **Chamado em:** `whatsapp/process-incoming.ts` (ramo recebido, depois da deduplicação, só se `!isGroup && !lead.isTest`).
+- **Chamado em:** `inbound/process-incoming.ts` (ramo recebido, depois da deduplicação, só se `!isGroup && !lead.isTest`).
 
 ## deliverCampaignReport(tenantId, now?)
 - **Retorno:** `"sent" | "no_group" | "no_phone" | "no_channel" | "no_data" | "refused" | "failed"`; grava `lastStatus` (e `lastSentAt` se enviou).
