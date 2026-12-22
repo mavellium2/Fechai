@@ -719,7 +719,7 @@ trabalho da recepção assumido pelo agente. Regras que não se quebram:
 - **Financeiro**: retorno financeiro **estimado** do investimento no projeto — KPIs (Retorno, Investido, ROI, Ponto de equilíbrio), gráfico de retorno acumulado × investido, retorno por agente, retorno mês a mês e custo por lead fechado. O valor por lead é definido manualmente pelo dono da conta; sem ele, os gráficos que dependem desse valor mostram um estado vazio com a chamada para definir, nunca uma série de zeros. No fim da visão fica **"O que o agente filtrou"** (triagem): contatos que o agente encerrou por não serem clientes em potencial, e o tempo/dinheiro que isso poupou.
 - **ROI mensal** (`mensal`): competência mensal fechada pela Mavellium, com receita somente de avaliações realizadas de contatos que chegaram fora do horário humano, economia estimada, premissas por procedimento e PDF com resumo executivo (página 1) e análise detalhada. Contrato em `docs/resultados/relatorio-mensal/P-79-relatorio-mensal-roi.md`.
 
-Tudo começa na `page.tsx`, que resolve a janela (`?periodo=`/`?de=&ate=`), computa os dados no servidor e entrega a props serializáveis aos componentes client.
+Tudo começa na `page.tsx`, que confere o acesso e resolve a janela (`?periodo=`/`?de=&ate=`). `report-data.ts` lê os dados só da visão aberta e `ReportBody.tsx` entrega a props serializáveis aos componentes client.
 
 ## Auditoria operacional × mensal (01/10/2026)
 
@@ -813,6 +813,9 @@ recontados localmente.
 | Arquivo | Papel |
 | --- | --- |
 | `page.tsx` | Server Component: lê `?periodo/de/ate/visao/mes`, resolve janela e publicações, computa sob demanda e renderiza Operacional, Financeiro, ROI mensal ou afiliados conforme papel/visão. |
+| `report-params.ts` | Funções puras: período, visão permitida (`resolveView`), endereços (`reportLinks`) e descrição do topo. Testes em `tests/relatorios-visao.test.ts`. |
+| `report-data.ts` | Leitura dos dados da visão aberta. A permissão é conferida antes, na `page.tsx`. |
+| `ReportToolbar.tsx` · `ReportBody.tsx` · `OperationalView.tsx` | Seletores e exportação · conteúdo da visão aberta · indicadores e gráficos operacionais. |
 | `MonthlyEvidence.tsx` / `EvidenceDialog.tsx` | Selo de qualidade (`QualityBadge`) e "Ver registros"/"Ver cálculo" de cada indicador do ROI mensal: tabelas montadas no servidor a partir de `report.evidence`, abertas num `Modal` (`size="full"`) que só monta o conteúdo aberto. |
 | `MonthlyView.tsx` | Resumo executivo (`MonthlyRoiSummary`: 4 números, resumo do período, próximas ações) e "Análise detalhada", bloco "Tempo que o Fechai devolveu" (`TimeReturnedCard`), comparação, premissas, fontes e link para exportação do snapshot em PDF. |
 | `RangePicker.tsx` | `<details>` com presets de período + intervalo custom; **preserva `?visao=`** nos links e no form (hidden input). |
@@ -918,7 +921,7 @@ recontados localmente.
 1. Tipo + série nova em `computePeriodReport` (`service.ts`) — reuse o padrão de buscar timestamps com `select` estreito e bucketar em memória (não há `_lib`/SQL cru nesta seção).
 2. Declare a variante em `ChartData` e sua descrição em `DESCRIPTIONS`. Em `chartContent`, monte o gráfico, a tabela e as fontes a partir da mesma série.
 3. (Opcional) seção nova no CSV em `export/route.ts`.
-4. Posicionar o `ChartPanel` na `page.tsx`.
+4. Posicionar o `ChartPanel` em `OperationalView.tsx`.
 5. Se o gráfico usa cor categórica (mais de 2 séries por identidade, não por polaridade), usar `chartColor(index)` de `palette.ts` — nunca um hex novo (regra 8).
 
 ### Nova métrica Financeira
@@ -928,7 +931,7 @@ recontados localmente.
 
 ### Toggle de visão
 
-O toggle é `FilterTabs` (links, querystring) — preserva `periodo/de/ate` e seta `visao`. Qualquer novo valor de `visao` precisa entrar em `VIEWS` no `page.tsx`.
+O toggle é `FilterTabs` (links, querystring) — preserva `periodo/de/ate` e seta `visao`. Qualquer novo valor de `visao` precisa entrar em `VIEWS` no `report-params.ts`.
 
 ## Próximos passos sugeridos (não feitos)
 
