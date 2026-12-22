@@ -4,6 +4,10 @@
 
 O contato do Direct (`Lead.phone = "ig:<IGSID>"`) aparece como "@usuario" (se o nome do contato for um usuário) ou "Instagram", nunca como número (`phoneLabel(phone, name)` em `src/lib/format.ts`). Não tem link de WhatsApp nem botão de copiar telefone. "Enviar mensagem" funciona sem WhatsApp conectado e avisa a janela de 24 h do Instagram. Fica fora de follow-up, lembretes, Disparos, satisfação, aniversário e Bitrix24. Lista dos pontos: [guardas](../../operacao/instagram/guardas.md).
 
+## 2026-12-22 — Importar contatos por planilha
+
+`/contatos/importar` cadastra vários contatos de uma vez por um Excel (.xlsx) com as colunas `nome` e `telefone` (até 500 linhas, 2 MB, primeira aba). A tela mostra uma prévia (prontos, repetidos, linhas com problema) e só grava ao confirmar. Cada linha segue a regra de `addContact`: número existente não é duplicado nem renomeado, o nome nasce travado e a criação gera `lead.created`. A validação fica em `modules/contacts/import.ts` e a leitura do arquivo reaproveita `readBroadcastFile` dos Disparos.
+
 ## 2026-12-11 — Importação em ritmo baixo e "Sem histórico"
 
 A importação do Clinicorp faz até 120 chamadas por hora (`clinicorp-pace.ts`) e espera 6 horas se o limite for recusado. O cadastro inteiro saiu da primeira leitura e vem aos poucos, seguido do histórico antigo e de nascimento, e-mail e CPF de cada paciente. Só é paciente quem compareceu ou aprovou orçamento; quem está apenas no cadastro aparece como **Sem histórico** e fica fora da aba Leads.
