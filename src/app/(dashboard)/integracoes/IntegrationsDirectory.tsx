@@ -85,7 +85,7 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="rounded-card border border-white/10 px-5 py-10 text-center text-sm text-white/60">
+        <p className="rounded-2xl border border-white/10 px-5 py-10 text-center text-sm text-white/60">
           Nenhuma integração encontrada{query ? ` para “${query.trim()}”` : ""}.
         </p>
       ) : filter === "conectadas" || query.trim() ? (
@@ -124,9 +124,9 @@ function DirectoryCard({ item }: { item: DirectoryItem }) {
   return (
     <Link
       href={item.href}
-      className="group flex h-full items-center gap-4 rounded-card border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+      className="group flex h-full items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
     >
-      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06]">
+      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06]">
         {item.icon}
       </span>
       <span className="min-w-0 flex-1">
