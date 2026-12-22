@@ -2,8 +2,9 @@
  * Conteúdo das páginas de detalhe de cada integração: o que é, o que precisa
  * e como conectar. Texto puro, sem regra de negócio — a tela só exibe.
  *
- * `videoUrl`: quando houver um tutorial gravado, coloque o link aqui e o cartão
- * "Assistir ao tutorial" aparece sozinho.
+ * `videoUrl`: quando houver um tutorial gravado, coloque o link aqui (YouTube,
+ * Vimeo, Bunny Stream ou .mp4) e o vídeo "Assistir ao tutorial" aparece sozinho,
+ * no topo da página (`IntegrationVideo`).
  */
 export type GuideId = "whatsapp" | "whatsapp-oficial" | "widget" | "instagram" | "google" | "icloud" | "clinicorp" | "bitrix24";
 

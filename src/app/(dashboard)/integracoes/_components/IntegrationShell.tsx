@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Clock, PlayCircle } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Clock } from "lucide-react";
 import { EmailConfirmationNotice } from "@/components/auth/EmailConfirmationNotice";
 import { pendingEmailOwner } from "@/modules/auth/email-verification";
 import { INTEGRATION_GUIDES, type GuideId } from "@/modules/integrations/guides";
 import { GUIDE_HREF } from "@/modules/integrations/routes";
 import { GuideIcon } from "./GuideIcon";
+import { IntegrationVideo } from "./IntegrationVideo";
 
 /**
  * Moldura comum das sub-rotas de /integracoes, no estilo da página de um plugin:
@@ -67,6 +68,7 @@ export async function IntegrationShell({
           O guia e os detalhes ficam ao lado e abaixo, para quem precisa deles. */}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0 space-y-6">
+          <IntegrationVideo url={guide.videoUrl} />
           {children}
 
           {!hideAbout && <details open={!connected} className="group rounded-2xl border border-white/10 bg-white/[0.03]">
@@ -89,23 +91,9 @@ export async function IntegrationShell({
                 </ul>
               </div>
 
-              {(guide.steps.length > 0 || guide.videoUrl) && (
+              {guide.steps.length > 0 && (
                 <section aria-labelledby="como-conectar" className="space-y-4">
                   <h2 id="como-conectar" className="font-display text-base font-semibold text-white">Como conectar</h2>
-                  {guide.videoUrl && (
-                    <a
-                      href={guide.videoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
-                    >
-                      <PlayCircle size={28} aria-hidden className="shrink-0 text-iris" />
-                      <span>
-                        <span className="block text-sm font-medium text-white">Assistir ao tutorial</span>
-                        <span className="block text-xs text-white/70">Veja o passo a passo em vídeo</span>
-                      </span>
-                    </a>
-                  )}
                   <ol className="space-y-3">
                     {guide.steps.map((step, index) => (
                       <li key={step.title} className="flex gap-3">
