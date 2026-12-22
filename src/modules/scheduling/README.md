@@ -39,6 +39,8 @@ Fora do módulo, o que usa estas peças:
 | Arquivo | O que faz |
 | --- | --- |
 | `app/(dashboard)/agenda/page.tsx` | A tela. Banco primeiro, Clinicorp por streaming (`<Suspense key={mês}>`); `after()` aquece os meses vizinhos. |
+| `app/(dashboard)/agenda/agenda-params.ts` · `agenda-entries.ts` · `agenda-data.ts` | Endereço e datas da URL · junção do fechai com as agendas de fora por dia · situação dos lembretes do mês. |
+| `app/(dashboard)/agenda/AgendaAlerts.tsx` · `AgendaSupport.tsx` · `calendar-sync-items.ts` | Avisos da tela · linha de apoio · estado de cada calendário conectado. |
 | `app/(dashboard)/agenda/DayPanel.tsx` | A lista do dia (compromissos do fechai + consultas do Clinicorp), desenhada com e sem a agenda de lá. |
 | `app/(dashboard)/agenda/ClinicorpAppointmentItem.tsx` | Card só leitura da consulta do Clinicorp, com "lembrete enviado". |
 | `app/(dashboard)/agenda/CalendarMonth.tsx` | Grade do mês; prefetch completo em ‹ › e "Hoje", `prefetch={false}` nos dias. |
