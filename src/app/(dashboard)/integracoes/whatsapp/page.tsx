@@ -100,7 +100,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
             <span className="text-center">Status</span>
             <span className="text-center">Ações</span>
           </div>
-          <ul className="divide-y divide-white/10 border-t border-white/10">
+          <ul className="divide-y divide-white/20 border-t border-white/10">
             {(numbers.length ? numbers : [null]).map((row) => {
               const slot = row?.slot ?? 0;
               const status = row?.status ?? "disconnected";
