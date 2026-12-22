@@ -1,12 +1,12 @@
-# Provedores e modelos de IA
+# Modelos de IA
 
 Administra a cadeia de modelos, credenciais e diagnóstico de uso das chamadas de IA.
 
 | Aspecto | Onde |
 | --- | --- |
-| Entrada | `/admin/ia` |
+| Entrada | `/admin/configuracoes/modelos-de-ia` |
 | Acesso | Superadmin na interface de administração. |
-| Código | [Módulo ai](../../../src/modules/ai), [tela](../../../src/app/(admin)/admin/ia) |
+| Código | [Módulo ai](../../../src/modules/ai), [tela](../../../src/app/(admin)/admin/configuracoes/modelos-de-ia) |
 
 ## Arquivos desta pasta
 

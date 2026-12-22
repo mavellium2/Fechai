@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { FilterSelectionDialog } from "../FilterSelectionDialog";
+import { FilterSelectionDialog } from "../../FilterSelectionDialog";
 import { AUDIT_GROUPS } from "@/modules/audit/events";
 import { filtersToHref, type FieldKey, type LogFilterValues } from "./filter-url";
 

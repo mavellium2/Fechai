@@ -295,7 +295,7 @@ export const AUDIT_EVENTS = {
   "campaign.unarchived": { label: "Desarquivou uma campanha", kind: "update", group: "campanhas" },
 
   // Regra provisória da campanha de implantes (URG-01), já removida. Os eventos
-  // ficam para o histórico continuar legível em /admin/logs.
+  // ficam para o histórico continuar legível em /admin/configuracoes/historico.
   "campaign_override.created": { label: "Criou a regra provisória da campanha", kind: "create", group: "campanhas" },
   "campaign_override.updated": { label: "Alterou a regra provisória da campanha", kind: "update", group: "campanhas" },
   // Só a quantidade de contatos da lista de reagendamento: nada de nome ou telefone.

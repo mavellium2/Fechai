@@ -73,9 +73,14 @@ const nextConfig: NextConfig = {
   // bundler tenta resolver; em require nativo ele só carrega se for usado.
   serverExternalPackages: ["playwright-core", "exceljs", "unzipper"],
   poweredByHeader: false, // não anunciar "X-Powered-By: Next.js"
-  // Endereço antigo da tela Clientes do admin, para favoritos e links já enviados.
+  // Endereços antigos de telas do admin, para favoritos e links já enviados. Os
+  // filtros da URL seguem junto no redirecionamento.
   async redirects() {
-    return [{ source: "/admin/contas", destination: "/admin/clientes", permanent: false }];
+    return [
+      { source: "/admin/contas", destination: "/admin/clientes", permanent: false },
+      { source: "/admin/ia", destination: "/admin/configuracoes/modelos-de-ia", permanent: false },
+      { source: "/admin/logs", destination: "/admin/configuracoes/historico", permanent: false },
+    ];
   },
   async headers() {
     return [

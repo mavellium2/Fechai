@@ -52,7 +52,7 @@ export function LogsSearch({ values }: { values: LogFilterValues }) {
   }, [text, values, router]);
 
   return (
-    <Field label="Buscar evento" htmlFor="busca-log" className="w-full max-w-xs">
+    <Field label="Buscar evento" htmlFor="busca-log" className="min-w-[min(100%,13rem)] max-w-md flex-1">
       <div className="relative">
         <Search
           size={15}

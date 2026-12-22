@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Teste da regra "provedor de IA fora do ar não quebra a tela".
  *
  * Quando NENHUM degrau da cadeia responde — cadeia vazia (ninguém cadastrou
- * provedor em /admin/ia) ou todos sem credencial — o turno acabava lançando um
+ * provedor em /admin/configuracoes/modelos-de-ia) ou todos sem credencial — o turno acabava lançando um
  * `Error` cru. Como `runAgentTurn` é chamado de dentro do render do Server
  * Component de /conversas, esse erro subia até a página e derrubava o layout
  * inteiro: o dono da conta perdia a caixa de entrada por causa de uma chave de

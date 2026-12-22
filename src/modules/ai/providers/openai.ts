@@ -35,7 +35,7 @@ export class OpenAICompatProvider implements LLMProvider {
   /**
    * Chave cadastrada no painel, quando o degrau da cadeia aponta para uma.
    * Sem ela vale o `.env`, que continua sendo o padrão de quem nunca mexeu
-   * em /admin/ia — ver `src/modules/ai/credentials.ts`.
+   * em /admin/configuracoes/modelos-de-ia — ver `src/modules/ai/credentials.ts`.
    */
   private readonly apiKeyOverride?: string;
 

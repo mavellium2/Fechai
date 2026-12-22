@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import type { AiModelInfo } from "@/modules/ai/catalog";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { providerLabel } from "./provider-labels";
 import { LoadingDots } from "@/components/ui/loading-dots";
 import { changeAiModel } from "@/app/(admin)/ai-actions";
 
@@ -45,7 +45,7 @@ export function ModelPicker({ models, activeId }: Props) {
         `role="radiogroup"` precisa ter os `role="radio"` como filhos diretos —
         com <ul>/<li> no meio a árvore de acessibilidade quebra o grupo.
       */}
-      <div role="radiogroup" aria-label="Modelo de IA ativo" className="space-y-2">
+      <div role="radiogroup" aria-label="Modelo de IA ativo" className="grid gap-3 @3xl:grid-cols-2">
         {models.map((m) => {
           const active = m.id === selected;
           return (
@@ -56,27 +56,24 @@ export function ModelPicker({ models, activeId }: Props) {
               aria-checked={active}
               disabled={pending}
               onClick={() => pick(m.id)}
-              className={`w-full rounded-surface border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
+              className={`flex w-full flex-col justify-start rounded-surface border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
                 active ? "border-iris/60 bg-iris/10" : "border-white/10 bg-white/5 enabled:hover:border-white/30"
               }`}
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex w-full items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-white">{m.label}</span>
-                    <Badge tone={m.tier === "free" ? "success" : "warn"}>
-                      {m.tier === "free" ? "gratuito" : "pago"}
-                    </Badge>
-                    {!m.keyConfigured && <Badge tone="danger">sem {m.envKey}</Badge>}
-                  </div>
-                  <p className="mt-1 text-sm text-white/65">{m.description}</p>
-                  <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-micro uppercase tracking-wide text-white/55">
+                  <p className="font-medium text-white">{m.label}</p>
+                  <p className="text-sm text-white/60">
+                    {[providerLabel(m.provider), m.tier === "free" ? "Gratuito" : "Pago", !m.keyConfigured && "Sem chave no servidor"].filter(Boolean).join(" · ")}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-white/80">{m.description}</p>
+                  <dl className="mt-3 space-y-1 text-sm text-white/60">
                     <div>
-                      <dt className="inline">limites · </dt>
+                      <dt className="inline">Limites: </dt>
                       <dd className="inline text-white/70">{m.limits}</dd>
                     </div>
                     <div>
-                      <dt className="inline">custo /1M · </dt>
+                      <dt className="inline">{m.tier === "free" ? "Custo: " : "Custo por milhão de tokens (entrada / saída): "}</dt>
                       <dd className="inline text-white/70">{m.pricing}</dd>
                     </div>
                   </dl>
@@ -97,15 +94,15 @@ export function ModelPicker({ models, activeId }: Props) {
 
       <p
         aria-live="polite"
-        className="mt-3 flex items-center gap-2 font-mono text-micro uppercase tracking-[0.15em] text-white/55"
+        className="mt-3 flex items-center gap-2 text-sm text-white/60"
       >
         {pending ? (
           <>
             <LoadingDots size={3} label={null} />
-            salvando...
+            Salvando
           </>
         ) : (
-          "a troca vale para o próximo turno do agente (cache 30s)"
+          "A troca vale em até 30 segundos."
         )}
       </p>
     </div>

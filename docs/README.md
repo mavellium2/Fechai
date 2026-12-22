@@ -30,8 +30,7 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 | Relatórios | `/admin/relatorios` | [Fechamento e entrega do relatório mensal](resultados/relatorio-mensal/_index.md) |
 | Perguntas | `/admin/perguntas` | [Fila, revisão e privacidade](atendimento/perguntas-sem-resposta/_index.md) |
 | Agentes | `/admin/agentes` | [Agentes no admin, MCP e propostas](administracao/agentes-mcp/_index.md) |
-| Logs | `/admin/logs` | [Auditoria, reversão e bloqueio de IP](administracao/logs/_index.md) |
-| IA | `/admin/ia` | [Provedores, modelos e credenciais](administracao/ia/_index.md) |
+| Configurações | `/admin/configuracoes` | [Seções da área](administracao/configuracoes/_index.md) · [Verificação em duas etapas](plataforma/autenticacao/_index.md) · [Modelos de IA](administracao/ia/_index.md) · [Histórico de atividades](administracao/logs/_index.md) |
 
 ## Plataforma
 

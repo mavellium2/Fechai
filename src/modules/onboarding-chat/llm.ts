@@ -11,7 +11,7 @@ import {
 import { recordUsage } from "@/modules/ai/usage";
 
 /**
- * Mesma cadeia de modelos do atendimento (/admin/ia), sem pôr credencial em
+ * Mesma cadeia de modelos do atendimento (/admin/configuracoes/modelos-de-ia), sem pôr credencial em
  * quarentena: configuração de conta não pode deixar o atendimento sem chave.
  */
 export async function completeOnboarding(messages: LlmMessage[], tools: LlmToolSchema[]): Promise<LlmResult> {

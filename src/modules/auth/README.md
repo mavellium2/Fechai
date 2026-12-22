@@ -61,7 +61,7 @@ Um `FLUSHALL` apaga o freio inteiro e tudo bem — ele se reconstrói na próxim
 
 A tentativa barrada vira `LoginAttempt` com `reason: "ip_blocked"` (distinto de `"blocked"`, do freio: confundi-los esconderia se a barreira foi automática ou humana) e a tela diz "acesso bloqueado, fale com o suporte" — nunca "tente mais tarde", porque esperar não resolve. Bloquear e desbloquear viram eventos na trilha (`admin.ip_blocked` / `admin.ip_unblocked`).
 
-UI em `/admin/logs`: botão "Bloquear IP" nas linhas de evento de **acesso** (só ali — numa alteração de persona o IP é do próprio cliente logado) e a aba "IPs bloqueados" para desbloquear. A action recusa bloquear o IP de quem está bloqueando: trancar-se para fora do painel não teria caminho de volta pela interface.
+UI em `/admin/configuracoes/historico`: botão "Bloquear IP" na linha das falhas de login e nos detalhes dos outros eventos de **acesso** (só ali — numa alteração de persona o IP é do próprio cliente logado) e a aba "IPs bloqueados" para desbloquear. A action recusa bloquear o IP de quem está bloqueando: trancar-se para fora do painel não teria caminho de volta pela interface.
 
 ## Login com Google — não cria conta
 

@@ -1,12 +1,12 @@
-# Logs de auditoria
+# Histórico de atividades (trilha de auditoria)
 
 Mostra a trilha de ações da plataforma e permite reverter eventos elegíveis e gerenciar bloqueios de IP.
 
 | Aspecto | Onde |
 | --- | --- |
-| Entrada | `/admin/logs` |
+| Entrada | `/admin/configuracoes/historico` |
 | Acesso | Leitura, reversão e bloqueio de IP pelo superadmin. |
-| Código | [Módulo audit](../../../src/modules/audit), [tela](../../../src/app/(admin)/admin/logs) |
+| Código | [Módulo audit](../../../src/modules/audit), [tela](../../../src/app/(admin)/admin/configuracoes/historico) |
 
 ## Arquivos desta pasta
 

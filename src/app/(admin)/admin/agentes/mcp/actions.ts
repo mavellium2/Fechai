@@ -81,7 +81,7 @@ export async function issueMcpTokenAction(input: {
   });
 
   revalidatePath("/admin/agentes/mcp");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return {
     ok: true,
     token: result.issued.token,
@@ -115,6 +115,6 @@ export async function revokeMcpTokenAction(input: {
   });
 
   revalidatePath("/admin/agentes/mcp");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return { ok: true };
 }

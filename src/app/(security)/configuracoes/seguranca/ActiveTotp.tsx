@@ -28,13 +28,13 @@ export function ActiveTotp({ superadmin, manageOrganization, organizationRequire
   return (
     <>
       <SecurityCard className="space-y-6">
-        <SectionHeading icon={<ShieldCheck size={24} />} tone="success" title="Sua conta está protegida" badge={<Badge tone="success" className="text-ink">Ativa</Badge>}>
+        <SectionHeading icon={<ShieldCheck size={24} />} tone="success" title="Sua conta está protegida" badge={<Badge tone="success" className="text-ink panel:text-success">Ativa</Badge>}>
           Ao entrar, pedimos um código do seu aplicativo autenticador.
         </SectionHeading>
         <RecoveryStatus left={recoveryCodesLeft} />
-        <div className="border-t border-ink/10 pt-6">
+        <div className="border-t border-ink/10 pt-6 panel:border-white/10">
           {teamRequired ? (
-            <p className="text-sm leading-relaxed text-neutral">
+            <p className="text-sm leading-relaxed text-neutral panel:text-white/70">
               {manageOrganization
                 ? "Você exige a verificação da equipe. Para desativar a sua, torne-a opcional primeiro."
                 : "O Dono da conta exige a verificação de toda a equipe, por isso ela não pode ser desativada aqui."}
@@ -69,11 +69,11 @@ export function ActiveTotp({ superadmin, manageOrganization, organizationRequire
 
 function RecoveryStatus({ left }: { left: number }) {
   return (
-    <div className="rounded-control bg-paper p-4 text-sm leading-relaxed">
-      <p className="font-medium text-ink">
+    <div className="rounded-control bg-paper p-4 text-sm leading-relaxed panel:bg-white/5">
+      <p className="font-medium text-ink panel:text-white">
         {left === 0 ? "Nenhum código de recuperação disponível" : left === 1 ? "1 código de recuperação disponível" : `${left} códigos de recuperação disponíveis`}
       </p>
-      <p className="mt-1 text-neutral">
+      <p className="mt-1 text-neutral panel:text-white/70">
         {left <= 2
           ? "Se perder o celular, você pode ficar sem acesso. Para receber novos códigos, desative a verificação e ative de novo."
           : "Use um deles para entrar se perder o celular. Cada código funciona uma vez."}
@@ -94,7 +94,7 @@ function DeactivationForm({ superadmin, error, action, pending, disabled, onCanc
     <form action={action} aria-labelledby="deactivation-title" aria-describedby="deactivation-warning" className="space-y-6">
       <div className="flex items-start gap-3 rounded-control border border-danger/30 bg-danger/10 p-4">
         <TriangleAlert size={20} aria-hidden className="mt-0.5 shrink-0 text-danger" />
-        <div id="deactivation-warning" className="min-w-0 text-sm leading-relaxed text-ink">
+        <div id="deactivation-warning" className="min-w-0 text-sm leading-relaxed text-ink panel:text-white/90">
           <h3 id="deactivation-title" className="font-semibold">Sua conta ficará menos protegida</h3>
           <ul className="mt-2 list-disc space-y-1 pl-4">
             <li>Quem tiver sua senha ou acesso ao seu Google poderá entrar sem outro código.</li>

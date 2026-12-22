@@ -9,7 +9,7 @@ import { getActiveModelId } from "./settings";
  *
  * Antes isso era fixo no código (`getGeminiFallbackChain`: Gemini free → Grok
  * → Groq), então mudar a ordem ou acrescentar um provedor pedia deploy. Agora
- * o admin monta a sequência em /admin/ia e cada degrau aponta para uma
+ * o admin monta a sequência em /admin/configuracoes/modelos-de-ia e cada degrau aponta para uma
  * credencial — o que permite mais de uma chave do mesmo provedor: esgotada a
  * primeira, a próxima assume.
  *

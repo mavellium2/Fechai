@@ -126,7 +126,7 @@ O Clinicorp já prevê "conta de grupo/franquia" com `businessId` (`schema.prism
 **Hoje**
 - `AuditLog` guarda quem, papel, personificação, evento, alvo, antes/depois, IP e user agent (`src/modules/audit/log.ts:53`).
 - O catálogo de eventos fica em `src/modules/audit/events.ts`.
-- A tela existe só para o superadmin (`/admin/logs`).
+- A tela existe só para o superadmin (`/admin/configuracoes/historico`).
 
 **Lacunas**
 - O superadmin apaga entradas (`src/modules/audit/delete.ts`). Nada no banco impede `UPDATE`/`DELETE`.

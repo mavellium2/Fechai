@@ -2,7 +2,7 @@
 
 ## O que faz
 
-Gestão da plataforma pelo SUPERADMIN: **criar contas**, listar/inspecionar tenants, suspender/reativar e trocar plano manualmente (suporte). A trilha de auditoria (`/admin/logs`, incluindo desfazer alterações e exclusões) fica em `modules/audit/`.
+Gestão da plataforma pelo SUPERADMIN: **criar contas**, listar/inspecionar tenants, suspender/reativar e trocar plano manualmente (suporte). A trilha de auditoria (`/admin/configuracoes/historico`, incluindo desfazer alterações e exclusões) fica em `modules/audit/`.
 
 ## Excluir conta: quem pode ser excluído
 
@@ -67,7 +67,7 @@ mês do cadastro na primeira revisão e permite importar indicadores de um ou
 mais agentes. Horários cadastrados são sugestões para conferir com a equipe;
 o importador não altera o agente nem a agenda e mantém as correções manuais.
 O botão **Fazer com I.A** abre ajuda contextual, com a cadeia configurada em
-Admin → IA. Explica os campos e propõe preenchimentos a partir dos agregados
+Admin → Configurações → Modelos de IA. Explica os campos e propõe preenchimentos a partir dos agregados
 e da revisão atual. A pessoa aplica sugestões validadas e salva a revisão;
 a IA não publica nem confirma presença. O servidor exige SUPERADMIN e valida
 agentes do tenant também nesse caminho. Detalhes e limites no contrato P-79.

@@ -27,7 +27,7 @@ export function LogDetail({ row }: { row: LogRow }) {
     <div className="space-y-6">
       {row.revertedAt && (
         <p className="rounded-surface border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70">
-          Desfeito em {new Date(row.revertedAt).toLocaleString("pt-BR")}
+          Desfeito em {panelDateTime(row.revertedAt)}
           {row.revertedByEmail ? ` por ${row.revertedByEmail}` : ""}.
         </p>
       )}
@@ -48,9 +48,9 @@ export function LogDetail({ row }: { row: LogRow }) {
       )}
 
       <section>
-        <h3 className="font-mono text-micro uppercase tracking-wide text-white/55">Evento</h3>
+        <h3 className="text-sm font-medium text-white">Evento</h3>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-          <Row label="Quando">{new Date(row.createdAt).toLocaleString("pt-BR")}</Row>
+          <Row label="Quando">{panelDateTime(row.createdAt)}</Row>
           <Row label="Autor">
             {row.actorEmail ?? "sistema"}
             {row.impersonated && (
@@ -64,14 +64,14 @@ export function LogDetail({ row }: { row: LogRow }) {
           {row.leadLabel && <Row label="Lead">{row.leadLabel}</Row>}
           {row.targetType && (
             <Row label="Registro">
-              <span className="font-mono text-micro text-white/60">
+              <span className="wrap-anywhere font-mono text-xs text-white/70">
                 {row.targetType} · {row.targetId}
               </span>
             </Row>
           )}
           {row.ip && (
             <Row label="IP">
-              <span className="font-mono text-micro text-white/60">{row.ip}</span>
+              <span className="wrap-anywhere font-mono text-xs text-white/70">{row.ip}</span>
             </Row>
           )}
         </dl>
@@ -79,22 +79,22 @@ export function LogDetail({ row }: { row: LogRow }) {
 
       {fields.length > 0 && (
         <section className="border-t border-white/10 pt-5">
-          <h3 className="font-mono text-micro uppercase tracking-wide text-white/55">
+          <h3 className="text-sm font-medium text-white">
             {isDelete ? "Registro excluído" : row.kind === "create" ? "Criado com" : "O que mudou"}
           </h3>
 
           <ul className="mt-2 space-y-2">
             {fields.map((field) => (
               <li key={field} className="rounded-surface border border-white/10 bg-white/5 p-3">
-                <p className="font-mono text-micro uppercase tracking-wide text-white/55">
+                <p className="text-sm font-medium text-white">
                   {field}
                 </p>
                 <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
                   {before && field in before && (
-                    <Value label="antes" value={before[field]} tone="danger" />
+                    <Value label="Antes" value={before[field]} tone="danger" />
                   )}
                   {after && field in after && (
-                    <Value label="depois" value={after[field]} tone="success" />
+                    <Value label="Depois" value={after[field]} tone="success" />
                   )}
                 </div>
               </li>
@@ -105,11 +105,11 @@ export function LogDetail({ row }: { row: LogRow }) {
 
       {meta && Object.keys(meta).length > 0 && (
         <section className="border-t border-white/10 pt-5">
-          <h3 className="font-mono text-micro uppercase tracking-wide text-white/55">Contexto</h3>
+          <h3 className="text-sm font-medium text-white">Contexto</h3>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             {Object.entries(meta).map(([key, value]) => (
               <Row key={key} label={key}>
-                <span className="font-mono text-micro text-white/70">{stringify(value)}</span>
+                <span className="wrap-anywhere font-mono text-xs text-white/70">{stringify(value)}</span>
               </Row>
             ))}
           </dl>
@@ -118,9 +118,7 @@ export function LogDetail({ row }: { row: LogRow }) {
 
       {!row.revertible && !row.revertedAt && (
         <p className="border-t border-white/10 pt-5 text-sm leading-relaxed text-white/55">
-          Este evento não pode ser desfeito — ou porque não altera um estado que se possa
-          regravar (uma entrada na conta), ou porque desfazê-lo dependeria de algo fora do nosso
-          banco.
+          Este evento não pode ser desfeito.
         </p>
       )}
     </div>
@@ -130,7 +128,7 @@ export function LogDetail({ row }: { row: LogRow }) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="font-mono text-micro uppercase tracking-wide text-white/45">{label}</dt>
+      <dt className="text-white/60">{label}</dt>
       <dd className="min-w-0 break-words text-white/80">{children}</dd>
     </>
   );
@@ -153,12 +151,10 @@ function Value({
   const text = stringify(value);
   return (
     <div>
-      <p className={`font-mono text-micro uppercase tracking-wide ${
-        tone === "danger" ? "text-danger" : "text-success"
-      }`}>
+      <p className={`text-xs font-medium ${tone === "danger" ? "text-danger" : "text-ink panel:text-success"}`}>
         {label}
       </p>
-      <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-micro leading-relaxed text-white/75">
+      <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-white/80">
         {text}
       </pre>
     </div>
@@ -181,6 +177,11 @@ function stringify(value: unknown): string {
   } catch {
     return String(value);
   }
+}
+
+/** Com segundos, no fuso do painel: a trilha responde "quando exatamente?". */
+function panelDateTime(iso: string) {
+  return new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

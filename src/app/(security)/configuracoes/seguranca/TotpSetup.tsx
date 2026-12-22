@@ -24,7 +24,7 @@ export function TotpSetup({ enrollment }: { enrollment: boolean }) {
       <SectionHeading icon={<Shield size={24} />} title="Sua conta usa só a senha ou o Google" badge={<Badge>Desativada</Badge>}>
         Com a verificação ativa, quem descobrir sua senha ainda precisa de um código do seu celular para entrar.
       </SectionHeading>
-      <ol className="space-y-4 border-t border-ink/10 pt-6">
+      <ol className="grid gap-4 border-t border-ink/10 pt-6 panel:border-white/10 @3xl:grid-cols-3 @3xl:gap-6">
         <Step number={1} title="Tenha um aplicativo autenticador">Google Authenticator, Microsoft Authenticator, Authy ou outro de sua preferência.</Step>
         <Step number={2} title="Escaneie o código QR">O aplicativo passa a gerar um código novo a cada 30 segundos.</Step>
         <Step number={3} title="Guarde os códigos de recuperação">Eles permitem entrar se você perder o celular.</Step>
@@ -49,12 +49,12 @@ function ConfirmTotp({ setup, regenerate, generating }: { setup: Setup; regenera
           <p>Abra o aplicativo autenticador, escolha adicionar uma conta e aponte a câmera.</p>
           <Image src={setup.qr} alt="Código QR para adicionar a conta ao autenticador" width={192} height={192} unoptimized className="mt-4 rounded-control border border-ink/10 bg-white" />
           <details className="mt-4">
-            <summary className="w-fit cursor-pointer rounded-control font-medium text-iris underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-iris">
+            <summary className="w-fit cursor-pointer rounded-control font-medium text-iris underline-offset-4 panel:text-white hover:underline focus-visible:outline-2 focus-visible:outline-iris">
               Não consegue escanear?
             </summary>
             <p className="mt-2">Digite esta chave no aplicativo e escolha o tipo baseado em tempo.</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <code className="select-all break-all rounded-control bg-paper px-3 py-2 font-mono text-xs text-ink">{setup.secret}</code>
+              <code className="select-all break-all rounded-control bg-paper px-3 py-2 font-mono text-xs text-ink panel:bg-white/10 panel:text-white">{setup.secret}</code>
               <CopyButton value={setup.secret} label="Copiar chave" />
             </div>
           </details>
@@ -73,7 +73,7 @@ function ConfirmTotp({ setup, regenerate, generating }: { setup: Setup; regenera
           </form>
         </Step>
       </ol>
-      <form action={regenerate} className="flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4 text-sm text-neutral">
+      <form action={regenerate} className="flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4 panel:border-white/10 text-sm text-neutral panel:text-white/70">
         <span>O código QR vale por cinco minutos.</span>
         <Button type="submit" variant="ghost" size="sm" loading={generating} disabled={confirming}>Gerar outro</Button>
       </form>
@@ -96,16 +96,16 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
   return (
     <SecurityCard className="space-y-6">
       <div role="status">
-        <SectionHeading icon={<ShieldCheck size={24} />} tone="success" title="Verificação ativada" badge={<Badge tone="success" className="text-ink">Ativa</Badge>}>
+        <SectionHeading icon={<ShieldCheck size={24} />} tone="success" title="Verificação ativada" badge={<Badge tone="success" className="text-ink panel:text-success">Ativa</Badge>}>
           Falta guardar seus códigos de recuperação.
         </SectionHeading>
       </div>
-      <div className="space-y-4 border-t border-ink/10 pt-6">
-        <div className="flex items-start gap-2 rounded-control border border-warn/40 bg-warn/10 p-4 text-sm leading-relaxed text-ink">
+      <div className="space-y-4 border-t border-ink/10 pt-6 panel:border-white/10">
+        <div className="flex items-start gap-2 rounded-control border border-warn/40 bg-warn/10 p-4 text-sm leading-relaxed text-ink panel:text-white/90">
           <KeyRound size={16} aria-hidden className="mt-1 shrink-0" />
           <p><strong className="font-semibold">Estes códigos só aparecem agora.</strong> Cada um funciona uma vez e substitui o aplicativo se você perder o celular. Guarde-os em um lugar seguro.</p>
         </div>
-        <ul aria-label="Códigos de recuperação" className="grid grid-cols-1 gap-2 rounded-control bg-paper p-4 font-mono text-xs text-ink sm:grid-cols-2">
+        <ul aria-label="Códigos de recuperação" className="grid grid-cols-1 gap-2 rounded-control bg-paper p-4 font-mono text-xs text-ink panel:bg-white/5 panel:text-white/90 sm:grid-cols-2">
           {codes.map((code) => <li key={code} className="select-all break-all">{code}</li>)}
         </ul>
         <div className="flex flex-wrap gap-2">
@@ -114,8 +114,8 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
         </div>
         <FormFeedback error={copyError} />
       </div>
-      <div className="space-y-4 border-t border-ink/10 pt-6">
-        <p className="text-sm text-neutral">Por segurança, suas sessões foram encerradas. Entre de novo com o próximo código do aplicativo.</p>
+      <div className="space-y-4 border-t border-ink/10 pt-6 panel:border-white/10">
+        <p className="text-sm text-neutral panel:text-white/70">Por segurança, suas sessões foram encerradas. Entre de novo com o próximo código do aplicativo.</p>
         <ButtonLink href="/login" prefetch={false} variant="cta" className="w-full text-ink sm:w-auto">Já guardei, entrar de novo</ButtonLink>
       </div>
     </SecurityCard>

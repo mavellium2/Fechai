@@ -1,4 +1,6 @@
 # Provedores e modelos de IA — Consultas
 
 - `getLLMProvider()` resolve o provedor configurado. `getUsableChain()` resolve a cadeia disponível para fluxos que aplicam fallback.
+- `getUsageOverview()` devolve o uso por provedor e por dia (UTC). Os serviços cadastrados no painel somam juntos em `custom`.
+- `getDeepSeekBalance()` consulta o saldo do momento na DeepSeek, sem gravar. A API não informa gasto por dia. O endereço é fixo em `src/modules/ai/balance.ts` para a chave não ir a outro destino.
 - `AI_MODELS` fornece o catálogo. O assistente de relatório lê a mesma cadeia e registra tokens sem consumir a cota de mensagens do cliente.

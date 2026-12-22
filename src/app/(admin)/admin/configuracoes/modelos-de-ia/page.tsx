@@ -1,19 +1,23 @@
-﻿import { requireSuperadmin } from "@/lib/session";
+﻿import { Suspense } from "react";
+import { requireSuperadmin } from "@/lib/session";
 import { AI_MODELS, getActiveModel, getAiSettingMeta } from "@/modules/ai";
 import { activeEmbeddingModel } from "@/modules/ai/embeddings";
 import type { ProviderKey } from "@/modules/ai/types";
 import { getUsageOverview, PROVIDER_ENV_KEY } from "@/modules/ai/usage";
+import { isDeepSeek } from "@/modules/ai/balance";
 import { listCredentials } from "@/modules/ai/credentials";
 import { getCooldownMinutes, listChainForAdmin } from "@/modules/ai/chain";
 import { Alert } from "@/components/ui/alert";
-import { FilterTabs } from "@/components/ui/filter-tabs";
-import { PageHeader } from "@/components/ui/page-header";
+import { SectionTabs } from "../SectionTabs";
+import { SettingsSectionHeader } from "../SettingsSectionHeader";
 import { ModelPicker } from "./ModelPicker";
-import { ModelTest } from "./ModelTest";
 import { FallbackChain } from "./FallbackChain";
 import { CredentialsManager } from "./CredentialsManager";
 import { CooldownSetting } from "./CooldownSetting";
+import { DeepSeekBalance, DeepSeekBalanceLoading } from "./DeepSeekBalance";
 import { UsagePanel } from "./UsagePanel";
+
+export const metadata = { title: "Modelos de IA" };
 
 const ALL_PROVIDERS: ProviderKey[] = ["gemini", "openai", "grok", "groq", "custom"];
 
@@ -21,6 +25,7 @@ const TABS = [
   { key: "resposta", label: "Quem responde" },
   { key: "chaves", label: "Chaves" },
   { key: "uso", label: "Uso" },
+  { key: "catalogo", label: "Catálogo" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["key"];
@@ -31,11 +36,12 @@ type Tab = (typeof TABS)[number]["key"];
  * Era uma coluna com sete seções empilhadas — modelo ativo, teste, uso,
  * sequência, chaves, quarentena e catálogo — sem hierarquia entre elas, o que
  * deixava o principal ("quem atende meus leads agora?") no mesmo peso do
- * acessório. Agora são três abas, uma por pergunta:
+ * acessório. Agora são quatro abas, uma por pergunta:
  *
- * - **Quem responde** — a sequência, o teste e o que fazer quando falha.
+ * - **Quem responde** — quem atende agora, com teste, a ordem e a espera.
  * - **Chaves** — as credenciais dos provedores.
- * - **Uso** — consumo de tokens e o catálogo de modelos.
+ * - **Uso** — saldo da DeepSeek e consumo de tokens por dia e por provedor.
+ * - **Catálogo** — os modelos disponíveis e o padrão de quem não montou uma ordem.
  */
 export default async function AdminIaPage({
   searchParams,
@@ -106,63 +112,60 @@ export default async function AdminIaPage({
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader
-        eyebrow="admin"
-        title="Inteligência artificial"
-        description="Quem responde os leads de todos os tenants, e com qual chave."
+      <SettingsSectionHeader
+        title="Modelos de IA"
+        description="Escolha quem responde os leads de todas as contas e quem assume quando um modelo falha."
       />
 
-      <FilterTabs
-        accent="signal"
-        label="Seções do painel de IA"
-        options={TABS.map((t) => ({ key: t.key, label: t.label }))}
+      <SectionTabs
+        label="Seções de Modelos de IA"
+        tabs={TABS}
         active={tab}
-        href={(key) => (key === "resposta" ? "/admin/ia" : `/admin/ia?aba=${key}`)}
+        href={(key) => (key === "resposta" ? "/admin/configuracoes/modelos-de-ia" : `/admin/configuracoes/modelos-de-ia?aba=${key}`)}
       />
 
       {!firstKeyOk && (
         <Alert tone="warn">
-          O primeiro da sequência ({firstLabel}) está sem chave — o agente responde em modo
-          demonstração até que uma seja configurada.
+          {firstLabel}, o principal, está sem chave. O agente responde em modo demonstração até você
+          cadastrar uma em Chaves.
         </Alert>
       )}
 
       {tab === "resposta" && (
-        <>
-          {/* Duas colunas: a sequência é a configuração e ocupa o espaço; o
-              teste e a quarentena são o que se faz COM ela, e ficam ao lado
-              em vez de empurrar a sequência para fora da tela. */}
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <FallbackChain initial={chainRows} models={chainModels} credentials={credentials} />
-            <div className="space-y-6">
-              <ModelTest />
-              <CooldownSetting minutes={cooldownMinutes} />
-            </div>
-          </div>
-        </>
+        <div className="max-w-5xl space-y-8">
+          <FallbackChain initial={chainRows} models={chainModels} credentials={credentials} />
+          <CooldownSetting minutes={cooldownMinutes} />
+        </div>
       )}
 
-      {tab === "chaves" && <CredentialsManager credentials={credentials} />}
+      {tab === "chaves" && <CredentialsManager credentials={credentials} serverKeys={keyConfigured} />}
 
       {tab === "uso" && (
-        <div className="space-y-8">
-          <UsagePanel
-            providers={usage.providers}
-            historicalEstimateTokens={usage.historicalEstimateTokens}
-            keyConfigured={keyConfigured}
-          />
+        <UsagePanel
+          providers={usage.providers}
+          daily={usage.daily}
+          customLabel={[...new Set(credentials.filter((c) => c.provider === "custom").map((c) => c.label))].join(", ") || null}
+          balances={credentials.filter(isDeepSeek).map((c) => (
+            <Suspense key={c.id} fallback={<DeepSeekBalanceLoading label={c.label} />}>
+              <DeepSeekBalance credential={{ id: c.id, label: c.label }} />
+            </Suspense>
+          ))}
+          historicalEstimateTokens={usage.historicalEstimateTokens}
+          keyConfigured={keyConfigured}
+        />
+      )}
 
-          <section>
-            <h2 className="font-display text-lg font-semibold text-white">Catálogo de modelos</h2>
-            <p className="mb-4 mt-1 text-sm text-white/50">
-              O escolhido aqui é o padrão de quem ainda não montou uma sequência.
-              {embedding && ` Embeddings: ${embedding}.`}
-              {meta &&
-                ` Última troca em ${meta.updatedAt.toLocaleDateString("pt-BR")}${meta.updatedBy ? ` por ${meta.updatedBy}` : ""}.`}
-            </p>
-            <ModelPicker models={models} activeId={active.id} />
-          </section>
-        </div>
+      {tab === "catalogo" && (
+        <section aria-labelledby="catalogo-titulo">
+          <h3 id="catalogo-titulo" className="font-display text-lg font-semibold text-white">Modelos disponíveis</h3>
+          <p className="mb-4 mt-1 max-w-prose text-sm text-white/70">
+            O escolhido aqui responde só enquanto não houver uma ordem montada em Quem responde.
+            {embedding && ` Embeddings: ${embedding}.`}
+            {meta &&
+              ` Última troca em ${meta.updatedAt.toLocaleDateString("pt-BR")}${meta.updatedBy ? ` por ${meta.updatedBy}` : ""}.`}
+          </p>
+          <ModelPicker models={models} activeId={active.id} />
+        </section>
       )}
     </div>
   );

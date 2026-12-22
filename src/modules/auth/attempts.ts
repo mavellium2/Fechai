@@ -35,7 +35,7 @@ export type AttemptReason =
  * Grava em DUAS tabelas, de propósito. `LoginAttempt` é a trilha completa de
  * tentativas — inclui as falhas, tem volume alto e serve à pergunta de
  * segurança ("quem tentou entrar nessa conta na terça?"). `AuditLog` recebe o
- * mesmo evento porque a linha do tempo que o admin lê em /admin/logs precisa
+ * mesmo evento porque a linha do tempo que o admin lê em /admin/configuracoes/historico precisa
  * do login junto do resto: um log que mostra "trocou o plano" mas não mostra
  * "entrou" obriga a cruzar duas telas à mão para reconstruir o que aconteceu.
  *

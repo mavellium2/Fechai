@@ -2,7 +2,7 @@
 
 ## O que faz
 
-A trilha de auditoria da plataforma: **quem fez o quê, em qual conta, e como desfazer**. Alimenta a tela `/admin/logs`, onde o superadmin vê logins, o que os clientes alteraram, o que o próprio admin fez — e reverte uma alteração ou uma exclusão.
+A trilha de auditoria da plataforma: **quem fez o quê, em qual conta, e como desfazer**. Alimenta a tela `/admin/configuracoes/historico`, onde o superadmin vê logins, o que os clientes alteraram, o que o próprio admin fez — e reverte uma alteração ou uma exclusão.
 
 Duas ideias sustentam o módulo:
 

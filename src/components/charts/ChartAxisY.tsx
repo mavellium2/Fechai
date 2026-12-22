@@ -17,10 +17,10 @@ export function ChartAxisY({ max, formatValue = String }: { max: number; formatV
       {steps.map((v, i) => (
         <div
           key={i}
-          className="absolute inset-x-0 flex items-center"
+          className="absolute inset-x-0 flex -translate-y-1/2 items-center"
           style={{ top: `${(i / (steps.length - 1)) * 100}%` }}
         >
-          <span className="-translate-y-1/2 pr-2 font-mono text-[10px] tabular-nums text-neutral panel:text-white/40">
+          <span className="pr-2 font-mono text-[10px] tabular-nums text-neutral panel:text-white/40">
             {formatValue(v)}
           </span>
           <div className="h-px flex-1 bg-ink/8 panel:bg-white/10" />

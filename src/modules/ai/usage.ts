@@ -3,7 +3,7 @@ import { logProtectedFailure } from "@/lib/protected-log";
 import type { LlmUsage, ProviderKey } from "./types";
 
 /**
- * Consumo de tokens por provedor de IA, para /admin/ia.
+ * Consumo de tokens por provedor de IA, para /admin/configuracoes/modelos-de-ia.
  *
  * Três fontes bem diferentes, cada uma com sua honestidade:
  *
@@ -130,18 +130,18 @@ export type ProviderUsage = {
    * (o teto vem do header da última resposta, não de um valor fixo).
    */
   percentUsed: number | null;
-  /** Motivo de `percentUsed` ser `null`, pra UI decidir a mensagem certa. */
+  /** Motivo de `percentUsed` ser `null`, pra UI decidir a mensagem certa. Nulo = nada a dizer. */
   noQuotaReason: "not_supported" | "no_admin_key" | "no_recent_call" | null;
 };
 
-const NO_QUOTA_REASON: Record<ProviderKey, "not_supported" | "no_admin_key"> = {
+const NO_QUOTA_REASON: Record<ProviderKey, "not_supported" | "no_admin_key" | null> = {
   gemini: "not_supported",
   openai: "no_admin_key",
   grok: "no_admin_key",
   groq: "no_admin_key", // sobrescrito abaixo quando há snapshot de header
-  // Provedor cadastrado pelo admin: não há como saber a cota de um serviço
-  // arbitrário, e chutar seria pior que dizer que não sabemos.
-  custom: "no_admin_key",
+  // Provedor cadastrado pelo admin: serviço pago por saldo, sem cota a mostrar
+  // (o saldo da DeepSeek vem de `balance.ts`).
+  custom: null,
 };
 
 /**
@@ -158,28 +158,62 @@ export const PROVIDER_ENV_KEY: Record<ProviderKey, string> = {
   custom: "",
 };
 
-/** Uso dos 4 provedores, pra montar o painel de `/admin/ia`. */
+export type DailyUsage = {
+  /** Meia-noite UTC do dia, em ISO. */
+  day: string;
+  tokens: number;
+  requests: number;
+  /** Quem respondeu no dia, do maior para o menor. */
+  providers: { provider: string; tokens: number }[];
+};
+
+type UsageRow = { provider: string; day: Date; totalTokens: number; requests: number };
+
+/** Um item por dia da janela, do mais antigo a hoje; dia sem uso entra zerado. */
+export function dailyUsage(rows: UsageRow[], since: Date, days: number): DailyUsage[] {
+  return Array.from({ length: days }, (_, index) => {
+    const day = new Date(since.getTime() + index * 86_400_000);
+    const ofDay = rows.filter((row) => row.day.getTime() === day.getTime() && row.totalTokens > 0);
+    return {
+      day: day.toISOString(),
+      tokens: ofDay.reduce((sum, row) => sum + row.totalTokens, 0),
+      requests: ofDay.reduce((sum, row) => sum + row.requests, 0),
+      providers: ofDay
+        .map((row) => ({ provider: row.provider, tokens: row.totalTokens }))
+        .sort((a, b) => b.tokens - a.tokens),
+    };
+  });
+}
+
+/**
+ * Uso por provedor e por dia, pra montar o painel de
+ * `/admin/configuracoes/modelos-de-ia`. Os serviços cadastrados no painel somam
+ * juntos em "custom", que é como `recordUsage` os grava.
+ */
 export async function getUsageOverview(): Promise<{
   providers: ProviderUsage[];
+  daily: DailyUsage[];
   historicalEstimateTokens: number;
 }> {
   const today = startOfUtcDay(new Date());
   const since30d = new Date(today.getTime() - 29 * 86_400_000);
 
-  const [todayRows, last30dRows, historicalEstimateTokens] = await Promise.all([
-    prisma.aiUsageDaily.findMany({ where: { day: today } }),
+  const [last30dRows, historicalEstimateTokens] = await Promise.all([
     prisma.aiUsageDaily.findMany({ where: { day: { gte: since30d } } }),
     estimateHistoricalTokens(),
   ]);
 
-  const todayByProvider = new Map(todayRows.map((r) => [r.provider, r.totalTokens]));
+  const todayByProvider = new Map(
+    last30dRows.filter((r) => r.day.getTime() === today.getTime()).map((r) => [r.provider, r.totalTokens]),
+  );
   const last30dByProvider = new Map<string, number>();
   for (const r of last30dRows) {
     last30dByProvider.set(r.provider, (last30dByProvider.get(r.provider) ?? 0) + r.totalTokens);
   }
 
-  const providers: ProviderKey[] = ["gemini", "openai", "grok", "groq"];
+  const providers: ProviderKey[] = ["gemini", "openai", "grok", "groq", "custom"];
   return {
+    daily: dailyUsage(last30dRows, since30d, 30),
     providers: providers.map((provider) => {
       const snapshot = rateLimitCache.get(provider);
       const percentUsed =

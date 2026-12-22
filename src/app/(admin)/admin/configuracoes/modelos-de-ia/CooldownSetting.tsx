@@ -2,9 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { InfoHint } from "@/components/ui/info-hint";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { setAiCooldownMinutes } from "@/app/(admin)/ai-actions";
 
@@ -19,8 +17,8 @@ import { setAiCooldownMinutes } from "@/app/(admin)/ai-actions";
  * Zero desliga: toda mensagem tenta a sequência inteira desde o começo.
  */
 const OPTIONS = [
-  { value: "0", label: "Sem quarentena", badge: "tenta sempre" },
-  { value: "5", label: "5 minutos", badge: "free tier" },
+  { value: "0", label: "Não esperar", badge: "tenta sempre" },
+  { value: "5", label: "5 minutos", badge: "plano grátis" },
   { value: "15", label: "15 minutos" },
   { value: "60", label: "1 hora" },
   { value: "360", label: "6 horas" },
@@ -51,30 +49,28 @@ export function CooldownSetting({ minutes }: { minutes: number }) {
   }
 
   return (
-    <section>
-      <h2 className="font-display mb-1 flex items-center gap-1.5 text-lg font-semibold text-white">
-        Quarentena após falha
-        <InfoHint label="quarentena após falha">
-          Quando uma chave estoura a cota, ela fica de molho por este tempo e a próxima da sequência
-          assume — sem isso, cada mensagem pagaria a latência do mesmo erro antes de seguir. Escolha
-          pela janela do provedor: free tier costuma renovar por minuto; cota diária, só no dia
-          seguinte. Chave inválida não entra em quarentena, porque não melhora com o tempo.
-        </InfoHint>
-      </h2>
-
-      <div className="flex flex-wrap items-center gap-2">
+    <section aria-labelledby="espera-titulo" className="rounded-surface border border-white/10 bg-white/5 p-4 @2xl:p-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div className="min-w-[min(100%,18rem)] max-w-prose flex-1">
+          <h3 id="espera-titulo" className="font-display text-base font-semibold text-white">Espera quando a cota acaba</h3>
+          <p className="mt-1 text-sm leading-relaxed text-white/70">
+            A chave sem cota fica parada por este tempo e a reserva responde no lugar. Planos grátis costumam
+            renovar em minutos; cotas diárias, só no dia seguinte.
+          </p>
+        </div>
         <SelectMenu
-          label="Tempo de quarentena"
+          label="Tempo de espera"
           value={value}
           onChange={(v) => {
             setSaved(false);
             setValue(v);
           }}
-          className="w-56"
+          className="w-full @2xl:w-56"
           options={options}
         />
-        {dirty && (
-          <>
+      </div>
+      {dirty && (
+          <div className="mt-4 flex justify-end gap-2 border-t border-white/10 pt-4">
             <Button size="sm" onClick={save} loading={pending} loadingLabel="Salvando">
               Salvar
             </Button>
@@ -83,13 +79,13 @@ export function CooldownSetting({ minutes }: { minutes: number }) {
               variant="ghost"
               disabled={pending}
               onClick={() => setValue(String(minutes))}
+              className="order-first"
             >
-              Desfazer
+              Descartar
             </Button>
-          </>
-        )}
-        {saved && !dirty && <Badge tone="success">salvo</Badge>}
-      </div>
+          </div>
+      )}
+      <p role="status" className="mt-3 text-sm text-white/70 empty:hidden">{saved && !dirty ? "Tempo de espera salvo." : ""}</p>
 
       {error && (
         <Alert tone="danger" className="mt-3">

@@ -37,7 +37,7 @@ export default async function AdminMcpPage() {
         actions={
           <ButtonLink href="/admin/agentes" variant="outline" size="sm">
             <ArrowLeft size={14} aria-hidden />
-            Replicar agentes
+            Copiar agente
           </ButtonLink>
         }
       />

@@ -57,7 +57,7 @@ export function filtersToHref(next: LogFilterValues): string {
   if (next.conta) qs.set("conta", next.conta);
 
   const s = qs.toString();
-  return s ? `/admin/logs?${s}` : "/admin/logs";
+  return s ? `/admin/configuracoes/historico?${s}` : "/admin/configuracoes/historico";
 }
 
 /**

@@ -6,7 +6,7 @@
 - **ORM/DB:** Prisma 6 + PostgreSQL (pgvector) — ver [ADR-001](decisions/ADR-001-prisma-v6.md)
 - **Auth:** Auth.js v5 (NextAuth) — Credentials, sessão JWT (`role`/`tenantId` no token)
 - **Pagamento:** Stripe (Checkout + Webhooks, modo teste) — `price_data` inline ([ADR-002](decisions/ADR-002-stripe-inline-price.md))
-- **IA:** cadeia configurável de provedores via painel `/admin/ia` (Gemini, Grok, Groq, OpenAI e compatíveis)
+- **IA:** cadeia configurável de provedores via painel `/admin/configuracoes/modelos-de-ia` (Gemini, Grok, Groq, OpenAI e compatíveis)
 - **WhatsApp:** Evolution API via interface `WhatsAppProvider`
 - **Jobs:** BullMQ + Redis (worker de follow-up)
 - **RAG:** pgvector + embeddings OpenAI (`text-embedding-3-small`)

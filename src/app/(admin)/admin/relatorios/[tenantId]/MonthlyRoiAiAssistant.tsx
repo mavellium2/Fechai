@@ -75,7 +75,7 @@ export function MonthlyRoiAiAssistant({ open, onClose, tenantId, month, getDraft
   return <SidePanel open={open} onClose={onClose} title="Fazer com I.A" subtitle={`Relatório de ${month.split("-").reverse().join("/")}`} footer={
     <form onSubmit={(event) => { event.preventDefault(); void send(question); }} className="space-y-3">
       <Field label="Pergunte ou informe os dados da clínica" htmlFor="roi-ai-question"><Textarea {...fieldProps("roi-ai-question")} value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} rows={3} disabled={pending} placeholder="Ex.: custo do atendente R$ 2.500, carga de 160 h por mês. Preencha esses campos e me explique a economia." /></Field>
-      <div className="flex items-center justify-between gap-3"><p className="text-xs text-white/55">{provider ? `IA: ${provider}` : "Usa a IA configurada em Admin → IA."}</p><Button type="submit" size="sm" loading={pending} disabled={!question.trim()}><Send size={14} aria-hidden />Enviar</Button></div>
+      <div className="flex items-center justify-between gap-3"><p className="text-xs text-white/55">{provider ? `IA: ${provider}` : "Usa a IA configurada em Admin → Configurações → Modelos de IA."}</p><Button type="submit" size="sm" loading={pending} disabled={!question.trim()}><Send size={14} aria-hidden />Enviar</Button></div>
     </form>
   }>
     <div className="space-y-5">

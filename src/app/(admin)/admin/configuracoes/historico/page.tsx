@@ -4,8 +4,8 @@ import { listAuditLogs, AUDIT_PAGE_SIZE } from "@/modules/admin/audit-query";
 import { AUDIT_GROUPS, type AuditGroup } from "@/modules/audit/events";
 import { activeBlocksAmong, countActiveBlocks, listBlockedIps } from "@/modules/auth/ip-block";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterTabs } from "@/components/ui/filter-tabs";
-import { PageHeader } from "@/components/ui/page-header";
+import { SectionTabs } from "../SectionTabs";
+import { SettingsSectionHeader } from "../SettingsSectionHeader";
 import { LogsToolbar } from "./LogsToolbar";
 import { LogList } from "./LogList";
 import { BlockedList } from "./BlockedList";
@@ -24,7 +24,7 @@ import { normalizeDays, type LogFilterValues } from "./filter-url";
  * `Toolbar`): as duas telas do admin fazem a mesma tarefa sobre listas
  * diferentes, e quem usa uma usa a outra no mesmo dia.
  */
-export const metadata = { title: "Logs" };
+export const metadata = { title: "Histórico de atividades" };
 
 const TABS = [
   { key: "eventos", label: "Eventos" },
@@ -63,13 +63,16 @@ export default async function LogsPage({
 
     return (
       <div className="w-full space-y-6">
-        <Header activeCount={blocked.length} tab={tab} />
-        <FilterTabs
-          accent="signal"
+        <SettingsSectionHeader
+          title="Histórico de atividades"
+          description="Quem entrou, o que mudou e em qual conta. Abra um evento para ver os detalhes ou desfazer."
+          aside={`${blocked.length} ${blocked.length === 1 ? "bloqueio" : "bloqueios"}`}
+        />
+        <SectionTabs
           label="Alternar entre eventos e IPs bloqueados"
-          options={tabs}
+          tabs={tabs}
           active={tab}
-          href={(key) => (key === "eventos" ? "/admin/logs" : `/admin/logs?aba=${key}`)}
+          href={(key) => (key === "eventos" ? "/admin/configuracoes/historico" : `/admin/configuracoes/historico?aba=${key}`)}
         />
 
         {blocked.length === 0 ? (
@@ -77,7 +80,7 @@ export default async function LogsPage({
             <EmptyState
               icon={ShieldBan}
               title="Nenhum IP bloqueado"
-              description="Na aba Eventos, um endereço que insiste em entrar pode ser bloqueado direto na linha do log — o botão aparece nos eventos de acesso."
+              description="Na aba Eventos, um endereço que insiste em entrar pode ser bloqueado direto na linha da falha ou nos detalhes do acesso."
             />
           </div>
         ) : (
@@ -143,27 +146,19 @@ export default async function LogsPage({
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader
-        eyebrow="admin"
-        title="Logs"
-        description="Entradas na plataforma e alterações feitas pelas contas. Desfaça eventos elegíveis ao abrir os detalhes."
-        actions={
-          <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
-            {/* Com filtro ativo o número é do recorte, não do total. E cheio até
-                o teto da página, o "+" avisa que há mais além do corte. */}
-            {rows.length}
-            {atLimit ? "+" : ""}{" "}
-            {filtering || filters.q ? "no filtro" : `evento${rows.length === 1 ? "" : "s"}`}
-          </span>
-        }
+      <SettingsSectionHeader
+        title="Histórico de atividades"
+        description="Quem entrou, o que mudou e em qual conta. Abra um evento para ver os detalhes ou desfazer."
+        // Com filtro ativo o número é do recorte, não do total. E cheio até
+        // o teto da página, o "+" avisa que há mais além do corte.
+        aside={`${rows.length}${atLimit ? "+" : ""} ${filtering || filters.q ? "no filtro" : `evento${rows.length === 1 ? "" : "s"}`}`}
       />
 
-      <FilterTabs
-        accent="signal"
+      <SectionTabs
         label="Alternar entre eventos e IPs bloqueados"
-        options={tabs}
+        tabs={tabs}
         active={tab}
-        href={(key) => (key === "eventos" ? "/admin/logs" : `/admin/logs?aba=${key}`)}
+        href={(key) => (key === "eventos" ? "/admin/configuracoes/historico" : `/admin/configuracoes/historico?aba=${key}`)}
       />
 
       <LogsToolbar filters={filters} />
@@ -197,24 +192,6 @@ export default async function LogsPage({
         />
       )}
     </div>
-  );
-}
-
-/** O cabeçalho da aba de bloqueados — a de eventos tem a contagem do recorte. */
-function Header({ activeCount, tab }: { activeCount: number; tab: string }) {
-  return (
-    <PageHeader
-      eyebrow="admin"
-      title="Logs"
-      description="Entradas na plataforma e alterações feitas pelas contas. Alterações e exclusões podem ser desfeitas."
-      actions={
-        tab === "bloqueados" ? (
-          <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
-            {activeCount} {activeCount === 1 ? "bloqueio" : "bloqueios"}
-          </span>
-        ) : undefined
-      }
-    />
   );
 }
 

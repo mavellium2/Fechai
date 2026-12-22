@@ -15,7 +15,7 @@ O cliente configura o agente conversando; a ficha se preenche ao lado. Spec: [SD
 | `agent-config.ts` · `apply.ts` | Transformam a ficha na configuração do agente principal. |
 | `test-*.ts` | Conversa de teste e correções. |
 | `activation*.ts` | WhatsApp, ativação e pedido de ajuda. |
-| `prompt.ts` · `llm.ts` | Instruções da IA e a cadeia de modelos de `/admin/ia`. |
+| `prompt.ts` · `llm.ts` | Instruções da IA e a cadeia de modelos de `/admin/configuracoes/modelos-de-ia`. |
 
 ## Regras que não podem quebrar
 - A IA nunca escreve no banco: pede por função, e o servidor valida.

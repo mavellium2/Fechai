@@ -17,13 +17,13 @@
 ## Contratos expostos
 
 ```ts
-getLLMProvider(): Promise<LLMProvider>        // modelo ativo, definido em /admin/ia
+getLLMProvider(): Promise<LLMProvider>        // modelo ativo, definido em /admin/configuracoes/modelos-de-ia
 setActiveModelId(id, updatedBy?): Promise<AiModelInfo>
 embedTexts(texts): Promise<number[][] | null> // null = nenhum provedor configurado
 isAiError(e): e is AiError
 ```
 
-Consumidores: `agent-engine/orchestrator` (turno do agente), `knowledge-base` (via ponte em `knowledge-base/embeddings.ts`), `app/(admin)/admin/ia`, `lib/health`.
+Consumidores: `agent-engine/orchestrator` (turno do agente), `knowledge-base` (via ponte em `knowledge-base/embeddings.ts`), `app/(admin)/admin/configuracoes/modelos-de-ia`, `lib/health`.
 O assistente de ROI (`modules/reports/monthly-ai-service.ts`) também usa
 `getUsableChain()` + `resolveSecret()` + `createProvider()`, respeitando
 provedores personalizados e fallback. Registra tokens por provedor, sem

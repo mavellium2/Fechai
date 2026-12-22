@@ -1,5 +1,9 @@
 # Autenticação — Histórico
 
+## 2026-12-22 — Verificação do superadmin em Configurações
+
+A verificação do superadmin passou a abrir dentro do painel, em [Configurações](../../administracao/configuracoes/_index.md). Os componentes acompanham o tema claro ou escuro.
+
 ## 2026-12-22 — Verificação em duas etapas opcional
 
 Qualquer pessoa pode ativar e desativar a verificação, inclusive o superadmin, que antes era obrigado. Sem ela, o superadmin entra no painel administrativo e baixa os dados de clientes só com o primeiro fator. Quem ativou continua precisando do código. A exigência do Dono para a equipe foi mantida.

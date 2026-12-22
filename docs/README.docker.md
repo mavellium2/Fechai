@@ -82,7 +82,7 @@ Edite o `.env` e preencha, no mínimo:
 - `NEXTAUTH_SECRET` / `AUTH_SECRET` — gere com `openssl rand -base64 32`
 - `NEXTAUTH_URL` — `https://fechai.januscms.com.br` (sem barra final)
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-- `GEMINI_API_KEY` (ou `OPENAI_API_KEY`, dependendo do provedor ativo em `/admin/ia`)
+- `GEMINI_API_KEY` (ou `OPENAI_API_KEY`, dependendo do provedor ativo em `/admin/configuracoes/modelos-de-ia`)
 - `EVOLUTION_API_URL` / `EVOLUTION_API_KEY` — o primeiro é usado no dev local (`http://localhost:8080`);
   em produção o compose sobrescreve para `http://evolution:8080` (rede interna). O segundo é o token
   do gateway (`AUTHENTICATION_API_KEY`). Se quiser, ajuste `EVOLUTION_DB_USER`/`EVOLUTION_DB_PASSWORD`/

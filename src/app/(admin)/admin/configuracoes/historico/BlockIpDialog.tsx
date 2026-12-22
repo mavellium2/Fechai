@@ -122,7 +122,7 @@ export function BlockIpDialog({
           </dl>
 
           {summary.lastEmail && (
-            <p className="mt-3 truncate border-t border-white/10 pt-3 text-sm text-white/65">
+            <p className="mt-3 wrap-anywhere border-t border-white/10 pt-3 text-sm text-white/65">
               Último e-mail tentado:{" "}
               <span className="font-mono text-micro text-white/80">{summary.lastEmail}</span>
             </p>

@@ -250,7 +250,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
     recess: turn.recess,
     tenantId, conversationId, leadId, incomingMessageId, agentId: agent.id, dryRun: input.dryRunScheduling, campaign: leadCampaign,
   };
-  // A cadeia de fallback vem do painel (/admin/ia): o admin monta a ordem e
+  // A cadeia de fallback vem do painel (/admin/configuracoes/modelos-de-ia): o admin monta a ordem e
   // aponta cada degrau para uma credencial. Sem nada cadastrado, cai no padrão
   // do código (modelo ativo → Grok → Groq). Resolvida UMA vez por turno, já
   // sem os degraus em quarentena.

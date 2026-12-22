@@ -179,7 +179,7 @@ export async function countActiveBlocks(): Promise<number> {
 }
 
 /**
- * Os IPs bloqueados dentre uma lista — usado pela tela de logs para marcar as
+ * Os IPs bloqueados dentre uma lista — usado pelo Histórico de atividades para marcar as
  * linhas de acesso.
  *
  * Uma consulta só para a página inteira, em vez de uma por linha: a lista tem

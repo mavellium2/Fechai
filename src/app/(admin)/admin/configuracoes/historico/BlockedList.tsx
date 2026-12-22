@@ -67,21 +67,21 @@ export function BlockedList({ rows }: { rows: BlockedRow[] }) {
                 />
 
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[min(100%,18rem)] flex-1">
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm text-white">{row.ip}</span>
                       {row.expired ? (
-                        <Badge tone="neutral">expirou</Badge>
+                        <Badge tone="neutral">Expirou</Badge>
                       ) : row.expiresAt ? (
-                        <Badge tone="warn">até {formatWhen(row.expiresAt)}</Badge>
+                        <Badge tone="warn">Até {formatWhen(row.expiresAt)}</Badge>
                       ) : (
-                        <Badge tone="danger">permanente</Badge>
+                        <Badge tone="danger">Permanente</Badge>
                       )}
                     </p>
 
-                    <p className="mt-1 text-sm leading-relaxed text-white/75">{row.reason}</p>
+                    <p className="mt-1 text-sm leading-relaxed wrap-anywhere text-white/75">{row.reason}</p>
 
-                    <p className="mt-1 truncate font-mono text-micro uppercase tracking-wide text-white/45">
+                    <p className="mt-1 wrap-anywhere text-sm text-white/60">
                       {formatWhen(row.createdAt)}
                       {row.blockedByEmail ? ` · por ${row.blockedByEmail}` : ""}
                       {row.attemptsAtBlock > 0 ? ` · ${row.attemptsAtBlock} tentativas` : ""}
@@ -89,7 +89,7 @@ export function BlockedList({ rows }: { rows: BlockedRow[] }) {
                     </p>
 
                     {message && (
-                      <p role="alert" className="mt-1.5 font-mono text-micro text-danger">
+                      <p role="alert" className="mt-1.5 text-sm text-danger">
                         {message}
                       </p>
                     )}

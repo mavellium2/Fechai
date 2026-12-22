@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 import { readSecurityProfile, securityActor } from "./access";
@@ -15,12 +16,12 @@ export default async function SecurityPage() {
   const actor = await securityActor("page");
   const profile = await readSecurityProfile(actor);
   const superadmin = profile.role === "SUPERADMIN";
-  const manageOrganization = !actor.enrollment && !superadmin && hasPermission(profile, "conta:gerenciar");
+  // Já dentro da plataforma, o superadmin cuida disso nas Configurações do painel.
+  if (superadmin && !actor.enrollment) redirect("/admin/configuracoes/seguranca");
+  const manageOrganization = !actor.enrollment && hasPermission(profile, "conta:gerenciar");
   const back = actor.enrollment
     ? { href: "/login", label: "Voltar ao login" }
-    : superadmin
-      ? { href: "/admin/clientes", label: "Voltar à administração" }
-      : { href: "/configuracoes?secao=seguranca", label: "Voltar às configurações" };
+    : { href: "/configuracoes?secao=seguranca", label: "Voltar às configurações" };
 
   return (
     <main className="min-h-screen bg-paper px-4 py-8 sm:px-6 sm:py-12">
