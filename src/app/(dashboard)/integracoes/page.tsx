@@ -115,14 +115,14 @@ export default async function IntegracoesPage({
     detail: status.detail, actionable: status.actionable,
   });
   const items: DirectoryItem[] = [
-    item("qr", "WhatsApp por QR code", "Conecte o número lendo um código no celular.", "Mensagens", INTEGRATION_ROUTES.whatsapp, <BrandIcon brand="whatsapp" />, cards.qr),
-    ...(metaEnabled ? [item("meta", "WhatsApp API oficial da Meta", "Número oficial para conversas e Disparos.", "Mensagens", INTEGRATION_ROUTES.whatsapp, <BrandIcon brand="meta" />, cards.meta)] : []),
-    item("widget", "Botão no site", "Um código para colar no site e atender nele.", "Mensagens", INTEGRATION_ROUTES.widget, <Globe size={20} className="text-iris" />, cards.widget),
-    item("instagram", "Instagram Direct", "Responder mensagens do Direct com o mesmo agente.", "Mensagens", INTEGRATION_ROUTES.instagram, <BrandIcon brand="instagram" />, cards.instagram),
-    item("google", "Google Agenda", "Espelha os horários marcados na agenda do Google.", "Agenda", INTEGRATION_ROUTES.googleAgenda, <BrandIcon brand="googleCalendar" />, cards.google),
-    item("apple", "Calendário da Apple", "Envia horários ao iPhone e lê o que já está ocupado.", "Agenda", INTEGRATION_ROUTES.apple, <BrandIcon brand="apple" />, cards.apple),
-    item("clinicorp", "Clinicorp", "Envia horários à sua agenda e consulta os ocupados.", "Agenda", INTEGRATION_ROUTES.clinicorp, <Stethoscope size={20} className={ICON} />, cards.clinicorp),
-    item("bitrix24", "Bitrix24", "Envia leads e agendamentos ao CRM do seu portal.", "Sistemas", INTEGRATION_ROUTES.bitrix24, <Building2 size={20} className={ICON} />, cards.bitrix24),
+    item("qr", "WhatsApp por QR code", "Conecte o número lendo um código no celular.", "canais", INTEGRATION_ROUTES.whatsapp, <BrandIcon brand="whatsapp" />, cards.qr),
+    ...(metaEnabled ? [item("meta", "WhatsApp API oficial da Meta", "Número oficial para conversas e Disparos.", "canais", INTEGRATION_ROUTES.whatsapp, <BrandIcon brand="meta" />, cards.meta)] : []),
+    item("widget", "Botão no site", "Um código para colar no site e atender nele.", "canais", INTEGRATION_ROUTES.widget, <Globe size={20} className="text-iris" />, cards.widget),
+    item("instagram", "Instagram Direct", "Responder mensagens do Direct com o mesmo agente.", "canais", INTEGRATION_ROUTES.instagram, <BrandIcon brand="instagram" />, cards.instagram),
+    item("google", "Google Agenda", "Espelha os horários marcados na agenda do Google.", "agendas", INTEGRATION_ROUTES.googleAgenda, <BrandIcon brand="googleCalendar" />, cards.google),
+    item("apple", "Calendário da Apple", "Envia horários ao iPhone e lê o que já está ocupado.", "agendas", INTEGRATION_ROUTES.apple, <BrandIcon brand="apple" />, cards.apple),
+    item("clinicorp", "Clinicorp", "Envia horários à sua agenda e consulta os ocupados.", "agendas", INTEGRATION_ROUTES.clinicorp, <Stethoscope size={20} className={ICON} />, cards.clinicorp),
+    item("bitrix24", "Bitrix24", "Envia leads e agendamentos ao CRM do seu portal.", "crm", INTEGRATION_ROUTES.bitrix24, <Building2 size={20} className={ICON} />, cards.bitrix24),
   ];
 
   return (

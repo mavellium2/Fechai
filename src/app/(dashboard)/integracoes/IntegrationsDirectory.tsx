@@ -11,7 +11,7 @@ export type DirectoryItem = {
   id: string;
   name: string;
   description: string;
-  category: "Mensagens" | "Agenda" | "Sistemas";
+  category: Category;
   href: string;
   icon: ReactNode;
   state: IntegrationState | null;
@@ -20,21 +20,31 @@ export type DirectoryItem = {
   actionable: boolean;
 };
 
-const CATEGORIES = ["Todas", "Conectadas", "Mensagens", "Agenda", "Sistemas"] as const;
-type Filter = (typeof CATEGORIES)[number];
+export const CATEGORY_LABELS = {
+  canais: { label: "Canais", title: "Canais de atendimento", hint: "Onde seus clientes falam com o agente." },
+  agendas: { label: "Agendas", title: "Agendas", hint: "Onde os horários marcados são gravados e conferidos." },
+  crm: { label: "CRM", title: "CRM e gestão", hint: "Sistemas que recebem os leads e agendamentos." },
+} as const;
+export type Category = keyof typeof CATEGORY_LABELS;
+const ORDER: Category[] = ["canais", "agendas", "crm"];
+const FILTERS = ["todas", "conectadas", ...ORDER] as const;
+type Filter = (typeof FILTERS)[number];
+const FILTER_LABEL = (f: Filter) => (f === "todas" ? "Todas" : f === "conectadas" ? "Conectadas" : CATEGORY_LABELS[f].label);
+/** Atenção primeiro, depois conectadas, depois o resto. */
+const RANK: Record<string, number> = { attention: 0, connected: 1, disconnected: 2, disabled: 3 };
 
 /** Diretório de integrações: busca, filtros e uma grade uniforme de cartões clicáveis. */
 export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("Todas");
+  const [filter, setFilter] = useState<Filter>("todas");
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
     return items.filter((item) => {
-      if (filter === "Conectadas" && item.state !== "connected" && item.state !== "attention") return false;
-      if ((filter === "Mensagens" || filter === "Agenda" || filter === "Sistemas") && item.category !== filter) return false;
-      return !term || `${item.name} ${item.description}`.toLowerCase().includes(term);
-    });
+      if (filter === "conectadas" && item.state !== "connected" && item.state !== "attention") return false;
+      if (filter !== "todas" && filter !== "conectadas" && item.category !== filter) return false;
+      return !term || `${item.name} ${item.description} ${CATEGORY_LABELS[item.category].title}`.toLowerCase().includes(term);
+    }).sort((a, b) => (RANK[a.state ?? "disabled"] ?? 3) - (RANK[b.state ?? "disabled"] ?? 3));
   }, [items, query, filter]);
 
   const connected = items.filter((i) => i.state === "connected" || i.state === "attention").length;
@@ -54,7 +64,7 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
           />
         </div>
         <div role="group" aria-label="Filtrar por categoria" className="flex flex-wrap gap-2">
-          {CATEGORIES.map((name) => (
+          {FILTERS.map((name) => (
             <button
               key={name}
               type="button"
@@ -67,8 +77,8 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
                   : "border-white/15 text-white/65 hover:border-white/30 hover:text-white",
               )}
             >
-              {name}
-              {name === "Conectadas" && connected > 0 && <span className="ml-1.5 text-white/50">{connected}</span>}
+              {FILTER_LABEL(name)}
+              {name === "conectadas" && connected > 0 && <span className="ml-1.5 text-white/50">{connected}</span>}
             </button>
           ))}
         </div>
@@ -78,12 +88,35 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
         <p className="rounded-card border border-white/10 px-5 py-10 text-center text-sm text-white/60">
           Nenhuma integração encontrada{query ? ` para “${query.trim()}”` : ""}.
         </p>
+      ) : filter === "conectadas" || query.trim() ? (
+        <Grid items={visible} />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((item) => <li key={item.id}><DirectoryCard item={item} /></li>)}
-        </ul>
+        <div className="space-y-8">
+          {ORDER.map((category) => {
+            const group = visible.filter((item) => item.category === category);
+            if (group.length === 0) return null;
+            const { title, hint } = CATEGORY_LABELS[category];
+            return (
+              <section key={category} id={category === "agendas" ? "agenda" : undefined} aria-labelledby={`grupo-${category}`} className="scroll-mt-6 space-y-3">
+                <div>
+                  <h2 id={`grupo-${category}`} className="font-display text-lg font-semibold text-white">{title}</h2>
+                  <p className="text-xs text-white/55">{hint}</p>
+                </div>
+                <Grid items={group} />
+              </section>
+            );
+          })}
+        </div>
       )}
     </div>
+  );
+}
+
+function Grid({ items }: { items: DirectoryItem[] }) {
+  return (
+    <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {items.map((item) => <li key={item.id}><DirectoryCard item={item} /></li>)}
+    </ul>
   );
 }
 
