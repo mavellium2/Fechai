@@ -87,17 +87,13 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
 
       {evolutionEnabled && evolutionConfigured && (
         <Card id="whatsapp-qr" aria-label={`Números por QR code${unitSuffix}`} className="scroll-mt-6 p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div>
-              <h2 className="font-display text-base font-semibold text-white">
-                {numbers.length > 1 ? `${numbers.length} números` : "Número"} por QR code
-              </h2>
-              <p className="text-sm text-white/70">
-                <span className="font-mono tabular-nums text-white">{data.inboundLast7}</span>{" "}
-                {data.inboundLast7 === 1 ? "mensagem recebida" : "mensagens recebidas"} nos últimos 7 dias
-                {numbers.length > 0 && " · o mesmo agente responde por todos"}
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
+            <h2 className="font-display text-base font-semibold text-white">
+              {numbers.length > 1 ? `${numbers.length} números` : "Número"} por QR code
+              <span className="ml-3 text-sm font-normal text-white/60">
+                <span className="font-mono tabular-nums text-white/80">{data.inboundLast7}</span> msgs em 7 dias
+              </span>
+            </h2>
             {evolutionConnected && <AddWhatsappNumber unitId={unitId} />}
           </div>
           <ul className="divide-y divide-white/10 border-t border-white/10">
@@ -106,7 +102,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
               const status = row?.status ?? "disconnected";
               const connected = status === "connected";
               return (
-                <li key={slot} className="px-5 py-4">
+                <li key={slot} className="px-5 py-3">
                   {/* key: quando o status muda, o componente remonta no estado novo
                       (o status é estado local dele e não se atualizaria sozinho). */}
                   <WhatsappConnect
