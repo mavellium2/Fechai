@@ -191,18 +191,18 @@ export function WhatsappConnect(props: Props) {
     <>
       {view === "connected" && compact ? (
         <div className={`${NUMBER_ROW_GRID} items-center gap-x-4 gap-y-1`}>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2">
             <p className="text-sm font-semibold text-white">{phone ? phoneLabel(phone) : "Seu número"}</p>
             {heading}
           </div>
-          <p className="text-sm text-white/70">
+          <p className="text-center text-sm text-white/70">
             <span className="md:hidden">Conectado em </span>
             {connectedSince ?? "—"}
           </p>
-          <div>
+          <div className="flex justify-center">
             {agentOn ? <StatusDot tone="success">Conectado</StatusDot> : <StatusDot tone="warn">Agente pausado</StatusDot>}
           </div>
-          <div className="flex items-center gap-1 md:justify-end">
+          <div className="flex items-center justify-center gap-1">
             <Button
               size="icon"
               variant="ghost"
