@@ -8,6 +8,7 @@ export const INTEGRATION_ROUTES = {
   catalogAgenda: "/integracoes#agenda",
   whatsapp: "/integracoes/whatsapp",
   widget: "/integracoes/widget",
+  instagram: "/integracoes/instagram",
   googleAgenda: "/integracoes/google-agenda",
   apple: "/integracoes/apple",
   clinicorp: "/integracoes/clinicorp",

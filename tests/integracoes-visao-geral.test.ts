@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOverview, type OverviewFacts } from "@/modules/integrations/overview";
+import { buildOverview, daysUntil, type OverviewFacts } from "@/modules/integrations/overview";
 import { INTEGRATION_ROUTES, legacyRedirect } from "@/modules/integrations/routes";
 
 const base: OverviewFacts = {
@@ -11,6 +11,7 @@ const base: OverviewFacts = {
   google: { featureEnabled: false, serverConfigured: true, connected: false },
   apple: { featureEnabled: false, serverConfigured: true, connected: false, hasError: false },
   clinicorp: { featureEnabled: false, serverConfigured: true, connected: false, hasError: false },
+  instagram: { serverConfigured: true, status: null, expiresInDays: null },
   bitrix: null,
 };
 const facts = (over: Partial<OverviewFacts>): OverviewFacts => ({ ...base, ...over });
@@ -92,5 +93,57 @@ describe("legacyRedirect", () => {
     expect(legacyRedirect({ aba: "crm" })).toBe("/integracoes/bitrix24");
     expect(legacyRedirect({})).toBeNull();
     expect(legacyRedirect({ aba: "lixo" })).toBeNull();
+  });
+});
+
+describe("buildOverview — Instagram Direct", () => {
+  const ig = (over: Partial<OverviewFacts["instagram"]>) =>
+    buildOverview(facts({ instagram: { ...base.instagram, ...over } }));
+
+  it("nunca conectou: desconectado, com botão, sem alerta", () => {
+    const o = ig({});
+    expect(o.cards.instagram).toMatchObject({ state: "disconnected", actionable: true });
+    expect(o.alerts).toEqual([]);
+  });
+
+  it("servidor sem configuração: indisponível e sem botão", () => {
+    expect(ig({ serverConfigured: false }).cards.instagram).toMatchObject({
+      state: "disabled",
+      detail: "Indisponível nesta instalação",
+      actionable: false,
+    });
+  });
+
+  it("conectado com acesso longe de vencer: sem alerta", () => {
+    const o = ig({ status: "connected", expiresInDays: 40 });
+    expect(o.cards.instagram.state).toBe("connected");
+    expect(o.alerts).toEqual([]);
+  });
+
+  it("acesso vence em até 10 dias: atenção e alerta para a tela do Instagram", () => {
+    const o = ig({ status: "connected", expiresInDays: 10 });
+    expect(o.cards.instagram).toMatchObject({ state: "attention", detail: "O acesso vence em 10 dias" });
+    expect(o.alerts).toEqual([expect.objectContaining({ id: "instagram", href: INTEGRATION_ROUTES.instagram })]);
+    expect(ig({ status: "connected", expiresInDays: 1 }).cards.instagram.detail).toBe("O acesso vence em 1 dia");
+    expect(ig({ status: "connected", expiresInDays: 0 }).cards.instagram.detail).toBe("O acesso venceu — reconecte");
+  });
+
+  it("status error: atenção e alerta, mesmo sem data", () => {
+    const o = ig({ status: "error" });
+    expect(o.cards.instagram.state).toBe("attention");
+    expect(o.alerts).toHaveLength(1);
+  });
+
+  it("desconectado depois de ter conectado volta a ser desconectado", () => {
+    expect(ig({ status: "disconnected" }).cards.instagram.state).toBe("disconnected");
+  });
+});
+
+describe("daysUntil", () => {
+  const now = new Date("2026-12-22T12:00:00Z");
+  it("arredonda para cima e aceita vencido", () => {
+    expect(daysUntil(null, now)).toBeNull();
+    expect(daysUntil(new Date("2026-12-23T00:00:00Z"), now)).toBe(1);
+    expect(daysUntil(new Date("2026-12-22T11:00:00Z"), now)).toBeLessThanOrEqual(0);
   });
 });

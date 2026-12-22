@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Badge, StatusDot } from "@/components/ui/badge";
+import { StatusDot } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { CardStatus, IntegrationState } from "@/modules/integrations/overview";
@@ -30,20 +30,22 @@ export function CatalogCard({
   icon,
   href,
   status,
-  soon,
 }: {
   name: string;
   description: string;
   icon: ReactNode;
   href?: string;
   status?: CardStatus;
-  /** Integração que ainda não existe: sem estado e sem botão. */
-  soon?: boolean;
 }) {
-  const view = status ? STATE_VIEW[status.state] : null;
+  const base = status ? STATE_VIEW[status.state] : null;
+  // Falta configuração do servidor: "Indisponível" diz mais que "Desativado".
+  const view =
+    base && status?.state === "disabled" && !status.actionable && status.detail?.startsWith("Indisponível")
+      ? { ...base, label: "Indisponível" }
+      : base;
   const label = status ? actionLabel(status) : null;
   return (
-    <Card className={soon ? "flex flex-col gap-4 p-5 opacity-70" : "flex flex-col gap-4 p-5"}>
+    <Card className="flex flex-col gap-4 p-5">
       <div className="flex items-start gap-3">
         <span aria-hidden className="mt-0.5 shrink-0">
           {icon}
@@ -55,15 +57,11 @@ export function CatalogCard({
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          {soon ? (
-            <Badge>em breve</Badge>
-          ) : (
-            view && (
-              <>
-                <StatusDot tone={view.tone}>{view.label}</StatusDot>
-                {status?.detail && <p className="mt-1 text-xs text-white/50">{status.detail}</p>}
-              </>
-            )
+          {view && (
+            <>
+              <StatusDot tone={view.tone}>{view.label}</StatusDot>
+              {status?.detail && <p className="mt-1 text-xs text-white/50">{status.detail}</p>}
+            </>
           )}
         </div>
         {href && label && (
