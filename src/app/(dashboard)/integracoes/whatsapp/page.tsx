@@ -6,7 +6,6 @@ import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
 import { loadWhatsappPageData } from "@/modules/integrations/whatsapp-page-data";
 import { Alert } from "@/components/ui/alert";
 import { StatusDot } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { WhatsappConnect } from "../WhatsappConnect";
@@ -87,47 +86,59 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       )}
 
       {evolutionEnabled && evolutionConfigured && (
-        <div id="whatsapp-qr" className="scroll-mt-6 space-y-4">
-          {(numbers.length ? numbers : [null]).map((row) => {
-            const slot = row?.slot ?? 0;
-            const status = row?.status ?? "disconnected";
-            const connected = status === "connected";
-            return (
-              <Card key={slot} aria-label={`Número por QR code${unitSuffix}`} className="space-y-3 p-5 md:p-8">
-                {(numbers.length > 1 || row?.label) && (
-                  <WhatsappNumberLabel unitId={unitId} slot={slot} initial={row?.label ?? null} />
-                )}
-                {/* key={status}: quando desconecta, o componente remonta no estado
-                    novo (o status é estado local dele e não se atualizaria sozinho). */}
-                <WhatsappConnect
-                  unitId={unitId}
-                  slot={slot}
-                  key={`${slot}-${status}`}
-                  layout="channel"
-                  initialStatus={status}
-                  configured={evolutionConfigured}
-                  autoStart={autoStartQr}
-                  inboundLast7={data.inboundLast7}
-                  phone={row?.qrPhone ?? null}
-                  connectedSince={connected && row?.updatedAt ? dateLabel(row.updatedAt) : undefined}
-                />
-              </Card>
-            );
-          })}
-        </div>
-      )}
-
-      {evolutionEnabled && evolutionConfigured && evolutionConnected && (
-        <Card className="space-y-3 p-5">
-          <h2 className="font-display text-base font-semibold text-white">Atender por mais de um número</h2>
-          <p className="text-sm text-white/75">
-            Conecte quantos números o plano permitir, cada um com o seu código QR. O mesmo agente responde por todos, e
-            a conversa sai pelo número em que o cliente escreveu.
-          </p>
-          <div className="flex flex-wrap items-start gap-2">
-            <AddWhatsappNumber unitId={unitId} />
-            {data.metaEnabled && <ButtonLink href="/integracoes/whatsapp-oficial" variant="outline" size="sm">Conectar a API oficial</ButtonLink>}
+        <Card id="whatsapp-qr" aria-label={`Números por QR code${unitSuffix}`} className="scroll-mt-6 p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <h2 className="font-display text-base font-semibold text-white">
+                {numbers.length > 1 ? `${numbers.length} números` : "Número"} por QR code
+              </h2>
+              <p className="text-sm text-white/70">
+                <span className="font-mono tabular-nums text-white">{data.inboundLast7}</span>{" "}
+                {data.inboundLast7 === 1 ? "mensagem recebida" : "mensagens recebidas"} nos últimos 7 dias
+                {numbers.length > 0 && " · o mesmo agente responde por todos"}
+              </p>
+            </div>
+            {evolutionConnected && <AddWhatsappNumber unitId={unitId} />}
           </div>
+          <ul className="divide-y divide-white/10 border-t border-white/10">
+            {(numbers.length ? numbers : [null]).map((row) => {
+              const slot = row?.slot ?? 0;
+              const status = row?.status ?? "disconnected";
+              const connected = status === "connected";
+              return (
+                <li key={slot} className="px-5 py-4">
+                  {/* key: quando o status muda, o componente remonta no estado novo
+                      (o status é estado local dele e não se atualizaria sozinho). */}
+                  <WhatsappConnect
+                    unitId={unitId}
+                    slot={slot}
+                    key={`${slot}-${status}`}
+                    layout="channel"
+                    compact
+                    heading={
+                      <WhatsappNumberLabel
+                        unitId={unitId}
+                        slot={slot}
+                        initial={row?.label ?? null}
+                        placeholder={slot === 0 ? "Número principal" : `Número ${slot + 1}`}
+                      />
+                    }
+                    initialStatus={status}
+                    configured={evolutionConfigured}
+                    autoStart={autoStartQr}
+                    phone={row?.qrPhone ?? null}
+                    connectedSince={connected && row?.updatedAt ? dateLabel(row.updatedAt) : undefined}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          {evolutionConnected && data.metaEnabled && (
+            <p className="border-t border-white/10 px-5 py-3 text-sm text-white/70">
+              Quer um número da API oficial da Meta também?{" "}
+              <a href="/integracoes/whatsapp-oficial" className="text-white underline underline-offset-2">Conectar a API oficial</a>
+            </p>
+          )}
         </Card>
       )}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { QrCode } from "lucide-react";
@@ -72,6 +73,10 @@ type CommonProps = {
   unitId?: string;
   /** Posição do número na unidade (o QR aceita vários); sem ela, o primeiro. */
   slot?: number;
+  /** Lista de vários números: o número conectado vira uma linha só, com ações pequenas. */
+  compact?: boolean;
+  /** Nome do número (campo editável), no lugar do telefone, na linha compacta. */
+  heading?: React.ReactNode;
 };
 
 /**
@@ -99,7 +104,7 @@ type Props = CommonProps &
  * — e por isso é gerado sozinho, sem exigir um clique antes.
  */
 export function WhatsappConnect(props: Props) {
-  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0 } = props;
+  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0, compact = false, heading } = props;
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [qr, setQr] = useState<string | null>(null);
@@ -180,7 +185,62 @@ export function WhatsappConnect(props: Props) {
 
   return (
     <>
-      {view === "connected" ? (
+      {view === "connected" && compact ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            {heading}
+            <p className="px-2 text-sm text-white/70">
+              <span className="text-white">{phone ? phoneLabel(phone) : "Seu número"}</span>
+              {connectedSince && <> · desde {connectedSince}</>}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            <Button size="sm" variant="ghost" onClick={() => run(refreshWhatsappStatus)} loading={pending} loadingLabel="Verificando">
+              Verificar
+            </Button>
+            <ConfirmButton
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              confirm={{
+                title: "Trocar o número conectado?",
+                description:
+                  "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular.",
+                confirmLabel: "Desconectar e gerar código",
+                tone: "danger",
+              }}
+              onConfirm={() => {
+                setReplacing(true);
+                setStatus("disconnected");
+                autoRan.current = true;
+                run(replaceWhatsappNumber);
+              }}
+            >
+              Trocar
+            </ConfirmButton>
+            <ConfirmButton
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              confirm={{
+                title: "Desconectar o número?",
+                description:
+                  "O WhatsApp sai do ar e para de receber mensagens. O agente volta a atender quando você conectar o número de novo.",
+                confirmLabel: "Desconectar",
+                tone: "danger",
+              }}
+              onConfirm={async () => {
+                const res = await disconnectWhatsapp("evolution", unitId, slot);
+                if (!res.ok) setError(res.error ?? "Não foi possível desconectar.");
+                router.refresh();
+              }}
+            >
+              Desconectar
+            </ConfirmButton>
+          </div>
+          <div aria-live="polite" className="w-full">{error && <Alert tone="danger">{error}</Alert>}</div>
+        </div>
+      ) : view === "connected" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="font-display text-xl font-semibold text-white">
