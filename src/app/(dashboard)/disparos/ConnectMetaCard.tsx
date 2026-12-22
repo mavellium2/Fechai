@@ -12,7 +12,7 @@ export function ConnectMetaCard() {
         title="Conecte o WhatsApp oficial para fazer disparos"
         description="Disparos saem pela API oficial da Meta, com mensagens aprovadas. O QR Code continua funcionando ao mesmo tempo para o atendimento."
         action={
-          <ButtonLink href="/integracoes" variant="cta">
+          <ButtonLink href="/integracoes/whatsapp" variant="cta">
             Conectar WhatsApp oficial
           </ButtonLink>
         }

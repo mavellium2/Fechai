@@ -53,7 +53,7 @@ export async function tenantChecks(tenantId: string): Promise<Check[]> {
       label: "WhatsApp conectado",
       ok: whatsappStatus === "connected",
       detail: whatsappStatus,
-      href: "/integracoes",
+      href: "/integracoes/whatsapp",
     },
   ];
 }

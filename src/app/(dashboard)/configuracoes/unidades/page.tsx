@@ -43,7 +43,7 @@ export default async function UnidadesPage() {
           <li>Números de WhatsApp conectados: {limits.whatsappNumbers.used} de {limits.whatsappNumbers.limit}</li>
         </ul>
         {hasPermission(member, "integracoes:gerenciar") && (
-          <ButtonLink href="/integracoes" variant="soft" size="sm" className="mt-4">Conectar números</ButtonLink>
+          <ButtonLink href="/integracoes/whatsapp" variant="soft" size="sm" className="mt-4">Conectar números</ButtonLink>
         )}
       </Card>
     </div>

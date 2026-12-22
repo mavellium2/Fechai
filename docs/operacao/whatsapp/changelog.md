@@ -1,5 +1,10 @@
 # WhatsApp — Histórico
 
+### 2026-12-22 — Integrações vira catálogo
+
+- `/integracoes` passou a ser um catálogo de cartões (Mensagens, Agenda, Sistemas externos) com o estado de cada integração e uma faixa de alerta quando o QR que já conectou caiu ou a Meta está sem conexão. O WhatsApp (QR, Meta e regras da conta) fica em `/integracoes/whatsapp`.
+- Os links `?aba=canais`, `?aba=calendarios`, `?aba=crm` e `?unidade=` redirecionam. A entrada duplicada em Configurações → Conexões saiu; sobra o item da barra lateral.
+
 ### 2026-12-18 — QR não derruba sessão aberta
 
 - Gerar o código com o número conectado não desloga nem reinicia a sessão. Trocar o número virou ação própria, com confirmação.

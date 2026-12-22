@@ -15,7 +15,7 @@ describe("Liberação administrativa da API oficial da Meta", () => {
     const page = read("src/app/(dashboard)/integracoes/page.tsx");
     // Falha fechada: linha Meta residual não aparece nem conta como conectada.
     expect(page).toContain("const metaRow = metaEnabled ?");
-    expect(page).toContain("{metaEnabled ? (");
+    expect(page).toContain("{metaEnabled && (");
     expect(page).toContain("API oficial da Meta");
   });
 

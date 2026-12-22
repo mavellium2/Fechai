@@ -52,11 +52,5 @@ export function settingsGroups(access: ReturnType<typeof settingsAccess>): Setti
       label: "Atendimento",
       items: [...section("atendimento", "Área e bloqueios", "service"), ...section("status", "Status", "status")],
     },
-    {
-      label: "Conexões",
-      items: access.integrations
-        ? [{ key: "integracoes", label: "Integrações", icon: "integrations" as const, href: "/integracoes" }]
-        : [],
-    },
   ].filter((group) => group.items.length > 0);
 }

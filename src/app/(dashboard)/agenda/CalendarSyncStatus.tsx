@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Apple, CalendarCheck2, Stethoscope, TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { INTEGRATION_ROUTES } from "@/modules/integrations/routes";
 
 export type CalendarSyncItem = {
   key: "google" | "clinicorp" | "icloud";
@@ -14,6 +15,12 @@ export type CalendarSyncItem = {
   /** Última falha, quando houver — a credencial pode ter vencido. */
   error?: string | null;
 };
+
+const ROUTES = {
+  google: INTEGRATION_ROUTES.googleAgenda,
+  clinicorp: INTEGRATION_ROUTES.clinicorp,
+  icloud: INTEGRATION_ROUTES.apple,
+} as const;
 
 const ICONS = {
   google: CalendarCheck2,
@@ -39,7 +46,7 @@ export function CalendarSyncStatus({ items }: { items: CalendarSyncItem[] }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-display text-base font-semibold text-white">Sincronização</h2>
         <Link
-          href="/integracoes?aba=calendarios"
+          href={INTEGRATION_ROUTES.catalogAgenda}
           className="shrink-0 rounded-control font-mono text-micro uppercase tracking-wide text-iris underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         >
           Gerenciar
@@ -64,7 +71,7 @@ export function CalendarSyncStatus({ items }: { items: CalendarSyncItem[] }) {
                   <p className="mt-0.5 text-xs text-white/50">
                     Habilitado, falta conectar.{" "}
                     <Link
-                      href="/integracoes?aba=calendarios"
+                      href={ROUTES[item.key]}
                       className="rounded-control underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                     >
                       Conectar
