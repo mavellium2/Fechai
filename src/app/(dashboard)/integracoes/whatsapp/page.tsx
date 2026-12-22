@@ -33,6 +33,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId);
   const evolutionConfigured = getWhatsAppProvider("evolution").isConfigured();
   const numbers = evolutionRows;
+  const isSuperadmin = actualSession.user.role === "SUPERADMIN";
   const evolutionStatus = !evolutionEnabled
     ? "disconnected"
     : numbers.some((n) => n.status === "connected")
@@ -49,6 +50,8 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       impersonating={member.impersonating}
       guide="whatsapp"
       connected={evolutionConnected}
+      hideAbout
+      hideDetails={evolutionConnected}
       aside={evolutionEnabled ? (
         <Card className="p-5">
           <AttendanceControls
@@ -82,9 +85,6 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
             <h2 className="font-display text-base font-semibold text-white">
               {numbers.length > 1 ? `${numbers.length} números` : "Número"} por QR code
-              <span className="ml-3 text-sm font-normal text-white/60">
-                <span className="font-mono tabular-nums text-white/80">{data.inboundLast7}</span> msgs em 7 dias
-              </span>
             </h2>
             {evolutionConnected && <AddWhatsappNumber unitId={unitId} />}
           </div>
@@ -130,11 +130,14 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
               );
             })}
           </ul>
-          {evolutionConnected && data.metaEnabled && (
-            <p className="border-t border-white/10 px-5 py-3 text-sm text-white/70">
-              Quer um número da API oficial da Meta também?{" "}
-              <a href="/integracoes/whatsapp-oficial" className="text-white underline underline-offset-2">Conectar a API oficial</a>
-            </p>
+          {isSuperadmin && evolutionRow?.externalId && (
+            // Ferramenta do suporte: discreta, no rodapé do cartão.
+            <details className="border-t border-white/10 px-5 py-3 text-sm">
+              <summary className="cursor-pointer text-white/60">Ferramentas de suporte</summary>
+              <div className="mt-3">
+                <WhatsappHistoryRecovery initial={await readHistoryRecovery(tenantId)} />
+              </div>
+            </details>
           )}
         </Card>
       )}
@@ -146,13 +149,6 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
         </Alert>
       )}
 
-      {actualSession.user.role === "SUPERADMIN" && evolutionEnabled && evolutionRow?.externalId && (
-        // Ferramenta do suporte: fica por último, para não empurrar o QR.
-        <section aria-labelledby="ferramentas-suporte" className="space-y-3">
-          <h2 id="ferramentas-suporte" className="font-display text-base font-semibold text-white">Ferramentas de suporte</h2>
-          <WhatsappHistoryRecovery initial={await readHistoryRecovery(tenantId)} />
-        </section>
-      )}
     </IntegrationShell>
   );
 }

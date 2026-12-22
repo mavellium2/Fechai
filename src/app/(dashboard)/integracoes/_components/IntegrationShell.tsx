@@ -19,6 +19,8 @@ export async function IntegrationShell({
   status,
   connected = false,
   aside: asideTop,
+  hideAbout = false,
+  hideDetails = false,
   children,
 }: {
   tenantId: string;
@@ -30,6 +32,10 @@ export async function IntegrationShell({
   connected?: boolean;
   /** Cartões da coluna lateral, acima dos detalhes (ex.: regras do atendimento). */
   aside?: React.ReactNode;
+  /** Esconde o bloco recolhível "Sobre esta integração" (a tela já se explica sozinha). */
+  hideAbout?: boolean;
+  /** Esconde o cartão "Detalhes" (tempo, requisitos, segurança), por exemplo depois de conectar. */
+  hideDetails?: boolean;
   children: React.ReactNode;
 }) {
   const unconfirmed = impersonating ? null : await pendingEmailOwner(tenantId);
@@ -63,7 +69,7 @@ export async function IntegrationShell({
         <div className="min-w-0 space-y-6">
           {children}
 
-          <details open={!connected} className="group rounded-2xl border border-white/10 bg-white/[0.03]">
+          {!hideAbout && <details open={!connected} className="group rounded-2xl border border-white/10 bg-white/[0.03]">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-4 font-display text-base font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris [&::-webkit-details-marker]:hidden">
               Sobre esta integração
               <ChevronDown size={18} aria-hidden className="text-white/60 transition-transform group-open:rotate-180" />
@@ -116,12 +122,12 @@ export async function IntegrationShell({
                 </section>
               )}
             </div>
-          </details>
+          </details>}
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-6">
           {asideTop}
-          <aside aria-label="Detalhes" className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm">
+          {!hideDetails && <aside aria-label="Detalhes" className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm">
             <Detail label="Tempo para conectar">
               <span className="inline-flex items-center gap-1.5 text-white/85"><Clock size={14} aria-hidden />{guide.time}</span>
             </Detail>
@@ -133,7 +139,7 @@ export async function IntegrationShell({
             <Detail label="Segurança e acesso">
               <p className="text-white/85">{guide.security}</p>
             </Detail>
-          </aside>
+          </aside>}
         </div>
       </div>
 
