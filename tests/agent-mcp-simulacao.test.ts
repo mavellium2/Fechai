@@ -725,7 +725,7 @@ describe("conversa mcp: fora de cota, métrica, lembrete, follow-up e satisfaç�
     const filters: [string, RegExp][] = [
       ["src/modules/billing/usage.ts", /isTest:\s*false/],
       ["src/modules/reports/events.ts", /isTest:\s*false/],
-      ["workers/follow-up-worker/reminders.ts", /isTest:\s*false/],
+      ["workers/follow-up-worker/reminder-scan-data.ts", /isTest:\s*false/],
       ["workers/follow-up-worker/scan.ts", /isTest:\s*false/],
       ["workers/follow-up-worker/satisfaction.ts", /isTest:\s*false/],
       ["src/modules/knowledge-gaps/register.ts", /isTest/],

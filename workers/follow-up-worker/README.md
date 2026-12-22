@@ -84,12 +84,12 @@ recibos assinados da Meta, reconciliados também nesta varredura.
   - `stepsSentInRun(conv)` — quantas etapas desta esteira já saíram (`followUpStep`, só enquanto `followUpSentAt >= lastInboundAt`).
   - `isWithinFollowUpWindow(now, window, tz)` e `isStale(dueAt, now)` — janela de horas locais e etapa velha demais.
   - `scanAndSendFollowUps(now?)` — varre, compõe (IA quando a etapa pede), envia e marca `followUpSentAt` + `followUpStep`. Retorna `{ scanned, sent }`.
-- `reminders.ts` — lembretes pré-consulta (ver seção abaixo):
+- `reminders.ts` — lembretes pré-consulta (ver seção abaixo). Guarda só a ordem do envio; `reminder-scan-data` lê, `reminder-plan` decide, `reminder-recheck` confere depois da reserva, `reminder-delivery` envia, `reminder-rules` tem o calendário e `reminder-clinicorp-rule` a regra por profissional. Contrato em `tests/lembretes-contrato.test.ts`:
   - `dueReminders(appt, reminders, now)` — regra pura: quais disparos venceram.
   - `staleReminders(appt, reminders, now)` — quais perderam a janela e são fechados sem envio.
   - `remindersFor(appt, cfg)` — os da consulta, ou os do agente.
   - `scanAndSendReminders(now?)` — varre consultas próximas e marca `Appointment.remindersSent`.
-- `clinicorp-reminders.ts` — lembretes das consultas marcadas direto no Clinicorp:
+- `clinicorp-reminders.ts` — lembretes das consultas marcadas direto no Clinicorp. A varredura fica aqui, o envio em `clinicorp-confirmation` e a escolha do número em `clinicorp-channels`:
   - `scanAndSendClinicorpReminders(now?)` — relê a agenda de cada conta, decide o canal e marca `ClinicorpReminder`.
   - `clinicorpWhatsappPhone(raw)` — telefone digitado na recepção → formato do WhatsApp.
 - `index.ts` — cria as filas, agenda os jobs repetíveis (`upsertJobScheduler`) e roda os workers.
