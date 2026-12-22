@@ -43,7 +43,7 @@ Atualize esta tabela no mesmo commit da etapa.
 | 3.3 | Separar conversa e transbordo do motor | 2.1, 2.2 e 3.1 | Feita em 22/12/2026: conversa em `crm`, entrada em `inbound` |
 | 4.1 | Dividir as actions grandes | 0.2 | Feita em 22/12/2026 |
 | 4.2 | Dividir telas e formulários grandes | 0.3 | Feita em 22/12/2026; falta conferir no navegador |
-| 5.1 | ADR-008 e ensaio do `prisma migrate` | 1.2 | Pendente |
+| 5.1 | [ADR-008](../decisions/ADR-008-prisma-migrate.md) e ensaio do `prisma migrate` | 1.2 | Ensaiado em banco vazio em 22/12/2026, antes da 1.2; falta a cópia do backup |
 | 5.2 | Trocar `db push` no deploy | 5.1 e aprovação | Pendente |
 
 ## Fase 0: proteção
@@ -140,6 +140,7 @@ Prefira a tela que já for mudar por outro motivo.
 Hoje o deploy roda `prisma db push` entre arquivos SQL manuais ([`apply-schema.sh`](../../deploy/apply-schema.sh)). Funciona, mas não deixa histórico completo.
 
 **5.1 Ensaio.** Registrar no ADR-008 a adoção do `prisma migrate`. Gerar a migração inicial a partir do schema, incluir os objetos criados só por SQL (gatilhos da auditoria, privilégios e índices) e ensaiar em uma cópia restaurada do backup.
+- Repetir com `bash scripts/ensaio-migracoes.sh` (Docker e Node 22, cerca de 25 segundos). Rode de novo depois da 1.2, que muda o schema.
 
 **5.2 Troca.** Marcar a migração inicial como já aplicada em produção e passar o deploy e o CI para `prisma migrate deploy`. Exige backup conferido e aprovação.
 
