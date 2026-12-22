@@ -14,9 +14,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const db = vi.hoisted(() => ({
-  whatsappInstance: { findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+  whatsappInstance: { findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+  whatsappIncident: { findFirst: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
+  $transaction: vi.fn(),
   conversation: { findFirst: vi.fn() },
-  tenant: { update: vi.fn() },
+  tenant: { update: vi.fn(), updateMany: vi.fn() },
 }));
 const mail = vi.hoisted(() => ({
   sendMail: vi.fn<(...args: unknown[]) => Promise<{ ok: true }>>(async () => ({ ok: true as const })),
@@ -69,6 +71,8 @@ beforeEach(() => {
   qr.getConnectionState.mockResolvedValue(vivo("connected"));
   meta.getConnectionState.mockResolvedValue(vivo("connected"));
   db.whatsappInstance.update.mockResolvedValue({});
+  db.whatsappInstance.updateMany.mockResolvedValue({ count: 1 });
+  db.$transaction.mockImplementation(run => run(db));
   db.conversation.findFirst.mockResolvedValue({ lastInboundAt: new Date("2026-09-28T14:00:00.000Z") });
   db.tenant.update.mockResolvedValue({});
 });
@@ -150,7 +154,11 @@ describe("Checagem de uma conexão (checkTenantWhatsapp)", () => {
     const health = await checkTenantWhatsapp("tenant-1", NOW, "evolution");
 
     expect(health.verdict).toBe("desconectado");
-    expect(db.whatsappInstance.update).toHaveBeenCalledWith({ where: key("evolution"), data: { status: "disconnected" } });
+    expect(db.whatsappInstance.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ ...key("evolution"), status: "connected" }),
+      data: expect.objectContaining({ status: "disconnected" }),
+    });
+    expect(db.whatsappIncident.create).toHaveBeenCalledWith({ data: expect.objectContaining({ instanceId: "evolution-row", kind: "desconectado" }) });
     expect(meta.getConnectionState).not.toHaveBeenCalled();
   });
 

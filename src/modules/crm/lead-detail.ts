@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { dayKeyInZone, parseLocalDateTime } from "@/lib/time";
 import { requireCrmAccess } from "./access";
-import { realBoardLeads } from "./lead-scope";
+import { workspaceLeads } from "./lead-scope";
 import { CRM_TIME_ZONE, validCrmId } from "./board-filters";
 import { crmWhatsappReplyTarget } from "./whatsapp-reply";
 import { teamMemberWhere } from "@/modules/team/members";
@@ -18,7 +18,7 @@ export function listCrmTags(tenantId: string) {
 export async function getCrmLeadDetail(id: string, before?: string) {
   const tenantId = await requireCrmAccess();
   const lead = await prisma.lead.findFirst({
-    where: { ...realBoardLeads(tenantId), id },
+    where: { ...workspaceLeads(tenantId), id },
     select: {
       id: true, name: true, whatsappName: true, nameEditedAt: true, phone: true, createdAt: true, disqualifiedReason: true, originChannel: true,
       stage: { select: { name: true, kind: true } },
@@ -27,7 +27,7 @@ export async function getCrmLeadDetail(id: string, before?: string) {
       tasks: {
         where: { tenantId },
         orderBy: [{ completedAt: { sort: "asc", nulls: "first" } }, { dueAt: "asc" }, { id: "asc" }],
-        select: { id: true, text: true, dueAt: true, assignedUserId: true, completedAt: true },
+        select: { id: true, text: true, dueAt: true, assignedUserId: true, completedAt: true, result: true },
       },
       conversation: { select: {
         id: true, summary: true, summaryAt: true, summaryMsgCount: true, variables: true, editedVariables: true, assignedUserId: true, assignedAt: true, agentPaused: true, needsHuman: true,
@@ -172,7 +172,7 @@ export function listCrmReminders(tenantId: string, now: Date) {
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const end = parseLocalDateTime(tomorrow.toISOString().slice(0, 10), "00:00", CRM_TIME_ZONE);
   return prisma.leadTask.findMany({
-    where: { tenantId, completedAt: null, dueAt: { lt: end ?? now }, lead: realBoardLeads(tenantId) },
+    where: { tenantId, completedAt: null, dueAt: { lt: end ?? now }, lead: workspaceLeads(tenantId) },
     orderBy: [{ dueAt: "asc" }, { id: "asc" }], take: CRM_REMINDER_LIMIT + 1,
     select: { id: true, text: true, dueAt: true, lead: { select: { id: true, name: true } } },
   });

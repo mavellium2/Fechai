@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { FadeIn } from "@/components/ui/FadeIn";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import type { computeMonthlyReport } from "@/modules/reports/monthly";
+import type { ReportRange } from "@/modules/reports/service";
+import type { UnitScope } from "@/modules/units/units";
 import { AfiliadoView } from "./AfiliadoView";
 import { BroadcastReportView } from "./BroadcastReportView";
 import { CampaignView } from "./CampaignView";
@@ -11,9 +12,10 @@ import { LeadQualityView } from "./LeadQualityView";
 import { MonthlyReportDocument } from "./monthly-v2/MonthlyReportDocument";
 import { MonthlyReportEvidence } from "./monthly-v2/MonthlyReportEvidence";
 import { MonthlyView } from "./MonthlyView";
-import { OperationalView } from "./OperationalView";
+import { OperationalView, RecoveryView } from "./OperationalView";
 import type { CampaignData, ReportData } from "./report-data";
-import type { ReportLinks, ReportSearch } from "./report-params";
+import type { ReportLinks, ReportSearch, View } from "./report-params";
+import { ReportSkeleton } from "./ReportSkeleton";
 import { SatisfactionView } from "./SatisfactionView";
 import { TriagePanel } from "./TriagePanel";
 
@@ -41,61 +43,73 @@ function CampaignsBody({ data, links, period, search }: { data: CampaignData; li
 }
 
 /** O conteúdo da visão aberta. `data` só traz o que ela precisa. */
-export function ReportBody({ monthly, data, links, period, search, impersonating }: {
+export function ReportBody({ view, tenantId, units, range, monthly, data, links, search, impersonating }: {
+  view: View;
+  tenantId: string;
+  units: UnitScope | null;
+  range: ReportRange & { label: string };
   monthly: MonthlyReport | null;
   data: ReportData;
   links: ReportLinks;
-  period: string;
   search: ReportSearch;
   impersonating: boolean;
 }): ReactNode {
+  const period = range.label;
   // Meses fechados antes do relatório v2 não têm `data` e seguem na visão antiga.
   if (monthly) {
     return monthly.data
       ? <><MonthlyReportDocument report={monthly} /><MonthlyReportEvidence report={monthly} /></>
       : <MonthlyView report={monthly} />;
   }
-  if (data.report) return <OperationalView report={data.report} />;
-  if (data.financial) {
+  if (view === "operacional") {
+    // Cada bloco chega quando fica pronto; a chave refaz a espera ao trocar o recorte.
     return (
-      <FadeIn>
-        <div className="space-y-8">
-          <FinancialView summary={data.financial} />
-          {/* Triagem fica na visão Financeira, e não na Operacional, porque a
-              pergunta que ela responde é de dinheiro ("o que deixei de
-              gastar"), do mesmo tipo do ROI logo acima. */}
-          <section className="space-y-4">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-ink panel:text-white">
-                O que o agente filtrou
-              </h2>
-              <p className="mt-1 max-w-prose text-sm text-neutral panel:text-white/55">
-                Contatos que não eram clientes em potencial e o agente
-                encerrou sozinho — sem ocupar ninguém da equipe.
-              </p>
-            </div>
-            <TriagePanel triage={data.financial.triage} />
-          </section>
-        </div>
-      </FadeIn>
+      <div key={links.exportHref()} className="space-y-4">
+        <Suspense fallback={<ReportSkeleton />}>
+          <OperationalView tenantId={tenantId} range={range} units={units} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <RecoveryView tenantId={tenantId} range={range} units={units} />
+        </Suspense>
+      </div>
     );
   }
-  if (data.leadQuality) return <FadeIn><LeadQualityView quality={data.leadQuality} period={period} /></FadeIn>;
-  if (data.campaigns) return <FadeIn><CampaignsBody data={data.campaigns} links={links} period={period} search={search} /></FadeIn>;
+  if (data.financial) {
+    return (
+      <div className="space-y-8">
+        <FinancialView summary={data.financial} />
+        {/* Triagem fica na visão Financeira, e não na Operacional, porque a
+            pergunta que ela responde é de dinheiro ("o que deixei de
+            gastar"), do mesmo tipo do ROI logo acima. */}
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-ink panel:text-white">
+              O que o agente filtrou
+            </h2>
+            <p className="mt-1 max-w-prose text-sm text-neutral panel:text-white/55">
+              Contatos que não eram clientes em potencial e o agente
+              encerrou sozinho — sem ocupar ninguém da equipe.
+            </p>
+          </div>
+          <TriagePanel triage={data.financial.triage} />
+        </section>
+      </div>
+    );
+  }
+  if (data.leadQuality) return <LeadQualityView quality={data.leadQuality} period={period} />;
+  if (data.campaigns) return <CampaignsBody data={data.campaigns} links={links} period={period} search={search} />;
   if (data.satisfaction) {
     const { overview, settings, ratingFilter, agentFilter } = data.satisfaction;
     return (
-      <FadeIn>
-        <SatisfactionView
-          overview={overview}
-          settings={settings}
-          period={period}
-          ratingFilter={ratingFilter}
-          agentFilter={agentFilter}
-          hrefFor={links.satisfactionHref}
-          linkConversations={!impersonating}
-        />
-      </FadeIn>
+      <SatisfactionView
+        overview={overview}
+        settings={settings}
+        period={period}
+        ratingFilter={ratingFilter}
+        agentFilter={agentFilter}
+        hrefFor={links.satisfactionHref}
+        linkConversations={!impersonating}
+      />
     );
   }
   return data.affiliateOverview ? <AfiliadoView overview={data.affiliateOverview} /> : null;

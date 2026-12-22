@@ -600,7 +600,7 @@ describe("a simulação não faz nada fora da simulação (turno real)", () => {
   const SCHEDULE_CONFIG = { allowCancellation: true, allowRescheduling: true };
 
   beforeEach(() => {
-    mocks.tenantActionFindMany.mockResolvedValue([{ key: "schedule_meeting", config: SCHEDULE_CONFIG }]);
+    mocks.tenantActionFindMany.mockResolvedValue([{ key: "schedule_meeting", config: SCHEDULE_CONFIG, enabled: true }]);
     mocks.tenantActionFindUnique.mockResolvedValue({ config: SCHEDULE_CONFIG });
     mocks.tenantActionFindFirst.mockResolvedValue({ config: SCHEDULE_CONFIG });
     mocks.complete

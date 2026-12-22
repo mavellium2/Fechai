@@ -3,6 +3,8 @@ import { BitrixCard } from "./BitrixCard";
 import { getBitrixStatus } from "@/modules/bitrix/integration";
 import { requireSession, requirePagePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { pendingEmailOwner } from "@/modules/auth/email-verification";
+import { EmailConfirmationNotice } from "@/components/auth/EmailConfirmationNotice";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -11,7 +13,7 @@ import { ensureTenantWidgetDeployed } from "@/lib/widget/deploy";
 import { isEncryptionConfigured } from "@/lib/crypto";
 import { WhatsappHistoryRecovery } from "./WhatsappHistoryRecovery";
 import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
-import { listUnits } from "@/modules/units/units";
+import { listUnits, unitsOfMember } from "@/modules/units/units";
 import { CalendarsTab, loadCalendarsTab } from "./CalendarsTab";
 import { OtherChannels } from "./OtherChannels";
 import { WhatsappChannels, whatsappChannelsState } from "./WhatsappChannels";
@@ -30,7 +32,8 @@ export default async function IntegracoesPage({
 }: {
   searchParams: Promise<{ aba?: string; unidade?: string }>;
 }) {
-  const { tenantId } = await requirePagePermission("integracoes:gerenciar");
+  const { tenantId, member } = await requirePagePermission("integracoes:gerenciar");
+  const unconfirmed = member.impersonating ? null : await pendingEmailOwner(tenantId);
   const actualSession = await requireSession();
   const { aba, unidade } = await searchParams;
   // Parâmetro de URL é editável: qualquer coisa fora da lista cai em "canais".
@@ -78,7 +81,8 @@ export default async function IntegracoesPage({
 
   // Só a aba de calendários precisa disso: nada de pagar por essas queries em
   // quem abriu a tela para conectar o WhatsApp.
-  const calendars = tab === "calendarios" ? await loadCalendarsTab(tenantId) : null;
+  const calendars = tab === "calendarios" 
+    ? await loadCalendarsTab(tenantId, !(await unitsOfMember(tenantId, member.userId, member.teamRole))) : null;
 
   const bitrix = tab === "crm" ? await getBitrixStatus(tenantId) : null;
 
@@ -96,6 +100,8 @@ export default async function IntegracoesPage({
             : "Ligue os canais onde seu agente atende — o WhatsApp e o botão no seu site."
         }
       />
+
+      {unconfirmed && <EmailConfirmationNotice email={unconfirmed.email} />}
 
       <FilterTabs
         options={TABS.map((t) => ({ key: t.key, label: t.label }))}

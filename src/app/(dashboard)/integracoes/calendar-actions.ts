@@ -5,7 +5,8 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { CALENDAR_FEATURE_FIELDS, setCalendarFeature, type CalendarFeatureKey } from "@/modules/scheduling/features";
+import { unitsOfMember } from "@/modules/units/units";
+import { CALENDAR_FEATURE_FIELDS, getCalendarFeatures, setCalendarFeature, type CalendarFeatureKey } from "@/modules/scheduling/features";
 import { disconnectGoogleCalendar } from "@/modules/scheduling/google";
 import {
   disconnectClinicorp,
@@ -235,6 +236,22 @@ export async function loadClinicorpProfessionalsAction() {
 export async function loadClinicorpCategoriesAction() {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   return listClinicorpCategories(tenantId);
+}
+
+export async function rereadClinicorpHistoryAction(): Promise<WhatsappControlResult> {
+  const { tenantId, member } = await requirePermission("integracoes:gerenciar");
+  if (await unitsOfMember(tenantId, member.userId, member.teamRole) || !(await getCalendarFeatures(tenantId)).clinicorpEnabled)
+    return { ok: false, error: "A importação exige acesso à conta inteira e Clinicorp ativo." };
+  // Preserva a leitura diária e o intervalo de segurança entre lotes.
+  const { count } = await prisma.clinicorpIntegration.updateMany({
+    where: { tenantId, patientsFullAt: { not: null }, historyDoneAt: { not: null },
+      tenant: { status: "active", patients: { none: { tenantId, externalProvider: "clinicorp", detailsAt: null, lead: { tenantId, isTest: false } } } } },
+    data: { historyBirthMonth: 0, historyBefore: null, historyEmptyWindows: 0, historyDoneAt: null },
+  });
+  if (!count) return { ok: false, error: "A leitura já está em andamento ou a conexão foi removida." };
+  revalidatePath("/integracoes");
+  revalidatePath("/contatos");
+  return { ok: true, info: "Releitura agendada." };
 }
 
 export async function testClinicorpConnectionAction(): Promise<WhatsappControlResult> {

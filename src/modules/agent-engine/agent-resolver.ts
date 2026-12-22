@@ -19,6 +19,7 @@ export async function resolveAgent(tenantId: string, agentId?: string) {
   const select = {
     id: true,
     systemPrompt: true,
+    noShowConfig: true,
     enabled: true,
     listenAudio: true,
     stopOnEmoji: true,

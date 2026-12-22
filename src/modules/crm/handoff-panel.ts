@@ -53,7 +53,12 @@ export async function reopenHandoffAfterRelease(tenantId: string, conversationId
   try {
     // Antes de abrir a nova: depois dela, a mais recente é a que ainda não foi ao grupo.
     const previous = await latestSentHandoffNotice(tenantId, conversationId);
-    const notice = await openHandoffNotice({ tenantId, conversationId, trigger: "release" });
+    const last = await prisma.handoffNotice.findFirst({
+      where: { tenantId, conversationId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { trigger: true, firstReplyAt: true, status: true },
+    });
+    const pendingQuestion = last?.trigger === "unanswered" && !last.firstReplyAt && last.status === "assumed";
+    const notice = await openHandoffNotice({ tenantId, conversationId, trigger: pendingQuestion ? "unanswered" : "release" });
     if (!notice?.created || !previous) return;
     const instance = await findWhatsappChannel(tenantId, "evolution");
     if (!instance?.externalId) return;
@@ -72,10 +77,10 @@ export async function reopenHandoffAfterRelease(tenantId: string, conversationId
  * (grupo desligado, conta só com a Meta, conversa de teste) não faz nada.
  * Nunca lança: o grupo é aviso, a ação do painel já aconteceu.
  */
-export async function reflectHandoffInGroup(tenantId: string, conversationId: string, text: string): Promise<boolean> {
+export async function reflectHandoffInGroup(tenantId: string, conversationId: string, text: string, expectedNoticeId?: string): Promise<boolean> {
   try {
     const notice = await latestSentHandoffNotice(tenantId, conversationId);
-    if (!notice) return false;
+    if (!notice || (expectedNoticeId && notice.id !== expectedNoticeId)) return false;
     const instance = await findWhatsappChannel(tenantId, "evolution");
     if (!instance?.externalId) return false;
     const provider = getWhatsAppProviderForInstance(instance);
@@ -156,11 +161,13 @@ export async function returnConversationToAi(input: {
   tenantId: string; conversationId: string; actorUserId: string | null;
   /** Por onde voltou: botão do painel, "#ia" no grupo (CRM-08) ou o prazo da devolução automática (CRM-12). */
   via?: "panel" | "group" | "auto";
+  noticeId?: string;
   /** Quem mandou "#ia" sem estar vinculado: só o final do número vai para a trilha. */
   actorPhone?: string | null;
 }): Promise<ReturnResult> {
   const { tenantId, conversationId, actorUserId } = input;
   const via = input.via ?? "panel";
+  if (via === "auto" && !input.noticeId) return { status: "unavailable" };
   const conversation = await prisma.conversation.findFirst({
     where: { id: conversationId, tenantId },
     select: { leadId: true, isTest: true, assignedUserId: true, agentPaused: true, needsHuman: true,
@@ -178,7 +185,16 @@ export async function returnConversationToAi(input: {
 
   const at = new Date();
   const res = await prisma.conversation.updateMany({
-    where: { id: conversationId, tenantId },
+    where: {
+      id: conversationId, tenantId,
+      ...(via === "auto" && {
+        isTest: false, closedAt: null,
+        handoffNotices: {
+          some: { tenantId, id: input.noticeId, status: { in: ["waiting", "assumed"] }, trigger: { not: "unanswered" } },
+          none: { tenantId, status: "waiting", trigger: "unanswered" },
+        },
+      }),
+    },
     data: { agentId, agentPaused: false, needsHuman: false, assignedUserId: null, assignedAt: null, closedAt: null },
   });
   if (res.count === 0) return { status: "unavailable" };

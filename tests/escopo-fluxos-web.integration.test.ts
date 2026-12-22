@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BUSINESS_SEGMENTS, REFERRAL_SOURCES } from "@/lib/br-lead";
+import { BUSINESS_SEGMENTS, JOB_FUNCTIONS, REFERRAL_SOURCES } from "@/lib/br-lead";
+import { flowOf } from "@/modules/signup/questions";
 
 /**
  * SEG-02, plano de manutenção 0.4: fluxos da web que leem por e-mail, afiliado
@@ -104,16 +105,19 @@ describe.skipIf(!testUrl)("fluxos entre contas com a trava em throw", () => {
       rateLimit: vi.fn(async () => ({ allowed: true, remaining: 9, resetSeconds: 0 })),
     }));
     const { POST } = await import("@/app/api/register/route");
+    const businessSegment = BUSINESS_SEGMENTS[0].value;
+    const flow = flowOf(businessSegment)!;
+    const answers = Object.fromEntries([...flow.company, ...flow.routine]
+      .map(({ key, max, options }) => [key, max === 1 ? options[0].value : [options[0].value]]));
     const response = await POST(new Request("http://localhost/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: `escopo-${suffix}@fechai.test`, password: "Mv7!kQz9#Lr", passwordConfirm: "Mv7!kQz9#Lr",
-        document: "11222333000181", phone: "11987654321", zipCode: "13010000", street: "Rua A", addressNumber: "9",
-        neighborhood: "Centro", city: "Campinas", state: "SP", businessSegment: BUSINESS_SEGMENTS[0].value, referralSource: REFERRAL_SOURCES[0].value, roles: ["cliente"],
+        email: `escopo-${suffix}@fechai.test`, password: "Mv7!kQz9#Lr", name: "Ana Souza", jobFunction: JOB_FUNCTIONS[0].value,
+        phone: "11987654321", businessName: "Clínica Aurora", city: "Campinas", state: "SP", businessSegment, answers, referralSource: REFERRAL_SOURCES[0].value, roles: ["cliente"],
       }),
     }));
-    expect(await response.json()).toEqual({ error: "E-mail já cadastrado" });
+    expect(await response.json()).toEqual({ error: "Você já tem conta com este e-mail.", block: "has_account" });
     expect(response.status).toBe(409);
   });
 

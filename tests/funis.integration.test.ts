@@ -56,16 +56,16 @@ describe.skipIf(!testUrl)("funis de oportunidades no PostgreSQL", () => {
     await Promise.all([funnels.provisionDefaultFunnels(tenantId), funnels.provisionDefaultFunnels(tenantId)]);
     const created = await funnelsOf(tenantId);
     expect(created.map(({ name }) => name)).toEqual(["Primeira avaliação", "Tratamento", "Retorno", "Reativação"]);
-    expect(created[0].stages.map(({ name }) => name)).toEqual(["Novo interesse", "Em conversa", "Avaliação agendada",
-      "Faltou", "Compareceu", "Orçamento enviado", "Vai iniciar tratamento", "Retomar depois"]);
-    expect(created.map(({ stages }) => stages.length)).toEqual([8, 3, 5, 5]);
+    expect(created[0].stages.map(({ name }) => name)).toEqual(["Novo interesse", "Atendimento com a IA", "Aguardando a equipe",
+      "Atendimento com a equipe", "Avaliação agendada", "Faltou", "Compareceu", "Orçamento enviado", "Vai iniciar tratamento", "Retomar depois"]);
+    expect(created.map(({ stages }) => stages.length)).toEqual([10, 3, 5, 5]);
     expect(created.flatMap(({ stages }) => stages).every(({ kind }) => kind === null)).toBe(true);
 
     const stage = created[0].stages[0];
     await prisma.pipelineStage.update({ where: { id: stage.id }, data: { name: "Interesse novo" } });
     expect(await funnels.provisionDefaultFunnels(tenantId)).toEqual([]);
     expect((await funnelsOf(tenantId))[0].stages.map(({ name }) => name)[0]).toBe("Interesse novo");
-    expect(await prisma.pipelineStage.count({ where: { tenantId } })).toBe(21);
+    expect(await prisma.pipelineStage.count({ where: { tenantId } })).toBe(23);
   });
 
   it("não cria funis de clínica em conta de outro nicho", async () => {

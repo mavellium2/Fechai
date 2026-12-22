@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CalendarOff } from "lucide-react";
+import { dayKeyInZone } from "@/lib/time";
+import { recessRange, recessStatus, type RecessBook } from "@/modules/agent-engine/recesses";
+import { RecessSettings } from "../RecessSettings";
 import { Ban, Book, Braces, Calendar, Flame, Funnel, Hand, LayoutGrid, List, MessageCircle, Mic, Repeat2, Search, UserRound, Users, Volume2, X, type LucideIcon } from "lucide-react";
 import posthog from "posthog-js";
 import { ACTION_CATALOG, type ActionKey } from "@/modules/agent-engine/actions";
@@ -13,6 +17,7 @@ import type { FollowUpConfig } from "@/modules/follow-up/config";
 import type { HandoffConfig } from "@/modules/crm/handoff-config";
 import type { VariableDefinition } from "@/modules/crm/variables";
 import { DEFAULT_VARIABLES } from "@/modules/crm/variable-definitions";
+import type { BirthdayReminderConfig } from "@/modules/crm/birthday-config";
 import { Switch } from "@/components/ui/switch";
 import { useSaveFeedback } from "@/components/ui/toast";
 import { useUnsavedNavigation } from "@/components/ui/unsaved-changes";
@@ -28,12 +33,15 @@ import { ScheduleSettings } from "../ScheduleSettings";
 import { FollowUpSettings } from "../FollowUpSettings";
 import { HandoffSettings } from "../HandoffSettings";
 import { BehaviorSettings } from "../BehaviorSettings";
+import { BirthdayReminderSettings } from "../BirthdayReminderSettings";
+import { RecoverySettings } from "../RecoverySettings";
+import type { RecoveryConfig } from "@/modules/crm/no-show-config";
 import { setActionEnabled, setAgentBehavior } from "../actions";
 import { AgentHeader, type HeaderAgent } from "./AgentHeader";
 
 type Doc = { id: string; title: string; status: string; createdAt: Date; fileUrl: string | null; fileName: string | null };
 type BehaviorKey = "listenAudio" | "speakReplies" | "stopOnEmoji";
-type ItemKey = "personalidade" | "regras" | "conhecimento" | "dados" | ActionKey | BehaviorKey;
+type ItemKey = "personalidade" | "regras" | "conhecimento" | "dados" | "crm" | "recessos" | ActionKey | BehaviorKey;
 type Tile = {
   key: ItemKey; label: string; caption: string; icon: LucideIcon;
   description: string; facts: [string, string][]; editLabel?: string;
@@ -48,22 +56,25 @@ const ACTION_ICONS: Record<ActionKey, LucideIcon> = {
 const ACTION_ORDER: ActionKey[] = ["schedule_meeting", "follow_up", "handoff_human", "disqualify_lead", "register_lead", "mark_hot_lead"];
 
 export function AgentWizard({
-  agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents,
+  agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents, recesses, today: initialDay,
   enabledKeys, planLimit, scheduleConfig, clinicorpConnected, metaReminders = false,
-  followUpConfig, handoffConfig, listenAudio, speakReplies, stopOnEmoji, voice,
+  followUpConfig, handoffConfig, birthdayReminder, listenAudio, speakReplies, stopOnEmoji, voice,
   catalogKey = null, voiceAvailable, speechBlocklist, voiceStyle, voicePrompt,
 }: {
   agent: HeaderAgent; canDelete: boolean; canDuplicate: boolean;
+  recesses: RecessBook | null; today: string;
   persona: Partial<PersonaAnswers>; rules: string; variableDefinitions: VariableDefinition[];
   documents: Doc[]; enabledKeys: string[]; planLimit: number; scheduleConfig: ScheduleConfig;
   clinicorpConnected: boolean; metaReminders?: boolean; followUpConfig: FollowUpConfig;
   handoffConfig: HandoffConfig; listenAudio: boolean; speakReplies: boolean; stopOnEmoji: boolean;
+  birthdayReminder: { config: BirthdayReminderConfig; recovery: RecoveryConfig; metaConnected: boolean } | null;
   voice: { label: string | null; createdAt: Date | null; source: string | null } | null;
   catalogKey?: string | null; voiceAvailable: boolean; speechBlocklist: string; voiceStyle: string; voicePrompt: string;
 }) {
   const router = useRouter();
   const feedback = useSaveFeedback({ entity: "configuração do agente", gender: "f" });
-  const [selectedKey, setSelectedKey] = useState<ItemKey>("personalidade");
+  const [requestedKey, setSelectedKey] = useState<ItemKey>("personalidade");
+  const selectedKey = requestedKey === "crm" && !birthdayReminder ? "personalidade" : requestedKey;
   const [testOpen, setTestOpen] = useState(false);
   const sandbox = useRef<SandboxHandle>(null);
   const [draft, setDraft] = useState<SandboxDraft | null>(null);
@@ -96,6 +107,19 @@ export function AgentWizard({
   }).join(" e ") || "Desligados";
   const followUpSteps = (followUpConfig.noReply.enabled ? followUpConfig.noReply.steps.length : 0) + (followUpConfig.declined.enabled ? followUpConfig.declined.steps.length : 0);
   const ruleCount = rules.split(/\r?\n/).filter((line) => line.trim()).length;
+  const [today, setToday] = useState(initialDay);
+  useEffect(() => {
+    const update = () => setToday(dayKeyInZone(new Date(), scheduleConfig.timezone));
+    const timer = window.setInterval(update, 30_000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", update);
+    };
+  }, [scheduleConfig.timezone, initialDay]);
+  const periods = recesses?.items ?? [];
+  const nextPeriod = periods.find(item => !item.canceled && item.end >= today);
+  const periodStatus = nextPeriod ? recessStatus(nextPeriod, today) : "Sem previsão";
 
   const about: Tile[] = [
     { key: "personalidade", label: "Personalidade", caption: persona.tone || "Definir personalidade", icon: UserRound,
@@ -113,7 +137,26 @@ export function AgentWizard({
       description: "Os dados que ela guarda ao longo da conversa", editLabel: "Editar dados",
       facts: [["Padrão", "Nome, número e endereço"], ["Personalizados", String(variableDefinitions.length)]],
       note: "Os dados são preenchidos com o que o contato informa na conversa." },
+    { key: "recessos", label: "Recessos", caption: nextPeriod ? periodStatus : "Ver períodos", icon: CalendarOff,
+      description: "Defina quando o atendimento muda e como o agente deve responder.",
+      facts: [["Situação", periodStatus], ["Período", nextPeriod ? recessRange(nextPeriod) : "—"],
+        ["Recessos salvos", String(periods.length)], ["Fuso horário", scheduleConfig.timezone]],
+      note: "No dia seguinte ao fim do recesso, o agente volta às configurações habituais." },
   ];
+  if (birthdayReminder) {
+    about.push({
+      key: "crm",
+      label: "CRM",
+      caption: "Aniversários e faltas",
+      icon: Funnel,
+      description: "Configure a recuperação de faltas e as mensagens de aniversário.",
+      facts: [
+        ["Lembretes de aniversário", birthdayReminder.config.enabled ? "Ligados" : "Desligados"],
+        ["Recuperação de faltas", birthdayReminder.recovery.enabled ? "Ligada" : "Desligada"],
+        ["Modelo Meta", birthdayReminder.config.metaTemplate?.name ?? "Nenhum selecionado"],
+      ],
+    });
+  }
 
   const actionCaptions: Record<ActionKey, string> = {
     schedule_meeting: dayLabel, follow_up: `${followUpSteps} mensagens`,
@@ -183,9 +226,14 @@ export function AgentWizard({
   }
 
   function editorContent() {
+    if (selectedKey === "recessos") return <RecessSettings agentId={agent.id} agentName={persona.agentName || agent.name} book={recesses} today={today} timezone={scheduleConfig.timezone} />;
     if (selectedKey === "personalidade") return <PersonaForm agentId={agent.id} initial={persona} />;
     if (selectedKey === "regras") return <RulesForm agentId={agent.id} initial={rules} />;
     if (selectedKey === "dados") return <VariablesSettings agentId={agent.id} initial={variableDefinitions} />;
+    if (selectedKey === "crm" && birthdayReminder) return <>
+      <RecoverySettings agentId={agent.id} initial={birthdayReminder.recovery} />
+      <BirthdayReminderSettings agentId={agent.id} {...birthdayReminder} />
+    </>;
     if (selectedKey === "conhecimento") return <KnowledgeWorkspace agentId={agent.id} name={persona.agentName || agent.name} documents={documents} draft={draft} onDraft={setDraft} tested={Boolean(draft && JSON.stringify(draft) === testedDraft)} openRequest={documentRequest} onTest={() => { setTestOpen(true); if (draft) void sandbox.current?.compare(draft); }} />;
     if (selectedKey === "schedule_meeting") return <ScheduleSettings agentId={agent.id} config={scheduleConfig} clinicorpConnected={clinicorpConnected} metaReminders={metaReminders} />;
     if (selectedKey === "follow_up") return <FollowUpSettings agentId={agent.id} config={followUpConfig} />;

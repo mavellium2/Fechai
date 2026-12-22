@@ -104,6 +104,7 @@ export async function campaignSlotsContext(input: {
   days: number;
   now?: Date;
   listFreeSlots: (date: string) => Promise<Date[]>;
+  isClosed?: (date: string) => boolean;
   hasConflict: (startsAt: Date, endsAt: Date) => Promise<boolean>;
 }): Promise<string> {
   const { cfg, rules } = input;
@@ -119,6 +120,7 @@ export async function campaignSlotsContext(input: {
   const lines: string[] = [];
   const full: string[] = [];
   for (const day of candidates) {
+    if (input.isClosed?.(day)) continue;
     if (lines.length >= MAX_DATES_IN_RESULT) break;
     const times = timesFor(rules, day);
     let free: string[] = [];

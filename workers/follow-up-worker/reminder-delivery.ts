@@ -5,6 +5,7 @@ import { metaReminderParameters, outsideMetaWindow } from "../../src/modules/sch
 import { dateInZone, timeInZone } from "../../src/lib/time";
 import { findWhatsappChannel } from "../../src/modules/whatsapp/instances";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
+import { QrSendBlocked } from "../../src/modules/whatsapp/qr-limit";
 import type { PreparedReminder } from "./reminder-recheck";
 
 type Instance = NonNullable<Awaited<ReturnType<typeof findWhatsappChannel>>>;
@@ -14,7 +15,7 @@ export type Delivery =
   | { kind: "accepted"; provider: string; messageId: string | null; text: string }
   /** Pode ter saído. Nunca tente de novo sozinho. */
   | { kind: "unconfirmed"; provider: string }
-  | { kind: "not_sent"; reason: string };
+  | { kind: "not_sent"; reason: string; provider?: string };
 
 const CHANNEL_UNAVAILABLE = "O canal do paciente está desconectado ou não foi configurado.";
 
@@ -61,7 +62,9 @@ export async function deliverReminder(prepared: PreparedReminder, text: string):
     }
     const messageId = await provider.sendMessage(instance.externalId, phone, text);
     return { kind: "accepted", provider: instance.provider, messageId, text };
-  } catch {
+  } catch (error) {
+    // O limite do QR recusa antes de qualquer envio: nada saiu.
+    if (error instanceof QrSendBlocked) return { kind: "not_sent", provider: instance.provider, reason: error.message };
     logProtectedFailure("[lembrete] envio não confirmado");
     return { kind: "unconfirmed", provider: instance.provider };
   }

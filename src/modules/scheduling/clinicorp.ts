@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
+import { breathe } from "./clinicorp-pace";
 import type { ClinicorpIntegration } from "@prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { getCalendarFeatures } from "./features";
+import { activeSpecialties, addressOf, hoursFromAppointments, professionalNames as dentistNames, specialtiesOf, type ClinicorpClinic } from "./clinicorp-profile";
 import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, zonedTimeToUtc } from "@/lib/time";
 
 /**
@@ -56,6 +58,11 @@ async function call<T>(
     timeoutMs?: number;
   } = {},
 ): Promise<CallResult<T>> {
+  // Ambiente de teste ligado à clínica real: lê, mas não muda nada lá.
+  // `change_status` é um GET que escreve.
+  if (process.env.CLINICORP_READONLY === "1" && ((init.method && init.method !== "GET") || path === "/appointment/change_status")) {
+    return { ok: false, error: "Clinicorp em modo somente leitura neste ambiente: nada foi enviado." };
+  }
   const url = new URL(`${API_BASE}${path}`);
   url.searchParams.set("subscriber_id", cred.subscriberId);
   for (const [k, v] of Object.entries(init.query ?? {})) {
@@ -292,12 +299,48 @@ export async function listClinicorpProfessionals(
   return { ok: true, data };
 }
 
+/**
+ * O cadastro da clínica conectada, para preencher a ficha no onboarding. Cada
+ * parte vale sozinha; `null` só quando nada pôde ser lido.
+ */
+export async function readClinicorpClinic(tenantId: string, now = new Date()): Promise<ClinicorpClinic | null> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return null;
+
+  const day = (date: Date) => date.toISOString().slice(0, 10);
+  const read = async (path: string, query: Record<string, string | undefined> = {}) => {
+    const res = await call<unknown>(integration, path, { query, timeoutMs: 20_000 });
+    return res.ok ? res.data : null;
+  };
+  const [businesses, professionals, procedures, appointments] = await Promise.all([
+    read("/business/list"),
+    read("/professional/list_all_professionals"),
+    read("/procedures/list"),
+    read("/appointment/list", {
+      from: day(new Date(now.getTime() - 60 * 86_400_000)),
+      to: day(now),
+      businessId: integration.businessId ?? undefined,
+    }),
+  ]);
+  if (!businesses && !professionals && !procedures && !appointments) return null;
+
+  const priced = specialtiesOf(procedures);
+  return {
+    address: addressOf(businesses, integration.businessId),
+    dentists: dentistNames(professionals),
+    specialties: priced.length ? priced : activeSpecialties(await read("/procedures/list_specialties")),
+    hours: hoursFromAppointments(appointments),
+  };
+}
+
 async function fetchCategories(cred: ClinicorpCredentials): Promise<CallResult<ClinicorpCategory[]>> {
   const res = await call<unknown>(cred, "/appointment/list_categories");
   if (!res.ok) return res;
   if (!Array.isArray(res.data)) return { ok: false, error: "O Clinicorp não devolveu a lista de categorias." };
   const data = res.data.filter((row) => row && typeof row === "object")
-    .map((row) => ({ id: String(row.id ?? ""), name: String(row.Description ?? "") }))
+    // A documentação diz `Description`, mas há conta que devolve `Category`. O
+    // nome vai aparado porque a tela apara antes de conferir a escolha.
+    .map((row) => ({ id: String(row.id ?? ""), name: String(row.Description || row.Category || "").trim() }))
     .filter((row) => row.id && row.name);
   return { ok: true, data };
 }
@@ -801,6 +844,19 @@ export type ClinicorpReportData = {
   statusTypes: { type: string; description: string }[];
 };
 
+/** `/appointment/status_list` devolve `{ list: [...] }`; a lista solta continua aceita. */
+function clinicorpStatusRows(data: unknown): unknown[] | null {
+  if (Array.isArray(data)) return data;
+  const list = data && typeof data === "object" ? (data as { list?: unknown }).list : undefined;
+  return Array.isArray(list) ? list : null;
+}
+
+/** Id numérico do Clinicorp como texto; fora da precisão segura vira null. */
+function clinicorpNumericId(value: unknown): string | null {
+  return typeof value === "string" && /^\d+$/.test(value) ? value
+    : typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+}
+
 /** Leitura para comparecimento, sem alterar a agenda local ou enviar mensagens. */
 export async function readClinicorpReport(tenantId: string, from: string, to: string): Promise<ClinicorpReportData> {
   let integrationState: ClinicorpIntegrationState = "unavailable";
@@ -831,12 +887,12 @@ export async function readClinicorpReport(tenantId: string, from: string, to: st
       call<unknown>(integration, "/appointment/status_list"),
     ]);
     if (!statuses.ok) return unavailable(requestError("lista de status", statuses));
-    if (!Array.isArray(statuses.data)) return unavailable("O Clinicorp não devolveu uma lista de status válida. Tente importar os dados novamente.");
-    const safeId = (value: unknown): string | null => typeof value === "string" && /^\d+$/.test(value) ? value
-      : typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+    const statusList = clinicorpStatusRows(statuses.data);
+    if (!statusList) return unavailable("O Clinicorp não devolveu uma lista de status válida. Tente importar os dados novamente.");
+    const safeId = clinicorpNumericId;
     const mapping = new Map<string, string>();
     let invalidStatuses = false;
-    for (const raw of statuses.data) {
+    for (const raw of statusList) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) { invalidStatuses = true; continue; }
       const row = raw as Record<string, unknown>;
       const id = safeId(row.id);
@@ -882,11 +938,21 @@ export type ClinicorpAgendaItem = {
   professional: string | null;
   professionalId?: string;
   notes: string | null;
+  /** Código do paciente e o que ele contou sobre como chegou. */
+  patientId?: string | null;
+  howDidMeet?: string | null;
+  referredBy?: string | null;
   /** Metadados explícitos, quando presentes na resposta de /appointment/list. */
   categoryId?: string | null;
   category?: string | null;
   /** Cancelada continua visível, mas não ocupa vaga nem recebe lembrete. */
   canceled?: boolean;
+  /** Nomes das etiquetas da consulta no Clinicorp (ex.: "remarcou"). */
+  tags?: string[];
+  /** Tipo do status da consulta (ex.: `MISSED` para Faltou). Null sem status. */
+  statusType?: string | null;
+  /** A consulta tem status, mas a lista de status do Clinicorp não pôde ser lida. */
+  statusUnchecked?: boolean;
 };
 
 /** Rótulo da tela para consulta sem nome — nunca vai numa mensagem ao paciente. */
@@ -1073,6 +1139,7 @@ const AGENDA_CACHE_MAX = 300;
 type AgendaCache = {
   agenda: Map<string, { at: number; ttl: number; value: Promise<ClinicorpAgenda> }>;
   professionals: Map<string, { at: number; names: Map<string, string> }>;
+  statuses: Map<string, { at: number; types: Map<string, string> }>;
 };
 
 /**
@@ -1082,14 +1149,15 @@ type AgendaCache = {
  */
 function agendaCache(): AgendaCache {
   const g = globalThis as unknown as { __clinicorpAgendaCache?: AgendaCache };
-  g.__clinicorpAgendaCache ??= { agenda: new Map(), professionals: new Map() };
+  g.__clinicorpAgendaCache ??= { agenda: new Map(), professionals: new Map(), statuses: new Map() };
+  g.__clinicorpAgendaCache.statuses ??= new Map();
   return g.__clinicorpAgendaCache;
 }
 
 /** Esquece o que foi lido de uma conta (ou de todas) — nova credencial, desconexão, testes. */
 export function clearClinicorpAgendaCache(tenantId?: string): void {
   const cache = agendaCache();
-  for (const store of [cache.agenda, cache.professionals]) {
+  for (const store of [cache.agenda, cache.professionals, cache.statuses]) {
     for (const key of [...store.keys()]) {
       if (!tenantId || key.startsWith(`${tenantId}|`)) store.delete(key);
     }
@@ -1115,6 +1183,39 @@ async function professionalNames(integration: ClinicorpIntegration): Promise<Map
   return names;
 }
 
+/**
+ * Id → tipo dos status de consulta (`MISSED` é o "Faltou"). Muda quase nunca:
+ * fica no cache como os profissionais. Falha devolve null e não entra no cache.
+ */
+async function statusTypes(integration: ClinicorpIntegration): Promise<Map<string, string> | null> {
+  const store = agendaCache().statuses;
+  const key = `${integration.tenantId}|${integration.subscriberId}`;
+  const hit = store.get(key);
+  if (hit && Date.now() - hit.at < PROFESSIONALS_CACHE_MS) return hit.types;
+
+  const res = await call<unknown>(integration, "/appointment/status_list", { timeoutMs: AGENDA_TIMEOUT_MS });
+  const rows = res.ok ? clinicorpStatusRows(res.data) : null;
+  if (!rows) return null;
+  const types = new Map<string, string>();
+  for (const raw of rows) {
+    if (!raw || typeof raw !== "object") continue;
+    const { id, Type } = raw as Record<string, unknown>;
+    const statusId = clinicorpNumericId(id);
+    if (statusId && typeof Type === "string" && Type.trim()) types.set(statusId, Type.trim());
+  }
+  store.set(key, { at: Date.now(), types });
+  return types;
+}
+
+/** Nomes das etiquetas (`tags: [{ Name }]`) de uma consulta. */
+function clinicorpTagNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((tag) => {
+    const name = tag && typeof tag === "object" ? (tag as Record<string, unknown>).Name : null;
+    return typeof name === "string" && name.trim() ? [name.trim()] : [];
+  });
+}
+
 /** A chamada de fato. Nunca rejeita: a promessa fica no cache. */
 async function fetchAgenda(
   integration: ClinicorpIntegration,
@@ -1123,13 +1224,15 @@ async function fetchAgenda(
   timeZone: string,
 ): Promise<ClinicorpAgenda> {
   try {
-    const [agenda, names] = await Promise.all([
+    const [agenda, names, statuses] = await Promise.all([
       call<unknown>(integration, "/appointment/list", {
         query: { from, to, businessId: integration.businessId ?? undefined, includeCanceled: "X" },
         timeoutMs: AGENDA_TIMEOUT_MS,
       }),
       // Só dá nome ao profissional; se falhar, as consultas aparecem sem ele.
       professionalNames(integration),
+      // Só serve para os lembretes conferirem o "Faltou"; a agenda sai sem ele.
+      statusTypes(integration).catch(() => null),
     ]);
     if (!agenda.ok) return { status: "error", error: agenda.error };
     if (!Array.isArray(agenda.data)) return { status: "error", error: "O Clinicorp não devolveu uma agenda válida." };
@@ -1153,6 +1256,7 @@ async function fetchAgenda(
       const endsAt = typeof r.toTime === "string" ? parseLocalDateTime(day, r.toTime, timeZone) : null;
 
       const professionalId = String(r.Dentist_PersonId ?? "");
+      const statusId = clinicorpNumericId(r.StatusId);
       items.push({
         id,
         startsAt,
@@ -1167,7 +1271,13 @@ async function fetchAgenda(
           : typeof r.CategoryId === "number" && Number.isSafeInteger(r.CategoryId) && r.CategoryId > 0
             ? String(r.CategoryId) : null,
         category: text(r.CategoryDescription),
+        patientId: clinicorpNumericId(r.Patient_PersonId) ? String(r.Patient_PersonId) : null,
+        howDidMeet: text(r.HowDidMeet)?.slice(0, 120) ?? null,
+        referredBy: text(r.IndicationSource)?.slice(0, 120) ?? null,
         canceled: r.Canceled === "X",
+        tags: clinicorpTagNames(r.tags),
+        statusType: statusId ? statuses?.get(statusId) ?? null : null,
+        ...(statusId && !statuses ? { statusUnchecked: true } : {}),
       });
     }
     items.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
@@ -1336,6 +1446,52 @@ export async function saveClinicorpCredentials(
     update: { ...encrypted, lastError: null, lastErrorAt: null },
   });
   clearClinicorpAgendaCache(tenantId);
+}
+
+/** Orçamentos de um período curto (a API recusa um ano de uma vez). Só leitura. */
+export async function listClinicorpEstimates(tenantId: string, from: string, to: string): Promise<CallResult<Record<string, unknown>[]>> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return { ok: false, error: "Clinicorp não conectado." };
+  const result = await call<unknown>(integration, "/estimates/list", {
+    query: { from, to, clinic_id: integration.businessId ?? undefined }, timeoutMs: AGENDA_TIMEOUT_MS,
+  });
+  if (!result.ok) return result;
+  if (!Array.isArray(result.data)) return { ok: false, error: "O Clinicorp não devolveu uma lista válida de orçamentos." };
+  return { ...result, data: result.data as Record<string, unknown>[] };
+}
+
+/**
+ * O cadastro de pacientes, pelo único caminho que lista muita gente: os
+ * aniversariantes de cada dia do ano. Fica de fora quem não tem data de
+ * nascimento. Só leitura.
+ */
+export async function listClinicorpRegistered(tenantId: string, now = new Date(), month?: number): Promise<CallResult<Record<string, unknown>[]>> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return { ok: false, error: "Clinicorp não conectado." };
+  const people: Record<string, unknown>[] = [];
+  // Um ano bissexto inteiro, para não pular o 29 de fevereiro.
+  const days = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(5, 10))
+    .filter((day) => !month || Number(day.slice(0, 2)) === month);
+  for (const day of days) {
+    const result = await call<unknown>(integration, "/patient/birthdays", { query: { date: `${day === "02-29" ? 2024 : now.getUTCFullYear()}-${day}` } });
+    if (!result.ok) return result;
+    if (!Array.isArray(result.data)) return { ok: false, error: "O Clinicorp não devolveu uma lista válida de pacientes." };
+    people.push(...(result.data as Record<string, unknown>[]));
+    await breathe();
+  }
+  return { ok: true, data: people, status: 200, emptyBody: !people.length };
+}
+
+/** O cadastro de uma pessoa pelo código dela. `data` nulo: não existe mais. Só leitura. */
+export async function getClinicorpPatient(tenantId: string, externalId: string): Promise<CallResult<Record<string, unknown> | null>> {
+  const integration = await getIntegration(tenantId);
+  if (!integration) return { ok: false, error: "Clinicorp não conectado." };
+  const result = await call<unknown>(integration, "/patient/get", {
+    query: { subscriber_id: integration.subscriberId, PatientId: externalId },
+  });
+  if (!result.ok) return result;
+  const row = (Array.isArray(result.data) ? result.data[0] : result.data) as Record<string, unknown> | undefined;
+  return { ...result, data: row && String(row.PatientId) === externalId ? row : null };
 }
 
 /** Apaga a conexão. As credenciais são do cliente: sai tudo. */

@@ -177,7 +177,7 @@ export async function addContactNote(_prev: Result | null, formData: FormData): 
     ? await prisma.user.findFirst({ where: { id: session.user.id, tenantId }, select: { id: true, name: true, email: true } })
     : null;
   const result = await addNote({
-    tenantId, leadId, scope, text: String(formData.get("text") ?? ""),
+    tenantId, leadId, scope, text: String(formData.get("text") ?? ""), patientName: String(formData.get("patientName") ?? ""),
     author: { userId: user?.id, label: user?.name?.trim() || user?.email || "Equipe" },
   });
   if (!result.ok) return result;

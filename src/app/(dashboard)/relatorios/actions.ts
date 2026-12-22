@@ -198,7 +198,7 @@ const SEND_NOW_ERRORS: Record<Exclude<CampaignSendStatus, "sent">, string> = {
   no_phone: "Informe o número que recebe o relatório e salve antes de enviar.",
   no_channel: "O WhatsApp por QR code não está conectado, e só ele envia relatório. Reconecte em Integrações.",
   no_data: "Ainda não há anúncio registrado nesta conta, então não há o que enviar.",
-  refused: "Esse número é de um contato que a clínica não pode procurar por aqui (bloqueado, pediu para parar ou fala pela API oficial). Use outro número ou um grupo.",
+  refused: "Esse número é de um contato que não pode ser procurado por aqui (bloqueado, pediu para parar ou fala pela API oficial). Use outro número ou um grupo.",
   failed: "Não foi possível confirmar o envio. Confira o WhatsApp antes de tentar de novo, para não duplicar.",
 };
 

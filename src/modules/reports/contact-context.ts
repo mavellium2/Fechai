@@ -84,6 +84,7 @@ export function summarizeContactContexts(input: {
     if (purpose === "contact_reminder") context = "outbound_reminder";
     else if (purpose === "contact_campaign") context = "outbound_campaign";
     else if (purpose === "contact_followup") context = "outbound_followup";
+    else if (purpose === "contact_birthday") context = "outbound_agent";
     else if (continued) context = "continued";
     else if (first.role === "user" && lifetime && lifetime.createdAt <= first.createdAt) {
       context = lifetime.role === "user" && inside(lifetime.createdAt)

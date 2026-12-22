@@ -1,5 +1,9 @@
 # Agenda — Histórico
 
+### 2026-12-08 — Confirmação pela Meta para quem nunca respondeu no QR
+
+- Paciente com conversa no QR que nunca respondeu (só disparos ou histórico recuperado) recebia o aviso "Conecte o canal do paciente" e ficava sem confirmação. Agora recebe o template da Meta, como paciente novo. Quem já respondeu pelo QR continua no QR, e o QR segue sem fazer primeiro contato. [Contrato de envio](../../../src/modules/scheduling/README.md#lembretes-das-consultas-do-clinicorp)
+
 ### 2026-12-04 — Lembrete por profissional do Clinicorp
 
 - Em **Agentes › Agendar horário › Lembretes**, configure o dia da consulta, a hora de envio na véspera, os tipos incluídos ou excluídos e os profissionais. A regra começa desligada.

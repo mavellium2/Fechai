@@ -6,12 +6,21 @@
  * Claude ou um modelo self-hosted é escrever um novo adapter e registrá-lo.
  */
 
+/** Imagem enviada junto da mensagem do usuário. `data` em base64. */
+export type LlmImage = { mimeType: "image/png" | "image/jpeg" | "image/webp"; data: string };
+
 export type LlmMessage =
-  | { role: "system" | "user" | "assistant"; content: string }
+  | { role: "system" | "user" | "assistant"; content: string; images?: LlmImage[] }
   | { role: "assistant"; content: string; toolCalls: LlmToolCall[] }
   | { role: "tool"; toolCallId: string; content: string };
 
-export type LlmToolCall = { id: string; name: string; arguments: Record<string, unknown> };
+export type LlmToolCall = {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+  /** Dado opaco que o provedor exige de volta junto da chamada (Gemini). */
+  signature?: string;
+};
 
 export type LlmToolSchema = {
   name: string;

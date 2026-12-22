@@ -91,7 +91,7 @@ export function viewDescription(view: View, section: CampaignSection, rangeLabel
     case "afiliados":
       return "Seus ganhos como afiliado, mês a mês.";
     case "mensal":
-      return "O que o Fechai fez no mês: atendimento, avaliações agendadas e comparecimento. Revisado pela Mavellium.";
+      return "Resultados do mês em atendimento, avaliações agendadas e comparecimento. Revisado pela Mavellium.";
     case "financeiro":
       return `Retorno estimado do investimento no projeto — ${rangeLabel}.`;
     case "leads":
@@ -103,6 +103,6 @@ export function viewDescription(view: View, section: CampaignSection, rangeLabel
     case "satisfacao":
       return `O que os contatos acharam do atendimento — ${rangeLabel}.`;
     default:
-      return `Acompanhe a evolução da conta — ${rangeLabel}.`;
+      return `Atendimento, leads e agendamentos · ${rangeLabel}.`;
   }
 }

@@ -10,6 +10,7 @@ import {
   listClinicorpCategories,
   type ClinicorpAgendaItem,
 } from "../../src/modules/scheduling/clinicorp";
+import { clinicorpConfirmationSkip } from "../../src/modules/scheduling/clinicorp-skip";
 import { clinicorpReminderFor, DEFAULT_REMINDER_MINUTES, isReminderTypeAllowed, renderReminder, type ReminderRule, type ScheduleConfig } from "../../src/modules/scheduling/config";
 import { metaReminderParameters } from "../../src/modules/scheduling/meta-reminder";
 import { dateInZone, dayKeyInZone, timeInZone } from "../../src/lib/time";
@@ -18,6 +19,7 @@ import { renderBroadcast } from "../../src/modules/whatsapp/template";
 import { getOrCreateConversation } from "../../src/modules/crm/conversation";
 import { parseConversationVariables } from "../../src/modules/crm/variables";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
+import { QrSendBlocked } from "../../src/modules/whatsapp/qr-limit";
 import { listWhatsappChannels, pickWhatsappChannel, setConversationChannel } from "../../src/modules/whatsapp/instances";
 import { tenantClinicorpBusinesses } from "../../src/modules/units/units";
 import { channelsFor, chooseClinicorpReminderChannel, type Channel, type Channels } from "./clinicorp-channels";
@@ -49,7 +51,7 @@ type ConfirmationOptions = {
   pauses?: readonly ReminderPause[];
   businessIds?: (string | null)[];
 };
-type Result = { sent: boolean; reason: string };
+type Result = { sent: boolean; reason: string; detail?: string };
 type Rules = ReturnType<typeof confirmationRules>;
 /** O que já foi fechado para esta consulta. Remarcada lá, o registro antigo deixa de valer. */
 type History = { already: number[]; moved: boolean };
@@ -156,6 +158,10 @@ type Contact = Awaited<ReturnType<typeof findContact>>;
 async function dispatchConfirmation(confirmation: Confirmation, due: Due): Promise<Result> {
   const { tenantId, item, options, rules, history, phone, phones } = confirmation;
   const { toSend, closing, key } = due;
+  // Remarcou, desmarcou ou faltou: nada sai, e o motivo fica na agenda.
+  // Registrar que a equipe já tratou continua possível.
+  const patientSkip = options.operation === "manual" ? null : clinicorpConfirmationSkip(item);
+  if (patientSkip) return { ...(await refuse(key, "patient", patientSkip)), detail: patientSkip };
   if (toSend !== rules.special?.reminder && !rules.generalAllowed) {
     return refuse(key, "type", "Esta consulta não tem uma categoria autorizada para confirmação.");
   }
@@ -183,9 +189,9 @@ async function dispatchConfirmation(confirmation: Confirmation, due: Due): Promi
   const changed = await recheckConfirmation(confirmation, phone, toSend, channel);
   if (changed) {
     await finishReminder(claim, "blocked", { reason: changed.message });
-    return notSent(changed.reason);
+    return { ...notSent(changed.reason), ...(changed.reason === "patient" && { detail: changed.message }) };
   }
-  return sendClaimed(confirmation, { claim, closing, phone, channel, known, message });
+  return sendClaimed(confirmation, { special: toSend === rules.special?.reminder, claim, closing, phone, channel, known, message });
 }
 
 async function confirmationChannel({ tenantId, cfg, options, rules }: Confirmation, toSend: ReminderRule, known: Contact) {
@@ -212,16 +218,17 @@ function composeMessage({ item, cfg, rules }: Confirmation, toSend: ReminderRule
   return { text: renderReminder(toSend.template, { ...values, extras }), parameters: null };
 }
 
-async function appointmentUnchanged({ tenantId, item, cfg, options }: Confirmation, phone: string): Promise<boolean> {
+/** A consulta lida de novo, sem cache, ou `null` se ela ou a configuração mudou. */
+async function freshAppointment({ tenantId, item, cfg, options }: Confirmation, phone: string): Promise<ClinicorpAgendaItem | null> {
   const latestConfig = (await loadAccountScheduleConfigs(tenantId)).get(tenantId);
   const day = dayKeyInZone(item.startsAt, cfg.timezone);
   const businessIds = options.businessIds ?? await tenantClinicorpBusinesses(tenantId);
   const agenda = await listClinicorpAgendas(tenantId, day, day, cfg.timezone, businessIds, { fresh: true });
   const fresh = agenda.status === "ok" ? agenda.items.find((a) => a.id === item.id) : null;
-  if (!latestConfig || JSON.stringify(latestConfig) !== JSON.stringify(cfg) || !fresh || fresh.canceled) return false;
-  if (fresh.startsAt.getTime() !== item.startsAt.getTime() || fresh.categoryId !== item.categoryId || fresh.category !== item.category) return false;
-  if (cfg.clinicorpReminderRule?.enabled && fresh.professionalId !== item.professionalId) return false;
-  return clinicorpWhatsappPhone(fresh.phone) === phone && !(await isPhoneBlocked(tenantId, phone));
+  if (!latestConfig || JSON.stringify(latestConfig) !== JSON.stringify(cfg) || !fresh || fresh.canceled) return null;
+  if (fresh.startsAt.getTime() !== item.startsAt.getTime() || fresh.categoryId !== item.categoryId || fresh.category !== item.category) return null;
+  if (cfg.clinicorpReminderRule?.enabled && fresh.professionalId !== item.professionalId) return null;
+  return clinicorpWhatsappPhone(fresh.phone) === phone && !(await isPhoneBlocked(tenantId, phone)) ? fresh : null;
 }
 
 /** Confere tudo de novo com o envio já reservado. Nunca troca de provedor aqui. */
@@ -230,9 +237,11 @@ async function recheckConfirmation(confirmation: Confirmation, phone: string, to
   if (!pickWhatsappChannel(await listWhatsappChannels(tenantId), channel.kind, channel.instanceId)) {
     return { reason: "channel", message: "O canal do paciente está desconectado." };
   }
-  if (!(await appointmentUnchanged(confirmation, phone))) {
-    return { reason: "changed", message: "A configuração ou a consulta mudou. Confira os dados antes do envio." };
-  }
+  const fresh = await freshAppointment(confirmation, phone);
+  if (!fresh) return { reason: "changed", message: "A configuração ou a consulta mudou. Confira os dados antes do envio." };
+  // A etiqueta pode ter sido posta depois da varredura: confere a leitura de agora.
+  const freshSkip = clinicorpConfirmationSkip(fresh);
+  if (freshSkip) return { reason: "patient", message: freshSkip };
   if (await campaignBlocks(confirmation)) {
     return { reason: "campaign", message: "Os lembretes da campanha estão suspensos ou a regra não pôde ser conferida." };
   }
@@ -241,7 +250,7 @@ async function recheckConfirmation(confirmation: Confirmation, phone: string, to
   return paused ? { reason: "paused", message: paused } : null;
 }
 
-type Prepared = { claim: ReminderClaim; closing: number[]; phone: string; channel: Channel; known: Contact; message: { text: string; parameters: string[] | null } };
+type Prepared = { special: boolean; claim: ReminderClaim; closing: number[]; phone: string; channel: Channel; known: Contact; message: { text: string; parameters: string[] | null } };
 
 async function sendClaimed(confirmation: Confirmation, prepared: Prepared): Promise<Result> {
   const { tenantId, item, now, history } = confirmation;
@@ -250,7 +259,11 @@ async function sendClaimed(confirmation: Confirmation, prepared: Prepared): Prom
   try {
     messageId = channel.kind === "evolution" ? await channel.provider.sendMessage(channel.externalId, known?.phone ?? phone, message.text)
       : await channel.connection.provider.sendBroadcastTemplate(phone, channel.template, message.parameters!);
-  } catch {
+  } catch (error) {
+    if (error instanceof QrSendBlocked) {
+      await finishReminder(claim, "blocked", { provider: channel.kind, reason: error.message });
+      return notSent("limit");
+    }
     await finishReminder(claim, "unknown", { provider: channel.kind, reason: "O WhatsApp não confirmou o envio. Confira antes de tentar novamente." });
     return notSent("unknown");
   }
@@ -267,8 +280,14 @@ async function sendClaimed(confirmation: Confirmation, prepared: Prepared): Prom
   return { sent: true, reason: "sent" };
 }
 
-async function recordInConversation({ tenantId, item }: Confirmation, { claim, phone, channel, known, message }: Prepared, messageId: string) {
-  const conversation = known?.conversation ?? (await getOrCreateConversation(tenantId, phone, patientName(item) || undefined)).conversation;
+async function recordInConversation({ tenantId, item, now }: Confirmation, { special, claim, phone, channel, known, message }: Prepared, messageId: string) {
+  const created = known?.conversation ? null : await getOrCreateConversation(tenantId, phone, patientName(item) || undefined);
+  const conversation = known?.conversation ?? created!.conversation;
+  // Confirmação de clínico geral para quem nunca escreveu à clínica: paciente
+  // da casa, não lead novo (`Lead.patientSince`). Quem já conversou segue lead.
+  if (special && !conversation.lastInboundAt) {
+    await prisma.lead.updateMany({ where: { tenantId, id: known?.id ?? created!.lead.id, patientSince: null }, data: { patientSince: now } });
+  }
   await setConversationChannel(tenantId, conversation, channel.kind, { onlyIfUnset: true, instanceId: channel.instanceId });
   const saved = await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: message.text, whatsappMessageId: messageId } });
   await prisma.reminderDispatch.updateMany({ where: { id: claim.id, tenantId }, data: { conversationId: conversation.id } });

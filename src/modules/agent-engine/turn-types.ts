@@ -1,4 +1,5 @@
 import type { WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
+import type { RecessTemplate } from "./recesses";
 import type { SandboxDraft, SandboxInspection } from "./sandbox-draft";
 import type { ToolContext } from "./tools";
 
@@ -19,10 +20,12 @@ import type { ToolContext } from "./tools";
  *   silêncio. O sandbox pula essa checagem (`skipUsageCheck`): testar não é
  *   atendimento.
  *
+ * `patient` — paciente da casa (`Lead.patientSince`): a resposta fica com a equipe.
+ *
  * Quem chama decide o que fazer com o silêncio: o webhook do WhatsApp não
  * manda nada, o widget não mostra bolha, o sandbox explica o motivo na tela.
  */
-export type TurnStatus = "ok" | "agent_off" | "human_handling" | "no_agent" | "limit_reached";
+export type TurnStatus = "ok" | "agent_off" | "human_handling" | "patient" | "no_agent" | "limit_reached";
 
 export type AgentTurn = {
   reply: string;
@@ -30,6 +33,7 @@ export type AgentTurn = {
   status: TurnStatus;
   /** id da mensagem da resposta gravada no histórico — o webhook usa para anexar o key.id do WhatsApp e não duplicar o eco fromMe. */
   replyMessageId?: string;
+  recessTemplate?: RecessTemplate;
   inspection?: SandboxInspection;
   /** Arquivos da campanha que o agente pediu para enviar depois do texto. */
   media?: NonNullable<ToolContext["outgoingMedia"]>;
@@ -70,6 +74,9 @@ export type AgentTurnInput = {
    * pelo chat de teste; ver `ToolContext.dryRun`.
    */
   dryRunScheduling?: boolean;
+  /** Dia local do sandbox datado. Não muda os horários gravados nas mensagens. */
+  simulationDate?: string;
+  simulationTime?: string;
   /**
    * SÓ DE TESTE (simulação). Troca o prompt do agente por este texto neste turno,
    * sem gravar nada no agente. Usado quando vier preenchido; vazio ou só espaços é

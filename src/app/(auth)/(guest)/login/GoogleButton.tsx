@@ -54,9 +54,9 @@ function Submit({ disabled }: { disabled?: boolean }) {
  * formulários é inválido em HTML, e um `formAction` no mesmo form faria o
  * navegador exigir os campos obrigatórios de senha antes de ir para o Google.
  */
-export function GoogleButton({ disabled }: { disabled?: boolean }) {
+export function GoogleButton({ disabled, callbackUrl }: { disabled?: boolean; callbackUrl: string | null }) {
   return (
-    <form action={startGoogleSignIn}>
+    <form action={startGoogleSignIn.bind(null, callbackUrl)}>
       <Submit disabled={disabled} />
     </form>
   );

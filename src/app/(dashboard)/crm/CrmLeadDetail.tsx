@@ -59,7 +59,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
     : unlinkedPhone
       ? `Humano não identificado (final ${unlinkedPhone.slice(-4)})`
       : phoneUnknown
-        ? "Humano não identificado (respondeu pelo celular da clínica)"
+        ? "Humano não identificado (respondeu direto pelo celular)"
         : "Sem responsável";
   // SEG-08: mesma regra de autor da tela de Conversas.
   const authorNames = Object.fromEntries(userNames);
@@ -198,7 +198,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
                   <time dateTime={task.dueAt.toISOString()}>{dateTimeLabel(task.dueAt)}</time>
                   {task.assignedUserId && userNames.has(task.assignedUserId) && ` · ${userNames.get(task.assignedUserId)}`}
                 </p>
-                {task.completedAt ? <p>Concluída em {dateTimeLabel(task.completedAt)}</p> :
+                {task.completedAt ? <p>{task.result === "canceled" ? "Cancelada" : "Concluída"} em {dateTimeLabel(task.completedAt)}</p> :
                   task.dueAt < now && <p className="text-danger">Prazo vencido</p>}
               </div>
               {!task.completedAt && !readOnly && <CrmCompleteTask leadId={lead.id} taskId={task.id} label={task.text} />}

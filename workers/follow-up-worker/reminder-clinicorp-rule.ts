@@ -1,5 +1,6 @@
 import type { CampaignRules } from "../../src/modules/campaigns/rules";
 import { listClinicorpAgendas, listClinicorpCategories, type ClinicorpAgendaItem } from "../../src/modules/scheduling/clinicorp";
+import { clinicorpConfirmationSkip } from "../../src/modules/scheduling/clinicorp-skip";
 import { clinicorpReminderFor, DEFAULT_REMINDER_MINUTES, type ScheduleConfig } from "../../src/modules/scheduling/config";
 import { parseReminderOverride } from "../../src/modules/scheduling/reminder-override";
 import { dayKeyInZone, partsInZone } from "../../src/lib/time";
@@ -63,15 +64,19 @@ export async function resolveSpecialReminder(
   return { remote, special: clinicorpReminderFor(cfg, remote, clinicorpCategory(remote, clinicorpDay.categories)) };
 }
 
-/** Lê a agenda de novo, sem cache, e diz se a consulta e a regra seguem as mesmas. */
-export async function specialReminderStillValid(
+const CHANGED = "A consulta mudou ou não pôde ser conferida no Clinicorp.";
+
+/** Lê a agenda de novo, sem cache. Devolve o motivo para não enviar, ou `null` se tudo segue igual. */
+export async function specialReminderBlock(
   tenantId: string, cfg: ScheduleConfig, remote: ClinicorpAgendaItem, special: SpecialReminder | null,
-): Promise<boolean> {
+): Promise<string | null> {
   const day = dayKeyInZone(remote.startsAt, cfg.timezone);
   const verifiedDay = await readClinicorpReminderDay(tenantId, day, cfg.timezone, true).catch(() => null);
   const verified = verifiedDay?.items.get(remote.id);
-  if (!verifiedDay || !verified || verified.canceled || verified.startsAt.getTime() !== remote.startsAt.getTime()) return false;
+  if (!verifiedDay || !verified || verified.canceled || verified.startsAt.getTime() !== remote.startsAt.getTime()) return CHANGED;
   if (verified.professionalId !== remote.professionalId || verified.categoryId !== remote.categoryId ||
-      verified.category !== remote.category) return false;
-  return JSON.stringify(clinicorpReminderFor(cfg, verified, clinicorpCategory(verified, verifiedDay.categories))) === JSON.stringify(special);
+      verified.category !== remote.category) return CHANGED;
+  const sameRule = JSON.stringify(clinicorpReminderFor(cfg, verified, clinicorpCategory(verified, verifiedDay.categories))) === JSON.stringify(special);
+  // A etiqueta de remarcou, desmarcou ou faltou pode ter sido posta depois da varredura.
+  return sameRule ? clinicorpConfirmationSkip(verified) : CHANGED;
 }

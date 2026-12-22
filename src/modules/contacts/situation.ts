@@ -15,9 +15,9 @@ type Opportunity = { funnel: string; outcome: "open" | "won" | "lost" };
  * Ex-paciente concluiu o tratamento e não tem outro em andamento. Tratamento
  * pausado, ou silêncio longo, deixa o paciente inativo.
  */
-export function contactSituation(opportunities: Opportunity[], lastActivityAt: Date, now: Date): ContactSituation {
+export function contactSituation(opportunities: Opportunity[], lastActivityAt: Date, now: Date, knownPatient = false): ContactSituation {
   const treatments = opportunities.filter(({ funnel }) => funnel === "treatment");
-  const patient = treatments.length > 0 || opportunities.some(({ funnel, outcome }) => funnel === "first_visit" && outcome === "won");
+  const patient = knownPatient || treatments.length > 0 || opportunities.some(({ funnel, outcome }) => funnel === "first_visit" && outcome === "won");
   if (!patient) return "lead";
   const inTreatment = treatments.some(({ outcome }) => outcome === "open");
   if (!inTreatment && treatments.some(({ outcome }) => outcome === "won")) return "ex_patient";

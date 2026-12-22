@@ -50,7 +50,7 @@ describe("prévia de eliminação na ficha de Contatos", () => {
         opportunities: 0, links: 1, tasks: 0, tags: 0, stageTransitions: 1, insights: 0, adOrigins: 0,
         conversationAssignments: 1, handoffNotices: 1,
         knowledgeGapOccurrences: 0, reportEvents: 0, broadcastRecipients: 0, reminderDispatches: 1,
-        campaignLinks: 0, satisfactionSurveys: 1, satisfactionResponses: 0,
+        campaignLinks: 0, satisfactionSurveys: 1, satisfactionResponses: 0, patients: 1, clinicorpRecords: 2,
       },
       external: { whatsapp: true, googleCalendar: false, icloud: false, clinicorp: true, bitrix: false },
     } }));

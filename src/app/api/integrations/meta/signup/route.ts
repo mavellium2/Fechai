@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/session";
+import { whatsappEmailBlock } from "@/modules/auth/email-verification";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import {
@@ -44,7 +45,10 @@ export async function POST(req: Request) {
       !req.headers.get("content-type")?.startsWith("application/json")
     )
       return reply({ error: "Origem da solicitação inválida." }, 403);
-    const { session, tenantId } = await requirePermission("integracoes:gerenciar");
+    const context = await requirePermission("integracoes:gerenciar");
+    const { session, tenantId } = context;
+    const unconfirmed = await whatsappEmailBlock(context);
+    if (unconfirmed) return reply({ error: unconfirmed }, 403);
     const [tenant, user] = await Promise.all([
       prisma.tenant.findUnique({
         where: { id: tenantId },

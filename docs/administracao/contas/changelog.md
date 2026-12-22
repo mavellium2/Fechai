@@ -1,5 +1,9 @@
 # Gestão de contas — Histórico
 
+## 2026-12-17 — Plantão do WhatsApp
+
+Em **Clientes**, o superadmin vê as quedas de QR das contas ativas e pode assumir o atendimento. A decisão fica registrada no incidente. [Prazos e procedimento](../../CONTINGENCIA-WHATSAPP.md)
+
 ## 2026-12-05 — Ligar o CRM com funis
 
 Em **Funis de oportunidades**, cliente migrado ganhou **Ligar CRM com funis** e **Desligar**. Ligar realinha os funis e troca o quadro que o cliente vê; enquanto ligado, simular, aplicar e desfazer ficam indisponíveis ([regras](../../../src/modules/opportunities/README.md#crm-com-funis)).

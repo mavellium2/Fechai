@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/session";
+import { pendingEmailOwner } from "@/modules/auth/email-verification";
 import { sessionCan } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { PLAN_BY_KEY } from "@/modules/billing/plans";
 import { isStepNumber, parseDraft, FIRST_STEP } from "@/modules/tenants/onboarding-wizard";
 import { ensureTenantWidgetDeployed } from "@/lib/widget/deploy";
 import { summarizeWhatsappStatus } from "@/modules/whatsapp/instances";
+import { chatOnboardingEnabled } from "@/modules/onboarding-chat/session";
 import { OnboardingWizard } from "./OnboardingWizard";
 
 /**
@@ -15,7 +17,7 @@ import { OnboardingWizard } from "./OnboardingWizard";
  * requireOwner() já manda o SUPERADMIN para o painel dele, então o wizard
  * nunca aparece para o usuário avançado.
  */
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ modo?: string }> }) {
   const session = await requireOwner();
   // O wizard configura a conta: só quem pode (SEG-05). A equipe vai ao painel.
   if (!sessionCan(session.user, "conta:gerenciar")) redirect("/inicio");
@@ -38,6 +40,11 @@ export default async function OnboardingPage() {
   if (tenant.onboardingCompleted) redirect("/inicio");
   // Conta suspensa não configura nada — o painel mostra o aviso e o suporte.
   if (tenant.status === "suspended") redirect("/inicio");
+  // Com o chat ligado, ele é a porta de entrada de toda conta, de qualquer
+  // segmento; `?modo=passos` é a saída que o próprio chat oferece.
+  if (chatOnboardingEnabled() && (await searchParams).modo !== "passos") {
+    redirect("/onboarding/conversa");
+  }
 
   // Publica o widget.js do tenant na CDN sozinho — o snippet do passo Conectar já
   // funciona sem precisar visitar /whatsapp antes.
@@ -65,8 +72,11 @@ export default async function OnboardingPage() {
   });
   if (!agent) redirect("/inicio");
 
+  const unconfirmed = await pendingEmailOwner(session.user.tenantId);
+
   return (
     <OnboardingWizard
+      unconfirmedEmail={unconfirmed?.email ?? null}
       businessName={tenant.name}
       tenantId={session.user.tenantId}
       planLabel={PLAN_BY_KEY[tenant.planKey].name}

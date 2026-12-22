@@ -6,6 +6,7 @@
 | `computePeriodReport` | Recebe `tenantId` e janela. Devolve `PeriodReport`, incluindo comparação anterior com o mesmo classificador. Aceita premissas e escopo de agentes para auditoria. |
 | `periodAssumptions` | Para mês civil inteiro, lê a revisão da competência ou herda a última anterior. |
 | `computeFinancialSummary` | Recebe `tenantId` e janela. Devolve `FinancialSummary` com retorno, investimento, custo por lead, séries e triagem. |
+| [`birthdayResults`](../../../src/modules/reports/birthday-results.ts) | Agrega envios `birthday:` por conta e `acceptedAt`, com estado `sent`, conversa e lead reais e sem falha de entrega. Exclui mensagens recuperadas e consultas canceladas. |
 
 As métricas filtram a conta e excluem testes. O operacional do painel abrange os agentes da conta. Compare com o mensal usando a mesma janela e seleção de agentes. Um cancelamento registrado apenas no Clinicorp pode aparecer primeiro no mensal.
 

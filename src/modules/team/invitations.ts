@@ -35,7 +35,7 @@ export function normalizeEmail(raw: string): string {
 export type InviteProblem = "email_taken" | "already_invited";
 
 export const INVITE_PROBLEM_MESSAGES: Record<InviteProblem, string> = {
-  email_taken: "Este e-mail já tem login no fechai. Cada login é de uma clínica só: peça outro e-mail para a pessoa.",
+  email_taken: "Este e-mail já tem login no fechai. Cada login é de uma conta só: peça outro e-mail para a pessoa.",
   already_invited: "Já existe um convite em aberto para este e-mail. Reenvie o convite pela lista abaixo.",
 };
 

@@ -29,8 +29,11 @@ export function buildSystemPrompt(scope: TurnScope, turn: TurnContext): string {
     turn.scheduleContext,
     // Depois da agenda geral: a regra da campanha vence o expediente normal.
     campaignContext,
+    input.simulationDate && "Simulação de atendimento. Considere a data e a hora simuladas como o momento atual e responda como responderia ao contato, sem mencionar o teste.",
+    turn.recess.prompt,
     turn.appointmentsContext,
     turn.autoReturnContext,
+    turn.recovery?.prompt,
     variablesSystemContext(turn.variableDefinitions, turn.variableValues, turn.editedVariables),
     turn.retrieved?.text ?? "",
     unansweredRule(turn.retrieved),

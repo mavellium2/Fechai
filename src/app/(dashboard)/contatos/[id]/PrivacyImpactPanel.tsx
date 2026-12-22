@@ -24,6 +24,8 @@ const GROUPS = [
       ["notes", "Anotações"],
       ["opportunities", "Oportunidades"],
       ["links", "Vínculos entre contatos"],
+      ["patients", "Pacientes importados"],
+      ["clinicorpRecords", "Consultas e orçamentos do Clinicorp"],
       ["tasks", "Tarefas"],
       ["tags", "Etiquetas do contato"],
       ["stageTransitions", "Mudanças de etapa"],

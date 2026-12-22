@@ -30,8 +30,14 @@ import type { LeadCampaign } from "@/modules/campaigns/active";
 import { checkCampaignSlot, CampaignRuleError } from "@/modules/campaigns/slots";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
 import { CAMPAIGN_HANDOFF, campaignOutsideReply, campaignSlotsForTool, queueCampaignMedia, SEND_CAMPAIGN_MEDIA } from "@/modules/agent-engine/campaign-tools";
+import { closedForRecess, isBookingTool, type RecessPolicy } from "./recesses";
 
 export type ToolContext = {
+  recoveredFromId?: string;
+  simulationNow?: Date;
+  /** A IA pode registrar a dúvida e pedir a equipe em chamadas separadas. */
+  reportedUnanswered?: boolean;
+  recess?: RecessPolicy;
   tenantId: string;
   leadId: string;
   conversationId: string;
@@ -140,6 +146,7 @@ const QUESTION_PARAM =
  * (`modules/knowledge-gaps`). Os dois registros nunca lançam.
  */
 async function registerUnanswered(ctx: ToolContext, question: unknown) {
+  ctx.reportedUnanswered = true;
   await recordReportEvent({ tenantId: ctx.tenantId, conversationId: ctx.conversationId, kind: "unanswered" });
   return registerKnowledgeGap({
     tenantId: ctx.tenantId,
@@ -172,6 +179,12 @@ export async function transferToHuman(ctx: ToolContext, reason?: string, trigger
     });
     await recordReportEvent({ tenantId: ctx.tenantId, conversationId: ctx.conversationId, kind: "handoff" });
     await notifyHandoffGroup(ctx.tenantId, ctx.agentId, ctx.conversationId, { reason, trigger });
+  } else if (trigger === "unanswered" && !ctx.dryRun) {
+    // Pode já estar na fila por outro motivo. Preserve a dúvida na espera em curso.
+    await prisma.handoffNotice.updateMany({
+      where: { tenantId: ctx.tenantId, conversationId: ctx.conversationId, status: "waiting" },
+      data: { trigger },
+    });
   }
 }
 
@@ -196,6 +209,20 @@ export async function runToolHandler(
   ctx: ToolContext,
   args: Record<string, unknown>,
 ): Promise<string> {
+  if (key === "record_absence_reason" && ctx.recoveredFromId && !ctx.dryRun) {
+    const { noShowReasons } = await import("@/modules/crm/no-show-config");
+    const reason = noShowReasons.find(value => value === args.reason);
+    if (!reason) return "Motivo inválido.";
+    const changed = await prisma.appointment.updateMany({
+      where: { tenantId: ctx.tenantId, id: ctx.recoveredFromId, leadId: ctx.leadId,
+        status: "scheduled", attendance: "no_show", noShowReason: null },
+      data: { noShowReason: reason },
+    });
+    return changed.count ? "Motivo registrado." : "Mantenha o registro existente.";
+  }
+  if (ctx.recess?.paused && isBookingTool(key)) {
+    return "Agendamentos e remarcações estão pausados durante o recesso.";
+  }
   if (key === SEND_CAMPAIGN_MEDIA) {
     try {
       return await queueCampaignMedia(ctx, args);
@@ -380,9 +407,13 @@ const TOOLS: Record<ActionKey, ToolDef> = {
 
       const startsAt = parseLocalDateTime(date, time, cfg.timezone);
       if (!startsAt) return "Data ou hora inválida. Use AAAA-MM-DD e HH:MM.";
+      if (closedForRecess(ctx.recess, dayKeyOf(startsAt, cfg.timezone))) {
+        ctx.replyOverride = "Estamos em recesso nessa data. Posso procurar um horário fora desse período?";
+        return ctx.replyOverride;
+      }
 
       const noticeMs = cfg.minNoticeHours * 3_600_000;
-      if (startsAt.getTime() < Date.now() + noticeMs) {
+      if (startsAt.getTime() < (ctx.simulationNow?.getTime() ?? Date.now()) + noticeMs) {
         return cfg.minNoticeHours > 0
           ? `Esse horário é cedo demais: precisamos de ${cfg.minNoticeHours}h de antecedência. Proponha um horário mais para frente.`
           : "Esse horário já passou. Proponha um horário futuro.";
@@ -423,7 +454,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
         return `Esse horário já está confirmado para ${when}${cfg.location ? ` (${cfg.location})` : ""}. Não é necessário marcar de novo — apenas confirme com o contato.`;
       }
 
-      const upcoming = await listUpcomingLeadAppointments(ctx.tenantId, ctx.leadId);
+      const upcoming = await listUpcomingLeadAppointments(ctx.tenantId, ctx.leadId, ctx.simulationNow);
       if (upcoming.length && args.additionalAppointment !== true) {
         if (upcoming.some((a) => !a.clinicorpAppointmentId) && await clinicorpConfirmationPending(ctx.tenantId)) {
           ctx.replyOverride = "Estou concluindo automaticamente o registro do horário reservado na agenda da clínica. Você não precisa pedir outro agendamento.";
@@ -453,6 +484,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       let appointment: Awaited<ReturnType<typeof createAppointment>>;
       try {
         appointment = await createAppointment({
+        recoveredFromId: ctx.recoveredFromId,
         tenantId: ctx.tenantId,
         agentId: ctx.agentId,
         leadId: ctx.leadId,
@@ -525,7 +557,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       // "Pare de me mandar mensagem" vale mesmo com consulta marcada; já a
       // esteira de quem recusou não faz sentido para quem tem horário.
       if (reason === "declined") {
-        const upcoming = await listUpcomingLeadAppointments(ctx.tenantId, ctx.leadId);
+        const upcoming = await listUpcomingLeadAppointments(ctx.tenantId, ctx.leadId, ctx.simulationNow);
         if (upcoming.length) {
           return "Follow-up automático não programado: o contato já tem uma consulta futura marcada. Não envie reengajamento; use apenas os lembretes configurados para a consulta.";
         }
@@ -557,7 +589,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
     handler: async (ctx, args) => {
       // Avisa quando entra em prioridade, uma vez mesmo se o LLM repetir a tool.
       await transferToHuman(ctx, typeof args.reason === "string" ? args.reason : undefined,
-        args.unanswered === true ? "unanswered" : "agent");
+        args.unanswered === true || ctx.reportedUnanswered ? "unanswered" : "agent");
 
       if (args.unanswered === true) {
         const gap = await registerUnanswered(ctx, args.question ?? args.reason);

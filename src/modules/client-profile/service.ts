@@ -12,21 +12,26 @@ type Actor = { id: string; label: string } | null;
 const HISTORY_LIMIT = 100;
 
 export async function getClientProfile(tenantId: string) {
-  const [tenant, history] = await Promise.all([
+  const [tenant, history, teamProfiles] = await Promise.all([
     prisma.tenant.findUnique({
       where: { id: tenantId },
       select: {
         id: true, name: true, planKey: true, status: true, createdAt: true, ...ADDRESS_SELECT,
-        businessSegment: true, profile: true,
+        businessSegment: true, profile: true, signupAnswers: true, clinicSurvey: true, referralSource: true, referralSourceOther: true,
         users: {
           where: { tenantId, teamRole: "OWNER" },
           orderBy: { createdAt: "asc" },
           take: 1,
-          select: { document: true },
+          select: { document: true, whatsappOptInAt: true, termsAcceptedAt: true },
         },
       },
     }),
     prisma.tenantProfileHistory.findMany({ where: { tenantId }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: HISTORY_LIMIT }),
+    prisma.user.findMany({
+      where: { tenantId, active: true, usesProduct: true, workProfile: { not: Prisma.DbNull } },
+      select: { id: true, name: true, email: true, workProfile: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
   if (!tenant) return null;
 
@@ -62,7 +67,7 @@ export async function getClientProfile(tenantId: string) {
       openingHours: profile?.openingHours ?? null,
     },
   };
-  return { tenant, values, history };
+  return { tenant, values, history, teamProfiles };
 }
 
 export async function saveProfileSection(input: {

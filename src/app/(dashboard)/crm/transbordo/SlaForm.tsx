@@ -82,7 +82,8 @@ export function SlaForm({ sla, autoReturn, suggestedHours, hasSchedule }: {
             <h2 id={`${autoDesc}-titulo`} className="text-sm font-medium">Devolver para a IA automaticamente</h2>
             <p id={autoDesc} className="mt-0.5 text-sm text-neutral panel:text-white/60">
               Se ninguém da equipe responder dentro do prazo, a IA volta a atender, pede desculpas pela demora e o grupo é avisado.
-              Card em Fechado ou Perdido nunca volta. Desligado, nada muda.
+              Se a IA não soube responder, a conversa fica com a equipe. No fim do prazo, o Fechai registra um alerta na ficha e avisa o grupo configurado.
+              Cards em Fechado ou Perdido nunca voltam.
             </p>
           </div>
           <Switch accent="signal" checked={autoOn} onCheckedChange={setAutoOn} disabled={pending}

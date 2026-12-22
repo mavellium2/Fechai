@@ -17,6 +17,7 @@ import { dateLabel, formatBRL } from "@/lib/format";
 import type { FinancialSummary } from "@/modules/reports/service";
 import { saveLeadValue } from "./actions";
 import { FinancialCharts } from "./FinancialCharts";
+import { BirthdayResultsCard } from "./BirthdayResultsCard";
 import { UnsavedForm, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
 
 /**
@@ -157,6 +158,10 @@ export function FinancialView({ summary }: { summary: FinancialSummary }) {
             }
           />
         </Card>
+      )}
+
+      {summary.birthdays && (
+        <BirthdayResultsCard results={summary.birthdays} valuePerLeadCents={summary.valuePerLeadCents} />
       )}
 
       <dialog

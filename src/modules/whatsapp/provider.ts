@@ -1,6 +1,7 @@
 // Interface comum da Evolution e da WhatsApp Cloud API oficial. O motor de
 // conversa recebe o mesmo contrato independentemente do provider do tenant.
 import type { AdOrigin } from "./ad-origin";
+import type { QrCause } from "./qr-disconnect";
 
 export type WhatsAppStatus = "disconnected" | "pending_qr" | "connected";
 
@@ -77,6 +78,8 @@ export type WhatsAppGroup = {
 };
 
 export interface WhatsAppProvider {
+  listBroadcastTemplates?(): Promise<import("@/modules/whatsapp/template").BroadcastTemplate[]>;
+  sendBroadcastTemplate?(phone: string, template: import("@/modules/whatsapp/template").BroadcastTemplate, parameters: string[]): Promise<string>;
   readonly name: string;
   isConfigured(): boolean;
   /**
@@ -101,9 +104,12 @@ export interface WhatsAppProvider {
    */
   getConnectionState?(
     externalId: string,
-  ): Promise<{ status: WhatsAppStatus; exists: boolean; reachable: boolean }>;
+  ): Promise<{ status: WhatsAppStatus; exists: boolean; reachable: boolean; cause?: QrCause }>;
+  getQrDetails?(externalId: string): Promise<{ phone: string | null; cause?: QrCause; disconnectedAt?: Date } | null>;
   /** Identifica o aparelho conectado agora, inclusive após trocar o QR. */
   getConnectedPhone?(externalId: string): Promise<string | null>;
+  /** Caminho exclusivo de resposta a uma entrada. Iniciativas usam os métodos normais. */
+  readonly reply?: Pick<WhatsAppProvider, "sendMessage" | "sendAudio" | "sendMediaUrl">;
   /** Envia e devolve o key.id da mensagem no WhatsApp (null se o provedor não o expuser). */
   sendMessage(
     externalId: string,

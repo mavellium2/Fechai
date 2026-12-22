@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useActionToast } from "@/components/ui/toast";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { saveServiceAreaAction } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 /**
  * Área de atendimento: a cidade da clínica e as outras que ela atende, por
@@ -16,6 +17,7 @@ import { saveServiceAreaAction } from "./actions";
  * salvo — não vale como configuração até a pessoa confirmar.
  */
 export function ServiceAreaForm({ baseCity, cities, suggestedCity }: { baseCity: string | null; cities: string[]; suggestedCity: string | null }) {
+  const v = useVocabulary();
   const [state, formAction, pending] = useActionState(saveServiceAreaAction, null);
   useActionToast(state, pending, { entity: "área de atendimento", gender: "f" });
   const baseId = useId();
@@ -23,7 +25,7 @@ export function ServiceAreaForm({ baseCity, cities, suggestedCity }: { baseCity:
 
   return (
     <UnsavedForm action={formAction} result={state} label="Área de atendimento" className="space-y-5">
-      <Field label="Cidade da clínica" htmlFor={baseId} hint={baseCity ? undefined : suggestedCity ? "Sugerida pelo seu cadastro — confirme e salve." : undefined}>
+      <Field label={`Cidade da ${v.business}`} htmlFor={baseId} hint={baseCity ? undefined : suggestedCity ? "Sugerida pelo seu cadastro — confirme e salve." : undefined}>
         <Input {...fieldProps(baseId, { hint: !baseCity && Boolean(suggestedCity) })} name="baseCity" defaultValue={baseCity ?? suggestedCity ?? ""} placeholder="Ex.: Garça" required maxLength={60} />
       </Field>
 

@@ -9,6 +9,7 @@ import type { AgentPackage } from "./agent-package";
 import { AGENT_PACKAGE_FORMAT, AGENT_PACKAGE_VERSION } from "./agent-package";
 import { parseVariableDefinitions } from "@/modules/crm/variables";
 import { logProtectedFailure } from "@/lib/protected-log";
+import { RECESSES_KEY } from "./recesses";
 
 export type AgentTransferResult =
   | { ok: true; agentId: string; name: string; warnings: string[] }
@@ -39,6 +40,7 @@ export async function buildAgentPackage(
       speechBlocklist: true,
       tenant: { select: { name: true } },
       actions: {
+        where: { key: { not: RECESSES_KEY } },
         orderBy: { key: "asc" },
         select: { key: true, enabled: true, config: true },
       },

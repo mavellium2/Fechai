@@ -1,5 +1,7 @@
 # Agenda
 
+Após o horário, **Faltou** abre o motivo opcional e a observação interna. **Remarcar** cria outra consulta para o contato na unidade da falta e mantém o histórico. Desfazer a falta limpa o motivo e a observação.
+
 A equipe e o agente consultam horários, marcam compromissos e acompanham confirmação, comparecimento e lembretes por consulta.
 
 | Aspecto | Onde fica |

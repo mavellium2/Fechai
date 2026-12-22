@@ -320,11 +320,18 @@ export function DayPanel({
                         lastSentAt={appointment.reminderSentAt}
                         closedCount={appointment.remindersSent.length}
                       />}
+                      {attendance === "no_show" && appointment.lead && (
+                        <NewAppointmentDialog {...dialog} defaultDate="" unitId={appointment.unitId}
+                          contacts={[{ id: appointment.lead.id, label: appointment.lead.name || appointment.lead.phone }]}
+                          triggerLabel="Remarcar" recovery={{ id: appointment.id, title: appointment.title, leadId: appointment.lead.id }} />
+                      )}
                       <AppointmentActions
                         id={appointment.id}
                         title={appointment.title}
                         confirmed={Boolean(appointment.confirmedAt)}
                         attendance={attendance}
+                        reason={appointment.noShowReason}
+                        note={appointment.noShowNote}
                         canConfirm={canConfirm(appointment, now)}
                         canMarkAttendance={canMarkAttendance(appointment, now)}
                       />

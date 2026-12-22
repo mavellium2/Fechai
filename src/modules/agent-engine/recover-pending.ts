@@ -113,6 +113,7 @@ export async function recoverPendingAgentReply(
       provider,
       reply: result.reply,
       replyMessageId: result.replyMessageId,
+      recessTemplate: result.recessTemplate,
       incomingWasAudio: Boolean(pending.audioUrl),
       agent,
       media: result.media,

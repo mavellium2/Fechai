@@ -8,8 +8,21 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperadmin } from "@/lib/session";
 import { recordChange } from "@/modules/audit/log";
 import { closeWhatsappIncidents } from "@/modules/whatsapp/incidents";
+import { activateCrm } from "@/modules/opportunities/activation";
+import { acknowledgeQrIncident } from "@/modules/whatsapp/qr-alerts";
 import { setCrmEnabled } from "@/modules/crm/activation";
 import { logProtectedFailure } from "@/lib/protected-log";
+
+export async function assumeQrIncident(tenantId: string, id: string): Promise<ActionResult> {
+  const session = await requireSuperadmin();
+  if (typeof tenantId !== "string" || typeof id !== "string" || !tenantId || !id) {
+    return { ok: false, error: "Incidente inválido." };
+  }
+  const assumed = await acknowledgeQrIncident(tenantId, id, session.user.id);
+  revalidatePath("/admin/clientes");
+  return assumed ? { ok: true, info: "Você assumiu o incidente." }
+    : { ok: false, error: "Incidente encerrado ou já assumido." };
+}
 
 export type TenantMetaWhatsappAccessResult = {
   ok: boolean;
@@ -163,8 +176,14 @@ export async function setTenantCrmEnabled(
   }
 
   let result: Awaited<ReturnType<typeof setCrmEnabled>>;
+  let funnels = false;
   try {
-    result = await setCrmEnabled(tenantId, enabled);
+    // Liberar traz junto os funis, o quadro ligado e as oportunidades do histórico.
+    if (enabled) {
+      const activation = await activateCrm(tenantId);
+      result = activation.crm;
+      funnels = activation.funnels;
+    } else result = await setCrmEnabled(tenantId, false);
   } catch {
     logProtectedFailure("[admin] falha ao alterar acesso ao CRM");
     return { ok: false, code: "server", error: "Não foi possível salvar o acesso ao CRM. Tente novamente." };
@@ -182,6 +201,15 @@ export async function setTenantCrmEnabled(
       code: "validation",
       error: "Outra solicitação de acesso ao CRM foi iniciada para este cliente. Confira o estado atual.",
     };
+  }
+  if (funnels) {
+    await recordChange({
+      event: "admin.funnel_board_enabled",
+      target: { type: "Tenant", id: tenantId },
+      before: { funnelBoard: false },
+      after: { funnelBoard: true },
+      tenantId,
+    });
   }
   if (result === "changed") {
     await recordChange({

@@ -137,7 +137,14 @@ describe.skipIf(!testUrl)("pedidos de eliminação no PostgreSQL", () => {
       tenantId, month, assumptions: {}, status: "ready", snapshot, highlights: "Em 2025, telefone " + phone + " e contato 5511998612373.",
       versions: { create: { tenantId, version: 1, snapshot, contentHash: "antigo" } },
     } });
+    await db.patient.create({ data: { tenantId, leadId: lead.id, externalProvider: "clinicorp", externalId: "9", name, email: phone } });
+    const relative = await db.clinicorpRecord.create({ data: {
+      tenantId, leadId: lead.id, kind: "consulta", externalId: "128", happenedAt: new Date(0), title: phone, patientName: "Parente", status: "realizada",
+    } });
     const input = await approve(owner, lead.id);
+    // O histórico de outra pessoa do mesmo número impede a eliminação automática.
+    expect(await executeContactErasure(tenantId, owner, lead.id, input)).toMatchObject({ ok: false, error: expect.stringContaining("terceiros") });
+    await db.clinicorpRecord.update({ where: { id: relative.id, tenantId }, data: { patientName: name } });
     remote.audio.mockResolvedValueOnce(false).mockResolvedValue(true);
     remote.google.mockResolvedValue(true);
     expect(await executeContactErasure(tenantId, owner, lead.id, input)).toEqual({ ok: true });

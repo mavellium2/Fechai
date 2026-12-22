@@ -2,15 +2,15 @@
 
 ## O que faz
 
-Processo separado (BullMQ + Redis) que roda periodicamente e faz **duas
-varreduras independentes** — as mensagens que o produto manda por conta do
-relógio, não por uma resposta do contato:
+Processo separado (BullMQ + Redis) que roda varreduras independentes, incluindo
+as mensagens que o produto agenda pelo relógio.
 
 | varredura | reage a | para quem |
 | --- | --- | --- |
 | **follow-up** | silêncio do lead sem consulta atual/futura | tenants com a ação `follow_up` ativa |
 | **lembretes** | consultas chegando | tenants com `schedule_meeting` ativa **e** lembrete configurado |
 | **lembretes do Clinicorp** | consultas marcadas direto no Clinicorp | os mesmos, com Clinicorp ligado e canal permitido (ver abaixo) |
+| **lembretes de aniversário** | aniversário cadastrado no contato | contas com CRM ativo e lembrete ligado no agente |
 | **envio ao Clinicorp** | consulta local sem criação externa confirmada | contas ativas com o espelho ligado |
 | **perguntas sem resposta** | pergunta nova na fila / hora do resumo | a equipe da conta (e-mail, grupo) e a Mavellium — ver [`src/modules/knowledge-gaps/README.md`](../../src/modules/knowledge-gaps/README.md) |
 
@@ -35,6 +35,25 @@ IA as conversas sem resposta humana no prazo da conta (CRM-12, desligado por pad
 a IA pode responder a mensagem pendente nessa hora). Ver
 `docs/painel/crm/domain.md#prazo-do-transbordo` e
 `docs/painel/crm/domain.md#devolução-automática-para-a-ia`.
+
+A fila `birthday-reminders` chama
+[`scanBirthdayReminders`](../../src/modules/crm/birthday-worker.ts) a cada minuto,
+com concorrência global 1. O envio fica elegível do horário configurado até o
+fim da data escolhida, no fuso da agenda do agente principal (Brasília por
+padrão). A data é calculada em relação ao aniversário cadastrado, inclusive
+antes ou depois dele. O padrão é o próprio dia às 09:00. Nascimentos de 29 de
+fevereiro usam a data exata. A configuração pertence ao agente da conversa,
+com a unidade e o agente principal como referências para contatos sem agente
+definido.
+
+O QR exige uma entrada confirmada do contato e usa o número que a recebeu.
+Contatos da Meta recebem o modelo aprovado pelo mesmo número. No primeiro
+contato, vale a conexão Meta da unidade principal, com modelo aprovado e
+autorização para o envio. Número conhecido indisponível aguarda até o fim do dia.
+`ReminderDispatch` reserva o disparo pelo ano do aniversário, conta e telefone
+normalizado, com chave `birthday:`, antes de chamar o WhatsApp. Alterar a data
+de envio não permite repetir o mesmo aniversário. Um resultado incerto exige
+conferência e não volta à fila.
 
 A fila `icloud-calendar` (Calendário da Apple) roda a cada `ICLOUD_SCAN_EVERY_SECONDS`
 (padrão 60, mínimo 15), com concorrência global 1, e faz duas coisas em ordem:

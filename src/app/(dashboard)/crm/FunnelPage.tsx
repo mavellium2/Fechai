@@ -11,7 +11,7 @@ import { countEscalatedWaits, readHandoffSla } from "@/modules/crm/handoff-sla";
 import { getCrmLeadDetail, listCrmReminders, listCrmTags } from "@/modules/crm/lead-detail";
 import { crmDurationLabel } from "@/modules/crm/sla";
 import { NICHES } from "@/modules/client-profile/niches";
-import { getFunnelBoard } from "@/modules/opportunities/board";
+import { getFunnelBoard, latestStageName } from "@/modules/opportunities/board";
 import { primaryOpportunity } from "@/modules/opportunities/follow";
 import { CrmEscalationAlert } from "./CrmEscalationAlert";
 import { CrmFiltersButton, CrmFiltersPanel, CrmFiltersProvider } from "./CrmFilters";
@@ -19,6 +19,7 @@ import { CrmGlobalSearch } from "./CrmGlobalSearch";
 import { CrmLeadDetail } from "./CrmLeadDetail";
 import { CrmReminders } from "./CrmReminders";
 import { FunnelBoard } from "./FunnelBoard";
+import { Term } from "@/components/vocabulary";
 
 /** O CRM das contas com funis. A página já conferiu acesso e a chave da conta. */
 export async function FunnelPage({ tenantId, params, readOnly, canConfigure, canAttend }: {
@@ -37,14 +38,14 @@ export async function FunnelPage({ tenantId, params, readOnly, canConfigure, can
   ]);
   const { funnel, funnels, columns, filters, searches, users, observedAt, onlyWaiting, entryStageId } = board;
   const primary = detail ? await primaryOpportunity(tenantId, detail.id) : null;
-  const detailColumn = primary?.stage.name;
+  const detailColumn = primary?.stage.name ?? (detail ? await latestStageName(tenantId, detail.id) : undefined);
   const settings = `/crm/etapas?funil=${funnel.key}`;
 
   return (
     <CrmFiltersProvider>
     <div className="flex w-full min-w-0 max-w-full flex-col gap-5 md:min-h-0 md:flex-1">
       <div className="shrink-0 space-y-4">
-        <PageHeader eyebrow="crm" title="CRM" hint="Cada funil mostra um momento da pessoa com a clínica. Quem para vai para Retomar depois, com data para o próximo contato."
+        <PageHeader eyebrow="crm" title="CRM" hint={<>Cada funil mostra um momento da pessoa com a <Term k="business" />. Quem para vai para Retomar depois, com data para o próximo contato.</>}
           actions={<div className="flex min-w-0 flex-nowrap items-center gap-2">
             <CrmGlobalSearch params={params} term={searches.global} />
             <CrmFiltersButton filters={filters} />

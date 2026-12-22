@@ -5,6 +5,9 @@ const db = vi.hoisted(() => ({
   conversation: { findMany: vi.fn(), create: vi.fn() },
   whatsappInstance: { findMany: vi.fn() },
   whatsappBlockedNumber: { findUnique: vi.fn(async () => null) },
+  tenant: { findUnique: vi.fn() },
+  clinicorpIntegration: { findUnique: vi.fn() },
+  clinicorpRecord: { findMany: vi.fn() },
 }));
 const member = vi.hoisted(() => ({ userId: "user-1", teamRole: "AGENT", actorUserId: "user-1", impersonating: false }));
 const memberUnitScope = vi.hoisted(() => vi.fn());
@@ -39,12 +42,13 @@ beforeEach(() => {
   vi.resetAllMocks();
   memberUnitScope.mockResolvedValue({ ids: ["principal"], primaryId: "principal" });
   db.lead.findMany.mockResolvedValue([]);
+  db.clinicorpRecord.findMany.mockResolvedValue([]);
   db.conversation.findMany.mockResolvedValue([]);
   db.whatsappInstance.findMany.mockResolvedValue([]);
 });
 
 describe("Contatos por unidade", () => {
-  it("aplica busca dentro do recorte e filtra as conversas recentes pela mesma unidade", async () => {
+  it("aplica busca dentro do recorte", async () => {
     await ContatosPage({ searchParams: Promise.resolve({ q: "teste" }) });
 
     const conversationScope = {
@@ -59,7 +63,7 @@ describe("Contatos por unidade", () => {
       OR: [{ conversation: { is: null } }, { conversation: { is: conversationScope } }],
       AND: { OR: [{ name: { contains: "teste", mode: "insensitive" } }, { phone: { contains: "teste" } }] },
     });
-    expect(db.conversation.findMany.mock.calls[0][0].where).toEqual({ tenantId: "tenant-1", isTest: false, ...conversationScope });
+    expect(db.conversation.findMany).not.toHaveBeenCalled();
   });
 
   it("o cadastro checa a unidade do contato resolvido pelo alias antes de completar o nome", async () => {

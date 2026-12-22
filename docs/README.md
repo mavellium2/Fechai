@@ -11,7 +11,7 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 | Agenda | `/agenda` | [Agendamentos e lembretes](operacao/agenda/_index.md) |
 | Perguntas | `/perguntas` | [Perguntas sem resposta](atendimento/perguntas-sem-resposta/_index.md) |
 | Contatos | `/contatos` | [Cadastro e mensagens manuais](atendimento/contatos/_index.md) |
-| Agentes | `/agentes` | [Configuração, habilidades e teste](atendimento/agentes/_index.md) · [Base de conhecimento](atendimento/base-de-conhecimento/_index.md) |
+| Agentes | `/agentes` | [Configuração, habilidades e teste](atendimento/agentes/_index.md) · [Recessos](atendimento/agentes/recessos.md) · [Base de conhecimento](atendimento/base-de-conhecimento/_index.md) |
 | CRM | `/crm` | [Funil comercial e ativação](painel/crm/_index.md) |
 | Disparos | `/disparos` | [Modelos da Meta, importação, envio e entrega](resultados/disparos/_index.md) |
 | Afiliado | `/afiliado` | [Indicações e comissões](plataforma/afiliados/_index.md) |

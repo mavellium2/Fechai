@@ -35,8 +35,9 @@ export async function extractTextFromFile(file: File): Promise<string> {
     const parser = new PDFParse({ data });
     const result = await parser.getText();
     return result.text.trim();
-  } catch {
+  } catch (err) {
     logProtectedFailure("[knowledge-base] falha ao extrair PDF");
-    throw new Error("Não consegui ler este PDF. Tente colar o texto ou enviar um .txt.");
+    // A causa fica junto: quem chama decide se explica (senha, arquivo corrompido).
+    throw new Error("Não consegui ler este PDF. Tente colar o texto ou enviar um .txt.", { cause: err });
   }
 }

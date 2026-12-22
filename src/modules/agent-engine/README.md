@@ -313,6 +313,14 @@ agente para respondê-la, sem gravar a fala do contato de novo. O envio usa o
 mesmo número da conversa e uma trava por mensagem; falha incerta não é
 reenviada automaticamente. Conversa de teste e widget não fazem envio retroativo.
 
+**Paciente da casa (`Lead.patientSince`, 08/12/2026).** Logo depois da pausa,
+`runAgentTurn` confere se o contato é paciente da casa: recebeu a confirmação de
+clínico geral do Clinicorp sem nunca ter escrito à clínica (ver
+[Agenda](../scheduling/README.md#paciente-da-casa-confirmação-de-clínico-geral-08122026)).
+O agente de agendamento não atende: liga `needsHuman` e `agentPaused` (a conversa
+vai para Precisa de você), não move a etapa do CRM e devolve `status: "patient"`.
+Vale mesmo depois de "Reativar agente": quem atende paciente é a equipe.
+
 Mensagens `role: "assistant"` carregam `sentBy: "agent" | "human" | null`
 (`Message.sentBy`) para diferenciar quem gerou a resposta — `role` continua
 igual nos dois casos, então o histórico que `getRecentMessages` devolve para
@@ -489,7 +497,10 @@ volta ao grupo. A **devolução automática** (CRM-12, `agent-engine/handoff-aut
 desligada por padrão) usa o mesmo `returnConversationToAi` com `via: "auto"`;
 enquanto a IA não respondeu depois dela, o turno recebe
 `AUTO_RETURN_INSTRUCTION` (`autoReturnTurnInstruction` em `crm/handoff-notice.ts`)
-para pedir desculpas pela demora e retomar. Um aviso esquecido em aberto calaria o
+para pedir desculpas pela demora e retomar. A exceção é a espera por pergunta
+sem resposta (`trigger: "unanswered"`). O prazo gera um aviso na ficha e no
+grupo configurado, e a conversa permanece com a equipe.
+Um aviso esquecido em aberto calaria o
 próximo transbordo do contato; `tests/handoff-aviso.test.ts` falha se um
 arquivo que escreve `needsHuman: false` não chamar `closeHandoffNotices`.
 

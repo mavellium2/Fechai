@@ -1,3 +1,6 @@
+"use client";
+
+import { useRef } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -14,13 +17,11 @@ const PRESETS: { key: PeriodKey; label: string }[] = [
   { key: "tudo", label: "Desde o início" },
 ];
 
-const SHORT_DATE = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
-
-/** "2026-07-01" → "01/07" (ou o próprio texto, se não for data). */
+/** "2026-07-01" → "01/07/2026" (ou o próprio texto, se não for data). */
 function shortDate(s: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m) return s;
-  return SHORT_DATE.format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return [m[3], m[2], m[1]].join("/");
 }
 
 /**
@@ -46,6 +47,7 @@ export function RangePicker({
   /** SEG-07: mantém a unidade escolhida ao trocar o período. */
   unidade?: string;
 }) {
+  const menu = useRef<HTMLDetailsElement>(null);
   const custom = active === "custom";
   const summaryLabel = custom
     ? ate
@@ -60,7 +62,17 @@ export function RangePicker({
   const viewQs = query.size ? `&${query}` : "";
 
   return (
-    <details className="group relative">
+    <details ref={menu} key={summaryLabel + viewQs} className="group relative ml-auto max-w-full"
+      onKeyDown={event => {
+        if (event.key === "Escape" && menu.current?.open) {
+          menu.current.open = false;
+          menu.current.querySelector("summary")?.focus();
+        }
+      }}
+      onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }}
+    >
       <summary
         className={cn(
           "flex h-10 cursor-pointer list-none select-none items-center gap-2 rounded-control border border-ink/15 bg-white px-3 text-sm transition-colors",
@@ -69,7 +81,7 @@ export function RangePicker({
           "[&::-webkit-details-marker]:hidden",
         )}
       >
-        <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+        <span className="sr-only sm:not-sr-only sm:font-mono sm:text-micro sm:uppercase sm:tracking-wide sm:text-neutral panel:sm:text-white/55">
           Período
         </span>
         <span className="font-medium text-ink panel:text-white">{summaryLabel}</span>
@@ -80,7 +92,7 @@ export function RangePicker({
         />
       </summary>
 
-      <div className="absolute left-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-surface border border-ink/10 bg-white p-3 shadow-lg panel:border-white/15 panel:bg-ink">
+      <div className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-4rem)] rounded-surface border border-ink/10 bg-white p-3 shadow-lg panel:border-white/15 panel:bg-ink">
         <p className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
           Período
         </p>
@@ -89,14 +101,14 @@ export function RangePicker({
             const on = !custom && p.key === active;
             return (
               <li key={p.key}>
-                <Link
+                <Link prefetch={false} onClick={() => { if (menu.current) menu.current.open = false; }}
                   href={`/relatorios?periodo=${p.key}${viewQs}`}
                   aria-current={on ? "page" : undefined}
                   className={cn(
                     "block rounded-control px-3 py-2 text-sm transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
                     on
-                      ? "bg-iris font-medium text-white"
+                      ? "bg-signal/10 font-semibold text-signal-ink panel:text-signal"
                       : "text-ink hover:bg-ink/5 panel:text-white/80 panel:hover:bg-white/10 panel:hover:text-white",
                   )}
                 >
@@ -115,17 +127,17 @@ export function RangePicker({
             {visao && <input type="hidden" name="visao" value={visao} />}
             {secao && <input type="hidden" name="secao" value={secao} />}
             {unidade && <input type="hidden" name="unidade" value={unidade} />}
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
                 De
               </span>
-              <Input type="date" name="de" defaultValue={de ?? ""} className="h-8 text-xs" />
+              <Input type="date" name="de" defaultValue={de ?? ""} className="h-8 min-w-0 px-1 text-xs" />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
                 Até
               </span>
-              <Input type="date" name="ate" defaultValue={ate ?? ""} className="h-8 text-xs" />
+              <Input type="date" name="ate" defaultValue={ate ?? ""} className="h-8 min-w-0 px-1 text-xs" />
             </label>
             <div className="col-span-2 flex gap-2">
               <Button type="submit" variant="outline" size="sm" className="flex-1">

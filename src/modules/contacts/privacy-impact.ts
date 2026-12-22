@@ -34,6 +34,8 @@ export type ContactPrivacyImpact = {
     broadcastRecipients: number;
     reminderDispatches: number;
     campaignLinks: number;
+    patients: number;
+    clinicorpRecords: number;
   };
   external: { whatsapp: boolean; googleCalendar: boolean; icloud: boolean; clinicorp: boolean; bitrix: boolean };
 };
@@ -73,7 +75,7 @@ export async function loadContactPrivacyImpact(
     messages, messageVoice, notes, opportunities, links, satisfactionResponses, satisfactionSurveys, surveyVoice,
     tasks, tags, stageTransitions, adOrigins, insights, conversationAssignments, handoffNotices,
     knowledgeGapOccurrences, reportEvents, campaignLinks,
-    whatsappMessage, bitrixLead, appointmentReschedules, linked,
+    whatsappMessage, bitrixLead, appointmentReschedules, patients, clinicorpRecords, linked,
   ] = await Promise.all([
     prisma.message.count({ where: { conversation } }),
     prisma.message.count({ where: { conversation, audioUrl: { not: null } } }),
@@ -101,6 +103,8 @@ export async function loadContactPrivacyImpact(
     prisma.message.findFirst({ where: { conversation, whatsappMessageId: { not: null } }, select: { id: true } }),
     prisma.bitrixSyncJob.findFirst({ where: { tenantId, kind: "lead", entityId: leadId }, select: { id: true } }),
     prisma.appointmentReschedule.count({ where: { tenantId, appointment: appointmentWhere } }),
+    prisma.patient.count({ where: leadRecords }),
+    prisma.clinicorpRecord.count({ where: leadRecords }),
     readAppointmentLinks(tenantId, appointmentWhere, privacyPatientNameKey(subject.name), record?.id),
   ]);
 
@@ -110,7 +114,7 @@ export async function loadContactPrivacyImpact(
       appointments: linked.appointments, appointmentsWithUnconfirmedName: linked.appointmentsWithUnconfirmedName,
       appointmentReschedules, notes, opportunities, links, satisfactionResponses, satisfactionSurveys,
       tasks, tags, stageTransitions, adOrigins, insights, conversationAssignments, handoffNotices,
-      knowledgeGapOccurrences, reportEvents, campaignLinks,
+      knowledgeGapOccurrences, reportEvents, campaignLinks, patients, clinicorpRecords,
       broadcastRecipients: linked.broadcastRecipients, reminderDispatches: linked.reminderDispatches,
     },
     external: {
@@ -119,7 +123,7 @@ export async function loadContactPrivacyImpact(
         || subject.originChannel === "whatsapp_meta" || subject.originChannel === "whatsapp_qr",
       googleCalendar: linked.googleCalendar,
       icloud: linked.icloud,
-      clinicorp: linked.clinicorp,
+      clinicorp: linked.clinicorp || patients + clinicorpRecords > 0,
       bitrix: Boolean(bitrixLead) || linked.bitrix,
     },
   };

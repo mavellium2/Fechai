@@ -1,5 +1,6 @@
 "use server";
 
+import { whatsappEmailBlock } from "@/modules/auth/email-verification";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/session";
@@ -7,7 +8,8 @@ import { ensurePrimaryUnit, resolveUnitId } from "@/modules/units/units";
 import { teamLimitProblem } from "@/modules/billing/team-limits";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "node:crypto";
-import { getWhatsAppProvider } from "@/modules/whatsapp";
+import { getWhatsAppProvider, type WhatsAppProvider } from "@/modules/whatsapp";
+import type { QrCause } from "@/modules/whatsapp/qr-disconnect";
 import { MetaCloudProvider } from "@/modules/whatsapp/meta";
 import { hasPendingCoexistence } from "@/modules/whatsapp/coexistence-sync";
 import { getWhatsAppProviderForInstance, metaWebhookUrl, WHATSAPP_PROVIDER_SELECT } from "@/modules/whatsapp/meta-config";
@@ -22,6 +24,8 @@ type ConnectResult = {
   status?: string;
   qrCode?: string;
   error?: string;
+  /** Aviso que acompanha um resultado certo (ex.: o número tinha sido desconectado no celular). */
+  notice?: string;
 };
 
 export type MetaConnectResult = ConnectResult & {
@@ -44,7 +48,10 @@ const metaWhatsappSchema = z.object({
  * respondido pelo número em que escreveu (ver `modules/whatsapp/instances.ts`).
  */
 export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectResult> {
-  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const context = await requirePermission("integracoes:gerenciar");
+  const { tenantId } = context;
+  const unconfirmed = await whatsappEmailBlock(context);
+  if (unconfirmed) return { ok: false, error: unconfirmed };
   const unitId = await resolveUnitId(tenantId, String(formData.get("unitId") ?? "") || null);
   if (!(await tenantCanUseMetaWhatsapp(tenantId))) {
     return { ok: false, error: META_WHATSAPP_NOT_ENABLED };
@@ -147,7 +154,10 @@ export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectR
 
 /** Revalida credenciais Meta preservadas depois de um disconnect local. */
 export async function reconnectMetaWhatsapp(requestedUnit?: string): Promise<MetaConnectResult> {
-  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const context = await requirePermission("integracoes:gerenciar");
+  const { tenantId } = context;
+  const unconfirmed = await whatsappEmailBlock(context);
+  if (unconfirmed) return { ok: false, error: unconfirmed };
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   if (!(await tenantCanUseMetaWhatsapp(tenantId))) {
     return { ok: false, error: META_WHATSAPP_NOT_ENABLED };
@@ -192,8 +202,46 @@ export async function reconnectMetaWhatsapp(requestedUnit?: string): Promise<Met
   }
 }
 
-export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectResult> {
-  const { tenantId } = await requirePermission("integracoes:gerenciar");
+/** Mensagens da conexão por QR: dizem o que houve e o que fazer, sem código de erro. */
+const QR_UNREACHABLE =
+  "Não consegui falar com o servidor do WhatsApp agora. Nada foi alterado no seu número. Tente de novo em alguns instantes.";
+const QR_UNCONFIRMED =
+  "Não consegui confirmar com o WhatsApp se o seu número ainda está conectado. Para não derrubar um atendimento em curso, não gerei código novo. Tente de novo em alguns instantes.";
+const QR_NOTICE: Partial<Record<QrCause, string>> = {
+  logout: "O WhatsApp tinha desconectado este número (o aparelho foi removido no celular ou a sessão expirou). Leia o código novo para conectar de novo.",
+  banido: "O WhatsApp bloqueou a última sessão deste número. Antes de conectar de novo, confira no celular se o número está liberado.",
+};
+
+/** Espera antes de pedir de novo um código que não veio (Evolution encerrando a sessão no limite). */
+const QR_RETRY_MS = 2_000;
+
+/**
+ * Pede o código e, se ele não vier, tenta mais uma vez. Sem código e sem
+ * conexão é o momento em que a Evolution acabou de bater o limite de 30
+ * códigos: ela encerra a sessão e zera o contador, e o pedido seguinte já
+ * recebe código novo.
+ */
+async function qrWithRetry(provider: WhatsAppProvider, externalId: string) {
+  const first = await provider.getQrCode(externalId);
+  if (first.qrCode || first.status === "connected") return first;
+  await new Promise((resolve) => setTimeout(resolve, QR_RETRY_MS));
+  return provider.getQrCode(externalId);
+}
+
+/**
+ * Gera o código QR. Regra que não pode quebrar: sessão ABERTA não é tocada
+ * (nem logout, nem `/instance/connect`, que reinicia o socket), a não ser em
+ * "Conectar outro número" (`replace`), que a tela só chama depois de confirmar.
+ *
+ * Foi o que derrubou um número recém-conectado em 18/12/2026: um clique em
+ * "Conectar" com a sessão aberta passou pelo logout e pelo `connect`, o
+ * WhatsApp respondeu 401 e a conexão caiu.
+ */
+async function startQr(requestedUnit: string | undefined, replace: boolean): Promise<ConnectResult> {
+  const context = await requirePermission("integracoes:gerenciar");
+  const { tenantId } = context;
+  const unconfirmed = await whatsappEmailBlock(context);
+  if (unconfirmed) return { ok: false, error: unconfirmed };
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   const primary = await ensurePrimaryUnit(tenantId);
   if (!(await isEvolutionEnabled(tenantId))) {
@@ -202,7 +250,7 @@ export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectRe
   const provider = getWhatsAppProvider("evolution");
 
   if (!provider.isConfigured()) {
-    return { ok: false, error: "Evolution API não configurada (EVOLUTION_API_URL / EVOLUTION_API_KEY)." };
+    return { ok: false, error: "A conexão por código QR não está disponível neste ambiente. Fale com o suporte da Mavellium." };
   }
 
   try {
@@ -210,73 +258,54 @@ export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectRe
       where: instanceKey(tenantId, "evolution", unitId),
     });
 
-    // Instância que existe mas NÃO está conectada: desloga antes de pedir o QR.
-    //
-    // A Evolution conta os QRs que gera e, ao bater `QRCODE_LIMIT` (30 por
-    // padrão), marca a sessão como `refused` e para de aceitar leitura — o
-    // celular passa a responder "não foi possível conectar o dispositivo" em
-    // TODA tentativa, por mais rápido que se escaneie. Esse contador só zera
-    // com um logout de verdade, e o nosso estava quebrado (mandava POST numa
-    // rota DELETE), então ele só subia. Pedir QR sobre uma sessão meia-morta
-    // era empilhar código novo em cima do problema.
-    //
-    // Só quando NÃO está conectada: deslogar um número que está atendendo
-    // derruba o atendimento para gerar um QR que ninguém pediu.
-    //
-    // A condição olha o estado VIVO, não `existing.status`: aquele campo é a
-    // lembrança do dia da conexão e continua "connected" mesmo com a sessão
-    // morta há dias. Guardar o logout atrás dele significava justamente pular
-    // a limpeza no caso em que ela era necessária — e o contador de QR seguia
-    // subindo até a instância recusar toda leitura.
-    //
-    // O `?.` e o catch cobrem provedor que não implemente a checagem: ela é um
-    // upgrade do diagnóstico, e conectar o WhatsApp não pode depender dela —
-    // sem QR a pessoa fica sem saída nenhuma nesta tela.
-    const liveState = existing?.externalId
-      ? await provider
-          .getConnectionState?.(existing.externalId)
-          .catch(() => null)
-          .then((s) => s ?? null)
+    // Estado VIVO, não `existing.status`: aquele campo é a lembrança do dia da
+    // conexão. Quando o provedor não responde, aí sim vale o banco — e na
+    // dúvida a sessão é tratada como aberta, porque derrubar um atendimento
+    // custa mais do que pedir para tentar de novo.
+    const live = existing?.externalId
+      ? ((await provider.getConnectionState?.(existing.externalId).catch(() => null)) ?? null)
       : null;
-    const realmenteConectado = liveState?.reachable === true && liveState.status === "connected";
+    const reachable = live?.reachable === true;
+    const open = reachable ? live!.status === "connected" : existing?.status === "connected";
 
-    // Sem estado vivo (provedor sem a checagem, ou ela falhou), cai no
-    // critério antigo — `status` do banco — em vez de decidir no escuro.
-    const pulaLogout = liveState
-      ? realmenteConectado || liveState.exists === false
-      : existing?.status === "connected";
+    if (existing?.externalId && open && !replace) {
+      if (!reachable) return { ok: false, error: QR_UNCONFIRMED };
+      if (existing.status !== "connected") {
+        await prisma.whatsappInstance.update({ where: instanceKey(tenantId, "evolution", unitId), data: { status: "connected" } });
+        revalidatePath("/integracoes");
+        revalidatePath("/inicio");
+      }
+      return { ok: true, status: "connected" };
+    }
+    if (existing?.externalId && open && replace && !reachable) return { ok: false, error: QR_UNCONFIRMED };
 
-    if (existing?.externalId && !pulaLogout) {
+    // Sessão fechada não passa por logout: a Evolution recusa (400) e não há
+    // o que limpar. Também NÃO se apaga a instância para "zerar" o contador
+    // de códigos: apagar leva junto as mensagens, conversas e contatos que a
+    // Evolution guarda (recuperação de histórico, origem do anúncio). O
+    // contador zera sozinho: aos 30 códigos (`QRCODE_LIMIT`) a Evolution
+    // encerra a sessão e o próximo pedido começa do zero (`QR_RETRY_MS`).
+    // Logout só em "Conectar outro número", sobre a sessão aberta.
+    let externalId = existing?.externalId ?? null;
+    if (externalId && reachable && !live!.exists) {
+      console.warn("[whatsapp] instância indisponível; recriando");
+      externalId = null;
+    } else if (externalId && replace && open) {
       try {
-        await provider.disconnect(existing.externalId);
+        await provider.disconnect(externalId);
       } catch {
-        // Sessão já limpa devolve erro, e isso é exatamente o estado que
-        // queríamos — seguir para o QR é o certo. Falha real também não pode
-        // travar aqui: sem QR a pessoa não tem o que fazer nesta tela.
-        logProtectedFailure("[whatsapp] logout antes de gerar QR falhou");
+        logProtectedFailure("[whatsapp] desconectar o número atual falhou");
+        return { ok: false, error: QR_UNREACHABLE };
       }
     }
 
-    // A instância pode ter sumido do provedor (apagada por fora, limpeza, ou
-    // um container recriado) enquanto o nosso banco ainda diz "connected".
-    // Nesse caso pedir QR para ela devolve 404 e a tela trava sem saída: o
-    // botão "Conectar" falha justamente quando é a única coisa que resolveria.
-    // Checar antes é barato e transforma o beco sem saída em criar de novo.
-    let externalId = existing?.externalId ?? null;
-    if (externalId && liveState?.reachable && !liveState.exists) {
-      console.warn("[whatsapp] instância indisponível; recriando");
-      externalId = null;
-    }
-
-    // Instância já criada: só atualiza o QR. Recriar com o mesmo nome devolve
-    // 403 da Evolution (instância em uso) e quebrava a tela na 2ª visita.
     // SEG-22: número novo conta no limite do plano.
     if (!existing?.externalId) {
       const limit = await teamLimitProblem(tenantId, "whatsappNumbers");
       if (limit) return { ok: false, error: limit };
     }
     const res = externalId
-      ? { externalId, ...(await provider.getQrCode(externalId)) }
+      ? { externalId, ...(await qrWithRetry(provider, externalId)) }
       : await provider.createInstance(tenantId, unitId === primary.id ? {} : { unitKey: unitId });
 
     // Reaponta o webhook a cada conexão, não só ao criar: instâncias criadas
@@ -301,10 +330,21 @@ export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectRe
     });
     revalidatePath("/integracoes");
     revalidatePath("/inicio");
-    return { ok: true, status: res.status, qrCode: res.qrCode };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Falha ao conectar" };
+    const notice = live?.cause && !replace ? QR_NOTICE[live.cause] : undefined;
+    return { ok: true, status: res.status, qrCode: res.qrCode, ...(notice ? { notice } : {}) };
+  } catch {
+    logProtectedFailure("[whatsapp] gerar QR falhou");
+    return { ok: false, error: QR_UNREACHABLE };
   }
+}
+
+export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectResult> {
+  return startQr(requestedUnit, false);
+}
+
+/** "Conectar outro número": derruba a sessão atual de propósito. A tela confirma antes. */
+export async function replaceWhatsappNumber(requestedUnit?: string): Promise<ConnectResult> {
+  return startQr(requestedUnit, true);
 }
 
 export async function refreshWhatsappStatus(requestedUnit?: string): Promise<ConnectResult> {
@@ -319,9 +359,11 @@ export async function refreshWhatsappStatus(requestedUnit?: string): Promise<Con
   const instance = await prisma.whatsappInstance.findUnique({
     where: instanceKey(tenantId, "evolution", unitId),
   });
-  if (!instance?.externalId) return { ok: false, error: "Nenhuma instância criada ainda." };
+  if (!instance?.externalId) return { ok: false, error: "Ainda não há código gerado para este número. Clique em Gerar código." };
   const provider = getWhatsAppProvider("evolution");
-  if (!provider.isConfigured()) return { ok: false, error: "Evolution API não configurada." };
+  if (!provider.isConfigured()) {
+    return { ok: false, error: "A conexão por código QR não está disponível neste ambiente. Fale com o suporte da Mavellium." };
+  }
 
   try {
     const res = await provider.getQrCode(instance.externalId);
@@ -345,7 +387,8 @@ export async function refreshWhatsappStatus(requestedUnit?: string): Promise<Con
     revalidatePath("/integracoes");
     revalidatePath("/inicio");
     return { ok: true, status: res.status, qrCode: res.qrCode };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Falha ao atualizar" };
+  } catch {
+    logProtectedFailure("[whatsapp] conferir a conexão falhou");
+    return { ok: false, error: QR_UNREACHABLE };
   }
 }

@@ -2,14 +2,14 @@ import { prisma } from "@/lib/prisma";
 import { getAffiliateOverview } from "@/modules/affiliates/stats";
 import { loadCampaignReport } from "@/modules/campaign-reports/queries";
 import { getCampaignSettings } from "@/modules/campaign-reports/settings-store";
+import { engagedLead } from "@/modules/contacts/imported";
 import { parseGapSettings } from "@/modules/knowledge-gaps/settings";
 import { loadLeadQuality } from "@/modules/lead-insights/queries";
 import { loadBroadcastCampaignReport } from "@/modules/reports/broadcast-campaigns";
 import { periodAssumptions } from "@/modules/reports/monthly-assumptions";
-import { computeFinancialSummary, computePeriodReport, type ReportRange } from "@/modules/reports/service";
+import { computeFinancialSummary, type ReportRange } from "@/modules/reports/service";
 import { loadSatisfaction } from "@/modules/satisfaction/queries";
 import { getSurveySettings } from "@/modules/satisfaction/settings-store";
-import type { UnitScope } from "@/modules/units/units";
 import type { CampaignSection, ReportSearch, View } from "./report-params";
 
 /** O fim do período é inclusivo na tela e exclusivo nas consultas. */
@@ -51,29 +51,30 @@ async function loadCampaignData(tenantId: string, range: ReportRange, secao: str
 export type CampaignData = Awaited<ReturnType<typeof loadCampaignData>>;
 
 /** Lê só o que a visão aberta mostra. A permissão já foi conferida pela página. */
-export async function loadReportData({ tenantId, view, range, search, units, affiliateId, affiliateOnly, impersonating }: {
+export async function loadReportData({ tenantId, view, range, search, hasMonthly, affiliateId, impersonating }: {
   tenantId: string;
   view: View;
   range: ReportRange;
   search: ReportSearch;
-  units: UnitScope | null;
+  /** A conta tem algum mês publicado. */
+  hasMonthly: boolean;
   affiliateId: string | null;
-  affiliateOnly: boolean;
   impersonating: boolean;
 }) {
   // Para quem não é da clínica (Mavellium personificando), o comentário chega mascarado.
   const satisfaction = view === "satisfacao" ? await loadSatisfactionData(tenantId, range, search, impersonating) : null;
   const campaigns = view === "campanhas" ? await loadCampaignData(tenantId, range, search.secao) : null;
 
-  const [leadCount, report, financial, leadQuality, affiliateOverview] = await Promise.all([
-    affiliateOnly ? 1 : prisma.lead.count({ where: { tenantId, isTest: false } }),
-    view === "operacional" ? computePeriodReport(tenantId, range, units?.ids ? { units } : {}) : null,
+  const [hasAnyData, financial, leadQuality, affiliateOverview] = await Promise.all([
+    // Afiliados e campanhas não dependem de a conta ter conversas.
+    hasMonthly || view === "afiliados" || view === "campanhas"
+      ? true : prisma.lead.findFirst({ where: { tenantId, isTest: false, AND: [engagedLead] }, select: { id: true } }).then(Boolean),
     view === "financeiro" ? computeFinancialSummary(tenantId, range) : null,
     // "Agendou" segue a regra e as premissas do mensal (competência inteira herda a revisão).
     view === "leads" ? periodAssumptions(tenantId, range.from, endOf(range))
       .then((assumptions) => loadLeadQuality(tenantId, { from: range.from, to: endOf(range) }, { assumptions })) : null,
     view === "afiliados" && affiliateId ? getAffiliateOverview(affiliateId) : null,
   ]);
-  return { leadCount, report, financial, leadQuality, affiliateOverview, satisfaction, campaigns };
+  return { hasAnyData, financial, leadQuality, affiliateOverview, satisfaction, campaigns };
 }
 export type ReportData = Awaited<ReturnType<typeof loadReportData>>;

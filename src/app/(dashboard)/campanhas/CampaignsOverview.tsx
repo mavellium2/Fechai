@@ -12,6 +12,7 @@ import { EMPTY_FILTER, FILTER_LABEL, FILTER_ORDER } from "./labels";
 import { NewCampaignButton } from "./NewCampaignButton";
 import { CampaignGuideButton, CampaignIntro } from "./CampaignGuide";
 import { PeriodSelect } from "./PeriodSelect";
+import { Term } from "@/components/vocabulary";
 
 export type PeriodFilter = "todos" | "mes" | "trimestre" | "ano";
 
@@ -58,7 +59,7 @@ export function CampaignsOverview({
       <PageHeader
         eyebrow="campanhas"
         title="Campanhas"
-        hint="Cada ação de marketing da clínica, com período e resultado."
+        hint={<>Cada ação de marketing da <Term k="business" />, com período e resultado.</>}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <CampaignGuideButton />

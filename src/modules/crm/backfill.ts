@@ -16,6 +16,7 @@ export async function fillInitialCrmStages(db: Prisma.TransactionClient, tenantI
         ON conversation."leadId" = lead.id AND conversation."tenantId" = lead."tenantId"
       WHERE lead."tenantId" = ${tenantId} AND lead."stageId" IS NULL
         AND NOT lead."isTest" AND NOT COALESCE(conversation."isTest", false)
+        AND (lead."importedAt" IS NULL OR conversation.id IS NOT NULL)
       ORDER BY lead.id
       LIMIT ${BATCH_SIZE}
       FOR UPDATE OF lead

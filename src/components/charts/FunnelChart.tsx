@@ -56,7 +56,7 @@ export function FunnelChart({ steps, className }: { steps: FunnelStep[]; classNa
             >
               <div
                 className="h-full rounded-control bg-iris transition-[width]"
-                style={{ width: `${Math.min(100, Math.max(2, pct))}%`, opacity }}
+                style={{ width: `${Math.min(100, Math.max(0, pct))}%`, opacity }}
               />
             </button>
             {active === i && (

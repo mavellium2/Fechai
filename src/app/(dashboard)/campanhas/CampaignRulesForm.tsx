@@ -15,6 +15,7 @@ import { shiftDay } from "@/modules/campaigns/period";
 import { campaignPromptPreview } from "@/modules/campaigns/prompt-preview";
 import { parseCampaignRules, parseTimeList as parseTimes, type CampaignRules, type ClinicorpMode, type ReminderMode } from "@/modules/campaigns/rules";
 import { linkTestLeadToCampaign, saveCampaignRules } from "./setup-actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 const CLINICORP_OPTIONS = [
   { value: "default", label: "Padrão da conta" },
@@ -63,6 +64,7 @@ export function CampaignRulesForm({
   editable: boolean;
   part: "agenda" | "fala";
 }) {
+  const v = useVocabulary();
   const router = useRouter();
   const save = useSaveFeedback({ entity: "regras", action: "save", gender: "f", plural: true });
   const testLead = useSaveFeedback({ entity: "lead de teste", action: "save", gender: "m" });
@@ -186,7 +188,7 @@ export function CampaignRulesForm({
         <fieldset disabled={disabled} className="space-y-8">
           <div className="space-y-3">
             <p className={QUESTION}>Em quais dias o agente pode marcar?</p>
-            <p className={HELP}>Deixe vazio para seguir a agenda normal da clínica.</p>
+            <p className={HELP}>Deixe vazio para seguir a agenda normal da {v.business}.</p>
             {dates.length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {dates.map((day) => (
@@ -297,7 +299,7 @@ export function CampaignRulesForm({
                 ? "Os lembretes automáticos ficam suspensos enquanto a regra da campanha estiver em vigor. Uma consulta com lembretes próprios na Agenda segue a configuração dela."
                 : reminders === "custom"
                   ? "Só os lembretes abaixo, no lugar dos de sempre."
-                  : "Os mesmos lembretes da agenda da clínica."}
+                  : `Os mesmos lembretes da agenda da ${v.business}.`}
             </p>
             {reminders === "off" && (
               <div className="flex items-start justify-between gap-4 rounded-control border border-ink/10 p-3 panel:border-white/15">
@@ -307,8 +309,8 @@ export function CampaignRulesForm({
                     {!hasEnd
                       ? "Defina a data de fim da campanha para usar a pausa: é nela que os lembretes voltam sozinhos."
                       : pauseAll
-                        ? "Enquanto a campanha estiver em vigor, nenhum paciente recebe lembrete automático, nem quem for remarcado ou marcado direto no Clinicorp. No fim da campanha volta sozinho, e o que sairia nesses dias não é enviado depois. O envio manual pela Agenda continua disponível."
-                        : "Só os leads da campanha ficam sem lembrete. Os outros pacientes seguem recebendo os de sempre."}
+                        ? `Enquanto a campanha estiver em vigor, nenhum ${v.person} recebe lembrete automático, nem quem for remarcado ou marcado direto no Clinicorp. No fim da campanha volta sozinho, e o que sairia nesses dias não é enviado depois. O envio manual pela Agenda continua disponível.`
+                        : `Só os leads da campanha ficam sem lembrete. Os outros ${v.people} seguem recebendo os de sempre.`}
                   </p>
                 </div>
                 <Switch

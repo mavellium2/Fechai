@@ -57,16 +57,22 @@ export async function channelsFor(tenantId: string, cfg: ScheduleConfig, preferr
   return channels;
 }
 
-/** Preserva o canal do contato; primeiro QR exige a opção específica da conta. */
+/**
+ * Preserva o canal do contato; primeiro QR exige a opção específica da conta.
+ * Conversa do QR em que o paciente nunca respondeu (só disparos ou mensagens
+ * recuperadas) não firmou canal: vai pelo template da Meta, como paciente novo,
+ * em vez de ficar sem confirmação. A conversa continua do QR.
+ */
 export function chooseClinicorpReminderChannel(
   channels: Channels,
   conversation: { lastInboundAt: Date | null; whatsappProvider: string | null } | null | undefined,
   allowQr = false,
 ): Channel | null {
   if (conversation?.whatsappProvider === "meta") return channels.meta ?? null;
-  if (conversation?.whatsappProvider === "evolution") {
-    return conversation.lastInboundAt || allowQr ? channels.evolution ?? null : null;
+  if (conversation?.lastInboundAt || allowQr) {
+    // QR firmado (ou autorizado) fora do ar não migra para a Meta.
+    if (conversation?.whatsappProvider === "evolution") return channels.evolution ?? null;
+    if (channels.evolution) return channels.evolution;
   }
-  if (channels.evolution && (conversation?.lastInboundAt || allowQr)) return channels.evolution;
   return channels.meta ?? null;
 }

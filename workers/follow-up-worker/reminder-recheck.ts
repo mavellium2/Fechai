@@ -5,7 +5,7 @@ import type { ClinicorpAgendaItem } from "../../src/modules/scheduling/clinicorp
 import type { ReminderRule, ScheduleConfig } from "../../src/modules/scheduling/config";
 import { parseReminderOverride } from "../../src/modules/scheduling/reminder-override";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
-import { specialReminderStillValid, type SpecialReminder } from "./reminder-clinicorp-rule";
+import { specialReminderBlock, type SpecialReminder } from "./reminder-clinicorp-rule";
 import { loadAccountScheduleConfigs } from "./reminder-config";
 import { reminderDueAt, remindersFor } from "./reminder-rules";
 import { reminderAppointmentFilters, type ReminderAppointment, type ReminderTarget } from "./reminder-scan-data";
@@ -64,9 +64,8 @@ export async function pauseBlockReason(tenantId: string, dueAt: Date, now: Date)
 export async function recheckReminder(prepared: PreparedReminder): Promise<string | null> {
   const { appt, cfg, now, target, toSend, special, remote } = prepared;
   if (!(await appointmentUnchanged(prepared))) return "A configuração ou a consulta mudou. Confira os dados antes do envio.";
-  if (remote && !(await specialReminderStillValid(appt.tenantId, cfg, remote, special))) {
-    return "A consulta mudou ou não pôde ser conferida no Clinicorp.";
-  }
+  const changed = remote ? await specialReminderBlock(appt.tenantId, cfg, remote, special) : null;
+  if (changed) return changed;
   if (target) return null;
   if (appt.leadId && parseReminderOverride(appt.reminderOverride) === null && !(await campaignUnchanged(prepared, appt.leadId))) {
     return "A regra de lembretes da campanha mudou ou não pôde ser conferida.";

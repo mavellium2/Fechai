@@ -39,12 +39,12 @@ const securityHeaders = [
  */
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.posthog.com https://js.stripe.com https://connect.facebook.net",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.posthog.com https://js.stripe.com https://connect.facebook.net https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "connect-src 'self' https://*.posthog.com https://api.stripe.com https://www.facebook.com https://graph.facebook.com",
-  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.facebook.com https://web.facebook.com",
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.facebook.com https://web.facebook.com https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -57,11 +57,21 @@ const nextConfig: NextConfig = {
       // Default é 1MB — pouco pra PDFs da base de conhecimento (addDocument em
       // agentes/actions.ts). Mantenha em sincronia com MAX_KB_FILE_BYTES lá.
       // O tamanho real é checado por ação; este teto é só o limite externo.
-      bodySizeLimit: "50mb",
+      // Folga sobre os 50MB do arquivo: o formulário leva campos e separadores
+      // junto, e um arquivo de 49,9MB não pode ser cortado no caminho.
+      bodySizeLimit: "55mb",
     },
+    // O proxy (src/proxy.ts) guarda o corpo da requisição antes de repassar, e o
+    // padrão dele é 10MB: acima disso o arquivo chega cortado na Server Action,
+    // que quebra com "Unexpected end of form" e a pessoa vê um erro genérico.
+    // Foi o que aconteceu com um PDF de mais de 10MB no passo a passo do
+    // onboarding (18/12/2026). Fica igual ao `bodySizeLimit` acima.
+    proxyClientMaxBodySize: "55mb",
   },
   // O Chromium do PDF do relatório mensal roda fora do bundle.
-  serverExternalPackages: ["playwright-core"],
+  // unzipper (via exceljs) tem um require opcional de @aws-sdk/client-s3 que o
+  // bundler tenta resolver; em require nativo ele só carrega se for usado.
+  serverExternalPackages: ["playwright-core", "exceljs", "unzipper"],
   poweredByHeader: false, // não anunciar "X-Powered-By: Next.js"
   // Endereço antigo da tela Clientes do admin, para favoritos e links já enviados.
   async redirects() {

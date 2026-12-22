@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { recessPolicy } from "@/modules/agent-engine/recesses";
 
 /**
  * Regras do agente por campanha — os critérios de aceite da spec:
@@ -269,6 +270,21 @@ describe("agenda do lead da campanha — a trava do backend", () => {
     db.appointment.create.mockClear();
     db.appointment.count.mockResolvedValue(2);
     expect(await schedule("2026-11-18", "09:00")).toMatch(/esgotadas/);
+    expect(db.appointment.create).not.toHaveBeenCalled();
+  });
+
+  it("o recesso também fecha vagas de evento, mesmo com capacidade livre", async () => {
+    db.campaignLead.findMany.mockResolvedValue([campaignLink({ ...SORRISO, capacity: 10 })]);
+    const recess = recessPolicy([{
+      id: "1", start: "2026-11-18", end: "2026-11-18", mode: "outside",
+      canceled: false, name: "", message: "", instructions: "",
+    }], "2026-11-13");
+    const reply = await runToolHandler("list_available_slots", { ...ctx, recess }, { date: "2026-11-14" });
+    expect(reply).not.toContain("18/11/2026");
+    expect(reply).toContain("19/11/2026");
+    expect(await runToolHandler("schedule_meeting", { ...ctx, recess }, {
+      date: "2026-11-18", time: "09:00", patientName: "Teste",
+    })).toContain("recesso");
     expect(db.appointment.create).not.toHaveBeenCalled();
   });
 

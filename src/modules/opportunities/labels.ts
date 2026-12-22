@@ -5,7 +5,7 @@ export const LOSS_REASON_LABELS: Record<LossReason, string> = {
   price: "Preço",
   fear: "Medo",
   time: "Falta de tempo",
-  competitor: "Escolheu outra clínica",
+  competitor: "Escolheu outro lugar",
   no_response: "Sem resposta",
   other: "Outro",
 };

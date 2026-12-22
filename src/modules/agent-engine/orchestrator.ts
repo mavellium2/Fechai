@@ -7,6 +7,7 @@ import { attributeByKeyword } from "@/modules/campaigns/attribution";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { resolveAgent } from "./agent-resolver";
 import { appendMessage } from "@/modules/crm/conversation";
+import { withRecessNotice } from "./recess-notice";
 import { sanitizeUnresolvedPlaceholders } from "./reply-sanitizer";
 import { newLoopState, runToolLoop, type LoopOutcome, type LoopState } from "./tool-loop";
 import { hasToolMarkup } from "./tool-markup";
@@ -24,7 +25,8 @@ const silent = (status: TurnStatus, toolsUsed: string[] = []): AgentTurn => ({ r
 async function assertSandboxContext(input: AgentTurnInput): Promise<void> {
   const { tenantId, conversationId, leadId } = input;
   // Overrides/inspection are restricted in the engine too, not just at the HTTP boundary.
-  if (input.sandboxDraft || input.inspect || input.historyOverride) {
+  if (input.simulationTime && !input.simulationDate) throw new Error("Sandbox context requires a date");
+  if (input.sandboxDraft || input.inspect || input.historyOverride || input.simulationDate) {
     const test = await prisma.conversation.findFirst({ where: { id: conversationId, tenantId, isTest: true, leadId }, select: { id: true } });
     if (!test || !input.dryRunScheduling) throw new Error("Sandbox context required");
   }
@@ -89,15 +91,16 @@ async function assignConversationAgent(input: AgentTurnInput, owner: string | nu
     .catch(() => {});
 }
 
-async function handOverInvalidReply(attention: Attention, toolsUsed: string[]): Promise<AgentTurn> {
+async function handOverInvalidReply(attention: Attention, turn: TurnContext, toolsUsed: string[]): Promise<AgentTurn> {
   await requestTeamAttention(attention, true);
-  const reply = "Não consegui concluir sua solicitação com segurança. A equipe precisa conferir antes de confirmar.";
+  const { reply, recessTemplate } = await withRecessNotice(attention.input, turn,
+    "Não consegui concluir sua solicitação com segurança. A equipe precisa conferir antes de confirmar.");
   const msg = await appendMessage(attention.input.conversationId, "assistant", reply, "agent");
-  return { reply, toolsUsed, status: "ok", replyMessageId: msg.id };
+  return { reply, toolsUsed, status: "ok", replyMessageId: msg.id, recessTemplate };
 }
 
 /** Nenhum provedor respondeu: decide entre calar, avisar o contato e escalar. */
-async function handleProviderFailure(err: AiError, attention: Attention, { llm, toolsUsed }: LoopState): Promise<AgentTurn> {
+async function handleProviderFailure(err: AiError, attention: Attention, turn: TurnContext, { llm, toolsUsed }: LoopState): Promise<AgentTurn> {
   const { code } = err;
   // `llm` fica null quando NENHUM degrau da cadeia respondeu — o erro é da
   // cadeia inteira, não de um provedor específico.
@@ -119,8 +122,9 @@ async function handleProviderFailure(err: AiError, attention: Attention, { llm, 
   if (escalate) {
     await requestTeamAttention(attention);
   }
-  const replyMsg = await appendMessage(attention.input.conversationId, "assistant", err.userMessage, "agent");
-  return { reply: err.userMessage, toolsUsed, status: "ok", replyMessageId: replyMsg.id };
+  const { reply, recessTemplate } = await withRecessNotice(attention.input, turn, err.userMessage);
+  const replyMsg = await appendMessage(attention.input.conversationId, "assistant", reply, "agent");
+  return { reply, toolsUsed, status: "ok", replyMessageId: replyMsg.id, recessTemplate };
 }
 
 /** Confere a resposta, grava no histórico e devolve o turno. */
@@ -147,12 +151,12 @@ async function finishTurn(
   if (sanitizedReply !== content.trim()) {
     console.warn("[orchestrator] variável de template removida da resposta da IA");
   }
-  const finalReply = sanitizedReply || "Certo!";
+  const { reply: finalReply, recessTemplate } = await withRecessNotice(input, turn, sanitizedReply || "Certo!");
   const replyMsg = await appendMessage(conversationId, "assistant", finalReply, "agent");
   if (!input.dryRunScheduling) {
     await moveLeadToStage(tenantId, leadId, "ai", "ai", { reason: "agent_reply", conversationId, key: replyMsg.id, at: replyMsg.createdAt });
   }
-  return { reply: finalReply, toolsUsed, status: "ok", replyMessageId: replyMsg.id,
+  return { reply: finalReply, toolsUsed, status: "ok", replyMessageId: replyMsg.id, recessTemplate,
     ...(ctx.outgoingMedia?.length ? { media: ctx.outgoingMedia } : {}),
     ...(input.inspect ? { inspection: { sources: turn.retrieved?.sources ?? [], searched: turn.retrieved?.searched ?? false, instructions: personaPromptOf(scope), tools: toolsUsed } } : {}) };
 }
@@ -176,10 +180,18 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
   // montar contexto para um turno que não vai gerar resposta.
   const paused = await prisma.conversation.findUnique({
     where: { tenantId, id: conversationId },
-    select: { agentPaused: true, isTest: true },
+    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true } } },
   });
   if (paused?.agentPaused) {
     return silent("human_handling");
+  }
+  // Paciente da casa (confirmação de clínico geral): o agente de agendamento não
+  // atende quem já é paciente. A resposta vai para a equipe (Precisa de você),
+  // sem mexer na etapa do CRM, onde ele não aparece.
+  if (paused?.lead?.patientSince) {
+    await prisma.conversation.update({ where: { tenantId, id: conversationId }, data: { needsHuman: true, agentPaused: true } })
+      .catch(() => null);
+    return silent("patient");
   }
 
   const isTest = Boolean(paused?.isTest);
@@ -233,6 +245,9 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
 
   const toolSchemas = turnToolSchemas(turn, leadCampaign);
   const ctx: ToolContext = {
+    recoveredFromId: turn.recovery?.id,
+    simulationNow: input.simulationDate ? turn.now : undefined,
+    recess: turn.recess,
     tenantId, conversationId, leadId, incomingMessageId, agentId: agent.id, dryRun: input.dryRunScheduling, campaign: leadCampaign,
   };
   // A cadeia de fallback vem do painel (/admin/ia): o admin monta a ordem e
@@ -246,11 +261,11 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
     outcome = await runToolLoop({ systemPrompt, messages, toolSchemas, chain, ctx }, state);
   } catch (err) {
     if (state.retried || (state.toolsUsed.includes("reschedule_meeting") && !ctx.rescheduleConfirmed)) {
-      return handOverInvalidReply(attention, state.toolsUsed);
+      return handOverInvalidReply(attention, turn, state.toolsUsed);
     }
     if (!isAiError(err)) throw err;
-    return handleProviderFailure(err, attention, state);
+    return handleProviderFailure(err, attention, turn, state);
   }
   const finished = outcome.kind === "reply" ? await finishTurn(scope, turn, ctx, state, outcome.content) : null;
-  return finished ?? handOverInvalidReply(attention, state.toolsUsed);
+  return finished ?? handOverInvalidReply(attention, turn, state.toolsUsed);
 }

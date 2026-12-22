@@ -12,6 +12,9 @@ vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/impersonation", () => ({ getSupportAccess: mocks.getSupportAccess }));
 vi.mock("@/lib/redis", () => ({ redis: {} }));
 vi.mock("@/modules/crm/activation", () => ({ setCrmEnabled: mocks.changeAccess }));
+vi.mock("@/modules/opportunities/activation", () => ({
+  activateCrm: async (tenantId: string) => ({ crm: await mocks.changeAccess(tenantId, true), funnels: false, created: 0 }),
+}));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: vi.fn(), recordChange: mocks.recordChange }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 

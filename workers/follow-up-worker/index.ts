@@ -15,11 +15,18 @@ import { scanCampaignReports } from "../../src/modules/campaign-reports/send";
 import { runPendingHistoryImports } from "../../src/modules/campaign-reports/history-import";
 import { scanBitrixSync } from "../../src/modules/bitrix/worker";
 import { scanClinicorpSync } from "../../src/modules/scheduling/clinicorp-sync";
+import { scanClinicorpPatients } from "../../src/modules/scheduling/clinicorp-patients";
+import { scanAttendanceColumns } from "../../src/modules/opportunities/attendance";
+import { scanSignalOpportunities } from "../../src/modules/opportunities/signals";
+import { scanClinicorpHistory } from "../../src/modules/scheduling/clinicorp-history";
 import { scanIcloudSync } from "../../src/modules/scheduling/icloud-sync";
 import { scanIcloudHealth } from "../../src/modules/scheduling/icloud-health";
 import { scanWhatsappHistoryRecovery } from "../../src/modules/inbound/history-recovery-worker";
 import { scanHandoffSla } from "../../src/modules/crm/handoff-sla";
 import { scanAutoReturn } from "../../src/modules/agent-engine/handoff-auto-return";
+import { scanBirthdayReminders } from "../../src/modules/crm/birthday-worker";
+import { scanNoShows } from "../../src/modules/crm/no-show-worker";
+import { scanSignupFollowUps } from "../../src/modules/signup/follow-up";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
 import { logProtectedFailure } from "../../src/lib/protected-log";
 
@@ -44,6 +51,8 @@ const HEALTH_QUEUE = "whatsapp-health";
 const CLINICORP_REMINDER_QUEUE = "clinicorp-reminders";
 const KNOWLEDGE_GAP_QUEUE = "knowledge-gaps";
 const SATISFACTION_QUEUE = "satisfaction-surveys";
+const BIRTHDAY_REMINDER_QUEUE = "birthday-reminders";
+const BIRTHDAY_REMINDER_EVERY_MS = 60_000;
 const FOLLOWUP_EVERY_MS =
   Number(process.env.FOLLOWUP_SCAN_EVERY_MINUTES ?? 15) * 60_000;
 const REMINDER_EVERY_MS =
@@ -161,6 +170,40 @@ async function main() {
     { connection, concurrency: 1 },
   );
   handoffSlaWorker.on("failed", () => logProtectedFailure("[transbordo] job falhou"));
+  const birthdayReminderQueue = createProtectedQueue(BIRTHDAY_REMINDER_QUEUE, { connection });
+  await birthdayReminderQueue.setGlobalConcurrency(1);
+  await birthdayReminderQueue.upsertJobScheduler(
+    "birthday-reminders-scheduler",
+    { every: BIRTHDAY_REMINDER_EVERY_MS },
+    { name: "birthday-reminders" },
+  );
+  const birthdayReminderWorker = createProtectedWorker(
+    BIRTHDAY_REMINDER_QUEUE,
+    async () => {
+      const [result] = await Promise.all([
+        scanBirthdayReminders(),
+        scanNoShows().catch(() => logProtectedFailure("[faltas] Falha na varredura.")),
+      ]);
+      if (result.sent || result.unknown) {
+        console.log(`[aniversariantes] contas=${result.tenants} contatos=${result.scanned} enviados=${result.sent} incertos=${result.unknown}`);
+      }
+      return result;
+    },
+    { connection, concurrency: 1 },
+  );
+  birthdayReminderWorker.on("failed", () => logProtectedFailure("[aniversariantes] Falha na varredura de lembretes."));
+  // A cada minuto para a conta recém-conectada aparecer logo; a varredura em si
+  // só relê cada conta uma vez por dia.
+  const patientsQueue = createProtectedQueue("clinicorp-patients", { connection });
+  await patientsQueue.setGlobalConcurrency(1);
+  await patientsQueue.upsertJobScheduler("clinicorp-patients-scheduler", { every: 60_000 }, { name: "clinicorp-patients" });
+  const patientsWorker = createProtectedWorker("clinicorp-patients", async () => {
+    // Na mesma fila, um depois do outro: a leitura do dia e o histórico não se cruzam.
+    const patients = await scanClinicorpPatients();
+    const history = await scanClinicorpHistory();
+    return { ...patients, history, attendance: await scanAttendanceColumns(), signals: await scanSignalOpportunities() };
+  }, { connection, concurrency: 1, lockDuration: 600_000 });
+  patientsWorker.on("failed", () => logProtectedFailure("[clinicorp] importação de pacientes será retomada."));
   const bitrixQueue = createProtectedQueue("bitrix-crm-sync", { connection });
   await bitrixQueue.setGlobalConcurrency(1);
   await bitrixQueue.upsertJobScheduler("bitrix-sync-scheduler", { every: 30_000 }, { name: "bitrix-sync" });
@@ -252,6 +295,12 @@ async function main() {
     async () => {
       const result = await scanAndSendFollowUps();
       console.log(`[follow-up] scanned=${result.scanned} sent=${result.sent}`);
+      // Cadastro abandonado: desligado sem SIGNUP_FOLLOWUP_TENANT_ID.
+      const signups = await scanSignupFollowUps().catch(() => {
+        logProtectedFailure("[cadastro] follow-up falhou");
+        return 0;
+      });
+      if (signups) console.log(`[cadastro] lembretes de cadastro enviados=${signups}`);
       return result;
     },
     { connection },
@@ -337,6 +386,7 @@ async function main() {
       `pesquisa de satisfação a cada ${SATISFACTION_EVERY_MS / 60000} min; ` +
       `Calendário da Apple a cada ${ICLOUD_EVERY_MS / 1000} s; ` +
       `prazo do transbordo a cada ${HANDOFF_SLA_EVERY_MS / 1000} s; ` +
+      `lembretes de aniversário a cada ${BIRTHDAY_REMINDER_EVERY_MS / 60000} min; ` +
       `saúde do WhatsApp a cada ${HEALTH_EVERY_MS / 60000} min`,
   );
 }

@@ -3,6 +3,7 @@ import { InfoHint } from "@/components/ui/info-hint";
 import { isEncryptionConfigured } from "@/lib/crypto";
 import { relativeTime } from "@/lib/format";
 import { getClinicorpStatus, listClinicorpBusinesses } from "@/modules/scheduling/clinicorp";
+import { clinicorpImportStatus } from "@/modules/scheduling/clinicorp-import-status";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import { getCalendarIntegration, isGoogleCalendarConfigured } from "@/modules/scheduling/google";
 import { getIcloudStatus, listIcloudCalendars } from "@/modules/scheduling/icloud";
@@ -24,11 +25,13 @@ function googleStateOf(row: GoogleRow): GoogleState {
 
 // As clínicas do assinante são uma chamada de rede ao Clinicorp — só quando
 // há conexão de pé para consultar.
-async function clinicorpStateOf(tenantId: string, row: ClinicorpRow): Promise<ClinicorpState> {
+// Quem atua só em algumas unidades não acompanha a importação da conta.
+async function clinicorpStateOf(tenantId: string, row: ClinicorpRow, wholeAccount: boolean): Promise<ClinicorpState> {
   if (!row) return { connected: false };
   return {
     connected: true,
     subscriberId: row.subscriberId,
+    history: wholeAccount ? await clinicorpImportStatus(tenantId) : null,
     businessId: row.businessId,
     dentistId: row.dentistId,
     categoryDescription: row.categoryDescription,
@@ -65,7 +68,7 @@ async function icloudStateOf(tenantId: string, row: IcloudRow): Promise<IcloudSt
 }
 
 /** Lê o que a aba de calendários mostra. Só chame quando ela estiver aberta. */
-export async function loadCalendarsTab(tenantId: string) {
+export async function loadCalendarsTab(tenantId: string, wholeAccount: boolean) {
   const [features, googleRow, clinicorpRow, icloudRow] = await Promise.all([
     getCalendarFeatures(tenantId),
     getCalendarIntegration(tenantId),
@@ -76,7 +79,7 @@ export async function loadCalendarsTab(tenantId: string) {
     features,
     connected: { google: Boolean(googleRow), clinicorp: Boolean(clinicorpRow), icloud: Boolean(icloudRow) },
     googleState: features.googleEnabled ? googleStateOf(googleRow) : null,
-    clinicorpState: features.clinicorpEnabled ? await clinicorpStateOf(tenantId, clinicorpRow) : null,
+    clinicorpState: features.clinicorpEnabled ? await clinicorpStateOf(tenantId, clinicorpRow, wholeAccount) : null,
     icloudState: features.icloudEnabled ? await icloudStateOf(tenantId, icloudRow) : null,
   };
 }
@@ -130,7 +133,7 @@ export function CalendarsTab({ features, connected, googleState, clinicorpState,
             key: "clinicorp",
             name: "Clinicorp",
             description:
-              "Envia os horários para a agenda da clínica e consulta o que já está ocupado lá.",
+              "Envia os horários para a sua agenda e consulta o que já está ocupado lá.",
             enabled: features.clinicorpEnabled,
             connected: connected.clinicorp,
             unavailable: isEncryptionConfigured()

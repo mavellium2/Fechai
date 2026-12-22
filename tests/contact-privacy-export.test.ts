@@ -10,6 +10,8 @@ const mock = vi.hoisted(() => ({
     appointment: { findMany: vi.fn() },
     satisfactionSurvey: { findMany: vi.fn() },
     opportunity: { findMany: vi.fn() },
+    patient: { findMany: vi.fn() },
+    clinicorpRecord: { findMany: vi.fn() },
   },
 }));
 
@@ -49,6 +51,8 @@ beforeEach(() => {
   mock.prisma.appointment.findMany.mockResolvedValue([]);
   mock.prisma.satisfactionSurvey.findMany.mockResolvedValue([]);
   mock.prisma.opportunity.findMany.mockResolvedValue([]);
+  mock.prisma.patient.findMany.mockResolvedValue([]);
+  mock.prisma.clinicorpRecord.findMany.mockResolvedValue([]);
 });
 
 describe("exportação individual do contato", () => {
@@ -120,6 +124,25 @@ describe("exportação individual do contato", () => {
     expect(data.opportunities[0]).toMatchObject({ funnel: "first_visit", status: "open", valueCents: 500 });
     for (const excluded of ["Outra pessoa", "nota interna de teste", "https://example.test/audio-interno", "patientName"]) {
       expect(json).not.toContain(excluded);
+    }
+  });
+
+  it("inclui o cadastro importado só da própria pessoa e separa o de quem divide o número", async () => {
+    mock.prisma.patient.findMany.mockResolvedValue([
+      { id: "p1", name: "Nome de Teste", email: "a@example.test", createdAt: now },
+      { id: "p2", name: "Filho da pessoa", email: "b@example.test", createdAt: now },
+    ]);
+    mock.prisma.clinicorpRecord.findMany.mockResolvedValue([
+      { id: "r1", patientName: "nome de teste", kind: "consulta", title: "Limpeza", happenedAt: now, status: "realizada" },
+      { id: "r2", patientName: "Filho da pessoa", kind: "consulta", title: "Canal", happenedAt: now, status: "realizada" },
+    ]);
+    const { data, json } = await readExport();
+    expect(data.patients).toEqual([{ name: "Nome de Teste", email: "a@example.test", createdAt: now.toISOString() }]);
+    expect(data.clinicalHistory).toHaveLength(1);
+    expect(data.counts).toMatchObject({ patients: 1, clinicalHistory: 1, importedForReview: 2 });
+    expect(json).not.toContain("Filho da pessoa");
+    for (const { findMany } of [mock.prisma.patient, mock.prisma.clinicorpRecord]) {
+      expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tenantId, leadId }) }));
     }
   });
 

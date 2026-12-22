@@ -175,6 +175,15 @@ function toOpenAIMessage(m: LlmMessage): ChatCompletionMessageParam {
       })),
     };
   }
+  if (m.role === "user" && m.images?.length) {
+    return {
+      role: "user",
+      content: [
+        { type: "text", text: m.content },
+        ...m.images.map((i) => ({ type: "image_url" as const, image_url: { url: `data:${i.mimeType};base64,${i.data}` } })),
+      ],
+    };
+  }
   return { role: m.role, content: m.content } as ChatCompletionMessageParam;
 }
 

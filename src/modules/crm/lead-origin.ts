@@ -7,9 +7,13 @@ export const CRM_ORIGIN_OPTIONS = {
   widget: "Widget do site",
   manual: "Cadastro manual",
   broadcast: "Cadastro por disparo",
+  clinicorp: "Não informada (importado)",
   referral: "Indicação",
   instagram: "Instagram",
   site: "Site",
+  facebook: "Facebook",
+  google: "Google",
+  walk_in: "Passou em frente",
   other: "Outra origem",
   desconhecida: "Origem não registrada",
 } as const;

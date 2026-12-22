@@ -29,7 +29,7 @@ export const LOSS_CATEGORIES: Category[] = [
   { key: "preco", label: "Achou caro", hint: "Disse que o valor não cabe ou comparou preço." },
   { key: "convenio", label: "Sem convênio", hint: "Só atende por convênio/plano que a clínica não aceita." },
   { key: "horario", label: "Horário não serve", hint: "Os horários oferecidos não combinam com os dele." },
-  { key: "concorrente", label: "Escolheu outra clínica", hint: "Disse que vai ou foi em outro lugar." },
+  { key: "concorrente", label: "Escolheu outro lugar", hint: "Disse que vai ou foi em outro lugar." },
   { key: "adiou", label: "Vai pensar / adiou", hint: "Não quer decidir agora." },
   { key: "sem_interesse", label: "Sem interesse", hint: "Só pesquisando, mudou de ideia ou pediu para parar." },
   { key: "outro", label: "Outro motivo", hint: "Não se encaixa nos anteriores." },

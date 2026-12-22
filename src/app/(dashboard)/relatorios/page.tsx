@@ -17,7 +17,7 @@ import { resolveUnitScope } from "@/modules/units/units";
 import { ReportBody } from "./ReportBody";
 import { loadReportData } from "./report-data";
 import { parsePeriod, reportLinks, resolveView, viewDescription, type ReportSearch } from "./report-params";
-import { ReportToolbar } from "./ReportToolbar";
+import { ReportActions, ReportToolbar } from "./ReportToolbar";
 
 export const metadata: Metadata = { title: "Relatórios" };
 
@@ -37,10 +37,11 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
   const affiliateOnly = isAffiliateOnly(roles);
   // SEG-07: unidade escolhida (ou as da pessoa). Quem atua só em algumas
   // unidades vê só a visão operacional delas: as outras visões são da conta.
-  const units = affiliateOnly ? null : await resolveUnitScope(tenantId, member, search.unidade);
+  const [units, publishedMonths] = affiliateOnly ? [null, []] : await Promise.all([
+    resolveUnitScope(tenantId, member, search.unidade),
+    publishedMonthlyMonths(tenantId),
+  ]);
   const unitParam = units?.selected ?? null;
-
-  const publishedMonths = affiliateOnly ? [] : await publishedMonthlyMonths(tenantId);
   const month = selectPublishedMonth(publishedMonths, search.mes);
   const view = resolveView(search.visao, {
     affiliateOnly, isAffiliate: Boolean(affiliate), hasMonth: Boolean(month), restrictedUnits: Boolean(units?.restricted),
@@ -62,7 +63,7 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
 
   const impersonating = session.user.impersonating === true;
   const data = await loadReportData({
-    tenantId, view, range, search, units, affiliateId: affiliate?.id ?? null, affiliateOnly, impersonating,
+    tenantId, view, range, search, hasMonthly: publishedMonths.length > 0, affiliateId: affiliate?.id ?? null, impersonating,
   });
 
   // Conta sem nenhuma conversa: a grade de zeros não informa nada e ainda dá a
@@ -71,37 +72,34 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
   // A aba de afiliados escapa dessa saída de propósito: os ganhos não dependem
   // de a conta ter conversas — um afiliado que nunca usou o agente ainda
   // precisa ver o que indicou.
-  const worksWithoutLeads = view === "afiliados" || view === "mensal" || view === "campanhas";
-  if (data.leadCount === 0 && publishedMonths.length === 0 && !worksWithoutLeads) return <NoDataYet />;
+  if (!data.hasAnyData) return <NoDataYet />;
 
   const links = reportLinks({ period, de, ate, month, unitParam });
   const section = data.campaigns?.section;
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       <PageHeader
         eyebrow="relatórios"
-        title="Números da sua conta"
+        title="Relatórios"
+        className="[&>div>div:nth-child(2)]:ml-auto"
+        actions={<ReportActions view={view} period={period} de={de} ate={ate} links={links} unitParam={unitParam}
+          monthlyPdf={monthlyReport ? month : null} section={section} />}
         description={viewDescription(view, section ?? "anuncios", range.label)}
       />
 
       <ReportToolbar
         view={view}
-        period={period}
-        de={de}
-        ate={ate}
         links={links}
         units={units}
         affiliateOnly={affiliateOnly}
         isAffiliate={Boolean(affiliate)}
         hasMonthly={publishedMonths.length > 0}
-        monthlyPdf={monthlyReport ? month : null}
-        section={section}
       />
 
       {view === "mensal" && month && <MonthPicker value={month} href={links.viewHref("mensal")} availableMonths={publishedMonths} />}
 
-      <ReportBody monthly={monthlyReport} data={data} links={links} period={range.label} search={search} impersonating={impersonating} />
+      <ReportBody view={view} tenantId={tenantId} units={units} range={range} monthly={monthlyReport} data={data} links={links} search={search} impersonating={impersonating} />
     </div>
   );
 }
@@ -111,15 +109,15 @@ function NoDataYet() {
     <div className="w-full space-y-8">
       <PageHeader
         eyebrow="relatórios"
-        title="Números da sua conta"
+        title="Relatórios"
         description="Gráficos e indicadores aparecem assim que seu agente tiver a primeira conversa."
       />
       <Card>
         <EmptyState
           icon={BarChart3}
           title="Ainda não há o que medir"
-          description="Conecte o WhatsApp ou faça um teste no sandbox para começar — os números passam a aparecer aqui a cada carregamento."
-          action={<ButtonLink href="/conversas">Testar no sandbox</ButtonLink>}
+          description="Os indicadores aparecem após a primeira conversa real. Conversas de teste ficam fora dos relatórios."
+          action={<ButtonLink href="/conversas">Ver conversas</ButtonLink>}
         />
       </Card>
     </div>

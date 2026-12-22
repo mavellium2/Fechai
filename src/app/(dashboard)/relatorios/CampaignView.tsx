@@ -32,7 +32,7 @@ const STATUS_LABEL: Record<CampaignSendStatus, string> = {
   no_phone: "não enviado: sem número informado",
   no_channel: "não enviado: WhatsApp por QR code desconectado",
   no_data: "não enviado: ainda sem anúncio registrado",
-  refused: "não enviado: esse número é de um contato que a clínica não pode procurar por aqui",
+  refused: "não enviado: esse número é de um contato que não pode ser procurado por aqui",
   failed: "envio sem confirmação — confira o WhatsApp",
 };
 

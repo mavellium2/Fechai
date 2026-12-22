@@ -98,7 +98,7 @@ async function answerWithAgent({ message, conversation, leadId, agent, received,
   const { incoming, provider, tenantId } = message;
   const whatsappInbound = contactWhatsappInbound(tenantId, provider.name, incoming);
   try {
-    const { reply, status, replyMessageId, media } = await runAgentTurn({
+    const { reply, status, replyMessageId, media, recessTemplate } = await runAgentTurn({
       tenantId,
       conversationId: conversation.id,
       leadId,
@@ -121,6 +121,7 @@ async function answerWithAgent({ message, conversation, leadId, agent, received,
       provider,
       reply,
       replyMessageId,
+      recessTemplate,
       incomingWasAudio: incoming.hasAudio,
       agent,
       media,

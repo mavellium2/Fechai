@@ -4,6 +4,7 @@ import { loadBusinessCalendar, slaMinutes, type HandoffSla } from "@/modules/crm
 import { reflectHandoffInGroup, returnConversationToAi } from "@/modules/crm/handoff-panel";
 import { replyPendingAfterReturn } from "./return-to-ai";
 import { logProtectedFailure } from "@/lib/protected-log";
+import { recordUnansweredReminder } from "@/modules/crm/trail";
 
 /**
  * Devolução automática para a IA (CRM-12).
@@ -40,6 +41,8 @@ export function parseAutoReturn(row: { autoReturnHours?: number | null; autoRetu
 }
 
 export const autoReturnGroupText = (hours: number) => `↩️ Sem resposta em ${hours} h — a IA voltou a atender`;
+export const unansweredGroupText = (hours: number) =>
+  `⏰ Após ${hours} h, a pergunta que a IA não soube responder ainda precisa da equipe. A conversa continua com vocês. Respondam ao contato pelo Fechai.`;
 
 type Candidate = { id: string; conversationId: string; status: "waiting" | "assumed"; createdAt: Date; assumedAt: Date | null };
 
@@ -47,13 +50,14 @@ type Candidate = { id: string; conversationId: string; status: "waiting" | "assu
  * Desde quando o contato espera uma pessoa, ou `null` se não há o que devolver
  * (alguém respondeu, ou não há mensagem do contato sem resposta).
  */
-async function waitingSince(tenantId: string, notice: Candidate): Promise<Date | null> {
+async function waitingSince(tenantId: string, notice: Candidate, needsAnswer: boolean): Promise<Date | null> {
   const lastHuman = await prisma.message.findFirst({
     where: { conversationId: notice.conversationId, conversation: { tenantId }, role: "assistant", sentBy: "human" },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: { createdAt: true },
   });
-  if (notice.status === "waiting") {
+  // Assumir sem responder não resolve a dúvida que motivou o transbordo.
+  if (notice.status === "waiting" || needsAnswer) {
     return lastHuman && lastHuman.createdAt > notice.createdAt ? null : notice.createdAt;
   }
   const base = [lastHuman?.createdAt, notice.assumedAt ?? notice.createdAt]
@@ -101,7 +105,7 @@ async function scanAllAccounts(now: Date): Promise<AutoReturnScan> {
           tenantId,
           status: { in: config.humanStage ? ["waiting", "assumed"] : ["waiting"] },
           createdAt: { gte: new Date(+now - 30 * 86_400_000) },
-          conversation: { isTest: false },
+          conversation: { isTest: false, closedAt: null },
         },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 500,
@@ -115,21 +119,31 @@ async function scanAllAccounts(now: Date): Promise<AutoReturnScan> {
         const latest = await prisma.handoffNotice.findFirst({
           where: { tenantId, conversationId: notice.conversationId },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          select: { id: true },
+          select: { id: true, trigger: true, status: true },
         });
-        if (latest?.id !== notice.id) continue;
+        if (latest?.id !== notice.id || latest.status !== notice.status) continue;
         const conversation = await prisma.conversation.findFirst({
           where: { id: notice.conversationId, tenantId, isTest: false },
-          select: { lead: { select: { stage: { select: { kind: true } } } } },
+          select: { leadId: true, lead: { select: { stage: { select: { kind: true } } } } },
         });
         // Fechado ou Perdido é decisão da equipe: a IA não volta.
         const kind = conversation?.lead.stage?.kind;
         if (!conversation || kind === "won" || kind === "lost") continue;
 
-        const since = await waitingSince(tenantId, notice as Candidate);
+        const since = await waitingSince(tenantId, notice as Candidate, latest.trigger === "unanswered");
         if (!since || slaMinutes(since, now, clock, calendar) < config.hours * 60) continue;
 
-        const returned = await returnConversationToAi({ tenantId, conversationId: notice.conversationId, actorUserId: null, via: "auto" });
+        if (latest.trigger === "unanswered") {
+          const first = await recordUnansweredReminder({
+            tenantId, conversationId: notice.conversationId, leadId: conversation.leadId,
+            noticeId: notice.id, hours: config.hours, at: now,
+          });
+          if (first) await reflectHandoffInGroup(tenantId, notice.conversationId, unansweredGroupText(config.hours), notice.id);
+          continue;
+        }
+        const returned = await returnConversationToAi({
+          tenantId, conversationId: notice.conversationId, actorUserId: null, via: "auto", noticeId: notice.id,
+        });
         if (returned.status !== "returned") continue;
         result.returned++;
         // O aviso sai antes da resposta da IA: se ela falhar, uma espera nova

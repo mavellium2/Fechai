@@ -35,6 +35,7 @@ import { leadAppointmentsContext, offerAlternativeSlots } from "@/modules/agent-
 import { listFreeSlots } from "@/modules/scheduling/repository";
 import { AvailabilityUnavailableError } from "@/modules/scheduling/availability-error";
 import { emptyWeek } from "@/modules/scheduling/weekly-availability";
+import { recessPolicy } from "@/modules/agent-engine/recesses";
 
 const ctx = { tenantId: "conta-1", leadId: "cliente-1", agentId: "agente-1", conversationId: "conversa-1" };
 const cfg = parseScheduleConfig({ allowCancellation: true, allowRescheduling: true, breaks: [{ label: "Almoço", startTime: "12:00", endTime: "13:00" }] });
@@ -75,6 +76,35 @@ beforeEach(() => {
   icloud.conflict.mockResolvedValue(false);
 });
 afterEach(() => vi.useRealTimers());
+
+describe("recesso nas ferramentas do agente", () => {
+  it("a simulação datada usa a antecedência do dia de teste e não a do relógio real", async () => {
+    const turn = { ...ctx, dryRun: true, simulationNow: new Date("2026-09-21T12:00:00Z") };
+    const date = "2026-09-18";
+    expect(await runToolHandler("list_available_slots", turn, { date })).toContain("passada");
+    expect(await runToolHandler("schedule_meeting", turn, { date, time: "14:00", patientName: "Teste" })).toMatch(/cedo|passou/);
+    expect(db.appointment.create).not.toHaveBeenCalled();
+  });
+  const period = { start: "2026-09-18", end: "2026-09-18", mode: "pause" as const, id: "1", name: "", instructions: "", message: "", canceled: false };
+  const args = { appointmentId: appointment.id, date: period.start, time: "14:00", confirmed: true, patientName: "Teste" };
+
+  it("não mostra vagas, marca ou remarca para datas bloqueadas de antemão", async () => {
+    const turn = { ...ctx, recess: recessPolicy([period], "2026-09-16") };
+    expect(await runToolHandler("list_available_slots", turn, { date: period.start, days: 1 })).toContain("Nenhum horário livre");
+    expect(await runToolHandler("schedule_meeting", turn, args)).toContain("recesso");
+    expect(await runToolHandler("reschedule_meeting", turn, args)).toContain("recesso");
+    expect(db.appointment.create).not.toHaveBeenCalled();
+    expect(db.appointment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("bloqueia chamadas diretas mesmo para depois da pausa e preserva a consulta de reservas", async () => {
+    const turn = { ...ctx, recess: recessPolicy([period], period.start) };
+    for (const key of ["list_available_slots", "schedule_meeting", "reschedule_meeting"]) {
+      expect(await runToolHandler(key, turn, { ...args, date: "2026-09-21" })).toContain("pausados");
+    }
+    expect(await runToolHandler("list_appointments", turn, {})).toContain(appointment.id);
+  });
+});
 
 describe("agenda externa sem disponibilidade confirmada", () => {
   it("busca o próximo dia e respeita a duração inteira ao oferecer alternativas", async () => {

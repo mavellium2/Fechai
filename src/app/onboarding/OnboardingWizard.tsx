@@ -41,6 +41,7 @@ import {
 import { completeOnboarding, saveOnboardingProgress } from "./actions";
 import { ChatPreview } from "./ChatPreview";
 import { IntegrationPanel } from "./IntegrationPanel";
+import { EmailConfirmationNotice } from "@/components/auth/EmailConfirmationNotice";
 import { KnowledgeManager } from "@/app/(dashboard)/agentes/KnowledgeManager";
 
 const AUTOSAVE_DELAY = 800;
@@ -66,6 +67,7 @@ export function OnboardingWizard({
   whatsappStatus,
   initialStep,
   initialDraft,
+  unconfirmedEmail,
 }: {
   businessName: string;
   tenantId: string;
@@ -76,6 +78,8 @@ export function OnboardingWizard({
   whatsappStatus: string;
   initialStep: StepNumber;
   initialDraft: OnboardingDraft;
+  /** E-mail ainda por confirmar, que impede conectar o WhatsApp. */
+  unconfirmedEmail: string | null;
 }) {
   const router = useRouter();
   const reduced = useReducedMotion();
@@ -208,6 +212,7 @@ export function OnboardingWizard({
                 draft={draft}
                 tenantId={tenantId}
                 whatsappStatus={whatsappStatus}
+                unconfirmedEmail={unconfirmedEmail}
               />
             )}
           </div>
@@ -723,10 +728,12 @@ function StepIntegration({
   draft,
   tenantId,
   whatsappStatus,
+  unconfirmedEmail,
 }: {
   draft: OnboardingDraft;
   tenantId: string;
   whatsappStatus: string;
+  unconfirmedEmail: string | null;
 }) {
   return (
     <div className="space-y-6">
@@ -738,6 +745,8 @@ function StepIntegration({
           painel.
         </p>
       </div>
+
+      {unconfirmedEmail && <EmailConfirmationNotice email={unconfirmedEmail} />}
 
       <IntegrationPanel
         tenantId={tenantId}

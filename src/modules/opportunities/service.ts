@@ -8,7 +8,8 @@ import { CRM_TASK_MAX, CRM_TIME_ZONE } from "@/modules/crm/board-filters";
 import { teamMemberWhere } from "@/modules/team/members";
 import { dayKeyInZone, parseLocalDateTime } from "@/lib/time";
 import { isCalendarDate } from "@/lib/calendar-date";
-import { leadKindFor } from "./migration-map";
+import { attendanceColumn } from "./attendance";
+import { isAttendanceColumn, leadKindFor } from "./migration-map";
 import { LOSS_REASON_LABELS, OPPORTUNITY_NOTE_MAX } from "./labels";
 
 type Db = Prisma.TransactionClient;
@@ -55,8 +56,20 @@ export async function moveOpportunity({ tenantId, userId, opportunityId, expecte
     const from = opportunity.stage;
     if (from.id === stageId) return { status: "unchanged" };
     if (from.id !== expectedStageId) return { status: "conflict" };
-    const to = await db.pipelineStage.findFirst({ where: { id: stageId, tenantId, pipelineId: from.pipelineId, archivedAt: null }, select: stageSelect });
+    let to = await db.pipelineStage.findFirst({ where: { id: stageId, tenantId, pipelineId: from.pipelineId, archivedAt: null }, select: stageSelect });
     if (!to) return { status: "not_found" };
+    // Quem atende não muda arrastando: a coluna de atendimento segue a conversa.
+    if (from.pipeline.key === "first_visit" && isAttendanceColumn(to.systemKey)) {
+      const conversation = (await db.opportunity.findFirst({
+        where: { id: opportunity.id, tenantId },
+        select: { lead: { select: { conversation: { select: { needsHuman: true, agentPaused: true, assignedUserId: true, closedAt: true } } } } },
+      }))?.lead.conversation;
+      const real = attendanceColumn(conversation);
+      if (real && real !== to.systemKey) {
+        to = await db.pipelineStage.findFirst({ where: { tenantId, pipelineId: from.pipelineId, systemKey: real, archivedAt: null }, select: stageSelect }) ?? to;
+      }
+      if (to.id === from.id) return { status: "unchanged" };
+    }
 
     const paused = to.outcome === "lost";
     const note = pause?.note.trim() ?? "";
@@ -76,7 +89,7 @@ export async function moveOpportunity({ tenantId, userId, opportunityId, expecte
     if (!changed.count) return { status: "conflict" };
     const label = paused ? LOSS_REASON_LABELS[pause!.reason] : undefined;
     if (dueAt) {
-      await db.leadTask.create({ data: { tenantId, leadId: opportunity.leadId, dueAt, assignedUserId: userId,
+      await db.leadTask.create({ data: { tenantId, leadId: opportunity.leadId, opportunityId: opportunity.id, dueAt, assignedUserId: userId,
         text: `Retomar ${opportunity.title}: ${label}${note ? ` — ${note}` : ""}`.slice(0, CRM_TASK_MAX) } });
     }
     await syncLeadStage(db, { tenantId, userId, leadId: opportunity.leadId, opportunityId: opportunity.id,
@@ -110,10 +123,7 @@ async function syncLeadStage(db: Db, input: {
     select: { stageId: true, updatedAt: true, conversation: { select: { needsHuman: true, agentPaused: true, assignedUserId: true } } },
   });
   if (!lead) return;
-  const conversation = lead.conversation;
-  const attendance = conversation?.needsHuman && !conversation.assignedUserId ? "waiting_human"
-    : conversation?.assignedUserId || conversation?.agentPaused ? "human" : "ai";
-  const kind = leadKindFor(input.column, attendance);
+  const kind = leadKindFor(input.column);
   if (!kind) return;
   const stage = await db.pipelineStage.findFirst({ where: { tenantId, kind, archivedAt: null, pipeline: { key: DEFAULT_PIPELINE_KEY } }, select: { id: true } });
   if (!stage) return;
@@ -141,11 +151,14 @@ export async function createOpportunity({ tenantId, leadId, funnelKey, title, pr
   return { status: "created", id: created.id };
 }
 
-export async function updateOpportunity({ tenantId, opportunityId, title, interest, valueCents }: {
+export async function updateOpportunity({ tenantId, opportunityId, title, interest, valueCents, ownerUserId }: {
   tenantId: string; opportunityId: string; title: string; interest: string | null; valueCents: number | null;
+  /** `undefined` mantém o responsável atual; `null` tira. */
+  ownerUserId?: string | null;
 }): Promise<boolean> {
+  if (ownerUserId && !await prisma.user.findFirst({ where: { ...teamMemberWhere(tenantId), id: ownerUserId }, select: { id: true } })) return false;
   const { count } = await prisma.opportunity.updateMany({
-    where: { id: opportunityId, tenantId, tenant: activeBoard }, data: { title, interest, valueCents },
+    where: { id: opportunityId, tenantId, tenant: activeBoard }, data: { title, interest, valueCents, ownerUserId },
   });
   return count > 0;
 }

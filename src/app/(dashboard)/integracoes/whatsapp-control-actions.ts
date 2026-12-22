@@ -66,7 +66,7 @@ export async function disconnectWhatsapp(requested: string, requestedUnit?: stri
     data: { status: "disconnected" },
   });
   // Desligado pelo painel é decisão, não falha: uma queda em aberto termina aqui.
-  await closeWhatsappIncidents(tenantId, requested);
+  await closeWhatsappIncidents(tenantId, requested, new Date(), instance.id);
 
   // Não revertível: religar o WhatsApp exige ler um QR code novo no aparelho,
   // e nenhum campo do banco faz isso. O evento registra o fato — a tela do

@@ -12,6 +12,7 @@ import { useActionToast } from "@/components/ui/toast";
 import type { ActionResult } from "@/components/ui/toast/types";
 import type { CrmBoardCard, getCrmBoard } from "@/modules/crm/board";
 import { crmBoardHref, type CrmSearchParams } from "@/modules/crm/board-filters";
+import { pruneDeparted, type CardDeparture } from "@/modules/crm/column-paging";
 import { CRM_LOSS_NOTE_LIMIT } from "@/modules/crm/limits";
 import {
   EMPTY_CRM_HISTORY, crmReplayRoute, recordCrmMove, settleCrmReplay,
@@ -67,13 +68,19 @@ function SlaBadge({ since, now, limits }: { since: string | null; now: number; l
  * Lista de uma coluna com carregamento sob demanda. O primeiro lote vem do
  * servidor junto do quadro; os seguintes saem quando o fim da lista aparece.
  * O pulso do quadro fica pausado enquanto há uma carga em voo (`onBusy`) para
- * não trocar a base no meio da leitura.
+ * não trocar a base no meio da leitura. `departure` tira dos lotes carregados
+ * o card que acabou de sair desta coluna.
  */
-function ColumnCardList({ column, params, onBusy, children }: {
-  column: Board["columns"][number]; params: CrmSearchParams; onBusy: (busy: boolean) => void;
+function ColumnCardList({ column, params, departure, onBusy, children }: {
+  column: Board["columns"][number]; params: CrmSearchParams; departure: CardDeparture | null; onBusy: (busy: boolean) => void;
   children: (cards: CrmBoardCard[]) => ReactNode;
 }) {
   const [extra, setExtra] = useState<CrmBoardCard[]>([]);
+  const [seenDeparture, setSeenDeparture] = useState(departure);
+  if (seenDeparture !== departure) {
+    setSeenDeparture(departure);
+    setExtra((current) => pruneDeparted(current, departure, column.id));
+  }
   const [cursor, setCursor] = useState(column.cursor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -151,6 +158,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
   const { panning, handlers: panHandlers } = useBoardPan();
   const [loadingMore, setLoadingMore] = useState(false);
   const [history, setHistory] = useState<CrmMoveHistory<CrmBoardCard>>(EMPTY_CRM_HISTORY);
+  const [departure, setDeparture] = useState<CardDeparture | null>(null);
   const follow = useRef<{ cardId: string; stageId: string } | null>(null);
   const [state, submit, pending] = useActionState(async (previous: ActionResult | null, request: MoveSubmit): Promise<ActionResult | null> => {
     const { data, card, replay: replayed } = request;
@@ -158,6 +166,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
     const to = String(data.get("stageId"));
     if (result.ok) setMove(null);
     if (result.moved && request.follow) follow.current = { cardId: card.id, stageId: to };
+    if (result.moved && card.stageId) setDeparture({ id: card.id, from: card.stageId });
     if (replayed) {
       // Falha de rede ou de sessão mantém o passo disponível.
       if (result.ok || result.stale) setHistory((current) => settleCrmReplay(current, replayed.step, replayed.direction, Boolean(result.moved)));
@@ -291,7 +300,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
               label={`Buscar em ${column.name}`} placeholder="Buscar nesta etapa"
               className="mb-2 shrink-0" inputClassName="h-8 text-xs" />
             <ColumnCardList key={`${column.id}:${column.cards.map(({ id }) => id).join(",")}`}
-              column={column} params={params} onBusy={setLoadingMore}>
+              column={column} params={params} departure={departure} onBusy={setLoadingMore}>
               {(cards) => cards.length === 0 ? (
                 <li className="py-4 text-sm text-neutral panel:text-white/55">Nenhum lead nesta etapa.</li>
               ) : cards.map((card) => (

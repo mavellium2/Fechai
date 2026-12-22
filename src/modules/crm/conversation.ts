@@ -11,6 +11,7 @@ import { eventDef } from "@/modules/audit/events";
 import { crmReplyPaused, crmWhatsappReplyTarget } from "./whatsapp-reply";
 import { outsideMetaWindow } from "@/modules/scheduling/meta-reminder";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
+import { QrSendBlocked } from "@/modules/whatsapp/qr-limit";
 import {
   channelProvider,
   isEvolutionEnabled,
@@ -25,7 +26,7 @@ import { storeVoiceMessage } from "@/modules/voice/storage";
 import { withConversationContactLock } from "./conversation-lock";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { isContactSuppressed, SuppressedContactError } from "@/modules/whatsapp/contact-suppression";
-import { recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
+import { parseWhatsappInboundProof, recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
 import { conversationWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 
 /**
@@ -148,6 +149,10 @@ async function saveConversationLead(
   }
 
   if (!lead.conversation) {
+    // Paciente importado que começa a conversar passa a existir no CRM.
+    if (lead.importedAt && !lead.stageId && !lead.isTest) {
+      lead = await db.lead.update({ where: { tenantId, id: lead.id }, data: await newLeadCrmFields(db, tenantId), include: { conversation: true } });
+    }
     const conversation = await db.conversation.create({
       data: { tenantId, leadId: lead.id, isTest: lead.isTest },
     });
@@ -351,14 +356,18 @@ export async function sendManualReply(
       if (target?.proof.provider === "meta" && outsideMetaWindow(target.at, new Date())) {
         return { ok: false, error: crmReplyPaused.window_closed };
       }
+      const proof = target?.proof ?? (crm ? null : await prisma.conversation.findFirst({ where: { id: conversationId, tenantId, isTest: false }, select: { whatsappInbound: true } }).then(row => parseWhatsappInboundProof(row?.whatsappInbound ?? null)));
+      const replying = proof?.externalId === instance.externalId && proof.sender === toPhone && proof.provider === provider.name;
+      const sender = replying && provider.reply ? provider.reply : provider;
       externalId = audio
-        ? await provider.sendAudio(instance.externalId, toPhone, {
+        ? await sender.sendAudio(instance.externalId, toPhone, {
             base64: audio.buffer.toString("base64"),
             mime: audio.mime,
           })
-        : await provider.sendMessage(instance.externalId, toPhone, trimmed);
+        : await sender.sendMessage(instance.externalId, toPhone, trimmed);
       sentThroughUnitId = instance.unitId;
-    } catch {
+    } catch (error) {
+      if (error instanceof QrSendBlocked) return { ok: false, error: error.message };
       if (crm) {
         console.error("[crm] não foi possível confirmar a resposta pelo WhatsApp");
         return { ok: false, error: "Não foi possível confirmar o envio. Confira a conversa antes de tentar novamente." };

@@ -1,19 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
+  findRecess: vi.fn(), createRecess: vi.fn(), updateRecess: vi.fn(),
   save: vi.fn(), owned: vi.fn(), saved: vi.fn(), audit: vi.fn(), categories: vi.fn(), professionals: vi.fn(), templates: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireTenant: vi.fn(async () => ({ tenantId: "conta-logada", session: { user: { id: "usuario-logado" } } })) }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    tenantAction: { findUnique: mocks.saved },
+    tenantAction: { findUnique: mocks.saved, findFirst: mocks.findRecess, createMany: mocks.createRecess, updateMany: mocks.updateRecess },
     // QR liberado pelo admin: ativar as confirmações pelo QR exige o canal.
     tenant: { findUnique: vi.fn(async () => ({ evolutionWhatsappEnabled: true })) },
   },
 }));
 vi.mock("@/lib/rate-limit", () => ({ payloadTooLarge: vi.fn(() => null) }));
 vi.mock("@/modules/agents/manage", () => ({ getAgentOwned: mocks.owned }));
-vi.mock("@/modules/scheduling/repository", () => ({ saveScheduleConfig: mocks.save }));
+vi.mock("@/modules/scheduling/repository", () => ({
+  saveScheduleConfig: mocks.save, getScheduleConfig: async () => ({ timezone: "America/Sao_Paulo" }),
+}));
 vi.mock("@/modules/whatsapp", () => ({}));
 vi.mock("@/lib/widget/deploy", () => ({}));
 vi.mock("@/lib/bunny", () => ({}));
@@ -22,7 +25,7 @@ vi.mock("@/modules/scheduling/clinicorp", () => ({ listClinicorpCategories: mock
 vi.mock("@/modules/broadcasts/connection", () => ({
   getBroadcastConnection: async () => ({ provider: { listBroadcastTemplates: mocks.templates } }),
 }));
-import { saveScheduleConfigAction } from "@/app/(dashboard)/agentes/schedule-actions";
+import { saveAgentRecess, saveScheduleConfigAction } from "@/app/(dashboard)/agentes/schedule-actions";
 import { QR_RISK_TERMS_VERSION, QR_RISK_TERMS_TEXT, createQrRiskAcceptance } from "@/modules/scheduling/qr-risk-terms";
 import { emptyWeek } from "@/modules/scheduling/weekly-availability";
 
@@ -32,6 +35,38 @@ function form(week: unknown = emptyWeek()) {
   return data;
 }
 beforeEach(() => { vi.clearAllMocks(); mocks.owned.mockResolvedValue({ id: "agente" }); mocks.saved.mockResolvedValue(null); mocks.save.mockResolvedValue(undefined); mocks.categories.mockResolvedValue({ ok: true, data: [{ id: "123", name: "Avaliação" }] }); });
+
+describe("salvamento dos recessos", () => {
+  const fields = {
+    name: "Férias", start: "2099-01-01", end: "2099-01-03", message: "Voltamos dia 4.",
+    mode: "pause" as const, instructions: "",
+  };
+  const change = { action: "save" as const, fields };
+  it("rejeita um agente de outra conta antes de buscar a configuração", async () => {
+    mocks.owned.mockResolvedValueOnce(null);
+    expect(await saveAgentRecess("outro", null, null, change)).toMatchObject({ ok: false });
+    expect(mocks.findRecess).not.toHaveBeenCalled();
+  });
+  it("salva com a conta autenticada, evita sobrescrita e preserva o histórico ao cancelar", async () => {
+    mocks.findRecess.mockResolvedValueOnce(null);
+    mocks.createRecess.mockResolvedValueOnce({ count: 1 });
+    expect(await saveAgentRecess("agente", null, null, change)).toMatchObject({ ok: true });
+    const row = mocks.createRecess.mock.calls[0][0].data[0];
+    const scope = { tenantId: "conta-logada", agentId: "agente", key: "recesses" };
+    expect(row).toMatchObject({ ...scope, enabled: false, config: { items: [{ ...fields, canceled: false }] } });
+    mocks.findRecess.mockResolvedValue(row);
+    const { revision, items: [{ id }] } = row.config;
+    expect(await saveAgentRecess("agente", null, id, change)).toMatchObject({ ok: false });
+    expect(mocks.updateRecess).not.toHaveBeenCalled();
+    mocks.updateRecess.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+    expect(await saveAgentRecess("agente", revision, id, { action: "cancel" })).toMatchObject({ ok: false });
+    expect(await saveAgentRecess("agente", revision, id, { action: "cancel" })).toMatchObject({ ok: true });
+    expect(mocks.updateRecess.mock.calls[1][0]).toMatchObject({
+      where: { ...scope, config: { path: ["revision"], equals: revision } },
+      data: { config: { items: [{ ...fields, id, canceled: true }] } },
+    });
+  });
+});
 
 describe("salvamento da grade semanal", () => {
   it("salva a grade normalizada somente na conta autenticada, sem precisar dos checkboxes antigos", async () => {

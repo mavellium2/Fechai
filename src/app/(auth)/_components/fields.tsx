@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Eye, EyeOff, Lock, Mail, Phone, Building2, MapPin, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, Phone } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { LabeledField } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import { maskCnpj, maskPhone, maskCep, isValidCnpj, isValidPhone, isValidCep } from "@/lib/br-lead";
+import { maskPhone, isValidPhone } from "@/lib/br-lead";
 
 // O `LabeledField` local virou o `Field` de `components/ui` — mesmo contrato,
 // uma implementação só para (auth), onboarding e painel. Reexportado aqui para
@@ -143,118 +143,6 @@ export function PasswordField({
  * valor morando no wizard, ele sobrevive à navegação entre passos.
  */
 
-/**
- * Documento da empresa. **Só CNPJ**: o fechai é vendido para negócios, e um
- * campo que aceitasse CPF prometeria um cadastro que o servidor recusa.
- */
-export function DocumentField({
-  value,
-  onChange,
-  error,
-  onValidate,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  error?: string | null;
-  onValidate?: (err: string | null) => void;
-}) {
-  const id = useId();
-  return (
-    <LabeledField label="CNPJ" htmlFor={id} error={error} hint="Só aceitamos cadastro de empresas.">
-      <div className="relative">
-        <Building2
-          size={16}
-          className="pointer-events-none absolute inset-y-0 left-3 my-auto text-neutral"
-          aria-hidden
-        />
-        <Input
-          id={id}
-          name="document"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="00.000.000/0000-00"
-          value={value}
-          required
-          aria-invalid={Boolean(error)}
-          className={cn("pl-10", error && "border-danger focus-visible:ring-danger")}
-          onChange={(e) => onChange(maskCnpj(e.currentTarget.value))}
-          onBlur={(e) => {
-            const v = e.currentTarget.value;
-            onValidate?.(!v ? null : isValidCnpj(v) ? null : "CNPJ inválido — confira os números.");
-          }}
-        />
-      </div>
-    </LabeledField>
-  );
-}
-
-/**
- * CEP do negócio, com a busca de endereço pendurada no campo.
- *
- * Quem dispara a busca é o formulário (prop `onComplete`, chamada quando os 8
- * dígitos entram) — este componente não conhece o ViaCEP. O `loading` vem de
- * fora pelo mesmo motivo: é o formulário que sabe se a busca está em curso.
- */
-export function CepField({
-  value,
-  onChange,
-  onComplete,
-  loading,
-  hint,
-  error,
-  onValidate,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  /** Chamada assim que o CEP fica completo (8 dígitos). */
-  onComplete?: (cep: string) => void;
-  loading?: boolean;
-  hint?: string;
-  error?: string | null;
-  onValidate?: (err: string | null) => void;
-}) {
-  const id = useId();
-  return (
-    <LabeledField label="CEP" htmlFor={id} error={error} hint={hint}>
-      <div className="relative">
-        <MapPin
-          size={16}
-          className="pointer-events-none absolute inset-y-0 left-3 my-auto text-neutral"
-          aria-hidden
-        />
-        <Input
-          id={id}
-          name="zipCode"
-          inputMode="numeric"
-          autoComplete="postal-code"
-          placeholder="00000-000"
-          value={value}
-          required
-          aria-invalid={Boolean(error)}
-          aria-busy={loading || undefined}
-          className={cn("pl-10 pr-10", error && "border-danger focus-visible:ring-danger")}
-          onChange={(e) => {
-            const masked = maskCep(e.currentTarget.value);
-            onChange(masked);
-            if (isValidCep(masked)) onComplete?.(masked);
-          }}
-          onBlur={(e) => {
-            const v = e.currentTarget.value;
-            onValidate?.(!v ? null : isValidCep(v) ? null : "CEP inválido — são 8 dígitos.");
-          }}
-        />
-        {loading && (
-          <Loader2
-            size={16}
-            className="pointer-events-none absolute inset-y-0 right-3 my-auto animate-spin text-iris"
-            aria-hidden
-          />
-        )}
-      </div>
-    </LabeledField>
-  );
-}
-
 export function PhoneField({
   name,
   label,
@@ -327,10 +215,13 @@ export function SelectField({
   about,
   error,
   className,
+  searchable,
 }: {
   label: string;
   name: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly { value: string; label: string; hint?: string }[];
+  /** Campo de busca no menu, para listas longas. */
+  searchable?: boolean;
   value: string;
   onChange: (value: string) => void;
   icon?: React.ComponentType<{ size?: number | string; className?: string }>;
@@ -370,7 +261,8 @@ export function SelectField({
         disabled={disabled}
         value={value}
         onChange={onChange}
-        options={options.map((o) => ({ value: o.value, label: o.label }))}
+        options={options.map((o) => ({ value: o.value, label: o.label, hint: o.hint }))}
+        searchable={searchable}
       />
     </LabeledField>
   );

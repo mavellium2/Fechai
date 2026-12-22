@@ -52,7 +52,7 @@ export function AcceptInviteForm({ token, email, clinicName, role }: {
             label="Crie uma senha"
             autoComplete="new-password"
             minLength={MIN_PASSWORD_LENGTH}
-            hint="Só você vai saber. Ela vale apenas para esta clínica."
+            hint="Só você vai saber. Ela vale apenas para esta conta."
             value={password}
             onValueChange={setPassword}
           />

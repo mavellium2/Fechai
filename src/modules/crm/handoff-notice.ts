@@ -57,7 +57,7 @@ export async function openHandoffNotice(input: {
       if (open) {
         await db.handoffNotice.updateMany({
           where: { id: open.id, tenantId },
-          data: { repeatCount: { increment: 1 }, ...(reason ? { reason } : {}) },
+          data: { repeatCount: { increment: 1 }, ...(reason ? { reason } : {}), ...(trigger === "unanswered" && { trigger }) },
         });
         return { id: open.id, created: false };
       }

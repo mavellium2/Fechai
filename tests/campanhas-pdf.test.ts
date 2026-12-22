@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PDFDocument } from "pdf-lib";
+vi.mock("@/modules/whatsapp/qr-limit", () => ({ reserveQrSend: vi.fn() }));
 
 /**
  * O relatório semanal de campanhas em PDF: o arquivo, a legenda do WhatsApp, a
@@ -132,7 +133,11 @@ describe("Evolution.sendDocument", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const doc = { base64: "JVBERi0=", mimetype: "application/pdf", fileName: "relatorio.pdf", caption: "legenda" };
-  const provider = async () => new (await import("@/modules/whatsapp/evolution")).EvolutionProvider();
+  const provider = async () => {
+    const qr = new (await import("@/modules/whatsapp/evolution")).EvolutionProvider();
+    vi.spyOn(qr, "getConnectedPhone").mockResolvedValue("5511000000000");
+    return qr;
+  };
 
   it("manda como documento (sendMedia) com nome, legenda e base64 sem prefixo", async () => {
     await expect((await provider()).sendDocument("tenant_x", "120363111111111111@g.us", doc)).resolves.toBe("DOC1");

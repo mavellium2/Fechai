@@ -10,3 +10,16 @@ export function realBoardLeads(tenantId: string): Prisma.LeadWhereInput {
     OR: [{ conversation: null }, { conversation: { is: { tenantId, isTest: false } } }],
   };
 }
+
+/**
+ * Quem pode ser aberto e atendido pelo CRM: o quadro atual e, com os funis
+ * ligados, quem tem oportunidade (o importado não tem etapa). Migração, quadro
+ * anterior e exclusão seguem em `realBoardLeads`.
+ */
+export function workspaceLeads(tenantId: string): Prisma.LeadWhereInput {
+  const { stage, ...real } = realBoardLeads(tenantId);
+  return {
+    ...real,
+    AND: [{ OR: [{ stage }, { tenant: { funnelBoardEnabledAt: { not: null } }, opportunities: { some: { tenantId } } }] }],
+  };
+}

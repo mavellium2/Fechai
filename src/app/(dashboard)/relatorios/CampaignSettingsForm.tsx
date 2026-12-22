@@ -25,6 +25,7 @@ import {
   saveCampaignSettingsAction,
   sendCampaignReportNowAction,
 } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 const WEEKDAY_OPTIONS = WEEKDAYS.map((label, i) => ({ value: String(i), label }));
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, "0")}:00` }));
@@ -45,6 +46,7 @@ export function CampaignSettingsForm({ settings, questionsGroup }: {
   settings: CampaignSettings;
   questionsGroup: { id: string | null; name: string | null };
 }) {
+  const v = useVocabulary();
   const [state, formAction, pending] = useActionState(saveCampaignSettingsAction, null);
   useActionToast(state, pending, { entity: "envio semanal", gender: "m" });
   const [enabled, setEnabled] = useState(settings.enabled);
@@ -84,7 +86,7 @@ export function CampaignSettingsForm({ settings, questionsGroup }: {
   }
 
   const target = destination === "phone"
-    ? "Vai para o seu número, pelo WhatsApp da clínica."
+    ? `Vai para o seu número, pelo WhatsApp da ${v.business}.`
     : groupName
       ? <>Vai para o grupo <strong className="font-medium">{groupName}</strong>.</>
       : "Vai para o grupo do WhatsApp que você escolher abaixo.";
@@ -137,7 +139,7 @@ export function CampaignSettingsForm({ settings, questionsGroup }: {
         <Field
           label="Seu número"
           htmlFor={phoneId}
-          hint="Com DDD. Sai pelo WhatsApp da clínica (QR code). Para o WhatsApp não estranhar, mande um “oi” desse número para o da clínica antes do primeiro envio."
+          hint={`Com DDD. Sai pelo WhatsApp da ${v.business} (QR code). Para o WhatsApp não estranhar, mande um “oi” desse número para o da ${v.business} antes do primeiro envio.`}
         >
           <Input
             id={phoneId}

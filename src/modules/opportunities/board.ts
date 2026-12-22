@@ -1,9 +1,11 @@
+import { alignAttendance, ensureAttendanceColumns } from "./attendance";
 import type { Prisma } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireCrmAccess } from "@/modules/crm/access";
 import { applyCrmSearch, crmBoardWhere, listCrmUsers } from "@/modules/crm/board";
 import { CRM_COLUMN_SIZE, readCrmFilters, readCrmSearches, validCrmId, type CrmSearchParams } from "@/modules/crm/board-filters";
+import { pageAfterCursor } from "@/modules/crm/column-paging";
 import { crmOriginLabel } from "@/modules/crm/lead-origin";
 import { DEFAULT_PIPELINE_KEY } from "@/modules/crm/pipeline";
 import { serviceSituation } from "@/modules/service-queue/situation";
@@ -17,6 +19,9 @@ function leadWhere(tenantId: string, params: CrmSearchParams, stageId: string): 
   const searches = readCrmSearches(params);
   // A etapa filtrada é a do funil, não a do CRM atual.
   const base = applyCrmSearch(crmBoardWhere(tenantId, { ...filters, stages: [] }, searches.global), searches.columns[stageId] ?? "");
+  // Aqui quem coloca no quadro é a oportunidade: contato importado, sem etapa no
+  // CRM atual, aparece quando tem uma.
+  delete base.stage;
   if (params.atendimento !== WAITING) return base;
   const previous = base.AND ? (Array.isArray(base.AND) ? base.AND : [base.AND]) : [];
   return { ...base, AND: [...previous, { conversation: { is: { tenantId, needsHuman: true, assignedUserId: null } } }] };
@@ -67,11 +72,13 @@ async function readColumn(tenantId: string, params: CrmSearchParams, stageId: st
   const [total, rows] = await Promise.all([
     prisma.opportunity.count({ where }),
     prisma.opportunity.findMany({
-      where, orderBy: [{ stageChangedAt: "desc" }, { id: "desc" }], take: CRM_COLUMN_SIZE,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), select: cardSelect(tenantId),
+      where, orderBy: [{ stageChangedAt: "desc" }, { id: "desc" }], take: cursor ? CRM_COLUMN_SIZE + 1 : CRM_COLUMN_SIZE,
+      ...(cursor ? { cursor: { id: cursor } } : {}), select: cardSelect(tenantId),
     }),
   ]);
-  return { total, cards: rows.map((row) => toCard(tenantId, userNames, row)), cursor: rows.length === CRM_COLUMN_SIZE ? rows[rows.length - 1].id : null };
+  const page = cursor ? pageAfterCursor(rows, cursor, CRM_COLUMN_SIZE)
+    : { rows, cursor: rows.length === CRM_COLUMN_SIZE ? rows[rows.length - 1].id : null };
+  return { total, cards: page.rows.map((row) => toCard(tenantId, userNames, row)), cursor: page.cursor };
 }
 
 export function listFunnels(tenantId: string) {
@@ -91,6 +98,8 @@ export async function getFunnelBoard(params: CrmSearchParams) {
   const tenantId = await requireCrmAccess();
   const observedAt = Date.now();
   // Contato que entrou depois da migração ganha a primeira avaliação aqui.
+  // Contas que já tinham o funil ganham as colunas de atendimento na primeira visita.
+  if (await ensureAttendanceColumns(tenantId).catch(() => false)) await alignAttendance(tenantId).catch(() => 0);
   await ensureLeadOpportunities(tenantId).catch(() => logProtectedFailure("[funis] contatos novos sem oportunidade"));
   const funnels = await listFunnels(tenantId);
   const funnel = funnels.find(({ key }) => key === params.funil) ?? funnels[0];
@@ -115,6 +124,14 @@ export async function listFunnelCards({ tenantId, params, stageId, cursor }: { t
   const users = await listCrmUsers(tenantId);
   const { cards, cursor: next } = await readColumn(tenantId, params, stageId, new Map(users.map(({ id, name }) => [id, name])), cursor);
   return { cards, cursor: next };
+}
+
+/** Etapa mostrada na ficha de quem não tem primeira avaliação. */
+export async function latestStageName(tenantId: string, leadId: string): Promise<string | undefined> {
+  const opportunity = await prisma.opportunity.findFirst({
+    where: { tenantId, leadId }, orderBy: [{ openedAt: "desc" }, { id: "desc" }], select: { stage: { select: { name: true } } },
+  });
+  return opportunity?.stage.name;
 }
 
 export async function funnelBoardEnabled(tenantId: string): Promise<boolean> {

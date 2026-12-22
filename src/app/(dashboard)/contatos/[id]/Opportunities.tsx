@@ -16,9 +16,9 @@ type Dialog =
   | { kind: "new"; funnel: string; suggestion: string; previous?: string; heading: string };
 
 /** Negócios do contato, abertos e encerrados, com as mesmas ações do quadro. */
-export function Opportunities({ contact, opportunities, funnels, interests, canOperate, empty }: {
+export function Opportunities({ contact, opportunities, funnels, interests, users, canOperate, empty, now }: {
   contact: { leadId: string; name: string }; opportunities: Opportunity[]; funnels: Funnel[];
-  interests: { value: string; label: string }[]; canOperate: boolean; empty: string;
+  interests: { value: string; label: string }[]; users: { id: string; name: string }[]; canOperate: boolean; empty: string; now: number;
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = useCallback(() => setDialog(null), []);
@@ -47,7 +47,9 @@ export function Opportunities({ contact, opportunities, funnels, interests, canO
                   <Badge tone={item.stage.outcome === "won" ? "success" : item.stage.outcome === "lost" ? "warn" : "iris"}>{item.stage.name}</Badge>
                   {item.stage.pipeline.name} · aberta em {dateLabel(item.openedAt)}
                   {item.closedAt && ` · encerrada em ${dateLabel(item.closedAt)}`}
+                  {item.stage.outcome === "open" && ` · parada há ${Math.max(0, Math.floor((now - item.stageChangedAt.getTime()) / 86_400_000))} dias`}
                 </p>
+                <p className="mt-1 text-xs text-white/55">Responsável: {item.owner ? item.owner.name?.trim() || item.owner.email : "ninguém"}</p>
                 {item.lossReason && (
                   <p className="mt-1 break-words text-xs text-white/55">Motivo: {LOSS_REASON_LABELS[item.lossReason]}{item.lossNote ? ` — ${item.lossNote}` : ""}</p>
                 )}
@@ -74,7 +76,8 @@ export function Opportunities({ contact, opportunities, funnels, interests, canO
             }
           }} />
       )}
-      {dialog?.kind === "edit" && <EditOpportunityDialog card={dialog.card} interests={interests} close={close} />}
+      {dialog?.kind === "edit" && <EditOpportunityDialog card={dialog.card} interests={interests} close={close}
+        owners={{ users, current: opportunities.find(({ id }) => id === dialog.card.id)?.ownerUserId ?? null }} />}
       {dialog?.kind === "new" && <NewOpportunityDialog card={contact} funnels={names} funnelKey={dialog.funnel}
         suggestion={dialog.suggestion} previous={dialog.previous} heading={dialog.heading} close={close} />}
     </div>

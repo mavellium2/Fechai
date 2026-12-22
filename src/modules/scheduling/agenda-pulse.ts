@@ -146,7 +146,12 @@ export async function readAgendaPulse(
     }),
     listClinicorpAgendas(tenantId, from, to, timezone, businessIds, { fresh: true }),
     listIcloudAgenda(tenantId, from, to, timezone, { fresh: true }),
-    prisma.reminderDispatch.aggregate({ where: { tenantId, startsAt: { gte: start, lt: end } }, _max: { updatedAt: true } }),
+    prisma.reminderDispatch.aggregate({
+      where: { tenantId, startsAt: { gte: start, lt: end }, OR: [
+        { sourceKey: { startsWith: "appointment:" } }, { sourceKey: { startsWith: "clinicorp:" } },
+      ] },
+      _max: { updatedAt: true },
+    }),
     prisma.appointmentReschedule.aggregate({ where: { tenantId, appointment: { tenantId, AND: [appointmentWhere] }, startsAt: { gte: start, lt: end } }, _count: { _all: true }, _max: { createdAt: true } }),
   ]);
   return {

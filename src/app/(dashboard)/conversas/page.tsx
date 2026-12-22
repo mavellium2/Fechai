@@ -213,12 +213,13 @@ export default async function ConversasPage({
       <ContactSearchForm path="/conversas" label="Buscar conversa por nome ou telefone" query={{
         status,
         q: search,
+        ...(responsavel ? { responsavel } : {}),
         ...(agentId ? { agent: agentId } : {}),
         ...(unitId ? { unidade: unitId } : {}),
       }} />
       <ConversationFilters status={status} search={search} agentId={agentId} agents={agents} responsavel={responsavel} units={units.units.map((u) => ({ id: u.id, name: u.name }))} unitId={unitId} allUnitsLabel={units.restricted ? "Minhas unidades" : "Todas as unidades"} counts={{ all: totalAll, needsHuman: needsHumanCount, test: testCount }} />
     </div>
     <div className="conversation-list-scroll">{page.length ? <ConversationList items={page.map(c => ({ id: c.id, needsHuman: c.needsHuman, agentPaused: c.agentPaused, isTest: c.isTest, updatedAt: c.updatedAt, lead: c.lead, agentName: c.agent?.name, preview: c.messages[0]?.content ?? null }))} selectedId={id} hrefFor={cid => params({ id: cid })} moreHref={hasMore ? params({ take: String(take + PAGE_SIZE) }) : null} /> : <EmptyState icon={MessagesSquare} title={emptyAccount ? "Nenhuma conversa ainda" : "Nenhuma conversa com este filtro"} description={emptyAccount ? "Quando um contato escrever, a conversa aparecerá aqui." : "Ajuste a busca ou veja todas as conversas."} action={<Link href="/conversas?status=all">Ver todas</Link>} />}</div>
-    <footer className="conversation-list-footer">{status === "needs_human" ? `${matching} conversas aguardando a equipe` : `${Math.min(page.length, matching)} de ${matching} conversas`}</footer>
+    <footer className="conversation-list-footer">{status === "needs_human" ? `${matching} conversas aguardando a equipe` : `${Math.min(page.length, matching)} de ${matching} ${matching === 1 ? "conversa" : "conversas"}`}</footer>
   </>} thread={detail ? <ConversationThread conversation={detail.data} messages={detail.messages} survey={detail.survey} backHref={params({ id: undefined })} voiceReady={voiceReady} assignee={assignee} team={team} authors={authors} canAttend={canAttend} canConfigure={canConfigure} /> : <div className="conversation-empty"><EmptyState icon={Inbox} title={id ? "Conversa não encontrada" : "Escolha uma conversa"} description="Selecione um contato na lista para ler o histórico e continuar o atendimento." /></div>} contact={detail ? <ContactPanel conversation={detail.data} appointment={appointment} campaigns={campaigns} /> : <p className="agent-help">Ao abrir uma conversa, os dados do contato aparecem aqui.</p>} />;
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { noShowDetails } from "@/modules/crm/no-show-config";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requirePermission, type Member } from "@/lib/session";
@@ -135,7 +136,21 @@ export async function createManualAppointment(
     leadId = lead.id;
   }
 
+  const recoveredFromId = String(formData.get("recoveredFromId") ?? "");
+  if (recoveredFromId) {
+    if (startsAt <= new Date()) return { ok: false, error: "Escolha um horário futuro." };
+    const missed = leadId && await prisma.appointment.findFirst({
+      where: { tenantId, id: recoveredFromId, leadId, attendance: "no_show", status: "scheduled",
+        startsAt: { lte: new Date() }, AND: [await appointmentUnitWhere(tenantId, member)] },
+      select: { unitId: true },
+    });
+    if (!missed || (missed.unitId && missed.unitId !== (unit?.unitId ?? unitId)))
+      return { ok: false, error: "Falta indisponível para este contato e unidade." };
+    if (await prisma.appointment.count({ where: { tenantId, recoveredFromId, status: { not: "canceled" } } }))
+      return { ok: false, error: "Já existe um agendamento para esta falta." };
+  }
   const appointment = await createAppointment({
+    recoveredFromId: recoveredFromId || undefined,
     tenantId,
     agentId,
     unitId: unit?.unitId ?? unitId,
@@ -196,13 +211,15 @@ function markError(result: MarkResult, notAllowed: string): Result | null {
  * Compareceu / faltou / desfazer. Só depois do horário: antes disso é
  * previsão, e é justamente o que o relatório não pode contar como presença.
  */
-export async function setAttendanceAction(id: string, value: string): Promise<Result> {
+export async function setAttendanceAction(id: string, value: string, details?: { reason: string; note: string }): Promise<Result> {
   const access = await requirePermission("agenda:operar");
   const { tenantId } = access;
   if (await outsideUnits(access, id)) return { ok: false, error: "Compromisso não encontrado." };
   const attendance = parseAttendance(value);
   if (!attendance) return { ok: false, error: "Comparecimento inválido." };
-  const failed = markError(await setAppointmentAttendance(tenantId, id, attendance),
+  const parsed = noShowDetails.safeParse(details ?? { reason: "", note: "" });
+  if (!parsed.success) return { ok: false, error: "Confira o motivo e a observação." };
+  const failed = markError(await setAppointmentAttendance(tenantId, id, attendance, new Date(), parsed.data),
     "Comparecimento só pode ser marcado depois do horário da consulta, e não em consulta cancelada.");
   if (failed) return failed;
   revalidateAgenda();

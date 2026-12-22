@@ -15,6 +15,10 @@ type CreateTenantWithOwnerInput = {
   tenantName: string;
   email: string;
   passwordHash: string;
+  /** Quem criou a conta. Ausente na criação pelo admin. */
+  owner?: { name: string; jobFunction: string; jobFunctionOther?: string };
+  /** Aceites do /cadastro público. Presente = e-mail ainda por confirmar. */
+  signup?: { termsVersion: string; whatsappOptIn: boolean };
   planKey?: PlanKey;
   role?: "OWNER" | "SUPERADMIN";
   /**
@@ -23,20 +27,16 @@ type CreateTenantWithOwnerInput = {
    * `false` deixa o painel enxuto — ver `modules/affiliates/roles.ts`.
    */
   usesProduct?: boolean;
+  /** Respostas do /cadastro sobre o negócio (`modules/signup/questions.ts`). */
+  answers?: Prisma.InputJsonObject;
+  /** O que essas respostas preenchem na ficha do cliente. */
+  profile?: Prisma.TenantProfileCreateWithoutTenantInput;
   /**
    * Qualificação do lead — vem do /cadastro público (`/api/register`). Ausente
    * na criação pelo admin (/admin/clientes), que não passa pelo formulário.
    */
   lead?: {
-    /** CNPJ, só dígitos — o fechai aceita apenas empresas. */
-    document?: string;
     phone?: string;
-    phoneSecondary?: string;
-    zipCode?: string;
-    street?: string;
-    addressNumber?: string;
-    complement?: string;
-    neighborhood?: string;
     city?: string;
     state?: string;
     businessSegment?: string;
@@ -58,6 +58,10 @@ export async function createTenantWithOwner(input: CreateTenantWithOwnerInput) {
     planKey = "FREE",
     role = "OWNER",
     lead,
+    owner,
+    signup,
+    answers,
+    profile,
     usesProduct = true,
   } = input;
 
@@ -73,13 +77,10 @@ export async function createTenantWithOwner(input: CreateTenantWithOwnerInput) {
         name: tenantName,
         planKey,
         trialEndsAt,
-        zipCode: lead?.zipCode,
-        street: lead?.street,
-        addressNumber: lead?.addressNumber,
-        complement: lead?.complement,
-        neighborhood: lead?.neighborhood,
         city: lead?.city,
         state: lead?.state,
+        signupAnswers: answers,
+        profile: profile ? { create: profile } : undefined,
         businessSegment: lead?.businessSegment,
         businessSegmentOther: lead?.businessSegmentOther,
         referralSource: lead?.referralSource,
@@ -105,17 +106,22 @@ export async function createTenantWithOwner(input: CreateTenantWithOwnerInput) {
       data: {
         email,
         passwordHash,
+        name: owner?.name,
+        jobFunction: owner?.jobFunction,
+        jobFunctionOther: owner?.jobFunctionOther,
+        ...(signup && {
+          termsAcceptedAt: new Date(),
+          termsVersion: signup.termsVersion,
+          whatsappOptInAt: signup.whatsappOptIn ? new Date() : null,
+          emailVerificationPending: true,
+        }),
         role,
         // Quem cria a conta é o Dono (SEG-03). Explícito: o padrão do schema
         // não pode ser quem decide o papel de um login novo.
         teamRole: "OWNER",
         tenantId: tenant.id,
         usesProduct,
-        document: lead?.document,
         phone: lead?.phone,
-        phoneSecondary: lead?.phoneSecondary,
-        // `birthDate`/`gender` não entram mais: o cadastro é de empresa, e as
-        // colunas seguem no schema só pelo histórico das contas antigas.
       },
     });
 

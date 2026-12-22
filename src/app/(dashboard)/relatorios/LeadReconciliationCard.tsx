@@ -2,6 +2,7 @@ import type { LeadContactReconciliation } from "@/modules/reports/service";
 import { formatCount } from "@/modules/reports/monthly-format";
 import { Card, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
+import { Term } from "@/components/vocabulary";
 
 /**
  * Por que "leads novos" e "contatos atendidos" não batem. Os dois lados fecham
@@ -28,6 +29,6 @@ export function LeadReconciliationCard({ data }: { data: LeadContactReconciliati
       <DataTable caption="Leads novos por quem iniciou" head={["Leads novos por quem iniciou", "Leads", "Atendidos"]}
         rows={data.byContext.map((g) => ({ id: g.key, cells: [g.label, formatCount(g.leads), formatCount(g.attended)] }))} />
     </div>}
-    <p className="mt-3 text-sm text-neutral panel:text-white/60">Um cadastro nasce quando o contato escreve, mas também quando a clínica aborda um número novo, quando um lembrete do Clinicorp sai para um paciente que ainda não conversou ou quando um disparo é enviado. Por isso leads novos não medem aquisição, e só quem escreveu e recebeu resposta entra em contatos atendidos.</p>
+    <p className="mt-3 text-sm text-neutral panel:text-white/60">Um cadastro nasce quando o contato escreve, mas também quando a <Term k="business" /> aborda um número novo, quando um lembrete do Clinicorp sai para um <Term k="person" /> que ainda não conversou ou quando um disparo é enviado. Por isso leads novos não medem aquisição, e só quem escreveu e recebeu resposta entra em contatos atendidos.</p>
   </Card>;
 }

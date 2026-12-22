@@ -35,6 +35,7 @@ A fila `ContactErasureDelivery` guarda somente os destinos pendentes e as refer�
 
 - A Bunny recebe a remoção dos áudios exclusivos da conversa. Referências duplicadas contam como um objeto.
 - Google Agenda e iCloud usam a conexão identificada durante a exclusão. No Bitrix24, a aplicação confere o portal, o identificador e a referência de origem. Contatos reaproveitados ou compartilhados ficam para conferência manual.
+- Pacientes e histórico importados do Clinicorp saem com a ficha. Se houver registro com nome de outra pessoa no mesmo número, a eliminação para e pede conferência. Apague também no Clinicorp: a próxima leitura traria a pessoa de volta.
 - A clínica confere cópias do WhatsApp e do Clinicorp, destinos sem vínculo inequívoco e registros históricos de auditoria quando sinalizados. A trilha preserva os registros anteriores. Confira também cópias externas sem vínculo local e restaurações conforme a matriz abaixo.
 
 ## Preparar a solicitação

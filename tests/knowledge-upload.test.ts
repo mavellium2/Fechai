@@ -47,7 +47,7 @@ describe("envio de vários documentos", () => {
     expect(maximumActive).toBe(1);
     expect(send).toHaveBeenCalledTimes(4);
     expect(results.map((r) => [r.id, r.ok])).toEqual([["a", true], ["b", false], ["c", false], ["d", true]]);
-    expect(results[1].error).toContain("Tente novamente");
+    expect(results[1].error).toContain("a conexão com o servidor caiu");
     expect(results[2].error).toBe("PDF inválido");
     const pending = items.filter((item) => !results.find((r) => r.id === item.id)?.ok);
     const retry = vi.fn(async () => ({ ok: true }));

@@ -1,5 +1,9 @@
 # Conversas — Histórico
 
+### 2026-12-16 — Motivo da espera na fila
+
+A fila destaca a conversa que o agente passou adiante por uma pergunta sem resposta. [Regra do prazo no CRM](../../painel/crm/domain.md#devolução-automática-para-a-ia)
+
 ### 2026-12-11 — Reprodução assinada e finalização da migração de áudio
 
 Os novos áudios usam pastas com identificadores opacos. O painel e o suporte conferem a sessão em cada reprodução e assinam o acesso por cinco minutos. A migração verifica os domínios públicos e permite retomar a retirada dos originais e o purge até concluir as referências de mensagens e pesquisas. [Procedimento de migração](audio-privado.md#migrar-o-acervo-público-existente)

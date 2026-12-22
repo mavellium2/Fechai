@@ -31,7 +31,7 @@ const db = vi.hoisted(() => ({
     updateMany: vi.fn(async () => ({})),
   },
   agent: { findFirst: vi.fn() },
-  tenantAction: { findMany: vi.fn(async () => []) },
+  tenantAction: { findMany: vi.fn() },
 }));
 const usage = vi.hoisted(() => ({ getUsageSummary: vi.fn(async () => ({ atLimit: false })) }));
 const conversation = vi.hoisted(() => ({
@@ -105,6 +105,37 @@ beforeEach(() => {
   conversation.appendMessage.mockResolvedValue({ id: "msg-1" });
   conversation.getRecentMessages.mockResolvedValue([]);
   db.message.findFirst.mockResolvedValue({ content: "oi" });
+});
+
+it("inclui o aviso uma vez na conversa e retira as ferramentas de marcação durante o recesso", async () => {
+  agente(true);
+  const item = {
+    id: crypto.randomUUID(), start: "2026-12-24", end: "2026-12-25", name: "Natal", canceled: false,
+    mode: "pause", message: "Voltamos em 26/12.", instructions: "Anote os pedidos.",
+  };
+  db.tenantAction.findMany.mockResolvedValue([
+    { key: "recesses", enabled: false, config: { revision: crypto.randomUUID(), items: [item] } },
+    { key: "schedule_meeting", enabled: true, config: { timezone: "America/Manaus", allowRescheduling: true } },
+  ]);
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-26T03:30:00Z"));
+    db.message.findFirst.mockResolvedValueOnce(null);
+    const first = await turno();
+    expect(first.reply).toBe(item.message + "\n\noi, tudo bem?");
+    expect(conversation.appendMessage).toHaveBeenCalledWith(CONVERSA, "assistant", first.reply, "agent");
+    expect(db.message.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ conversationId: CONVERSA, createdAt: { gte: new Date("2026-12-24T04:00Z") } }),
+    }));
+    const [messages, tools] = vi.mocked(ai.complete).mock.calls[0] as unknown as [{ content: string }[], { name: string }[]];
+    expect(messages[0].content).toContain(item.instructions);
+    expect(tools.map(t => t.name)).toContain("list_appointments");
+    expect(tools.map(t => t.name)).not.toContain("schedule_meeting");
+    expect(tools.map(t => t.name)).not.toContain("reschedule_meeting");
+    expect((await turno()).reply).toBe("oi, tudo bem?");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("mantém a resposta da IA quando a transação do CRM falha", async () => {
@@ -225,3 +256,17 @@ describe("agente desligado", () => {
     expect(ai.complete).not.toHaveBeenCalled();
   });
 });
+
+describe("paciente da casa (confirmação de clínico geral)", () => {
+  it("o agente não responde e a conversa vai para a equipe, sem mexer no CRM", async () => {
+    agente(true);
+    db.conversation.findUnique.mockResolvedValue({ agentPaused: false, isTest: false, lead: { patientSince: new Date("2026-12-07T13:00:00Z") } });
+
+    const r = await turno({ skipUsageCheck: true });
+
+    expect(r).toMatchObject({ status: "patient", reply: "" });
+    expect(ai.complete).not.toHaveBeenCalled();
+    expect(db.conversation.update).toHaveBeenCalledWith(expect.objectContaining({ data: { needsHuman: true, agentPaused: true } }));
+  });
+});
+

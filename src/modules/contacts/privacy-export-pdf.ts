@@ -5,7 +5,8 @@ const MAX_RECORDS = 1500;
 const sections = [
   ["contact", "Cadastro"], ["conversation", "Conversa"], ["messages", "Mensagens"],
   ["appointments", "Agendamentos"], ["satisfactionResponses", "Respostas de satisfação"],
-  ["opportunities", "Oportunidades"], ["counts", "Resumo e pendências"],
+  ["opportunities", "Oportunidades"], ["patients", "Cadastro importado"],
+  ["clinicalHistory", "Consultas e orçamentos importados"], ["counts", "Resumo e pendências"],
 ] as const;
 
 const labels: Record<string, string> = {
@@ -20,6 +21,9 @@ const labels: Record<string, string> = {
   comment: "Comentário", commentAt: "Data do comentário", funnel: "Funil", valueCents: "Valor em centavos",
   openedAt: "Abertura", messages: "Mensagens", appointments: "Agendamentos",
   satisfactionResponses: "Respostas de satisfação", opportunities: "Oportunidades", appointmentsForReview: "Consultas para conferência",
+  email: "E-mail", howDidMeet: "Como conheceu", title: "Descrição", professional: "Profissional", happenedAt: "Data",
+  patients: "Cadastros importados", clinicalHistory: "Consultas e orçamentos importados",
+  importedForReview: "Registros importados para conferência",
 };
 
 const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };

@@ -122,6 +122,8 @@ async function eraseLocal(
       name: true, updatedAt: true, optOutAt: true, originChannel: true,
       erasureRequest: { select: { reviewedAt: true, reason: true } },
       adOrigin: { select: { tenantId: true } },
+      patients: { select: { name: true, externalProvider: true } },
+      clinicorpRecords: { select: { patientName: true } },
       _count: { select: { appointments: { where: foreign }, campaignLinks: { where: foreign } } },
       conversation: { select: {
         id: true, tenantId: true, isTest: true, updatedAt: true, followUpReason: true, whatsappProvider: true,
@@ -185,6 +187,11 @@ async function eraseLocal(
   const sources = new Set<string>();
   const clinicorp = new Set<string>();
   const patient = privacyPatientNameKey(subject.name);
+  // Um número pode ser de uma família: o histórico de outra pessoa não pode sair junto.
+  const imported = [...subject.patients.map((p) => p.name), ...subject.clinicorpRecords.flatMap((r) => r.patientName ?? [])];
+  if (imported.some((name) => !patient || privacyPatientNameKey(name) !== patient)) return ambiguous;
+  // O cadastro continua no Clinicorp, e a próxima leitura traria a pessoa de volta.
+  if (subject.patients.some((p) => p.externalProvider === "clinicorp") || subject.clinicorpRecords.length) manual.add("Clinicorp");
   for (const a of appointments) {
     if (a.leadId && a.leadId !== leadId || a.conversationId && a.conversationId !== conversationId
       || !patient || privacyPatientNameKey(a.patientName) !== patient || a.clinicorpSync && a.clinicorpSync.tenantId !== tenantId

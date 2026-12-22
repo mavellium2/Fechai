@@ -5,6 +5,9 @@ import type { WhatsAppProviderName } from "./index";
 import { channelProvider } from "./instances";
 import { getWhatsAppProviderForInstance } from "./meta-config";
 import { trackWhatsappIncident } from "./incidents";
+import { systemScope } from "@/lib/tenant-scope";
+import { notifyQrIncident } from "./qr-alerts";
+import type { QrCause } from "./qr-disconnect";
 
 /**
  * Saúde da conexão de WhatsApp de cada conta.
@@ -45,6 +48,9 @@ const ALERT_COOLDOWN_HOURS = 12;
 
 export type WhatsappHealth = {
   tenantId: string;
+  instanceId?: string;
+  qrPhone?: string | null;
+  cause?: QrCause;
   /** Qual das conexões da conta foi checada (cada uma tem a sua linha). */
   provider: WhatsAppProviderName;
   /** O que o banco dizia antes desta checagem. */
@@ -147,6 +153,7 @@ export async function checkTenantWhatsapp(
 
   const base: WhatsappHealth = {
     tenantId,
+    instanceId: instance?.id,
     provider: providerName,
     storedStatus: instance?.status ?? "disconnected",
     liveStatus: null,
@@ -174,12 +181,28 @@ export async function checkTenantWhatsapp(
   if (!provider.isConfigured() || !provider.getConnectionState) return { ...base, verdict: "ok" };
 
   const live = await provider.getConnectionState(instance.externalId);
+  const qrDown = providerName === "evolution" && live.reachable && live.status !== "connected" && instance.status === "connected";
+  let phone = instance.qrPhone;
+  let cause = live.cause;
+  if (qrDown || (providerName === "evolution" && live.status === "connected" && (!phone || instance.status !== "connected"))) {
+    const details = await provider.getQrDetails?.(instance.externalId);
+    phone = details?.phone ?? phone;
+    // fetchInstances pode manter o motivo de uma sessão anterior, mesmo depois da volta.
+    const recent = (at?: Date | null) => !!at && Math.abs(+now - +at) <= 300_000;
+    if (qrDown && (!cause || cause === "desconectado")) {
+      if (recent(instance.qrCloseAt) && (instance.qrCloseKind === "banido" || instance.qrCloseKind === "logout")) {
+        cause = instance.qrCloseKind;
+      } else if (!details?.disconnectedAt || recent(details.disconnectedAt)) {
+        cause = details?.cause ?? cause;
+      }
+    }
+  }
 
   // Um restart pode preservar a sessão do WhatsApp e ainda assim apagar URL,
   // eventos ou o header secreto do webhook. Nesse estado a Evolution diz
   // `open`, mas nenhuma mensagem chega no fechai. A checagem é idempotente:
   // Evolution lê a configuração atual e só faz POST quando precisa reparar.
-  if (provider.name === "evolution" && live.reachable && live.exists) {
+  if (provider.name === "evolution" && live.reachable && live.exists && live.status === "connected") {
     await provider.ensureWebhook(instance.externalId).catch(() =>
       logProtectedFailure("[whatsapp health] falha ao garantir webhook"),
     );
@@ -230,19 +253,22 @@ export async function checkTenantWhatsapp(
   // quando deu para perguntar, e só quando mudou. Meta nunca sobe para
   // "conectado" por aqui (a checagem acima já a deixa de fora): ligar é do
   // botão da tela, que também valida o token.
-  if (live.reachable && live.status !== instance.status) {
+  // A transição de queda QR e o incidente são gravados na mesma transação.
+  const refreshPhone = live.status === "connected" && phone && phone !== instance.qrPhone;
+  const clearSignal = live.status === "connected" && !!instance.qrCloseKind;
+  if (!qrDown && live.reachable && (live.status !== instance.status || refreshPhone || clearSignal)) {
     await prisma.whatsappInstance
       .update({
-        where: { id: instance.id, tenantId },
-        data: { status: live.status },
+        where: { id: instance.id, tenantId, ...(clearSignal && { qrCloseAt: instance.qrCloseAt }) },
+        data: { status: live.status, ...(refreshPhone && { qrPhone: phone }), ...(clearSignal && { qrCloseKind: null }) },
       })
       .catch(() => logProtectedFailure("[whatsapp health] falha ao sincronizar o estado"));
   }
 
-  return {
-    tenantId,
-    provider: providerName,
-    storedStatus: instance.status,
+  const health: WhatsappHealth = {
+    ...base,
+    cause,
+    qrPhone: phone,
     liveStatus: live.reachable ? live.status : null,
     exists: live.exists,
     reachable: live.reachable,
@@ -250,12 +276,21 @@ export async function checkTenantWhatsapp(
     silentHours,
     verdict,
   };
+  await trackWhatsappIncident(health, now);
+  return health;
 }
 
 function alertText(tenantName: string, health: WhatsappHealth): { subject: string; text: string } {
   const horas = health.silentHours !== null ? Math.floor(health.silentHours) : null;
   // A conta pode ter as duas conexões: o aviso precisa dizer qual delas caiu.
   const via = health.provider === "meta" ? " (API oficial da Meta)" : "";
+
+  if (health.cause === "banido") {
+    return {
+      subject: "WhatsApp por QR indisponível",
+      text: "O WhatsApp sinalizou uma possível restrição no número da clínica. Confira o aviso no celular e fale com o suporte antes de tentar reconectar. Use o canal de contingência combinado com a equipe.",
+    };
+  }
 
   if (health.verdict === "sumiu") {
     return {
@@ -297,15 +332,15 @@ function alertText(tenantName: string, health: WhatsappHealth): { subject: strin
  * interrompe as outras — o try/catch por item é o ponto todo de uma varredura
  * de monitoramento.
  */
-export async function scanWhatsappHealth(now = new Date()): Promise<{
+export async function scanWhatsappHealth(now = new Date(), tenantId?: string): Promise<{
   scanned: number;
   broken: number;
   alerted: number;
 }> {
   // Uma linha por conexão: a conta com as duas é checada duas vezes, cada uma
   // com o seu provedor.
-  const instances = await prisma.whatsappInstance.findMany({
-    where: { externalId: { not: null } },
+  const list = () => prisma.whatsappInstance.findMany({
+    where: { tenantId, externalId: { not: null } },
     select: {
       id: true,
       tenantId: true,
@@ -322,44 +357,50 @@ export async function scanWhatsappHealth(now = new Date()): Promise<{
       },
     },
   });
+  const instances = tenantId ? await list() : await systemScope("monitor de todas as conexões", list);
 
   let broken = 0;
   let alerted = 0;
+  const notifiedTenants = new Set<string>();
 
-  for (const row of instances) {
+  async function check(row: (typeof instances)[number]) {
     // Conta suspensa não recebe alerta: o WhatsApp dela está fora por decisão
     // nossa, e avisar seria ruído.
-    if (row.tenant?.status !== "active") continue;
+    if (row.tenant?.status !== "active") return;
     // Meta sem liberação do admin não atende (a linha só guarda credenciais).
-    if (channelProvider(row) === "meta" && !row.tenant.metaWhatsappEnabled) continue;
+    if (channelProvider(row) === "meta" && !row.tenant.metaWhatsappEnabled) return;
     // QR desligado pelo admin: não é queda, e religar o webhook ou sincronizar o
     // status desfaria a decisão (a sessão segue de pé no provedor).
-    if (channelProvider(row) === "evolution" && row.tenant.evolutionWhatsappEnabled === false) continue;
+    if (channelProvider(row) === "evolution" && row.tenant.evolutionWhatsappEnabled === false) return;
 
     try {
       const health = await checkTenantWhatsapp(row.tenantId, now, channelProvider(row), row.id);
-      // Queda e volta ficam registradas para a disponibilidade do relatório mensal.
-      await trackWhatsappIncident(health, now);
-      if (health.verdict === "ok" || health.verdict === "indeterminado") continue;
+      // Mesmo após sincronizar o status, uma queda aberta ainda precisa de retentativa e escalonamento.
+      if (health.provider === "evolution" && health.liveStatus !== "connected") {
+        await notifyQrIncident(row.tenantId, row.id, row.tenant.name, now)
+          .catch(() => logProtectedFailure("[whatsapp health] falha no alerta interno"));
+      }
+      if (health.verdict === "ok" || health.verdict === "indeterminado") return;
       broken += 1;
 
       // Cooldown: sem isto, uma conta quebrada geraria um e-mail a cada ciclo
       // do worker até alguém reconectar — o caminho mais curto para o alerta
       // virar spam e ser ignorado.
       const lastAlert = row.tenant.whatsappHealthAlertAt;
-      if (lastAlert && now.getTime() - lastAlert.getTime() < ALERT_COOLDOWN_HOURS * 3_600_000) {
-        continue;
+      if (notifiedTenants.has(row.tenantId) ||
+          (lastAlert && now.getTime() - lastAlert.getTime() < ALERT_COOLDOWN_HOURS * 3_600_000)) {
+        return;
       }
 
       const email = row.tenant.users[0]?.email;
-      const tenantName = row.tenant.name;
+      const tenantName = row.tenant.name.replace(/[\r\n<>]/g, " ");
       console.warn("[whatsapp health] conexão requer atenção", {
         provider: health.provider,
         verdict: health.verdict,
         silentHours: health.silentHours === null ? null : Math.floor(health.silentHours),
       });
 
-      if (!email) continue;
+      if (!email) return;
       const { subject, text } = alertText(tenantName, health);
       const sent = await sendMail({
         to: email,
@@ -372,6 +413,7 @@ export async function scanWhatsappHealth(now = new Date()): Promise<{
       // pode consumir a janela e deixar a conta 12h sem novo aviso.
       if (sent.ok) {
         alerted += 1;
+        notifiedTenants.add(row.tenantId);
         await prisma.tenant
           .update({ where: { id: row.tenantId }, data: { whatsappHealthAlertAt: now } })
           .catch(() => {});
@@ -381,5 +423,18 @@ export async function scanWhatsappHealth(now = new Date()): Promise<{
     }
   }
 
+  // Paralelismo limitado por conta. Uma API lenta não bloqueia toda a fila.
+  const groups = new Map<string, typeof instances>();
+  for (const row of instances) {
+    const lines = groups.get(row.tenantId) ?? [];
+    lines.push(row);
+    groups.set(row.tenantId, lines);
+  }
+  const queue = groups.values();
+  await Promise.all(Array.from({ length: Math.min(6, groups.size) }, async () => {
+    for (const lines of queue) {
+      for (const row of lines) await check(row);
+    }
+  }));
   return { scanned: instances.length, broken, alerted };
 }

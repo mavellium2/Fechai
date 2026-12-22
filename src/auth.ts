@@ -118,7 +118,7 @@ async function linkGoogleAccount(userId: string, tenantId: string, googleSub: st
   try {
     await prisma.user.update({
       where: { id: userId, tenantId },
-      data: { googleId: googleSub, googleLinkedAt: new Date() },
+      data: { googleId: googleSub, googleLinkedAt: new Date(), emailVerificationPending: false },
     });
   } catch {
     logProtectedFailure("[auth] não foi possível vincular a conta Google");

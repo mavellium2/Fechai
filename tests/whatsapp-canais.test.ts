@@ -39,6 +39,7 @@ const meta = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
+vi.mock("@/modules/whatsapp/qr-limit", () => ({ reserveQrSend: vi.fn(async () => undefined), QrSendBlocked: class QrSendBlocked extends Error {} }));
 vi.mock("@/lib/crypto", () => ({ decryptSecret: (value: string) => value }));
 vi.mock("@/modules/voice/storage", () => ({ storeVoiceMessage: vi.fn(async () => null) }));
 vi.mock("@/modules/whatsapp", () => ({

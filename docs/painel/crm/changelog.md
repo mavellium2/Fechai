@@ -1,5 +1,9 @@
 # CRM nativo — Histórico
 
+## 2026-12-16 — Perguntas sem resposta permanecem com a equipe
+
+Ao atingir o [prazo de devolução](domain.md#devolução-automática-para-a-ia), o worker registra um lembrete na ficha e avisa o grupo da espera, se disponível. O alerta evita que a IA retome a mesma dúvida sem ter uma resposta.
+
 ## 2026-12-05 — CRM com vários funis (por conta)
 
 Contas com a chave **CRM com funis** veem em `/crm` os funis Primeira avaliação, Tratamento, Retorno e Reativação, com quem atende no card (Assumir e Devolver para a IA), parada com motivo e data do próximo contato e etapas configuráveis por funil. As demais contas seguem no quadro anterior ([regras](../../../src/modules/opportunities/README.md#crm-com-funis)). Colunas novas `Tenant.funnelBoardEnabledAt` e `Opportunity.stageChangedAt`: `db push` + `generate` nos dois processos.

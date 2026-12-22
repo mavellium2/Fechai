@@ -844,7 +844,7 @@ Outras regras do botão:
 
 Endpoints úteis ainda não usados: `/appointment/change_status` (marcar
 comparecimento aqui refletir lá; `/appointment/status_list` já é lido pelo
-relatório mensal),
+relatório mensal e pela agenda dos lembretes),
 `/business/list_available_times` (oferecer os slots reais da clínica em vez de
 derivar do expediente configurado no fechai).
 
@@ -1022,7 +1022,10 @@ conversou com o número da clínica.
   Sem histórico, somente a opção explícita `clinicorpQrEnabled`, com categoria
   autorizada por ID e declaração da clínica (ver revisão de 09/10 abaixo).
 - **Duas conexões**: preserva o canal conhecido. Contato da Meta não migra para
-  QR; QR desconectado não migra para Meta. Sem canal, bloqueia com motivo.
+  QR; quem já respondeu pelo QR não migra para Meta, nem com o QR desconectado.
+  Conversa do QR em que o paciente **nunca respondeu** (só disparos ou histórico
+  recuperado) não firmou canal: recebe o template da Meta, como paciente novo, e
+  a conversa continua do QR (08/12/2026). Sem canal, bloqueia com motivo.
   Resultado incerto nunca repete, independentemente do provedor.
 
 Outras regras:
@@ -1068,6 +1071,47 @@ nada**: o lembrete é bloqueado com o motivo visível na agenda
 ou consulta alterada há menos de 15 min: nada é concluído e o lembrete espera a
 próxima volta. Envio explícito de uma consulta só (`target`) não espera a
 conferência. Sem schema novo. Testes: `tests/clinicorp-reconcile.test.ts`.
+
+### Remarcou, desmarcou ou faltou: sem confirmação (08/12/2026)
+
+A recepção marca no Clinicorp quem remarcou ou desmarcou com **etiquetas**
+(`tags[].Name` da consulta, ex.: "remarcou", "Desmarcou") e quem faltou com o
+**status** Faltou (`StatusId` → `Type: "MISSED"` em `/appointment/status_list`).
+`fetchAgenda` lê os dois para cada consulta (`tags`, `statusType`); a lista de
+status fica 10 min no cache, como os profissionais. `clinicorp-skip.ts` decide:
+etiqueta com remarc/desmarc/faltou (sem caixa e acento) ou status `MISSED`
+**não recebe confirmação**, e o motivo fica no disparo (`blocked`, visível na
+agenda). Vale nos dois caminhos: consultas só do Clinicorp
+(`clinicorp-reminders.ts`, na varredura e de novo na releitura logo antes do
+envio, então a etiqueta posta depois do agendamento também barra) e consultas
+espelhadas (`reconcileMirroredAppointments` devolve `skips`). Consulta com status
+mas sem a lista de status legível espera a próxima volta. `blocked` não é final:
+se a etiqueta sair, o disparo volta a valer. Registrar que a equipe já tratou
+continua possível. Sem schema novo. Testes: `tests/clinicorp-sem-confirmacao.test.ts`
+e os casos novos em `tests/clinicorp-lembrete.test.ts`.
+
+A lista de status vem dentro de `{ list: [...] }`. O relatório mensal esperava a
+lista solta e falhava com "lista de status inválida"; `clinicorpStatusRows`
+aceita os dois formatos.
+
+### Paciente da casa: confirmação de clínico geral (08/12/2026)
+
+Quem responde à confirmação da regra por profissional (clínico geral) já é
+paciente e já está agendado: não pode ser tratado como lead novo. Depois do
+envio pela regra (`selectedSpecial`), `clinicorp-reminders.ts` grava
+`Lead.patientSince` se o contato **nunca escreveu** à clínica
+(`lastInboundAt` vazio). Quem já conversou com o agente continua lead. A marca:
+
+- tira o contato do quadro do CRM e dos funis (`crmBoardWhere`); ele segue em
+  Contatos;
+- tira do follow-up de lead (`workers/follow-up-worker/scan.ts`);
+- faz o agente não responder: a resposta vai para Precisa de você
+  (`runAgentTurn`, `status: "patient"`).
+
+É o pedido da Thalita (Instituto do Sorriso): só o lembrete, sem o agente
+responder. Um agente próprio de paciente pode entrar depois na mesma marca.
+Schema: `Lead.patientSince` (`db push` + `generate` na web e no worker).
+Testes: `tests/clinicorp-lembrete.test.ts`, `tests/agente-desligado.test.ts`.
 
 ### Cancelamento preservado nas observações (07/10/2026)
 
@@ -1156,3 +1200,23 @@ Aceitar não torna a Evolution oficial nem elimina risco de bloqueio.
 Regressões: `qr-risk-terms.test.ts`, `weekly-availability-action.test.ts` e
 `clinicorp-lembrete.test.ts`; UI isolada verifica cancelamento, validação, erro,
 ativação após sucesso e telas desktop/mobile sem mensagens externas.
+
+## Pacientes do Clinicorp em Contatos
+
+Após a conexão, o worker verifica a fila `clinicorp-patients` a cada minuto. [`clinicorp-patients.ts`](./clinicorp-patients.ts) faz a leitura inicial e a diária. [`clinicorp-history.ts`](./clinicorp-history.ts) lê os aniversariantes por mês e depois percorre a agenda e os orçamentos em períodos de 30 dias, do mais recente para o mais antigo. Relê o primeiro ano para aproveitar os códigos encontrados no cadastro. Para após 12 períodos vazios seguidos além do ano inicial ou cerca de 15 anos. Por fim, completa até cinco cadastros pendentes por passo.
+
+O cursor fica em `ClinicorpIntegration`. O intervalo entre lotes segue o ritmo de 120 chamadas por hora. Falhas preservam o cursor e adiam a tentativa por uma hora ou seis horas em caso de limite de chamadas. Em **Integrações → Calendários → Clinicorp**, quem gerencia integrações da conta inteira pode acompanhar os totais e agendar outra leitura após a conclusão. A releitura preserva os registros, os detalhes já consultados e o intervalo entre lotes.
+
+| Caminho | Primeira leitura | Diária |
+| --- | --- | --- |
+| Agenda | 12 meses atrás a 3 à frente | 30 dias atrás a 3 meses à frente |
+| Orçamentos (janelas de 30 dias; a API recusa um ano) | 12 meses | 60 dias |
+| Aniversariantes, um dia por vez (não há lista de pacientes na API) | o ano inteiro | não |
+
+- [`clinicorp-history-merge.ts`](./clinicorp-history-merge.ts) usa o código do paciente na mesma conta para resolver telefones ausentes. Telefones conflitantes para o mesmo código ou registros sem telefone recuperável ficam de fora. Um número pode ter vários pacientes. Cada fato é atualizado pela conta, tipo e código externo.
+- A importação marca `Lead.patientAt` por comparecimento ou orçamento aprovado. Presença exige um tipo mapeado para o mês da consulta nas premissas do relatório mensal. Uma consulta passada com confirmação ou status desconhecido fica como “não verificada”. A falta vem de `MISSED` ou do mapeamento da clínica.
+- O histórico preserva o nome editado e a origem já atribuída pela equipe. Fatos dessa leitura não movimentam o CRM.
+- Importado sem conversa (`Lead.importedAt`) fica fora de relatórios, CRM e Bitrix (`engagedLead`, em `contacts/imported.ts`). Ao escrever, entra no CRM como os demais.
+- O cadastro pode incluir nascimento, e-mail e CPF cifrado. O nascimento só preenche o contato quando os nomes correspondem. A importação não envia mensagens.
+- Desconectar apaga só as credenciais: contatos e `ClinicorpRecord` ficam.
+- Quem conversou também anda no CRM ([`clinicorp-funnel.ts`](./clinicorp-funnel.ts)): consulta marcada, comparecimento, falta, orçamento enviado e aprovado. Aprovado abre o negócio de Tratamento no quadro com funis. Só vale o que aconteceu depois de a pessoa virar contato, e cada fato move uma vez.

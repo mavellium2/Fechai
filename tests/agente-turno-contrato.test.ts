@@ -238,7 +238,7 @@ describe("contexto do turno", () => {
   });
 
   it("o prompt mantém a ordem: persona, datas, agenda, campanha, consultas, retorno, base e proteção", async () => {
-    db.tenantAction.findMany.mockResolvedValue([{ key: "schedule_meeting", config: { recognizeExisting: true } }]);
+    db.tenantAction.findMany.mockResolvedValue([{ key: "schedule_meeting", enabled: true, config: { recognizeExisting: true } }]);
     m.campaign.mockResolvedValue(campaign());
     m.appointments.mockResolvedValue("CONSULTAS-DO-LEAD");
     m.autoReturn.mockResolvedValue("RETORNO-AUTOMATICO");

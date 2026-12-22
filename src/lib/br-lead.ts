@@ -78,16 +78,32 @@ export const BRAZILIAN_STATES = [
   "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
 ] as const;
 
-export const BUSINESS_SEGMENTS = [
-  { value: "estetica_beleza", label: "Estética e beleza" },
-  { value: "saude_clinicas", label: "Saúde e clínicas" },
-  { value: "advocacia", label: "Advocacia" },
-  { value: "imobiliaria", label: "Imobiliária" },
-  { value: "educacao", label: "Educação e cursos" },
-  { value: "varejo_loja", label: "Varejo / loja" },
-  { value: "alimentacao", label: "Alimentação" },
-  { value: "servicos_gerais", label: "Serviços em geral" },
+/** Nome de cada UF, para a busca por estado. */
+export const STATE_NAMES: Record<(typeof BRAZILIAN_STATES)[number], string> = {
+  AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal",
+  ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais",
+  PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro",
+  RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina",
+  SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
+};
+
+/** Função de quem cria a conta. Não é permissão: o criador é sempre o Dono. */
+export const JOB_FUNCTIONS = [
+  { value: "dono_dentista", label: "Dono(a) / Dentista" },
+  { value: "recepcao", label: "Recepção" },
+  { value: "gerente", label: "Gerente" },
+  { value: "comercial_crc", label: "Comercial / CRC" },
   { value: "outro", label: "Outro" },
+] as const;
+
+/**
+ * Primeira pergunta do /cadastro. Contas antigas podem ter outros valores em
+ * `Tenant.businessSegment`.
+ */
+export const BUSINESS_SEGMENTS = [
+  { value: "odontologia", label: "Clínica odontológica", emoji: "🦷" },
+  { value: "imobiliaria", label: "Imobiliária", emoji: "🏠" },
+  { value: "outro", label: "Outro", emoji: "➕" },
 ] as const;
 
 export const REFERRAL_SOURCES = [

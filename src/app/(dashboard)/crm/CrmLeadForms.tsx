@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useId, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,13 +10,15 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { useActionToast } from "@/components/ui/toast";
 import { CRM_TAG_MAX, CRM_TASK_MAX } from "@/modules/crm/board-filters";
 import type { ContactProfileData } from "@/modules/crm/contact-profile-shape";
+import { CONTACT_CHANNELS, type ContactChannel } from "@/modules/contacts/next-contact";
 import { ContactProfileFields } from "@/components/contacts/ContactProfileFields";
 import { saveCrmLead } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 type Choice = { id: string; name: string };
-type Operation = "addTag" | "newTag" | "removeTag" | "createTask" | "completeTask" | "claim" | "transfer" | "returnToAi" | "itWasMe";
+type Operation = "addTag" | "newTag" | "removeTag" | "createTask" | "rescheduleTask" | "completeTask" | "cancelTask" | "claim" | "transfer" | "returnToAi" | "itWasMe";
 
-function LeadForm({ leadId, operation, children, feedback, onSuccess }: {
+export function LeadForm({ leadId, operation, children, feedback, onSuccess }: {
   leadId: string;
   operation: Operation;
   children: (pending: boolean) => ReactNode;
@@ -57,13 +59,14 @@ export function CrmAssumeLead({ leadId, conversationId }: { leadId: string; conv
  * "Fui eu" assume a conversa e fica com essas respostas.
  */
 export function CrmItWasMe({ leadId, conversationId }: { leadId: string; conversationId: string }) {
+  const v = useVocabulary();
   return (
     <LeadForm leadId={leadId} operation="itWasMe" feedback="Atribuição">
       {(pending) => (
         <div className="space-y-2">
           <input type="hidden" name="conversationId" value={conversationId} />
           <p className="text-sm text-neutral panel:text-white/70">
-            Alguém da equipe respondeu pelo celular da clínica e ainda não se identificou.
+            Alguém da equipe respondeu pelo celular da {v.business} e ainda não se identificou.
           </p>
           <Button variant="action" size="sm" type="submit" loading={pending}>Fui eu</Button>
         </div>
@@ -166,23 +169,44 @@ export function CrmLeadTags({ leadId, tags, attached }: { leadId: string; tags: 
   );
 }
 
-export function CrmTaskForm({ leadId, users }: { leadId: string; users: Choice[] }) {
-  const [assignedUserId, setAssignee] = useState("");
+export type TaskDefaults = { text: string; dueAt: string; channel: ContactChannel; assignedUserId: string };
+const EMPTY_TASK: TaskDefaults = { text: "", dueAt: "", channel: "whatsapp", assignedUserId: "" };
+
+/** Campos de um próximo contato; `prefix` separa o "seguinte" no mesmo formulário. */
+export function CrmTaskFields({ users, pending, prefix = "", defaults = EMPTY_TASK }: {
+  users: Choice[]; pending: boolean; prefix?: string; defaults?: TaskDefaults;
+}) {
+  const id = useId();
+  const [assignedUserId, setAssignee] = useState(defaults.assignedUserId);
+  const [channel, setChannel] = useState<string>(defaults.channel);
   return (
-    <LeadForm leadId={leadId} operation="createTask" feedback="Tarefa" onSuccess={() => setAssignee("")}>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field className="sm:col-span-2" label="Motivo do contato" htmlFor={`${id}-text`}>
+        <Input id={`${id}-text`} name={`${prefix}text`} required maxLength={CRM_TASK_MAX} defaultValue={defaults.text} placeholder="Ex. Confirmar disponibilidade" />
+      </Field>
+      <Field label="Quando (horário de Brasília)" htmlFor={`${id}-due`}>
+        <Input className="min-w-0" id={`${id}-due`} name={`${prefix}dueAt`} type="datetime-local" required defaultValue={defaults.dueAt} />
+      </Field>
+      <Field label="Canal" htmlFor={`${id}-channel`} labelId={`${id}-channel-label`}>
+        <SelectMenu name={`${prefix}channel`} accent="signal" label="Canal" labelledBy={`${id}-channel-label`} value={channel} onChange={setChannel}
+          disabled={pending} options={CONTACT_CHANNELS.map(({ value, label }) => ({ value, label }))} />
+      </Field>
+      <Field className="sm:col-span-2" label="Responsável pela tarefa" htmlFor={`${id}-user`} labelId={`${id}-user-label`}>
+        <SelectMenu name={`${prefix}assignedUserId`} accent="signal" label="Responsável pela tarefa" labelledBy={`${id}-user-label`} value={assignedUserId} onChange={setAssignee}
+          disabled={pending} options={[{ value: "", label: "Sem responsável" }, ...users.map(({ id, name }) => ({ value: id, label: name }))]} />
+      </Field>
+    </div>
+  );
+}
+
+export function CrmTaskForm({ leadId, users }: { leadId: string; users: Choice[] }) {
+  const [saved, setSaved] = useState(0);
+  return (
+    <LeadForm leadId={leadId} operation="createTask" feedback="Tarefa" onSuccess={() => setSaved((count) => count + 1)}>
       {(pending) => (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field className="sm:col-span-2" label="Tarefa" htmlFor="crm-task-text">
-            <Input id="crm-task-text" name="text" required maxLength={CRM_TASK_MAX} placeholder="Ex. Confirmar disponibilidade" />
-          </Field>
-          <Field label="Prazo (horário de Brasília)" htmlFor="crm-task-due">
-            <Input className="min-w-0" id="crm-task-due" name="dueAt" type="datetime-local" required />
-          </Field>
-          <Field label="Responsável pela tarefa" htmlFor="crm-task-user" labelId="crm-task-user-label">
-            <SelectMenu name="assignedUserId" accent="signal" label="Responsável pela tarefa" labelledBy="crm-task-user-label" value={assignedUserId} onChange={setAssignee}
-              disabled={pending} options={[{ value: "", label: "Sem responsável" }, ...users.map(({ id, name }) => ({ value: id, label: name }))]} />
-          </Field>
-          <div className="sm:col-span-2"><Button type="submit" variant="action" loading={pending}>Adicionar tarefa</Button></div>
+        <div className="space-y-3">
+          <CrmTaskFields key={saved} users={users} pending={pending} />
+          <Button type="submit" variant="action" loading={pending}>Adicionar tarefa</Button>
         </div>
       )}
     </LeadForm>

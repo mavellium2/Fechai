@@ -19,7 +19,7 @@ const db = vi.hoisted(() => ({
   whatsappInstance: { findMany: vi.fn() },
   clinicorpReminder: { deleteMany: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), upsert: vi.fn() },
   appointment: { findMany: vi.fn() },
-  lead: { findFirst: vi.fn() },
+  lead: { findFirst: vi.fn(), updateMany: vi.fn() },
   message: { create: vi.fn() },
   conversation: { update: vi.fn() },
 }));
@@ -217,6 +217,30 @@ describe("lembrete por profissional na véspera", () => {
       [model.name, ["Dra. B", "14:30"]],
       [TEMPLATE.name, ["Maria Souza", expect.any(String), "14:30"]],
     ]);
+  });
+
+  it("quem recebe a confirmação de clínico geral sem nunca ter escrito vira paciente da casa", async () => {
+    conversations.getOrCreateConversation.mockResolvedValue({ lead: { id: "lead-novo" }, conversation: { id: "conversa-nova", lastInboundAt: null } });
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ id: "110", startsAt: monday, categoryId: "2", professionalId: "100" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 1 });
+    expect(db.lead.updateMany).toHaveBeenCalledWith({ where: { tenantId: CONTA, id: "lead-novo", patientSince: null }, data: { patientSince: sunday } });
+  });
+
+  it("quem já conversou com a clínica continua lead; a avaliação não marca ninguém", async () => {
+    db.lead.findFirst.mockResolvedValue({ id: "lead-antigo", phone: "5514991406457",
+      conversation: { id: "c", lastInboundAt: new Date("2026-11-01T12:00:00Z"), whatsappProvider: "meta" } });
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ id: "110", startsAt: monday, categoryId: "2", professionalId: "100" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 1 });
+    db.lead.findFirst.mockResolvedValue(null);
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", skipped: 0, items: [
+      consulta({ id: "112", startsAt: monday, categoryId: "1", professionalId: "200" }),
+    ] });
+    expect(await scanAndSendClinicorpReminders(sunday)).toMatchObject({ sent: 1 });
+    expect(db.lead.updateMany).not.toHaveBeenCalled();
   });
 
   it.each(["2026-12-06T12:59:00Z", "2026-12-07T13:00:00Z"])("não envia fora da janela de domingo às 10h (%s)", async (now) => {
@@ -523,18 +547,38 @@ describe("com as duas conexões (QR e Meta) de pé", () => {
     });
   });
 
-  it("conversa do QR sem entrada não migra para Meta silenciosamente", async () => {
-    // Paciente do QR sem `lastInboundAt` (nunca escreveu) vai pela Meta, mas a
-    // conversa dele continua sendo do QR até ele responder por lá.
+  it("conversa do QR em que o paciente nunca respondeu recebe o template pela Meta", async () => {
+    // Só disparos ou mensagens recuperadas: o QR não firmou canal. A conversa
+    // continua do QR; o QR não faz primeiro contato.
     db.lead.findFirst.mockResolvedValue(contato({ lastInboundAt: null }));
-    conversations.getOrCreateConversation.mockResolvedValue({
-      lead: {}, conversation: { id: "conversa-1", whatsappProvider: "evolution" },
-    });
 
-    await scanAndSendClinicorpReminders(AGORA);
+    const result = await scanAndSendClinicorpReminders(AGORA);
 
-    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ sent: 1, firstContactSkipped: 0 });
+    expect(meta.sendBroadcastTemplate).toHaveBeenCalledOnce();
+    expect(evolution.sendMessage).not.toHaveBeenCalled();
     expect(db.conversation.update).not.toHaveBeenCalled();
+  });
+
+  it("conversa do QR sem resposta e Meta parada: fica sem canal, nunca primeiro contato pelo QR", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([QR, { ...META, status: "disconnected" }]);
+    db.lead.findFirst.mockResolvedValue(contato({ lastInboundAt: null }));
+
+    const result = await scanAndSendClinicorpReminders(AGORA);
+
+    expect(result).toMatchObject({ sent: 0, firstContactSkipped: 1 });
+    expect(evolution.sendMessage).not.toHaveBeenCalled();
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+
+  it("quem já respondeu pelo QR, com o QR parado, não migra para a Meta", async () => {
+    db.whatsappInstance.findMany.mockResolvedValue([{ ...QR, status: "disconnected" }, META]);
+    db.lead.findFirst.mockResolvedValue(contato());
+
+    const result = await scanAndSendClinicorpReminders(AGORA);
+
+    expect(result).toMatchObject({ sent: 0, firstContactSkipped: 1 });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
   });
 });
 
@@ -690,5 +734,50 @@ describe("campanha que pausa os lembretes de todos (evento)", () => {
     db.campaign.findMany.mockRejectedValue(new Error("db fora"));
     expect(await scanAndSendClinicorpReminders(AGORA)).toMatchObject({ sent: 0 });
     expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+});
+
+describe("quem remarcou, desmarcou ou faltou não recebe confirmação", () => {
+  it("não envia para a consulta com a etiqueta remarcou e registra o motivo", async () => {
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", items: [consulta({ tags: ["Remarcou"] })], skipped: 0 });
+    expect(await scanAndSendClinicorpReminders(AGORA)).toMatchObject({ sent: 0, scanned: 1 });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(blockReminder).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: `clinicorp:${consulta().id}` }), expect.stringContaining("remarcou"));
+  });
+
+  it("não envia para quem desmarcou nem para quem está com status Faltou", async () => {
+    for (const item of [consulta({ tags: ["Desmarcou"] }), consulta({ statusType: "MISSED" })]) {
+      expect(await sendClinicorpConfirmation(CONTA, item, parseScheduleConfig(config), { now: AGORA })).toMatchObject({ sent: false, reason: "patient" });
+    }
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(vi.mocked(blockReminder).mock.calls.map(([, reason]) => reason)).toEqual([
+      expect.stringContaining("desmarcou"), expect.stringContaining("Faltou"),
+    ]);
+  });
+
+  it("não envia se a etiqueta foi posta depois que a confirmação foi agendada", async () => {
+    // A varredura leu a consulta sem etiqueta; a releitura antes do envio já tem.
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", items: [consulta({ tags: ["Desmarcou"] })], skipped: 0 });
+    expect(await sendClinicorpConfirmation(CONTA, consulta({ tags: [] }), parseScheduleConfig(config), { now: AGORA }))
+      .toMatchObject({ sent: false, reason: "patient", detail: expect.stringContaining("desmarcou") });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+    expect(finishReminder).toHaveBeenCalledWith(expect.anything(), "blocked", { reason: expect.stringContaining("Desmarcou") });
+    expect(db.clinicorpReminder.upsert).not.toHaveBeenCalled();
+  });
+
+  it("espera quando não deu para conferir o status da consulta", async () => {
+    expect(await sendClinicorpConfirmation(CONTA, consulta({ statusUnchecked: true }), parseScheduleConfig(config), { now: AGORA }))
+      .toMatchObject({ sent: false, reason: "patient" });
+    expect(meta.sendBroadcastTemplate).not.toHaveBeenCalled();
+  });
+
+  it("outras etiquetas não impedem a confirmação", async () => {
+    clinicorp.listClinicorpAgenda.mockResolvedValue({ status: "ok", items: [consulta({ tags: ["Inicio tratamento-Contrat"] })], skipped: 0 });
+    expect(await scanAndSendClinicorpReminders(AGORA)).toMatchObject({ sent: 1 });
+  });
+
+  it("registrar que a equipe já tratou continua possível", async () => {
+    expect(await sendClinicorpConfirmation(CONTA, consulta({ tags: ["remarcou"] }), parseScheduleConfig(config), { now: AGORA, operation: "manual", userId: "u1" }))
+      .toEqual({ sent: false, reason: "manual" });
   });
 });

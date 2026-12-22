@@ -6,6 +6,7 @@ import {
   CRM_ASSIGNEE_NONE, CRM_ASSIGNEE_UNIDENTIFIED, CRM_COLUMN_SIZE, readCrmFilters, readCrmSearches,
   validCrmId, type CrmSearchParams,
 } from "./board-filters";
+import { pageAfterCursor } from "./column-paging";
 import { DEFAULT_PIPELINE_KEY } from "./pipeline";
 import { activeCrm, realBoardLeads } from "./lead-scope";
 import { crmOriginLabel } from "./lead-origin";
@@ -30,7 +31,8 @@ function assigneeWhere(tenantId: string, assignee: string): Prisma.LeadWhereInpu
 }
 
 export function crmBoardWhere(tenantId: string, filters: ReturnType<typeof readCrmFilters>, search = ""): Prisma.LeadWhereInput {
-  const where = realBoardLeads(tenantId);
+  // Paciente da casa (confirmação de clínico geral) não é lead: fica em Contatos.
+  const where: Prisma.LeadWhereInput = { ...realBoardLeads(tenantId), patientSince: null };
   const and: Prisma.LeadWhereInput[] = [];
   if (filters.stages.length) where.stageId = { in: filters.stages };
   if (filters.tags.length) where.leadTags = { some: { tenantId, tagId: { in: filters.tags } } };
@@ -174,13 +176,14 @@ export async function listCrmBoardCards({ tenantId, params, stageId, cursor }: {
   );
   const rows = await prisma.lead.findMany({
     where: { ...where, stageId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: CRM_COLUMN_SIZE, cursor: { id: cursor }, skip: 1, select: cardSelect(tenantId),
+    take: CRM_COLUMN_SIZE + 1, cursor: { id: cursor }, select: cardSelect(tenantId),
   });
+  const page = pageAfterCursor(rows, cursor, CRM_COLUMN_SIZE);
   const users = await listCrmUsers(tenantId);
   const userNames = new Map(users.map(({ id, name }) => [id, name]));
   return {
-    cards: rows.map((row) => boardCard({ tenantId, stageKind: stage.kind, userNames }, row)),
-    cursor: rows.length === CRM_COLUMN_SIZE ? rows[rows.length - 1].id : null,
+    cards: page.rows.map((row) => boardCard({ tenantId, stageKind: stage.kind, userNames }, row)),
+    cursor: page.cursor,
   };
 }
 

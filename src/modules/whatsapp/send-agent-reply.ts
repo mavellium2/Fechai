@@ -1,3 +1,5 @@
+import { sameBroadcastTemplate } from "@/modules/whatsapp/template";
+import { previewNotice, type RecessTemplate } from "@/modules/agent-engine/recesses";
 import { prisma } from "@/lib/prisma";
 import { speakReply } from "@/modules/voice/reply";
 import { storeVoiceMessage } from "@/modules/voice/storage";
@@ -12,6 +14,7 @@ export async function sendAgentReply(input: {
   externalId: string;
   provider: WhatsAppProvider;
   reply: string;
+  recessTemplate?: RecessTemplate;
   replyMessageId?: string;
   incomingWasAudio: boolean;
   agent: {
@@ -23,8 +26,38 @@ export async function sendAgentReply(input: {
   /** Arquivos da campanha pedidos pelo agente (`send_campaign_media`): saem depois do texto. */
   media?: { assetId: string; url: string; kind: string; name: string; mime: string }[];
 }): Promise<void> {
+  let text = input.reply;
+  const template = input.recessTemplate;
+  if (template) {
+    const notice = previewNotice(template);
+    if (text === notice || text.startsWith(notice + "\n\n")) {
+      const { provider, phone, externalId } = input;
+      let noticeId: string | null = null;
+      try {
+        if (provider.name === "meta") {
+          // O número da conversa pode usar outra conta Meta com um modelo homônimo.
+          const approved = await provider.listBroadcastTemplates?.();
+          if (!provider.sendBroadcastTemplate || !approved?.some(t => sameBroadcastTemplate(t, template))) {
+            throw new Error("Modelo indisponível neste número.");
+          }
+          noticeId = await provider.sendBroadcastTemplate(phone, template, template.values);
+        } else {
+          noticeId = await provider.sendMessage(externalId, phone, notice);
+        }
+      } catch {
+        console.error("[whatsapp] falha no aviso de recesso, sem reenvio automático");
+      }
+      text = text.slice(notice.length).trim();
+      if (!text) {
+        if (input.replyMessageId && noticeId) await prisma.message.update({
+          where: { id: input.replyMessageId }, data: { whatsappMessageId: noticeId },
+        }).catch(() => {});
+        return sendCampaignMedia(input);
+      }
+    }
+  }
   const spoken = await speakReply({
-    text: input.reply,
+    text,
     settings: {
       speakReplies: input.agent?.speakReplies ?? false,
       voiceId: input.agent?.voiceId ?? null,
@@ -34,11 +67,12 @@ export async function sendAgentReply(input: {
     incomingWasAudio: input.incomingWasAudio,
   });
 
+  const reply = input.provider.reply ?? input.provider;
   let keyId: string | null = null;
   let sentAudio = false;
   if (spoken.spoken) {
     try {
-      keyId = await input.provider.sendAudio(input.externalId, input.phone, {
+      keyId = await reply.sendAudio(input.externalId, input.phone, {
         base64: spoken.audio.toString("base64"),
         mime: spoken.mime,
       });
@@ -48,7 +82,7 @@ export async function sendAgentReply(input: {
     }
   }
   if (!sentAudio) {
-    keyId = await input.provider.sendMessage(input.externalId, input.phone, input.reply);
+    keyId = await reply.sendMessage(input.externalId, input.phone, text);
   }
 
   const audioUrl = sentAudio && spoken.spoken
@@ -82,11 +116,12 @@ async function sendCampaignMedia(input: {
   provider: WhatsAppProvider;
   media?: { assetId: string; url: string; kind: string; name: string; mime: string }[];
 }): Promise<void> {
-  if (!input.media?.length || !input.provider.sendMediaUrl) return;
+  const reply = input.provider.reply ?? input.provider;
+  if (!input.media?.length || !reply.sendMediaUrl) return;
   for (const item of input.media) {
     if (!MEDIA_KINDS.has(item.kind)) continue;
     try {
-      await input.provider.sendMediaUrl(input.externalId, input.phone, {
+      await reply.sendMediaUrl(input.externalId, input.phone, {
         url: item.url,
         kind: item.kind as "image" | "video" | "pdf" | "audio",
         fileName: item.name,

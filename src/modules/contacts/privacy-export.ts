@@ -69,7 +69,7 @@ export async function prepareContactPrivacyExport(
       notes: [
         "O arquivo é uma cópia de revisão da clínica. Confira o texto das mensagens e respostas antes de entregá-lo.",
         "Inclui dados locais do contato. Áudios e dados em integrações exigem complemento pelo fluxo da clínica.",
-        "Consultas do recorte autorizado sem identificação compatível da pessoa atendida ficam para conferência. Vínculos com outras pessoas, notas internas e credenciais ficam de fora.",
+        "Consultas do recorte autorizado sem identificação compatível da pessoa atendida ficam para conferência. Vínculos com outras pessoas, notas internas, CPF e credenciais ficam de fora.",
         "Registros podem mudar durante a leitura.",
       ],
     });
@@ -142,9 +142,34 @@ export async function prepareContactPrivacyExport(
       funnel: stage.pipeline.kind, status: stage.outcome, valueCents, openedAt, closedAt,
     }));
 
+    yield '\n],\n"patients":[';
+    const patients = yield* exportRows((after) => {
+      const { where, ...pagination } = page(after);
+      return prisma.patient.findMany({
+        ...pagination,
+        where: { ...where, tenantId, leadId, lead: contactWhere },
+        select: { id: true, name: true, birthDate: true, sex: true, email: true, howDidMeet: true, createdAt: true },
+      });
+    }, ({ name, birthDate, sex, email, howDidMeet, createdAt }) =>
+      registeredName && privacyPatientNameKey(name) === registeredName ? { name, birthDate, sex, email, howDidMeet, createdAt } : null);
+
+    yield '\n],\n"clinicalHistory":[';
+    const history = yield* exportRows((after) => {
+      const { where, ...pagination } = page(after);
+      return prisma.clinicorpRecord.findMany({
+        ...pagination,
+        where: { ...where, tenantId, leadId, lead: contactWhere },
+        select: { id: true, patientName: true, kind: true, title: true, professional: true, happenedAt: true, status: true, valueCents: true },
+      });
+    }, ({ patientName, kind, title, professional, happenedAt, status, valueCents }) =>
+      registeredName && privacyPatientNameKey(patientName) === registeredName
+        ? { kind, title, professional, happenedAt, status, valueCents } : null);
+
     yield '\n],\n"counts":' + JSON.stringify({
       messages: messages.count, appointments: appointments.count,
       satisfactionResponses: satisfaction.count, opportunities: opportunities.count,
+      patients: patients.count, clinicalHistory: history.count,
+      importedForReview: patients.pending + history.pending,
       appointmentsForReview: appointments.pending,
     }) + ',\n"completed":true\n}';
   }

@@ -135,7 +135,7 @@ describe("marcações no repository", () => {
     expect(await setAppointmentAttendance("t1", "a1", "no_show", NOW)).toBe("ok");
     expect(db.appointment.updateMany).toHaveBeenCalledWith({
       where: { id: "a1", tenantId: "t1", status: { in: ["scheduled", "done"] }, startsAt: { lte: NOW } },
-      data: { status: "scheduled", attendance: "no_show", attendanceSource: "human", attendanceAt: NOW },
+      data: { status: "scheduled", attendance: "no_show", attendanceSource: "human", attendanceAt: NOW, noShowReason: null, noShowNote: null },
     });
   });
 
@@ -143,7 +143,7 @@ describe("marcações no repository", () => {
     db.appointment.findFirst.mockResolvedValue({ status: "scheduled", startsAt: PAST });
     await setAppointmentAttendance("t1", "a1", "unknown", NOW);
     expect(db.appointment.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      data: { status: "scheduled", attendance: "unknown", attendanceSource: null, attendanceAt: null },
+      data: { status: "scheduled", attendance: "unknown", attendanceSource: null, attendanceAt: null, noShowReason: null, noShowNote: null },
     }));
   });
 

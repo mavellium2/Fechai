@@ -876,6 +876,23 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     return { tenantId, waiting, message, scan, at };
   }
 
+  it("CRM-12: pergunta sem resposta mantém a espera e avisa uma vez em vez de devolver", async () => {
+    const { tenantId, waiting, scan } = await autoReturnAccount();
+    const lead = await waiting("5511940013999");
+    await prisma.handoffNotice.updateMany({ where: { tenantId, id: lead.noticeId }, data: { trigger: "unanswered" } });
+    await prisma.handoffSlaSettings.create({ data: { tenantId, autoReturnHours: 4 } });
+    expect(await scan(239)).toEqual({ returned: 0 });
+    expect(fakeGroup.sends).toHaveLength(0);
+    expect(await scan(240)).toEqual({ returned: 0 });
+    expect(await scan(300)).toEqual({ returned: 0 });
+    expect(fakeGroup.sends).toEqual([expect.objectContaining({
+      quoted: `aviso-${lead.conversationId}`, text: expect.stringContaining("a pergunta"),
+    })]);
+    expect(await prisma.conversation.findFirst({ where: { tenantId, id: lead.conversationId } }))
+      .toMatchObject({ agentPaused: true, needsHuman: true });
+    expect(await stageOf(lead.leadId)).toBe("waiting_human");
+  });
+
   it("CRM-12: desligado por padrão; ligado, sem resposta humana em N h o lead volta para a IA uma vez, com o aviso no grupo", async () => {
     const { tenantId, waiting, scan } = await autoReturnAccount();
     const lead = await waiting("5511940013001");

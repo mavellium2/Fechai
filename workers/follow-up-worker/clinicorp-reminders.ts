@@ -17,7 +17,8 @@ export { clinicorpWhatsappPhone, sendClinicorpConfirmation } from "./clinicorp-c
  * Confirmações das consultas diretas do Clinicorp. Mesmo calendário de regras
  * da agenda local; consultas espelhadas usam a fila local e a mesma chave.
  * QR sem histórico só com opt-in da conta e categoria explicitamente autorizada.
- * Canal conhecido do paciente nunca muda. Claim precede POST; resultado incerto
+ * Canal conhecido do paciente nunca muda; conversa do QR sem resposta dele ainda
+ * não firmou canal e recebe o template da Meta. Claim precede POST; resultado incerto
  * aguarda conferência e não autoriza uma segunda tentativa automática.
  */
 

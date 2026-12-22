@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireOwner } from "@/lib/session";
+import { requireOwner, requirePagePermission } from "@/lib/session";
+import { profilePrompt } from "@/modules/signup/profile-prompt";
+import { ProfileQuestions } from "./ProfileQuestions";
 import { hasPermission, sessionCan, sessionTeamRole, type Grantee, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { signOut } from "@/auth";
@@ -10,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { PanelShell } from "@/components/shell/PanelShell";
 import { UsageBeacon } from "@/components/shell/UsageBeacon";
 import type { NavItem } from "@/components/shell/ShellNav";
+import { contactsLabel } from "@/modules/contacts/labels";
+import { VocabularyProvider } from "@/components/vocabulary";
 
 /**
  * Telas do produto (agente de WhatsApp) — só para quem marcou "usar no meu
@@ -49,14 +53,14 @@ const NAV_CONFIG: NavItem = { href: "/configuracoes", label: "Configurações", 
  */
 function navFor(
   roles: { usesProduct: boolean; isAffiliate: boolean },
-  features: { metaEnabled: boolean; crmEnabled: boolean },
+  features: { contactsLabel: string; metaEnabled: boolean; crmEnabled: boolean },
   user: Grantee,
 ): NavItem[] {
   const can = (permission: Permission) => sessionCan(user, permission);
   const items: NavItem[] = [];
   if (roles.usesProduct) {
     for (const { permission, ...item } of NAV_PRODUTO) {
-      if (!permission || can(permission)) items.push(item);
+      if (!permission || can(permission)) items.push(item.href === "/contatos" ? { ...item, label: features.contactsLabel } : item);
     }
   }
   if (roles.usesProduct && features.crmEnabled && can("crm:ver")) items.push(NAV_CRM);
@@ -87,7 +91,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const tenantId = session.user.tenantId;
   const tenant = await prisma.tenant.findUnique({
     where: { id: tenantId },
-    select: { status: true, name: true, planKey: true, onboardingCompleted: true, metaWhatsappEnabled: true, crmEnabled: true },
+    select: { status: true, name: true, planKey: true, onboardingCompleted: true, metaWhatsappEnabled: true, crmEnabled: true, businessSegment: true, profile: { select: { niche: true } } },
   });
 
   // Conta suspensa: bloqueia o app e orienta a contatar o suporte.
@@ -135,33 +139,42 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Uso do mês para o indicador da navegação (mensagens X/Y, link para
   // /configuracoes). Sem sentido para quem só afilia: a cota é de respostas da
   // IA, que essa conta não gasta.
-  const usage = affiliateOnly ? null : await getUsageSummary(tenantId);
+  const [usage, survey] = await Promise.all([
+    affiliateOnly ? null : getUsageSummary(tenantId),
+    !affiliateOnly && sessionCan(session.user, "perfil:responder")
+      ? requirePagePermission("perfil:responder").then(({ member }) => profilePrompt(member)) : null,
+  ]);
 
+  const niche = tenant?.profile?.niche ?? tenant?.businessSegment;
   const navItems = navFor(roles, {
+    contactsLabel: contactsLabel(niche),
     metaEnabled: tenant?.metaWhatsappEnabled ?? false,
     crmEnabled: tenant?.status === "active" && tenant.crmEnabled,
   }, session.user);
 
   return (
-    <PanelShell
-      variant="tenant"
-      navItems={navItems}
-      // A marca leva para a primeira tela que a conta de fato tem: /inicio é
-      // do produto e não existe para quem só afilia.
-      brandHref={affiliateOnly ? "/afiliado" : "/inicio"}
-      brandSubtitle={tenant?.name ?? "seu painel"}
-      // Plano é assinatura do produto; para quem só afilia o rodapé identifica
-      // o papel, que é a informação que faz sentido ali.
-      footerLabel={affiliateOnly ? "programa de afiliados" : `plano · ${tenant?.planKey ?? "FREE"}`}
-      userLabel={session.user.email ?? ""}
-      userId={session.user.id}
-      avatarUrl={me?.avatarUrl ?? null}
-      userRole={session.user.role}
-      signOutAction={signOutAction}
-      usage={usage}
-    >
-      <UsageBeacon />
-      {children}
-    </PanelShell>
+    <VocabularyProvider niche={niche}>
+      <PanelShell
+        variant="tenant"
+        navItems={navItems}
+        // A marca leva para a primeira tela que a conta de fato tem: /inicio é
+        // do produto e não existe para quem só afilia.
+        brandHref={affiliateOnly ? "/afiliado" : "/inicio"}
+        brandSubtitle={tenant?.name ?? "seu painel"}
+        // Plano é assinatura do produto; para quem só afilia o rodapé identifica
+        // o papel, que é a informação que faz sentido ali.
+        footerLabel={affiliateOnly ? "programa de afiliados" : `plano · ${tenant?.planKey ?? "FREE"}`}
+        userLabel={session.user.email ?? ""}
+        userId={session.user.id}
+        avatarUrl={me?.avatarUrl ?? null}
+        userRole={session.user.role}
+        signOutAction={signOutAction}
+        usage={usage}
+      >
+        <UsageBeacon />
+        {survey && <ProfileQuestions prompt={survey.prompt} />}
+        {children}
+      </PanelShell>
+    </VocabularyProvider>
   );
 }

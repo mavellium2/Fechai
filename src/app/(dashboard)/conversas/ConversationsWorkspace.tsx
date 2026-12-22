@@ -1,11 +1,16 @@
 "use client";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Info, Search, X } from "lucide-react";
-const Context = createContext({ toggle: () => {} });
+const Context = createContext<{ toggle: () => void }>({ toggle: () => {} });
 export function ConversationsWorkspace({ sidebar, thread, contact, selected }: { sidebar: ReactNode; thread: ReactNode; contact: ReactNode; selected: boolean }) {
   const [contactOpen, setContactOpen] = useState(false);
   const [contactClosed, setContactClosed] = useState(false);
-  const toggle = () => { setContactOpen(v => !v); setContactClosed(v => !v); };
+  const toggle = () => {
+    const overlay = window.matchMedia("(max-width: 1100px)").matches;
+    const visible = overlay ? contactOpen : !contactClosed;
+    setContactOpen(overlay && !visible);
+    setContactClosed(visible);
+  };
   return <Context value={{ toggle }}><div className={`conversations-workspace ${selected ? "conversation-selected" : ""} ${contactClosed ? "contact-closed" : ""} ${contactOpen ? "contact-open" : ""}`}><aside className="conversation-sidebar">{sidebar}</aside><section className="conversation-main" aria-label="Conversa selecionada">{thread}</section><aside className="conversation-contact" aria-label="Sobre o contato"><header><h2>Sobre o contato</h2><button className="tenant-icon-button" aria-label="Fechar informações do contato" onClick={() => { setContactOpen(false); setContactClosed(true); }}><X size={15} /></button></header><div className="conversation-contact-content">{contact}</div></aside></div></Context>;
 }
 export function ConversationToolbar() {

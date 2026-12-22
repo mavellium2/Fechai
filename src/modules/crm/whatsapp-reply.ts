@@ -5,7 +5,7 @@ import { isContactSuppressed } from "@/modules/whatsapp/contact-suppression";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { parseWhatsappInboundProof } from "@/modules/whatsapp/inbound-proof";
 import { agentRepliesOn, listWhatsappChannels, pickWhatsappChannel } from "@/modules/whatsapp/instances";
-import { realBoardLeads } from "./lead-scope";
+import { workspaceLeads } from "./lead-scope";
 
 export const crmReplyPaused = {
   unavailable: "Esta conversa está indisponível no CRM.",
@@ -18,7 +18,7 @@ export const crmReplyPaused = {
 /** Lido na ficha e repetido imediatamente pelo fluxo de envio. */
 export async function crmWhatsappReplyTarget(tenantId: string, leadId: string, conversationId: string, now = new Date()) {
   const lead = await prisma.lead.findFirst({
-    where: { ...realBoardLeads(tenantId), id: leadId, conversation: { is: { id: conversationId, tenantId, isTest: false } } },
+    where: { ...workspaceLeads(tenantId), id: leadId, conversation: { is: { id: conversationId, tenantId, isTest: false } } },
     select: { phone: true, tenant: { select: { metaWhatsappEnabled: true } }, conversation: { select: {
       id: true, isTest: true, whatsappProvider: true, whatsappInstanceId: true, followUpReason: true, whatsappInboundAt: true, whatsappInbound: true,
     } } },

@@ -11,12 +11,12 @@ function findContact({ tenantId, leadId, scope }: Scope) {
   });
 }
 
-export async function addNote(input: Scope & { text: string; author: { userId?: string; label: string } }) {
+export async function addNote(input: Scope & { patientName?: string; text: string; author: { userId?: string; label: string } }) {
   const text = input.text.trim();
   if (!text) return { ok: false as const, error: "Escreva a anotação antes de salvar." };
   if (text.length > NOTE_MAX) return { ok: false as const, error: `Anotação muito longa (máx. ${NOTE_MAX} caracteres).` };
   if (!(await findContact(input))) return { ok: false as const, error: "Contato não encontrado." };
-  await prisma.leadNote.create({ data: { tenantId: input.tenantId, leadId: input.leadId, text, authorUserId: input.author.userId ?? null, authorLabel: input.author.label } });
+  await prisma.leadNote.create({ data: { tenantId: input.tenantId, leadId: input.leadId, text, authorUserId: input.author.userId ?? null, authorLabel: input.author.label, ...(input.patientName?.trim() && { patientName: input.patientName.trim().slice(0, 120) }) } });
   return { ok: true as const };
 }
 

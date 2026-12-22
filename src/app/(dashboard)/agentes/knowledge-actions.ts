@@ -5,6 +5,13 @@ import { logProtectedFailure } from "@/lib/protected-log";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { ingestDocument, deleteDocument, getDocument, updateDocument, publishDocumentDraft } from "@/modules/knowledge-base/repository";
 import { extractTextFromFile } from "@/modules/knowledge-base/extract";
+import {
+  KNOWLEDGE_SAVE_FAILED,
+  hasReadableText,
+  knowledgeEmptyTextMessage,
+  knowledgePdfMessage,
+  knowledgeScannedMessage,
+} from "@/modules/knowledge-base/file-messages";
 import { uploadToBunny } from "@/lib/bunny";
 import { recordAudit, recordChange, recordDeletion } from "@/modules/audit/log";
 import { type Result, requireAgent, revalidateAgent } from "./agent-guard";
@@ -28,7 +35,7 @@ export async function addDocument(_prev: Result | null, formData: FormData): Pro
   if (!title) return { ok: false, error: "Dê um título ao documento" };
 
   if (file instanceof File && file.size > MAX_KB_FILE_BYTES) {
-    return { ok: false, error: "Arquivo muito grande. O tamanho máximo é 50MB." };
+    return { ok: false, error: `"${file.name}" tem ${(file.size / (1024 * 1024)).toFixed(1)} MB e o limite é 50 MB. Envie só as páginas que interessam ao atendimento, ou uma versão comprimida do PDF.` };
   }
 
   let content = pasted;
@@ -36,7 +43,23 @@ export async function addDocument(_prev: Result | null, formData: FormData): Pro
   let fileName: string | undefined;
   try {
     if (file instanceof File && file.size > 0) {
-      content = await extractTextFromFile(file);
+      const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+      try {
+        content = await extractTextFromFile(file);
+      } catch (err) {
+        logProtectedFailure("[knowledge-base] arquivo não lido");
+        return {
+          ok: false,
+          error: isPdf
+            ? knowledgePdfMessage(file.name, err)
+            : `Não consegui ler "${file.name}". Confira se é um arquivo de texto (.txt ou .md) ou cole o conteúdo no campo de texto do Cérebro.`,
+        };
+      }
+      // PDF escaneado abre sem erro, mas não tem texto: antes caía em "Cole
+      // um texto ou envie um arquivo", como se nada tivesse sido enviado.
+      if (isPdf ? !hasReadableText(content) : !content.trim()) {
+        return { ok: false, error: isPdf ? knowledgeScannedMessage(file.name) : knowledgeEmptyTextMessage(file.name) };
+      }
 
       // Guarda o arquivo original na CDN — antes ele era descartado depois de
       // extrair o texto, e o cliente não tinha como baixar de volta o que enviou.
@@ -54,13 +77,21 @@ export async function addDocument(_prev: Result | null, formData: FormData): Pro
         logProtectedFailure("[knowledge-base] falha ao guardar arquivo original na CDN");
       }
     }
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Falha ao ler arquivo" };
+  } catch {
+    // Só sobra a CDN aqui (a leitura tem o próprio tratamento): sem cópia do
+    // original o documento ainda entra na base.
+    logProtectedFailure("[knowledge-base] falha ao guardar arquivo original");
   }
 
   if (!content) return { ok: false, error: "Cole um texto ou envie um arquivo" };
 
-  const doc = await ingestDocument({ tenantId, agentId: agent.id, title, content, fileUrl, fileName });
+  let doc: Awaited<ReturnType<typeof ingestDocument>>;
+  try {
+    doc = await ingestDocument({ tenantId, agentId: agent.id, title, content, fileUrl, fileName });
+  } catch {
+    logProtectedFailure("[knowledge-base] falha ao gravar documento");
+    return { ok: false, error: KNOWLEDGE_SAVE_FAILED };
+  }
 
   await recordAudit({
     event: "knowledge.added",
@@ -75,9 +106,9 @@ export async function addDocument(_prev: Result | null, formData: FormData): Pro
   revalidateAgent(agent.id);
   const info =
     doc.status === "no_embeddings"
-      ? "Documento salvo (embeddings desativados: configure GEMINI_API_KEY)."
+      ? "Documento salvo, mas a busca por significado está desligada neste ambiente: o agente só acha o documento por palavras exatas. Avise o suporte."
       : doc.status === "failed"
-        ? "Documento salvo, mas houve falha ao gerar embeddings."
+        ? "Documento salvo, mas a busca por significado falhou agora: o agente pode não encontrar este conteúdo. Remova e envie de novo em alguns minutos."
         : "Documento adicionado à base.";
   return { ok: true, info };
 }
@@ -171,9 +202,9 @@ export async function updateDocumentAction(_prev: Result | null, formData: FormD
   revalidateAgent(agent.id);
   const info =
     doc.status === "no_embeddings"
-      ? "Documento atualizado (embeddings desativados: configure GEMINI_API_KEY)."
+      ? "Documento atualizado, mas a busca por significado está desligada neste ambiente: o agente só acha o documento por palavras exatas. Avise o suporte."
       : doc.status === "failed"
-        ? "Documento atualizado, mas houve falha ao gerar embeddings."
+        ? "Documento atualizado, mas a busca por significado falhou agora: o agente pode não encontrar este conteúdo. Salve de novo em alguns minutos."
         : "Documento atualizado.";
   return { ok: true, info };
 }

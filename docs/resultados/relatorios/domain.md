@@ -9,9 +9,19 @@
 - `leadReconciliation` fecha tanto os leads criados na janela (atendidos, sem resposta da equipe, sem resposta do contato e sem mensagens) quanto os contatos atendidos (novos e antigos).
 - Agendamentos gerais usam `Appointment.createdAt`, com exclusão de cancelados e testes. O recorte de avaliações pelo agente aplica as premissas do mês. `attendanceOf` preserva a distinção entre compareceu, faltou e presença desconhecida.
 
+### Recuperação de faltas
+
+O Operacional agrupa as faltas pela data original e unidade. Acompanha até hoje os envios aceitos sem falha registrada, respostas reais em até sete dias antes do próximo envio de recuperação e novos horários vinculados por `recoveredFromId`. Uma falta conta uma vez, mesmo com novas tentativas. A taxa é a parcela das faltas com presença registrada na nova consulta. Cancelamentos não entram.
+
 ## Financeiro
 
 - `TenantLeadValue` e `TenantAttendanceCost` guardam premissas com vigência. A primeira estima valor por lead. A segunda usa minutos por contato e custo por hora para estimar economia da triagem.
 - `FinancialSummary` estima retorno e custo por lead. O valor investido usa, em cada mês, o valor combinado em vigor (`TenantPrice`) e, antes dele, `Tenant.priceCentsOverride` ou o preço do plano. Ausência de uma premissa deixa a métrica derivada indisponível.
+
+### Mensagens de aniversário
+
+Com o CRM ativo e ao menos um agente ativo, habilitado e com a automação ligada, o Financeiro mostra o funil de felicitações. Cada envio conta uma vez. A primeira resposta na conversa e o primeiro agendamento válido criado depois dela precisam ocorrer em até sete dias do envio, antes da próxima felicitação e dentro do período. A presença depende do horário da consulta no período e do comparecimento registrado.
+
+O retorno estimado multiplica esses agendamentos pelo valor por lead do Financeiro. Ele já integra o total do período. Sem valor definido, a clínica vê as quantidades. Os números indicam associação temporal e não comprovam receita recebida.
 
 [Contratos do módulo](../../../src/modules/reports/README.md)

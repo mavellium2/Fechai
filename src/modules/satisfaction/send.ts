@@ -5,6 +5,7 @@ import { agentRepliesOn, channelProvider, findWhatsappChannel } from "@/modules/
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import { RATING_ROWS, numberedPrompt, type SurveySettings } from "./settings";
 import { logProtectedFailure } from "@/lib/protected-log";
+import { QrSendBlocked } from "@/modules/whatsapp/qr-limit";
 
 /**
  * Envia a primeira mensagem da pesquisa (a pergunta da nota). Segue a regra de
@@ -101,7 +102,12 @@ export async function sendSurvey(input: {
     } else {
       keyId = await provider.sendMessage(instance.externalId, conv.lead.phone, numberedPrompt(settings.texts.rating));
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof QrSendBlocked) {
+      // Nenhum POST foi iniciado. Libera apenas a reserva desta tentativa.
+      await prisma.satisfactionSurvey.deleteMany({ where: { tenantId, id: survey.id, status: "sending" } });
+      return { status: "waiting", reason: error.message };
+    }
     logProtectedFailure("[satisfaction] envio sem confirmação");
     await prisma.satisfactionSurvey
       .update({ where: { tenantId, id: survey.id }, data: { status: "unknown" } })

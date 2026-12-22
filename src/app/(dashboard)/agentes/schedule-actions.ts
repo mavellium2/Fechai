@@ -9,8 +9,10 @@ import { getBroadcastConnection } from "@/modules/broadcasts/connection";
 import { listClinicorpCategories, listClinicorpProfessionals } from "@/modules/scheduling/clinicorp";
 import { MAX_DURATIONS, normalizeDurationLabel, parseScheduleConfig } from "@/modules/scheduling/config";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
-import { saveScheduleConfig } from "@/modules/scheduling/repository";
-import type { BroadcastTemplate } from "@/modules/whatsapp/template";
+import { getScheduleConfig, saveScheduleConfig } from "@/modules/scheduling/repository";
+import { changeRecess, recessBook, RECESSES_KEY, type RecessChange } from "@/modules/agent-engine/recesses";
+import { dayKeyInZone } from "@/lib/time";
+import { sameBroadcastTemplate, type BroadcastTemplate } from "@/modules/whatsapp/template";
 import { type Result, requireAgent, revalidateAgent } from "./agent-guard";
 import { hasReminderAudience, parseScheduleForm, readReminderAudience, readScheduleLists } from "./schedule-form";
 import { readClinicorpReminderRule, readMetaReminderTemplate, readQrSettings } from "./schedule-reminder-checks";
@@ -111,7 +113,7 @@ export async function loadReminderTemplatesAction(): Promise<
  * Categorias de agendamento do Clinicorp, para preencher os NOMES das variações
  * de duração sem digitar um por um.
  *
- * Só os nomes: `/appointment/list_categories` devolve `id`, `Description` e
+ * Só os nomes: `/appointment/list_categories` devolve `id`, `Description` (ou `Category`) e
  * `Color` — **o Clinicorp não informa a duração de cada categoria** (o único
  * tempo que a API expõe é o `SlotTime` da clínica inteira, em
  * `/group/list_subscribers_clinics`). Por isso o minuto volta vazio e quem
@@ -167,4 +169,40 @@ async function loadClinicorpAppointmentTypeNames(): Promise<
   }
   if (!names.length) return { ok: false, error: "Nenhuma categoria de agendamento cadastrada no Clinicorp." };
   return { ok: true, names };
+}
+
+export async function saveAgentRecess(
+  agentId: string, revision: string | null, id: string | null, change: RecessChange,
+): Promise<Result> {
+  const { tenantId, agent } = await requireAgent(agentId);
+  if (!agent || agent.archived) return { ok: false, error: "Agente não encontrado." };
+  const scope = { tenantId, agentId: agent.id, key: RECESSES_KEY };
+  const [row, schedule] = await Promise.all([
+    prisma.tenantAction.findFirst({ where: scope, select: { config: true } }),
+    getScheduleConfig(agent.id, tenantId),
+  ]);
+  const book = row ? recessBook.parse(row.config) : null;
+  const stale = { ok: false, error: "Os recessos mudaram. Atualize a página antes de salvar." };
+  if ((book?.revision ?? null) !== revision) return stale;
+  const result = changeRecess(book?.items ?? [], id, change, dayKeyInZone(new Date(), schedule.timezone));
+  if ("error" in result) return { ok: false, error: result.error };
+  if (change.action === "save" && change.fields.template) {
+    const selected = result.items.find(item => id ? item.id === id : !book?.items.some(old => old.id === item.id))?.template;
+    const catalog = await loadReminderTemplatesAction();
+    if (!catalog.ok) return catalog;
+    if (!selected || !catalog.templates.some(t => !t.mediaFormat && !t.buttons?.length && sameBroadcastTemplate(t, selected))) {
+      return { ok: false, error: "O modelo mudou ou perdeu a aprovação. Recarregue os modelos da Meta." };
+    }
+  }
+  const config = { revision: crypto.randomUUID(), items: result.items };
+  // A revisão também entra no UPDATE para não perder uma criação simultânea.
+  const saved = book
+    ? await prisma.tenantAction.updateMany({
+        where: { ...scope, config: { path: ["revision"], equals: book.revision } },
+        data: { config, enabled: false },
+      })
+    : await prisma.tenantAction.createMany({ data: [{ ...scope, enabled: false, config }], skipDuplicates: true });
+  if (!saved.count) return stale;
+  revalidatePath(`/agentes/${agent.id}`);
+  return { ok: true, info: change.action === "cancel" ? "Recesso cancelado." : "Recesso salvo." };
 }

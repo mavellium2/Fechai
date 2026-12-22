@@ -7,6 +7,8 @@ import type {
 } from "./provider";
 import { reportedAudioSeconds } from "@/modules/voice/received-audio";
 import { extractEvolutionAdOrigin } from "./ad-origin";
+import { pairedPhone, qrCause, type QrCause } from "./qr-disconnect";
+import { reserveQrSend } from "./qr-limit";
 
 function isPhoneJid(value: unknown): value is string {
   return typeof value === "string" &&
@@ -16,11 +18,6 @@ function isPhoneJid(value: unknown): value is string {
 /** Identificador @lid: número opaco do WhatsApp, nunca um telefone. */
 function isLidJid(value: unknown): value is string {
   return typeof value === "string" && /^\d{5,20}@lid$/.test(value);
-}
-
-function pairedPhone(value: unknown) {
-  if (typeof value !== "string") return null;
-  return /^([1-9]\d{7,14})(?::\d+)?@(s\.whatsapp\.net|c\.us)$/.exec(value)?.[1] ?? null;
 }
 
 type EvolutionMessageContent = {
@@ -192,7 +189,7 @@ export class EvolutionProvider implements WhatsAppProvider {
 
   async getConnectionState(
     externalId: string,
-  ): Promise<{ status: WhatsAppStatus; exists: boolean; reachable: boolean }> {
+  ): Promise<{ status: WhatsAppStatus; exists: boolean; reachable: boolean; cause?: QrCause }> {
     // GET /instance/connectionState — só LÊ o estado. O `/instance/connect` do
     // `getQrCode` geraria um QR a cada chamada (ver a doc de
     // `getConnectionState` na interface).
@@ -207,8 +204,10 @@ export class EvolutionProvider implements WhatsAppProvider {
       if (!res.ok) return { status: "disconnected", exists: true, reachable: false };
       const data = (await res.json()) as { instance?: { state?: string }; state?: string };
       const state = data?.instance?.state ?? data?.state;
+      if (!state) return { status: "disconnected", exists: true, reachable: false };
       return {
         status: state === "open" ? "connected" : state === "connecting" ? "pending_qr" : "disconnected",
+        ...(state !== "open" && { cause: qrCause({ ...data, ...data.instance }) }),
         exists: true,
         reachable: true,
       };
@@ -221,6 +220,11 @@ export class EvolutionProvider implements WhatsAppProvider {
   }
 
   async getConnectedPhone(externalId: string): Promise<string | null> {
+    const details = await this.getQrDetails(externalId);
+    return details?.connected ? details.phone : null;
+  }
+
+  async getQrDetails(externalId: string) {
     if (!externalId || !this.isConfigured()) return null;
     try {
       const response = await this.fetchWithTimeout(
@@ -232,15 +236,32 @@ export class EvolutionProvider implements WhatsAppProvider {
       const rows: unknown = await response.json();
       if (!Array.isArray(rows)) return null;
       const row = rows.find((item) => item?.name === externalId || item?.instance?.instanceName === externalId);
-      if (row?.name === externalId) return row.connectionStatus === "open" ? pairedPhone(row.ownerJid) : null;
-      const instance = row?.instance;
-      return instance?.status === "open" ? pairedPhone(instance.owner) : null;
+      const instance = row?.name === externalId ? row : row?.instance;
+      if (!instance) return null;
+      const state = instance.connectionStatus ?? instance.status;
+      return {
+        connected: state === "open",
+        phone: pairedPhone(instance.ownerJid ?? instance.owner),
+        cause: state === "close" || state === "closed" ? qrCause(instance) : undefined,
+        disconnectedAt: instance.disconnectionAt ? new Date(instance.disconnectionAt) : undefined,
+      };
     } catch {
       return null;
     }
   }
 
-  async sendMessage(externalId: string, toPhone: string, text: string): Promise<string | null> {
+  readonly reply = {
+    sendMessage: this.sendText.bind(this),
+    sendAudio: this.sendVoice.bind(this),
+    sendMediaUrl: this.sendMedia.bind(this),
+  };
+
+  async sendMessage(externalId: string, toPhone: string, text: string) {
+    await reserveQrSend(await this.getConnectedPhone(externalId));
+    return this.sendText(externalId, toPhone, text);
+  }
+
+  private async sendText(externalId: string, toPhone: string, text: string): Promise<string | null> {
     const res = await this.fetchWithTimeout(`${this.baseUrl}/message/sendText/${externalId}`, {
       method: "POST",
       headers: this.headers(),
@@ -253,7 +274,12 @@ export class EvolutionProvider implements WhatsAppProvider {
     return data.key?.id ?? null;
   }
 
-  async sendAudio(
+  async sendAudio(...args: Parameters<WhatsAppProvider["sendAudio"]>) {
+    await reserveQrSend(await this.getConnectedPhone(args[0]));
+    return this.sendVoice(...args);
+  }
+
+  private async sendVoice(
     externalId: string,
     toPhone: string,
     audio: { base64: string; mime: string },
@@ -282,6 +308,7 @@ export class EvolutionProvider implements WhatsAppProvider {
   ): Promise<string | null> {
     // O destino é exclusivamente um JID de grupo; nunca o telefone do lead.
     if (!/^\d[\d-]*@g\.us$/.test(groupId)) throw new Error("ID de grupo inválido.");
+    await reserveQrSend(await this.getConnectedPhone(externalId));
     const res = await this.fetchWithTimeout(
       `${this.baseUrl}/message/sendText/${externalId}`,
       {
@@ -307,6 +334,7 @@ export class EvolutionProvider implements WhatsAppProvider {
   ): Promise<string | null> {
     // Destino: JID de grupo ou telefone, nunca outra coisa (mesma trava do texto).
     if (!/^\d[\d-]*@g\.us$/.test(to) && !/^\d{10,15}$/.test(to)) throw new Error("Destino do documento inválido.");
+    await reserveQrSend(await this.getConnectedPhone(externalId));
     // `sendMedia` com `mediatype: "document"` chega como arquivo anexado, com o
     // nome e a legenda; o base64 vai sem o prefixo `data:`.
     const res = await this.fetchWithTimeout(
@@ -332,7 +360,12 @@ export class EvolutionProvider implements WhatsAppProvider {
     return data.key?.id ?? null;
   }
 
-  async sendMediaUrl(
+  async sendMediaUrl(...args: Parameters<NonNullable<WhatsAppProvider["sendMediaUrl"]>>) {
+    await reserveQrSend(await this.getConnectedPhone(args[0]));
+    return this.sendMedia(...args);
+  }
+
+  private async sendMedia(
     externalId: string,
     toPhone: string,
     media: { url: string; kind: "image" | "video" | "pdf" | "audio"; fileName: string; mime: string },

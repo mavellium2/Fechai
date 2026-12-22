@@ -16,6 +16,7 @@ import {
   startTeamWhatsappAction,
   type TeamWhatsappResult,
 } from "./actions";
+import { useVocabulary } from "@/components/vocabulary";
 
 type Props = {
   /** Número confirmado (só dígitos), ou null. */
@@ -71,6 +72,7 @@ function useConfirmationWatch(active: boolean, until: string | null, verifiedAt:
 }
 
 export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresAt, codeValid, qrConnected }: Props) {
+  const v = useVocabulary();
   const [state, formAction, pending] = useActionState(startTeamWhatsappAction, null as TeamWhatsappResult | null);
   useActionToast(state, pending, { entity: "código", action: "create" });
   const cancel = useSaveFeedback({ entity: "pedido", action: "delete" });
@@ -95,7 +97,7 @@ export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresA
         <p className="flex items-start gap-2 text-xs leading-relaxed text-white/60">
           <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0 text-warn" />
           <span>
-            A confirmação depende do WhatsApp da clínica conectado por QR code, que está desconectado.{" "}
+            A confirmação depende do WhatsApp da {v.business} conectado por QR code, que está desconectado.{" "}
             <Link href="/integracoes" className="font-medium text-white underline underline-offset-2">Conectar em Integrações</Link>
           </span>
         </p>
@@ -125,7 +127,7 @@ export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresA
           ) : fresh?.linkCode ? (
             <>
               <p className="text-sm text-white/70">
-                Do WhatsApp {phoneLabel(pendingPhone)}, mande esta mensagem para o número da clínica, no privado ou no grupo de transbordo:
+                Do WhatsApp {phoneLabel(pendingPhone)}, mande esta mensagem para o número da {v.business}, no privado ou no grupo de transbordo:
               </p>
               <p className="font-mono text-xl tracking-[0.2em] text-white [overflow-wrap:anywhere]">#vincular {fresh.linkCode}</p>
               {fresh.expiresAt && (

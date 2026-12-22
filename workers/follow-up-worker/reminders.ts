@@ -2,7 +2,7 @@ import { blockReminder, claimReminder, finishReminder, markReminderManual, remin
 import { recordMessageContext } from "../../src/modules/report-events/message-purpose";
 import { prisma } from "../../src/lib/prisma";
 import { DEFAULT_REMINDER_MINUTES, isReminderTypeAllowed, renderReminder, type ReminderRule, type ScheduleConfig } from "../../src/modules/scheduling/config";
-import { MISSING_IN_CLINICORP_REASON, reminderVerdict } from "../../src/modules/scheduling/clinicorp-reconcile";
+import { MISSING_IN_CLINICORP_REASON, reminderSkipReason, reminderVerdict } from "../../src/modules/scheduling/clinicorp-reconcile";
 import { activePause } from "../../src/modules/campaigns/reminder-pause";
 import { parseConversationVariables } from "../../src/modules/crm/variables";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
@@ -122,6 +122,9 @@ async function dispatchReminder(draft: Omit<PreparedReminder, "phone">, closing:
     const verdict = reminderVerdict(scan.reconciled.get(appt.tenantId), appt.id);
     if (verdict === "missing") await blockReminder(dispatchKey, MISSING_IN_CLINICORP_REASON);
     if (verdict !== "send") return "not_sent";
+    // Remarcou, desmarcou ou faltou no Clinicorp: não confirma.
+    const skip = reminderSkipReason(scan.reconciled.get(appt.tenantId), appt.id);
+    if (skip) { await blockReminder(dispatchKey, skip); return "not_sent"; }
   }
   const handled = await reminderAlreadyHandled(dispatchKey);
   if (handled) { await markSent(appt, closing, handled.acceptedAt); return "not_sent"; }
@@ -169,7 +172,7 @@ async function sendClaimed(prepared: PreparedReminder, claim: ReminderClaim, tex
   // Uma falha temporária de conexão não pode consumir o lembrete. Enquanto
   // a consulta ainda não começou, a próxima varredura tenta novamente.
   if (delivery.kind === "not_sent") {
-    await finishReminder(claim, "blocked", { reason: delivery.reason });
+    await finishReminder(claim, "blocked", { provider: delivery.provider, reason: delivery.reason });
     return "not_sent";
   }
   const { provider } = delivery;
