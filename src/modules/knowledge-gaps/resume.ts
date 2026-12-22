@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { appendMessage } from "@/modules/agent-engine/conversation";
 import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
@@ -88,11 +89,12 @@ export async function resumeGapContacts(
     const c = occ.conversation;
     // Cada contato volta pelo número em que perguntou. `null` = esse número
     // está fora do ar e o outro não o substitui (primeiro contato).
-    const instance = pickWhatsappChannel(usable, c.whatsappProvider, c.whatsappInstanceId);
+    const instance = isInstagramPhone(c.lead.phone) ? null : pickWhatsappChannel(usable, c.whatsappProvider, c.whatsappInstanceId);
     const isMeta = instance ? channelProvider(instance) === "meta" : c.whatsappProvider === "meta";
     const windowMs = (isMeta ? RESUME_WINDOW_HOURS.meta : RESUME_WINDOW_HOURS.evolution) * 3_600_000;
     let skip: string | null = null;
     if (c.isTest || c.lead.isTest) skip = "Conversa de teste.";
+    else if (isInstagramPhone(c.lead.phone)) skip = "Contato do Instagram: a retomada só vale para o WhatsApp.";
     else if (c.followUpReason === "stop") skip = "O contato pediu para não receber mensagens.";
     else if (!c.lastInboundAt || now.getTime() - c.lastInboundAt.getTime() > windowMs) {
       skip = isMeta

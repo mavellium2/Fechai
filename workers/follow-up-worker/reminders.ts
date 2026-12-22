@@ -1,6 +1,7 @@
 import { blockReminder, claimReminder, finishReminder, reminderAlreadyHandled, reminderSource, markReminderManual } from "../../src/modules/scheduling/reminder-dispatch";
 import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
 import { Prisma } from "@prisma/client";
+import { NOT_INSTAGRAM_PHONE } from "../../src/lib/contact-channel";
 import { prisma } from "../../src/lib/prisma";
 import { QrSendBlocked } from "../../src/modules/whatsapp/qr-limit";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
@@ -269,7 +270,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
       startsAt: { gte: now },
       // Conversa de teste não recebe lembrete: o sandbox usa telefone
       // sintético, mesma regra do follow-up e do grupo de handoff.
-      lead: { isTest: false },
+      lead: { isTest: false, phone: NOT_INSTAGRAM_PHONE },
       ...(target ? {} : { OR: [
         { startsAt: { lte: new Date(now.getTime() + maxLeadMinutes * 60_000) } },
         // Consulta com lembretes próprios: a antecedência dela pode ser maior
@@ -430,7 +431,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
     const currentConfig = (await loadAccountScheduleConfigs(appt.tenantId)).get(appt.tenantId);
     const currentAppointment = await prisma.appointment.findFirst({
       where: { id: appt.id, tenantId: appt.tenantId, status: "scheduled", startsAt: appt.startsAt,
-        lead: { isTest: false }, AND: [syncedOrLocal, ...targetFilters] },
+        lead: { isTest: false, phone: NOT_INSTAGRAM_PHONE }, AND: [syncedOrLocal, ...targetFilters] },
       include: { lead: true },
     });
     if (!currentConfig || JSON.stringify(currentConfig) !== JSON.stringify(cfg) || !currentAppointment ||

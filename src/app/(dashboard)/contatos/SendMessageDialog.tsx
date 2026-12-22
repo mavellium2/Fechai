@@ -9,11 +9,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormFeedback } from "@/components/ui/alert";
 import { Modal } from "@/components/ui/modal";
 import { phoneLabel } from "@/lib/format";
+import { isInstagramPhone, withinInstagramWindow } from "@/modules/instagram/identity";
 import { sendMessageToContact } from "./actions";
 
 const MESSAGE_LIMIT = 4096;
 
-export type ContactRef = { id: string; name: string; phone: string; isSandbox: boolean };
+export type ContactRef = {
+  id: string; name: string; phone: string; isSandbox: boolean;
+  /** Última mensagem do contato (ISO). Só importa no Instagram, que tem janela de 24 h. */
+  lastInboundAt?: string | null;
+};
 
 /**
  * Envio manual de mensagem para o WhatsApp de um contato. Reusa a mesma server
@@ -40,7 +45,7 @@ export function SendMessageDialog({
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; error?: string; info?: string } | null>(null);
 
-  const name = contact.name || contact.phone;
+  const name = contact.name || phoneLabel(contact.phone);
 
   function open() {
     setResult(null);
@@ -62,6 +67,8 @@ export function SendMessageDialog({
     });
   }
 
+  const instagram = isInstagramPhone(contact.phone);
+  const windowOpen = !instagram || withinInstagramWindow(contact.lastInboundAt ? new Date(contact.lastInboundAt) : null);
   const disabled = !canSend || contact.isSandbox || pending;
   const disabledTitle = contact.isSandbox
     ? "Contato de teste — envie para um WhatsApp real"
@@ -86,7 +93,7 @@ export function SendMessageDialog({
       </Button>
 
       {/* O formulário fica montado: fechar sem enviar não perde o rascunho. */}
-      <Modal open={visible} onClose={() => setVisible(false)} title={`Mensagem para ${name}`} description={phoneLabel(contact.phone)}>
+      <Modal open={visible} onClose={() => setVisible(false)} title={`Mensagem para ${name}`} description={phoneLabel(contact.phone, contact.name)}>
         <form onSubmit={send} className="space-y-4">
           <Field label="Mensagem" htmlFor={textId}>
             <Textarea
@@ -95,11 +102,20 @@ export function SendMessageDialog({
               name="text"
               autoFocus
               maxLength={MESSAGE_LIMIT}
-              placeholder="Escreva a mensagem que será enviada para o WhatsApp do contato..."
+              placeholder={instagram ? "Escreva a mensagem que será enviada no Direct do Instagram..." : "Escreva a mensagem que será enviada para o WhatsApp do contato..."}
               onChange={(e) => setLength(e.target.value.length)}
             />
           </Field>
           <p className="text-right font-mono text-micro text-white/40">{length}/{MESSAGE_LIMIT}</p>
+
+          {instagram && !windowOpen && (
+            <p role="status" className="rounded-control bg-warn/10 px-3 py-2 text-sm text-white/80">
+              Passaram mais de 24 horas desde a última mensagem deste contato. O Instagram só permite responder dentro desse prazo: espere ele escrever de novo.
+            </p>
+          )}
+          {instagram && windowOpen && (
+            <p className="text-xs text-white/55">O Instagram permite responder até 24 horas depois da última mensagem do contato.</p>
+          )}
 
           <FormFeedback error={result?.error} info={result?.ok ? result.info : undefined} />
 
@@ -113,7 +129,7 @@ export function SendMessageDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" variant="soft" size="sm" loading={pending} loadingLabel="Enviando mensagem">
+            <Button type="submit" variant="soft" size="sm" loading={pending} loadingLabel="Enviando mensagem" disabled={!windowOpen}>
               Enviar
             </Button>
           </div>

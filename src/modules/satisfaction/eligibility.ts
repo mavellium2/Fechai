@@ -28,6 +28,8 @@ export type SurveyCandidate = {
   leadIsTest: boolean;
   /** Por onde o contato fala. Null = site/widget ou conversa antiga: fora. */
   whatsappProvider: string | null;
+  /** Contato do Instagram (`ig:`): fora da pesquisa por enquanto. */
+  viaInstagram?: boolean;
   agentEnabled: boolean;
   needsHuman: boolean;
   agentPaused: boolean;
@@ -123,7 +125,7 @@ export function evaluateSurvey(
 ): SurveyVerdict {
   if (!settings.enabled) return skip("disabled");
   if (c.isTest || c.leadIsTest) return skip("test");
-  if (!c.whatsappProvider) return skip("no_channel");
+  if (!c.whatsappProvider || c.viaInstagram) return skip("no_channel");
   if (!c.agentEnabled) return skip("agent_off");
   if (c.needsHuman || c.agentPaused) return skip("needs_human");
   if (c.handoffInEpisode) return skip("handoff");

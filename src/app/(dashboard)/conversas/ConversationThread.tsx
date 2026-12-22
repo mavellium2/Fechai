@@ -20,7 +20,7 @@ export function ConversationThread({ conversation: c, messages, survey = null, b
   /** SEG-05: responder, assumir, transferir e pausar. Sem isso, a conversa é só leitura. */ canAttend?: boolean;
   /** SEG-05: apagar a conversa de teste é configuração do agente. */ canConfigure?: boolean;
 }) {
-  const name = c.lead.name?.trim() || phoneLabel(c.lead.phone);
+  const name = c.lead.name?.trim() || phoneLabel(c.lead.phone, c.lead.name);
   const agent = c.agent?.name || "Agente";
   const surveyAfter = survey ? messages.filter(m => m.createdAt <= survey.sentAt).length - 1 : -2;
   // SEG-08: cada mensagem da equipe diz quem escreveu e por onde.

@@ -202,7 +202,8 @@ export async function stampLegacyConversations(tenantId: string): Promise<void> 
         tenantId,
         isTest: false,
         whatsappProvider: null,
-        lead: { phone: { not: { startsWith: "web:" } } },
+        // `web:` (widget) e `ig:` (Instagram) não falam por WhatsApp.
+        lead: { NOT: [{ phone: { startsWith: "web:" } }, { phone: { startsWith: "ig:" } }] },
       },
       data: { whatsappProvider: rows[0].provider },
     });

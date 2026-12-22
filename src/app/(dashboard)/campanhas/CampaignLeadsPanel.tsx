@@ -43,6 +43,7 @@ const LINK =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris";
 
 function phoneLabel(phone: string): string {
+  if (phone.startsWith("ig:")) return "Instagram";
   const d = phone.replace(/\D/g, "");
   if (d.length === 13 && d.startsWith("55")) return `(${d.slice(2, 4)}) ${d.slice(4, 9)}-${d.slice(9)}`;
   if (d.length === 12 && d.startsWith("55")) return `(${d.slice(2, 4)}) ${d.slice(4, 8)}-${d.slice(8)}`;

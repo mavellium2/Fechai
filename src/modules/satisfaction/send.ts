@@ -4,6 +4,7 @@ import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { agentRepliesOn, channelProvider, findWhatsappChannel } from "@/modules/whatsapp/instances";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import { RATING_ROWS, numberedPrompt, type SurveySettings } from "./settings";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { QrSendBlocked } from "@/modules/whatsapp/qr-limit";
 
 /**
@@ -54,6 +55,9 @@ export async function sendSurvey(input: {
     },
   });
   if (!conv) return { status: "skipped", reason: "Conversa não encontrada." };
+
+  // Instagram fica fora da pesquisa por enquanto: `ig:` não é número de WhatsApp.
+  if (isInstagramPhone(conv.lead.phone)) return { status: "skipped", reason: "Contato do Instagram não recebe a pesquisa." };
 
   // Reconfere o que pode ter mudado entre a varredura e o envio. Pedido para
   // parar e número bloqueado valem também para o envio de teste: a clínica não

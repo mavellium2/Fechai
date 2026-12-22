@@ -1,5 +1,6 @@
 import { isInstagramPhone } from "@/modules/instagram/identity";
 import { prisma } from "@/lib/prisma";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { redis } from "@/lib/redis";
 import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";

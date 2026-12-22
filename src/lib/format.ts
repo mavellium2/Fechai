@@ -6,6 +6,9 @@
  * não responde: isso é recente?
  */
 
+import { INSTAGRAM_PHONE_PREFIX } from "@/modules/instagram/identity";
+import { instagramHandleLabel } from "@/lib/contact-channel";
+
 // O painel é brasileiro e o servidor pode rodar em UTC (produção). Sem fixar o
 // fuso, "14:32" na tela era 11:32 quando o servidor estava em UTC — mesma
 // regra da saudação de /inicio, que fixa Brasília para o "boa tarde" não virar
@@ -125,13 +128,15 @@ export function samePanelDay(a: Date, b: Date) {
  * `api/sandbox/route.ts`), e a simulação do MCP usa "mcp:<agentId>:<id>" (ver
  * `agent-mcp/simulate.ts`). Nenhum dá para ligar nem abrir no WhatsApp, e a
  * interface e o prompt precisam saber antes de oferecer a ação ou de expor a string.
+ * O Instagram (`ig:<IGSID>`) também entra: o Direct não tem telefone.
  */
 export function isSyntheticPhone(phone: string) {
-  return phone === "sandbox" || phone.startsWith("sandbox:") || phone.startsWith("mcp:");
+  return phone === "sandbox" || phone.startsWith("sandbox:") || phone.startsWith("mcp:") || phone.startsWith(INSTAGRAM_PHONE_PREFIX);
 }
 
 /** Telefone formatado para leitura: "(11) 98765-4321" quando reconhecível. */
-export function phoneLabel(phone: string) {
+export function phoneLabel(phone: string, name?: string | null) {
+  if (phone.startsWith(INSTAGRAM_PHONE_PREFIX)) return instagramHandleLabel(name);
   if (isSyntheticPhone(phone)) return "teste no sandbox";
   const digits = phone.replace(/\D/g, "");
   const local = digits.startsWith("55") ? digits.slice(2) : digits;
@@ -142,6 +147,7 @@ export function phoneLabel(phone: string) {
 
 /** Link de conversa direta no WhatsApp, ou `null` quando não há número real. */
 export function waLink(phone: string) {
+  if (phone.startsWith(INSTAGRAM_PHONE_PREFIX)) return null;
   if (isSyntheticPhone(phone)) return null;
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 10) return null;
