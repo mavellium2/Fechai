@@ -1,5 +1,9 @@
 # Gestão de contas — Histórico
 
+## 2026-12-22 — Suporte sem aprovação por padrão
+
+`Tenant.supportConversationApprovalRequired` passa a nascer `false`. O suporte consulta conversas e áudios na sessão sem esperar o Dono; chamado, motivo, aviso, somente leitura e trilha continuam. O script `scripts/suporte-sem-aprovacao.sql` desliga a exigência nas contas existentes. O Dono pode religá-la em Configurações.
+
 ## 2026-12-17 — Plantão do WhatsApp
 
 Em **Clientes**, o superadmin vê as quedas de QR das contas ativas e pode assumir o atendimento. A decisão fica registrada no incidente. [Prazos e procedimento](../../CONTINGENCIA-WHATSAPP.md)

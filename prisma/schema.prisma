@@ -53,7 +53,9 @@ model Tenant {
   /// O Dono pode exigir TOTP de todos os membros da conta (SEG-12).
   requireTotp Boolean @default(false)
   /// O acesso de suporte a conversas e áudios exige autorização do Dono (SEG-19).
-  supportConversationApprovalRequired Boolean @default(true)
+  /// Desligado por padrão: o suporte consulta durante a sessão (com chamado, motivo,
+  /// aviso ao Dono e trilha). O Dono liga a exigência em Configurações → Acesso de suporte.
+  supportConversationApprovalRequired Boolean @default(false)
   supportConversationRequests SupportConversationRequest[]
   contactErasureRequests ContactErasureRequest[]
   contactErasureDeliveries ContactErasureDelivery[]
