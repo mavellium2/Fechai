@@ -184,6 +184,7 @@ model Tenant {
   actions                   TenantAction[]
   /// Uma conexão por provedor (QR/Evolution e Meta). Ver `WhatsappInstance`.
   whatsappInstances         WhatsappInstance[]
+  instagramConnections      InstagramConnection[]
   whatsappHistoryRecoveries WhatsappHistoryRecovery[]
   whatsappBlocked           WhatsappBlockedNumber[]
   messageTemplateLogs       MessageTemplateLog[]
@@ -1314,6 +1315,38 @@ model WhatsappInstance {
   @@index([provider, externalId])
 }
 
+/// Conexão do Instagram (API do Instagram com login do Instagram): uma conta
+/// profissional por unidade. O contato do Direct vira um Lead com telefone
+/// `ig:<IGSID>` (mesmo padrão do `web:` do widget) e `originChannel: instagram`.
+/// Tokens cifrados com AES-256-GCM (`lib/crypto`); nunca em texto claro.
+model InstagramConnection {
+  id        String @id @default(cuid())
+  tenantId  String
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  unitId    String?
+  unit      Unit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  /// connected | disconnected | error (token expirado ou revogado pela pessoa).
+  status    String @default("disconnected")
+  /// ID da conta profissional (IG user id): é o destinatário do webhook (`entry.id`).
+  igUserId  String
+  igUsername String?
+  accessTokenEncrypted String?
+  /// Tokens de longa duração valem 60 dias e precisam ser renovados antes.
+  tokenExpiresAt DateTime?
+  /// O agente responde as mensagens do Direct. Desligado, só a equipe responde.
+  agentReplies Boolean @default(true)
+  lastError    String?
+  lastErrorAt  DateTime?
+  connectedAt  DateTime?
+  conversations Conversation[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, unitId])
+  @@unique([igUserId])
+  @@index([tenantId, status])
+}
+
 /// Unidade (filial) da clínica (SEG-07, ADR-006). Toda conta tem a "Unidade
 /// principal" (`isPrimary`), criada na primeira leitura (`ensurePrimaryUnit`).
 /// Fuso e expediente não moram aqui: vêm do `ScheduleConfig` do agente da
@@ -1333,6 +1366,7 @@ model Unit {
   updatedAt           DateTime @updatedAt
 
   whatsappInstances WhatsappInstance[]
+  instagramConnections InstagramConnection[]
   members           UserUnit[]
   appointments      Appointment[]
 
@@ -1857,6 +1891,9 @@ model Conversation {
   /// (QR) ou à recusa da Meta (fora da janela). Null = conversa anterior a esta
   /// coluna, do site ou de teste. Ver `modules/whatsapp/instances.ts`.
   whatsappProvider  String?
+  /// Conversa do Instagram: por qual conta o contato escreveu. Null = não é do Instagram.
+  instagramConnectionId String?
+  instagramConnection   InstagramConnection? @relation(fields: [instagramConnectionId], references: [id], onDelete: SetNull)
   /// O número exato em que o contato escreveu por último (SEG-07): com
   /// unidades, a conta pode ter vários números do mesmo provedor. Gravado no
   /// webhook junto com `whatsappProvider`; null = conversa de antes das unidades.
