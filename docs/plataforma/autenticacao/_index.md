@@ -21,7 +21,7 @@ Gerencia entrada por senha ou Google, verificação em duas etapas, sessão e re
 ## Para mexer neste módulo, saiba que
 
 - A conta é provisionada pelo cadastro. O Google autentica e-mail verificado que corresponda a usuário existente.
-- O 2FA é opcional para todos, inclusive superadmins. O Dono pode exigi-lo da própria equipe.
+- O 2FA é obrigatório para superadmins. Na clínica é opcional até o Dono exigir para a equipe.
 - A trilha de tentativas, o freio automático no Redis e o bloqueio manual de IP têm contratos próprios.
 
 ## Referências

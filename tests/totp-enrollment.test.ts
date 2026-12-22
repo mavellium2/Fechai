@@ -80,8 +80,8 @@ describe("ativação do autenticador", () => {
     const setup = await provisioning();
     expect(setup.qr).toMatch(/^data:image\/svg\+xml;base64,/);
     expect(mocks.findUser).toHaveBeenCalledWith(expect.objectContaining({ where: {
-      id: "user", tenantId: "tenant", active: true, sessionVersion: 2, tenant: { status: "active", requireTotp: true },
-      totpSecretCiphertext: null,
+      id: "user", tenantId: "tenant", active: true, sessionVersion: 2, tenant: { status: "active" },
+      totpSecretCiphertext: null, OR: [{ role: "SUPERADMIN" }, { tenant: { requireTotp: true } }],
     } }));
 
     mocks.readChallenge.mockResolvedValueOnce({ ...challenge, tenantId: "outro-tenant" });
@@ -132,9 +132,9 @@ describe("ativação do autenticador", () => {
 
   it("confere permissões do painel para desativação e regra da equipe mesmo com desafio de ativação válido", async () => {
     mocks.requirePermission.mockRejectedValue(new Error("Sem sessão"));
-    await expect(deactivateTotp(null, new FormData())).rejects.toThrow("REDIRECT /login");
+    await expect(deactivateTotp(null, new FormData())).rejects.toThrow("Sem sessão");
     await expect(setOrganizationTotp(null, new FormData())).rejects.toThrow("Sem sessão");
-    expect(mocks.requirePermission.mock.calls).toEqual([["conta:gerenciar"]]);
+    expect(mocks.requirePermission.mock.calls).toEqual([["seguranca:propria"], ["conta:gerenciar"]]);
     expect(mocks.findUser).not.toHaveBeenCalled();
   });
 });

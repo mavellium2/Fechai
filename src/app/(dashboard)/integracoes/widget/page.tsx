@@ -31,8 +31,7 @@ export default async function WidgetPage() {
     <IntegrationShell
       tenantId={tenantId}
       impersonating={member.impersonating}
-      title="Botão no seu site"
-      hint="Um código pronto para colar — quem visita o site fala com o agente sem sair da página."
+      guide="widget"
     >
       <SnippetBox
         tenantId={tenantId}

@@ -59,7 +59,7 @@ export function sessionProblem(token: SessionTokenFacts, state: SessionState | n
   if ((token.sessionVersion ?? 0) !== state.sessionVersion) return "version";
   if (token.tenantId && token.tenantId !== state.tenantId) return "tenant";
   if (typeof token.loginAt === "number" && now - token.loginAt > SESSION_ABSOLUTE_MS) return "expired";
-  if ((state.requireTotp || state.totpEnabled)
+  if ((state.role === "SUPERADMIN" || state.requireTotp || state.totpEnabled)
     && (!state.totpEnabled || token.totpVerified !== true)) return "totp";
   return null;
 }

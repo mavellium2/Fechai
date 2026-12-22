@@ -12,8 +12,7 @@ import { requestContext } from "@/lib/request-context";
 import { isIpBlocked } from "@/modules/auth/ip-block";
 import { forgetSessionState } from "@/modules/auth/session-state";
 import { generateRecoveryCodes, generateTotpSecret, hashRecoveryCode, matchTotpStep, totpUri } from "@/modules/auth/totp";
-import { disableTotp } from "@/modules/auth/totp-disable";
-import { readSecurityProfile, requireSignedInActor, securityActor } from "./access";
+import { readSecurityProfile, securityActor } from "./access";
 
 const PROVISION_TTL_MS = 5 * 60_000;
 const provisionSchema = z.object({
@@ -98,8 +97,8 @@ export async function activateTotp(_previous: ActivationResult | null, form: For
   const updated = await prisma.user.updateMany({
     where: {
       id: actor.userId, tenantId: actor.tenantId, sessionVersion: actor.sessionVersion,
-      active: true, totpSecretCiphertext: null,
-      tenant: { status: "active", ...(actor.enrollment && { requireTotp: true }) },
+      active: true, totpSecretCiphertext: null, tenant: { status: "active" },
+      ...(actor.enrollment && { OR: [{ role: "SUPERADMIN" }, { tenant: { requireTotp: true } }] }),
     },
     data: {
       totpSecretCiphertext: encryptSecret(provision.secret),
@@ -123,25 +122,47 @@ export async function activateTotp(_previous: ActivationResult | null, form: For
 }
 
 export async function deactivateTotp(_previous: DeactivationResult | null, form: FormData): Promise<DeactivationResult> {
-  const actor = await requireSignedInActor();
+  const { session, tenantId } = await requirePermission("seguranca:propria");
+  const actor = { userId: session.user.id, tenantId, sessionVersion: session.user.sessionVersion ?? 0, enrollment: false };
   const profile = await readSecurityProfile(actor);
   if (profile.tenant.requireTotp) return { ok: false, error: "A verificação em duas etapas é obrigatória para sua equipe." };
+  const encrypted = profile.totpSecretCiphertext;
+  if (!encrypted) return { ok: false, error: TRY_AGAIN };
+  const secret = decryptSecret(encrypted);
+  if (!secret) return { ok: false, error: "Não foi possível conferir o autenticador. Fale com o suporte." };
 
+  const code = codeSchema.safeParse(form.get("code"));
   const { ip, error } = await checkFactorThrottle(profile.email);
   if (error) return { ok: false, error };
-  const code = form.get("code");
-  const result = await disableTotp({ ...profile, ...actor }, typeof code === "string" ? code : "");
-  if (result === "invalid") {
+  const step = code.success ? matchTotpStep(secret, code.data) : null;
+  if (step === null || (profile.totpLastStep !== null && step <= profile.totpLastStep)) {
     await registerLoginFailure(profile.email, ip);
-    return { ok: false, error: "Código inválido ou já usado. Aguarde o próximo código do aplicativo ou use um código de recuperação." };
+    return { ok: false, error: "Aguarde um novo código do aplicativo autenticador e tente de novo." };
   }
-  if (result === "unreadable") return { ok: false, error: "Não foi possível conferir o autenticador. Use um código de recuperação ou fale com o suporte." };
-  if (result === "conflict") return { ok: false, error: TRY_AGAIN };
+
+  const deactivated = await prisma.$transaction(async (tx) => {
+    const updated = await tx.user.updateMany({
+      where: {
+        id: actor.userId, tenantId, sessionVersion: actor.sessionVersion, active: true, role: "OWNER",
+        totpSecretCiphertext: encrypted, tenant: { status: "active", requireTotp: false },
+        OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }],
+      },
+      data: {
+        totpSecretCiphertext: null, totpLastStep: null, totpRecoveryHashes: [], totpGoogleChallengeId: null,
+        sessionVersion: { increment: 1 },
+      },
+    });
+    return updated.count === 1;
+  }, { isolationLevel: "Serializable" }).catch(() => {
+    logProtectedFailure("[auth] não foi possível desativar a verificação em duas etapas");
+    return false;
+  });
+  if (!deactivated) return { ok: false, error: TRY_AGAIN };
 
   await forgetSessionState(actor.userId);
   await clearLoginFailures(profile.email, ip);
   await recordAudit({
-    event: "auth.totp_disabled", tenantId: actor.tenantId,
+    event: "auth.totp_disabled", tenantId,
     actor: { id: actor.userId, email: profile.email, role: profile.role },
     target: { type: "User", id: actor.userId },
   });

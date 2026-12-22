@@ -8,7 +8,7 @@ const ALERT_DESCRIPTION = new Map([
   ['encryption', 'A cifra obrigatória do backup está indisponível.'],
   ['dump', 'Não foi possível gerar o conjunto cifrado dos bancos.'],
   ['upload', 'A cópia no armazenamento externo ficou incompleta.'],
-  ['retention', 'A limpeza das cópias antigas falhou.'],
+  ['retention', 'A manutenção das cópias locais falhou.'],
   ['heartbeat', 'O monitor externo não confirmou o backup.'],
 ])
 
@@ -34,23 +34,15 @@ function readConfiguration() {
   }
 }
 
-const isSet = (name: string) => Boolean(process.env[name]?.trim())
-
-/**
- * Exige um canal que avise sobre falhas. O outro canal e o monitor externo são
- * recomendados, mas a falta deles não pode impedir a cópia. Valor preenchido e
- * inválido é recusado, para não parecer que há um aviso ativo.
- */
 export function validateBackupMonitoring(): void {
   const { email, mailConfigured, webhook, heartbeat } = readConfiguration()
-  const invalid = [
-    ...(isSet('BACKUP_ALERT_EMAIL') && !email ? ['BACKUP_ALERT_EMAIL'] : []),
-    ...(email && !mailConfigured ? ['RESEND_API_KEY e MAIL_FROM'] : []),
-    ...(isSet('BACKUP_ALERT_WEBHOOK_URL') && !webhook ? ['BACKUP_ALERT_WEBHOOK_URL'] : []),
-    ...(isSet('BACKUP_HEARTBEAT_URL') && !heartbeat ? ['BACKUP_HEARTBEAT_URL'] : []),
+  const missing = [
+    ...(email ? [] : ['BACKUP_ALERT_EMAIL']),
+    ...(mailConfigured ? [] : ['RESEND_API_KEY e MAIL_FROM']),
+    ...(webhook ? [] : ['BACKUP_ALERT_WEBHOOK_URL']),
+    ...(heartbeat ? [] : ['BACKUP_HEARTBEAT_URL']),
   ]
-  if (invalid.length) throw new Error(`Configuração de monitoramento inválida. Revise ${invalid.join(', ')}.`)
-  if (!email && !webhook) throw new Error('Configure BACKUP_ALERT_EMAIL ou BACKUP_ALERT_WEBHOOK_URL para receber os avisos de falha.')
+  if (missing.length) throw new Error(`Configuração de monitoramento incompleta. Revise ${missing.join(', ')}.`)
 }
 
 function post(url: URL, content?: { text: string }) {
@@ -82,11 +74,7 @@ async function pingHeartbeat(url: URL, failed = false): Promise<boolean> {
 
 export async function reportBackupSuccess(): Promise<void> {
   const { heartbeat } = readConfiguration()
-  if (!heartbeat && !isSet('BACKUP_HEARTBEAT_URL')) {
-    console.warn('[backup] sem monitor externo: se o serviço parar, ninguém será avisado')
-    return
-  }
-  if (!heartbeat) throw new Error('BACKUP_HEARTBEAT_URL inválida.')
+  if (!heartbeat) throw new Error('BACKUP_HEARTBEAT_URL não configurada ou inválida.')
   if (!(await pingHeartbeat(heartbeat))) throw new Error('O monitor externo não confirmou o backup.')
 }
 
@@ -107,18 +95,13 @@ export async function notifyBackupFailure(code: string): Promise<void> {
   const { email, mailConfigured, webhook, heartbeat } = readConfiguration()
   const detail = ALERT_DESCRIPTION.get(code) ?? 'O ciclo de backup falhou.'
   const text = `[Fechai] ${detail} Confira o serviço de backup e a última cópia externa completa.`
-  const channels = [
-    { name: 'e-mail', variable: 'BACKUP_ALERT_EMAIL' },
-    { name: 'canal da equipe', variable: 'BACKUP_ALERT_WEBHOOK_URL' },
-    { name: 'monitor externo', variable: 'BACKUP_HEARTBEAT_URL' },
-  ]
+  const channels = ['e-mail', 'canal da equipe', 'monitor externo']
   const results = await Promise.allSettled([
     notifyEmail(mailConfigured ? email : null, text),
     notifyWebhook(webhook, text),
     heartbeat ? pingHeartbeat(heartbeat, true) : Promise.resolve(false),
   ])
   for (const [index, result] of results.entries()) {
-    const { name, variable } = channels[index]
-    if (isSet(variable) && (result.status === 'rejected' || !result.value)) console.error(`[backup] alerta indisponível via ${name}.`)
+    if (result.status === 'rejected' || !result.value) console.error(`[backup] alerta indisponível via ${channels[index]}.`)
   }
 }

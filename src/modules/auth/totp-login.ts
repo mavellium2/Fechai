@@ -8,14 +8,14 @@ export type TotpLoginUser = {
   id: string;
   tenantId: string;
   sessionVersion: number;
+  role: string;
   totpSecretCiphertext: string | null;
   totpRecoveryHashes: string[];
   tenant: { requireTotp: boolean };
 };
 
-/** O segundo fator é escolha de cada pessoa, inclusive do superadmin. Só o Dono pode exigi-lo da própria equipe. */
 export function totpRequired(user: TotpLoginUser) {
-  return Boolean(user.totpSecretCiphertext) || user.tenant.requireTotp;
+  return Boolean(user.totpSecretCiphertext) || user.role === "SUPERADMIN" || user.tenant.requireTotp;
 }
 
 export async function beginTotpEnrollment(user: TotpLoginUser) {

@@ -84,7 +84,6 @@ export default async function WhatsappIntegrationPage({
   const metaStatus = metaRow?.status ?? "disconnected";
   const evolutionConnected = evolutionStatus === "connected";
   const metaConnected = metaStatus === "connected";
-  const connected = evolutionConnected || metaConnected;
   const evolutionLabel = STATUS_LABEL[evolutionStatus] ?? { label: evolutionStatus, tone: "neutral" as const };
   const metaLabel = STATUS_LABEL[metaStatus] ?? { label: metaStatus, tone: "neutral" as const };
   const metaSecrets = metaRow ? readMetaWebhookSecrets(metaRow) : null;
@@ -134,12 +133,7 @@ export default async function WhatsappIntegrationPage({
     <IntegrationShell
       tenantId={tenantId}
       impersonating={member.impersonating}
-      title="WhatsApp"
-      hint={
-        connected
-          ? "Seu agente já responde no WhatsApp. Aqui você acompanha a conexão e as regras do atendimento."
-          : "Conecte o número onde seu agente atende."
-      }
+      guide="whatsapp"
     >
       {showUnitSwitcher(units) && unit && (
         // SEG-07: cada unidade conecta os próprios números. Quem tem uma só

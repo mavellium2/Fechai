@@ -91,21 +91,8 @@ describe("segundo fator no login", () => {
     expect(mocks.clearFailures).not.toHaveBeenCalled();
   });
 
-  it("sem autenticador, a pessoa entra só com a senha, inclusive o superadmin", async () => {
-    for (const role of ["OWNER", "SUPERADMIN"]) {
-      mocks.findUnique.mockResolvedValueOnce({ ...user, role, totpSecretCiphertext: null });
-      await expect(provider("credentials").authorize(credentials)).resolves.toMatchObject({ id: "u", role, totpVerified: false });
-    }
-    expect(mocks.writeChallenge).not.toHaveBeenCalled();
-  });
-
-  it("superadmin com autenticador ativo continua precisando do código", async () => {
-    mocks.findUnique.mockResolvedValueOnce({ ...user, role: "SUPERADMIN" });
-    await expect(provider("credentials").authorize(credentials)).rejects.toMatchObject({ code: "totp_required" });
-  });
-
-  it("quando o Dono exige da equipe, a primeira entrada só concede o desafio de ativação", async () => {
-    mocks.findUnique.mockResolvedValueOnce({ ...user, totpSecretCiphertext: null, tenant: { requireTotp: true } });
+  it("a primeira entrada do superadmin só concede o desafio de ativação", async () => {
+    mocks.findUnique.mockResolvedValueOnce({ ...user, role: "SUPERADMIN", totpSecretCiphertext: null });
     await expect(provider("credentials").authorize(credentials)).rejects.toMatchObject({ code: "totp_setup" });
     expect(mocks.writeChallenge).toHaveBeenCalledWith("enrollment", { userId: "u", tenantId: "t", sessionVersion: 4 });
     expect(mocks.audit).not.toHaveBeenCalledWith(expect.objectContaining({ success: true }));

@@ -69,12 +69,11 @@ describe("regra da sessão (sessionProblem)", () => {
     expect(sessionProblem({}, state({ sessionVersion: 1 }), now)).toBe("version");
   });
 
-  it("só cobra o TOTP de quem ativou ou da equipe obrigada, inclusive para o superadmin", () => {
+  it("só mantém sessão administrativa, obrigatória ou cadastrada quando o TOTP foi verificado", () => {
     const version = { sessionVersion: 3 };
     const verified = { ...version, totpVerified: true };
-    expect(sessionProblem(version, state({ role: "SUPERADMIN" }), now)).toBeNull();
-    expect(sessionProblem(version, state({ role: "SUPERADMIN", totpEnabled: true }), now)).toBe("totp");
-    expect(sessionProblem(verified, state({ requireTotp: true }), now)).toBe("totp");
+    expect(sessionProblem(version, state({ role: "SUPERADMIN" }), now)).toBe("totp");
+    expect(sessionProblem(verified, state({ role: "SUPERADMIN" }), now)).toBe("totp");
     expect(sessionProblem(version, state({ requireTotp: true }), now)).toBe("totp");
     expect(sessionProblem(version, state({ totpEnabled: true }), now)).toBe("totp");
     expect(sessionProblem(verified, state({ role: "SUPERADMIN", totpEnabled: true }), now)).toBeNull();

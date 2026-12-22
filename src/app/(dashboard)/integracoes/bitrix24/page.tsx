@@ -14,8 +14,7 @@ export default async function Bitrix24Page() {
     <IntegrationShell
       tenantId={tenantId}
       impersonating={member.impersonating}
-      title="Bitrix24"
-      hint="Envie os contatos e oportunidades do Fechai para o seu CRM Bitrix24."
+      guide="bitrix24"
     >
       <BitrixCard state={bitrix} available={isEncryptionConfigured()} />
     </IntegrationShell>

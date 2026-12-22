@@ -61,12 +61,7 @@ export default async function InstagramIntegrationPage({
     <IntegrationShell
       tenantId={tenantId}
       impersonating={member.impersonating}
-      title="Instagram Direct"
-      hint={
-        connected
-          ? "Seu agente responde as mensagens do Direct. Aqui você acompanha a conexão."
-          : "Conecte a conta do Instagram para o agente atender também no Direct."
-      }
+      guide="instagram"
     >
       {showUnitSwitcher(units) && unit && (
         <FilterTabs

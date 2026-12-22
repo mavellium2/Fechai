@@ -17,25 +17,19 @@ import { ClinicorpCard, type ClinicorpState } from "../ClinicorpCard";
 import { IcloudCalendarCard, type IcloudState } from "../IcloudCalendarCard";
 import { IntegrationShell } from "./IntegrationShell";
 
-const COPY: Record<CalendarFeatureKey, { title: string; name: string; description: string; hint: string }> = {
+const COPY: Record<CalendarFeatureKey, { name: string; description: string }> = {
   google: {
-    title: "Google Agenda",
     name: "Google Agenda",
     description: "Espelha os horários marcados aqui na agenda do Google.",
-    hint: "Conecte a conta do Google para que os horários marcados pelo agente apareçam na sua agenda.",
   },
   icloud: {
-    title: "Calendário da Apple",
     name: "Calendário da Apple",
     description:
       "Envia os horários para o Calendário do iPhone e lê o que você já ocupou lá, para o agente não marcar em cima.",
-    hint: "Conecte o iCloud para enviar os horários ao iPhone e respeitar o que você já ocupou lá.",
   },
   clinicorp: {
-    title: "Clinicorp",
     name: "Clinicorp",
     description: "Envia os horários para a sua agenda e consulta o que já está ocupado lá.",
-    hint: "Conecte o Clinicorp para enviar horários e consultar a disponibilidade da clínica.",
   },
 };
 
@@ -57,7 +51,7 @@ export async function CalendarIntegrationScreen({ feature }: { feature: Calendar
 
   if (featuresFailed) {
     return (
-      <IntegrationShell tenantId={tenantId} impersonating={member.impersonating} title={copy.title} hint={copy.hint}>
+      <IntegrationShell tenantId={tenantId} impersonating={member.impersonating} guide={feature}>
         <Alert tone="warn" title="Não disponível na sua conta">
           Não foi possível ler as configurações de calendário da sua conta agora. Tente novamente em
           instantes ou fale com o suporte.
@@ -141,7 +135,7 @@ export async function CalendarIntegrationScreen({ feature }: { feature: Calendar
   }
 
   return (
-    <IntegrationShell tenantId={tenantId} impersonating={member.impersonating} title={copy.title} hint={copy.hint}>
+    <IntegrationShell tenantId={tenantId} impersonating={member.impersonating} guide={feature}>
       <section className="space-y-3">
         <div className="flex justify-end">
           <Link

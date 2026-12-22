@@ -104,6 +104,7 @@ export async function requireSuperadmin(options: { allowSupport?: boolean } = {}
   void options;
   const session = await requireSession();
   if (session.user.role !== "SUPERADMIN") redirect("/inicio");
+  if (session.user.totpVerified !== true) redirect("/login");
   return session;
 }
 
