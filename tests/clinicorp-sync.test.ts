@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   // Sem campanha: o lead segue a agenda normal (ver modules/campaigns/active.ts).
   campaignLead: { findMany: async () => [] },
-  campaignOverride: { findMany: async () => [] },
   clinicorpAppointmentSync: { upsert: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
   // SEG-07: consulta sem unidade própria usa a unidade do Clinicorp da integração.
   appointment: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(async () => null) },

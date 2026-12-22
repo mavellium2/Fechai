@@ -51,7 +51,6 @@ vi.mock("@/lib/prisma", async () => ({
   prisma: {
     ...(await import("./helpers/units-mock")).primaryUnitPrisma(),
     campaignLead: { findMany: async () => [] },
-    campaignOverride: { findMany: async () => [] },
     mcpToken: { findUnique: mocks.tokenFindUnique, update: mocks.tokenUpdate },
     agent: { findFirst: mocks.agentFindFirst },
     lead: { findFirst: mocks.leadFindFirst, create: mocks.leadCreate, update: mocks.leadUpdate },

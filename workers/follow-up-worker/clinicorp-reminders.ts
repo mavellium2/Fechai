@@ -1,7 +1,6 @@
 import { blockReminder, claimReminder, finishReminder, markReminderManual, reminderAlreadyHandled, type ReminderKey } from "../../src/modules/scheduling/reminder-dispatch";
 import { loadCampaignReminderOverrides, loadReminderPauses } from "../../src/modules/campaigns/active";
 import { activePause, pausedDue, reminderPausedBy, type ReminderPause } from "../../src/modules/campaigns/reminder-pause";
-import { overrideSuppressesReminder } from "../../src/modules/campaign-override/agent";
 import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
 import { prisma } from "../../src/lib/prisma";
 import { logProtectedFailure } from "../../src/lib/protected-log";
@@ -219,6 +218,9 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
   const phones = phone ? broadcastPhoneVariants(phone) : [];
   // O Clinicorp identifica o contato pelo telefone, não por um lead local.
   // Se as variantes têm cadastros separados, confira a campanha em todos eles.
+  // Lembretes desligados ou próprios da campanha: a confirmação automática não
+  // sai (os personalizados valem para as consultas do fechai). Não bloqueia: ao
+  // fim da campanha volta a valer.
   const campaignBlocks = async () => !options.operation && phones.length > 0 &&
     await loadCampaignReminderOverrides([tenantId], now, { phones }).then((rules) => rules.size > 0).catch(() => true);
   if ((toSend || expired.length) && await campaignBlocks()) return { sent: false, reason: "campaign" };
@@ -243,15 +245,6 @@ export async function sendClinicorpConfirmation(tenantId: string, item: Clinicor
     select: { id: true, phone: true, isTest: true, conversation: { select: { id: true, lastInboundAt: true, followUpReason: true, variables: true, whatsappProvider: true, whatsappInstanceId: true } } } });
   if (known?.isTest || known?.conversation?.followUpReason === "stop") {
     await blockReminder(key, "Conversa de teste ou contato que pediu para parar."); return { sent: false, reason: "stop" };
-  }
-  // Lead de campanha em vigor com lembretes desligados ou próprios: a
-  // confirmação automática do Clinicorp não sai (os personalizados valem para
-  // as consultas do fechai). Não bloqueia: ao fim da campanha volta a valer.
-  if (known && !options.operation) {
-    // Campanha de implantes (URG-03): a consulta marcada direto no Clinicorp não
-    // tem `Appointment` nosso, então a regra olha o lead pelo telefone. Só vale
-    // para consulta até o fim da regra (19/11); falha de leitura = não envia.
-    if (await overrideSuppressesReminder(tenantId, known.id, item.startsAt, now)) return { sent: false, reason: "campaign" };
   }
   if (options.operation === "manual") {
     const recorded = await markReminderManual(key, options.userId ?? "");

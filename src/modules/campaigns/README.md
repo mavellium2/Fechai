@@ -42,7 +42,7 @@ extensão depois do fim para quem já agendou.
   (lança `CampaignRuleError` para tudo que não é `source: "manual"`; a equipe no
   painel pode marcar fora da regra — é quem atende o lead que não pôde). Falha
   ao ler a campanha **não libera** o horário: a agenda recusa.
-- **Lembretes:** `loadReminderOverrides` na varredura. Desligado = não sai e não
+- **Lembretes:** `loadCampaignReminderOverrides` na varredura. Desligado = não sai e não
   é marcado como enviado (volta a ser avaliado no fim; o que venceu é fechado
   sem envio). Personalizado = os da campanha. O lembrete próprio da consulta
   vence a campanha. A confirmação automática do Clinicorp não sai se uma das

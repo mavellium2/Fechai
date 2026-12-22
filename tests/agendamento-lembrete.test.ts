@@ -18,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   campaignLead: { findMany: vi.fn() },
-  campaignOverride: { findMany: vi.fn(async () => []) },
   // Pausa de lembretes da conta (campanha): sem campanha, nada pausado.
   campaign: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
   tenantAction: { findMany: vi.fn() },

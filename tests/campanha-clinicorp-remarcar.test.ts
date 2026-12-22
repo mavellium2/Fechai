@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   campaignLead: { findMany: vi.fn() },
-  campaignOverride: { findMany: vi.fn() },
   $transaction: vi.fn(),
   appointmentReschedule: { create: vi.fn(), deleteMany: vi.fn() },
   appointment: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), count: vi.fn() },
@@ -63,7 +62,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
   db.$transaction.mockImplementation((work: (tx: typeof db) => Promise<unknown>) => work(db));
-  db.campaignOverride.findMany.mockResolvedValue([]);
   db.appointment.findFirst.mockResolvedValueOnce({ ...previous }).mockResolvedValue(null);
   db.appointment.findMany.mockResolvedValue([]);
   db.appointment.count.mockResolvedValue(0);

@@ -2,9 +2,6 @@ import { prisma } from "@/lib/prisma";
 import { followFunnelEvent } from "@/modules/opportunities/follow";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { assertCampaignSlot, checkCampaignSlot, type SlotCheck } from "@/modules/campaigns/slots";
-import { isOverrideCampaignId } from "@/modules/campaign-override/agent";
-import { getCampaignOverrideForLead } from "@/modules/campaign-override/lead";
-import { OverrideSlotFullError, overrideSlotCapacity, withOverrideSlotLock } from "@/modules/campaign-override/slot-lock";
 import { Prisma } from "@prisma/client";
 import { AvailabilityUnavailableError } from "./availability-error";
 import { isWithinBusinessHours, parseScheduleConfig, slotStartTimes, type ScheduleConfig } from "./config";
@@ -257,15 +254,6 @@ export async function createAppointment(input: CreateAppointmentInput) {
   if (input.source !== "manual") {
     slot = await assertCampaignSlot({ tenantId: input.tenantId, leadId: input.leadId, startsAt: input.startsAt, timezone: input.timezone });
   }
-  // Campanha de implantes (regra provisória): consulta marcada nas vagas do evento
-  // não é espelhada no Clinicorp (a recepção lança à mão) e nunca recebe lembrete.
-  // A equipe marcando à mão não passa pela trava, mas o lead da campanha segue sem lembrete.
-  const overrideSlot = slot ? isOverrideCampaignId(slot.campaign?.campaign.id) : false;
-  // Marcação manual: o `[]` só vale até o fim da regra (19/11); consulta depois disso (ex.: 10/12) segue o agente.
-  // No caminho do agente o `[]` é só do slot do override (sempre dentro das datas da regra).
-  const manualOverride = slot === null && input.leadId ? await getCampaignOverrideForLead(input.tenantId, input.leadId) : null;
-  const campaignLead = overrideSlot || (manualOverride !== null && input.startsAt.getTime() <= manualOverride.endsAt.getTime());
-  const overrideCapacity = slot ? overrideSlotCapacity(slot) : null;
 
   // SEG-07: a unidade é a escolhida na tela ou a do número em que o contato
   // escreveu por último; sem nenhum dos dois, fica sem unidade (a principal).
@@ -289,13 +277,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
     // aguardando a resposta que pode recusá-la por conflito.
     reminderOverride: [],
   };
-  // Vaga da campanha de implantes: contar e criar na mesma transação, travada por horário.
-  const appointment = overrideCapacity !== null
-    ? await withOverrideSlotLock(
-        { tenantId: input.tenantId, startsAt: input.startsAt, capacity: overrideCapacity, timezone: input.timezone },
-        (tx) => tx.appointment.create({ data }),
-      )
-    : await prisma.appointment.create({ data });
+  const appointment = await prisma.appointment.create({ data });
 
   // O Clinicorp liga o horário ao cadastro do paciente pelo telefone, então
   // precisa do contato — o Google não usa nada disso.
@@ -308,7 +290,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
   // Uma recusa explícita por conflito é diferente de uma falha do espelho:
   // essa tentativa não pode ficar como consulta marcada nem ir para o Google.
   // Campanha real com "não espelhar no Clinicorp": a consulta fica só no fechai.
-  const skipClinicorp = overrideSlot || slot?.campaign?.rules.clinicorp.mode === "off";
+  const skipClinicorp = slot?.campaign?.rules.clinicorp.mode === "off";
   const clinicorpSync: ClinicorpSyncResult = skipClinicorp ? { status: "skipped" } : await syncAppointmentToClinicorp(input.tenantId, appointment.id, {
     title: input.title,
     patientName: input.patientName,
@@ -358,8 +340,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
   await prisma.appointment.update({
     where: { id: appointment.id, tenantId: input.tenantId },
     data: {
-      // Lead da campanha de implantes: o `[]` fica ("esta consulta não recebe nada").
-      reminderOverride: campaignLead ? [] : Prisma.DbNull,
+      reminderOverride: Prisma.DbNull,
       ...(googleEventId ? { googleEventId } : {}),
       ...(clinicorpAppointmentId ? { clinicorpAppointmentId } : {}),
       ...(icloudEventUrl ? { icloudEventUrl } : {}),
@@ -370,7 +351,7 @@ export async function createAppointment(input: CreateAppointmentInput) {
     await moveLeadToStage(input.tenantId, input.leadId, "scheduled", input.source === "agent" ? "ai" : "user",
       { reason: "appointment_booked", key: appointment.id, appointmentId: appointment.id, at: appointment.createdAt });
   }
-  return { ...appointment, reminderOverride: campaignLead ? [] : null, googleEventId, clinicorpAppointmentId, icloudEventUrl, clinicorpSync };
+  return { ...appointment, reminderOverride: null, googleEventId, clinicorpAppointmentId, icloudEventUrl, clinicorpSync };
 }
 
 export async function cancelAppointment(tenantId: string, id: string, leadId?: string, options: {
@@ -436,16 +417,12 @@ export async function rescheduleAppointment(input: {
   const slot = await checkCampaignSlot({
     tenantId: input.tenantId, leadId: input.leadId, startsAt: input.startsAt, timezone: input.timezone, ignoreAppointmentId: previous.id,
   });
-  if (slot.problem) return { status: "campaign_rule", reason: slot.problem, full: slot.eventSlot } as const;
+  if (slot.problem) return { status: "campaign_rule", reason: slot.problem } as const;
   // SEG-07: remarca dentro da agenda da unidade da própria consulta.
   const unit = await agendaUnit(input.tenantId, previous.unitId);
   if (!slot.eventSlot && await hasConflictAnywhere(input.tenantId, input.startsAt, endsAt, input.timezone, previous.id, previous.clinicorpAppointmentId ?? undefined, unit)) {
     return { status: "conflict" } as const;
   }
-  // Campanha de implantes (regra provisória): sem espelho no Clinicorp, sem lembrete,
-  // e a vaga é conferida de novo sob o lock do horário, na mesma transação da troca.
-  const overrideSlot = isOverrideCampaignId(slot.campaign?.campaign.id);
-  const overrideCapacity = overrideSlotCapacity(slot);
   const changedAt = new Date();
   const move = async (tx: Prisma.TransactionClient) => {
     const changed = await tx.appointment.updateMany({
@@ -453,7 +430,7 @@ export async function rescheduleAppointment(input: {
         notes: previous.notes, rescheduledAt: previous.rescheduledAt },
       // Confirmação e lembretes enviados eram do horário antigo.
       data: { startsAt: input.startsAt, endsAt, rescheduledAt: changedAt, confirmedAt: null, confirmationSource: null,
-        remindersSent: { set: [] }, reminderSentAt: null, ...(overrideSlot ? { reminderOverride: [] } : {}) },
+        remindersSent: { set: [] }, reminderSentAt: null },
     });
     if (!changed.count) return null;
     return tx.appointmentReschedule.create({ data: {
@@ -464,18 +441,7 @@ export async function rescheduleAppointment(input: {
       createdAt: changedAt,
     } });
   };
-  let history: Awaited<ReturnType<typeof move>>;
-  try {
-    history = overrideCapacity !== null
-      ? await withOverrideSlotLock(
-          { tenantId: input.tenantId, startsAt: input.startsAt, capacity: overrideCapacity, timezone: input.timezone, ignoreAppointmentId: previous.id },
-          move,
-        )
-      : await prisma.$transaction(move);
-  } catch (err) {
-    if (err instanceof OverrideSlotFullError) return { status: "campaign_rule", reason: err.message, full: true } as const;
-    throw err;
-  }
+  const history = await prisma.$transaction(move);
   if (!history) return { status: "unavailable" } as const;
   const historyId = history.id;
 
@@ -492,7 +458,7 @@ export async function rescheduleAppointment(input: {
   const event = { title: previous.title, startsAt: input.startsAt, endsAt, timeZone: input.timezone };
   const [googleEventId, clinicorpSync] = await Promise.all([
     googleRemoved ? pushEventToGoogle(input.tenantId, { ...event, description: previous.notes ?? undefined }) : Promise.resolve(previous.googleEventId),
-    overrideSlot || clinicorpOff ? Promise.resolve({ status: "skipped" } as const) : clinicorpRemoved ? pushAppointmentToClinicorp(input.tenantId, {
+    clinicorpOff ? Promise.resolve({ status: "skipped" } as const) : clinicorpRemoved ? pushAppointmentToClinicorp(input.tenantId, {
       ...event,
       patientName: previous.patientName ?? undefined,
       notes: previous.notes,

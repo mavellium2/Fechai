@@ -23,7 +23,7 @@ import {
   reminderVerdict,
   type ReconcileResult,
 } from "../../src/modules/scheduling/clinicorp-reconcile";
-import { loadCampaignReminderOverrides, loadReminderOverrides, loadReminderPauses } from "../../src/modules/campaigns/active";
+import { loadCampaignReminderOverrides, loadReminderPauses } from "../../src/modules/campaigns/active";
 import { activePause, pausedDue, reminderPausedBy, type ReminderPause } from "../../src/modules/campaigns/reminder-pause";
 import type { CampaignRules } from "../../src/modules/campaigns/rules";
 import { parseConversationVariables } from "../../src/modules/agent-engine/variables";
@@ -220,7 +220,7 @@ export async function scanAndSendReminders(now: Date = new Date(), target?: Remi
   // lembretes desligados não são marcados como enviados: ficam suspensos e
   // voltam a ser avaliados quando a campanha termina (os que venceram nesse
   // meio-tempo são fechados como sempre, sem envio).
-  const campaignRules = await loadReminderOverrides([...configByTenant.keys()], now).catch(() => {
+  const campaignRules = await loadCampaignReminderOverrides([...configByTenant.keys()], now).catch(() => {
     logProtectedFailure("[lembretes] campanhas indisponíveis; sem enviar a leads de campanha nesta volta");
     return null;
   });

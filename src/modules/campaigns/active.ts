@@ -1,6 +1,5 @@
 import type { Campaign, CampaignAsset } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { loadOverrideReminderRules, overrideAsLeadCampaign } from "@/modules/campaign-override/agent";
 import { MAX_REMINDER_MINUTES } from "@/modules/scheduling/config";
 import type { ReminderPause } from "./reminder-pause";
 import { parseCampaignRules, RULE_LIMITS, type CampaignRules } from "./rules";
@@ -20,10 +19,6 @@ import { parseCampaignRules, RULE_LIMITS, type CampaignRules } from "./rules";
  *
  * Quando várias valem, ganha a de atribuição mais recente. Teste não tem
  * exceção: o chat de teste usa a mesma regra para o dono conferir a campanha.
- *
- * Sem campanha real, vale a regra provisória da campanha de implantes
- * (`campaign-override`, URG-02/03), vestida de campanha sintética: uma
- * `Campaign` real ligada ao lead sempre vence.
  *
  * Nada aqui grava, e o fim da campanha não precisa de cron: passou da data (e
  * da extensão), a consulta simplesmente deixa de devolvê-la e o lead volta ao
@@ -112,7 +107,7 @@ export async function findLeadCampaign(tenantId: string, leadId: string, now = n
       },
     },
   });
-  if (!links.length) return overrideAsLeadCampaign(tenantId, leadId, now);
+  if (!links.length) return null;
 
   // Só vai ao banco atrás de consulta quando alguma campanha já terminou.
   const ended = links.some((link) => link.campaign.endsAt && link.campaign.endsAt < now);
@@ -123,35 +118,16 @@ export async function findLeadCampaign(tenantId: string, leadId: string, now = n
       })
     : [];
   const chosen = pickCampaign(links, now, (startsAt) => bookings.some((b) => b.createdAt >= startsAt));
-  if (!chosen) return overrideAsLeadCampaign(tenantId, leadId, now);
+  if (!chosen) return null;
   const { rules, assets, ...campaign } = chosen.campaign;
   return { campaign, rules: parseCampaignRules(rules), assets, sentAssetIds: chosen.sentAssetIds };
-}
-
-/**
- * Para a varredura de lembretes: lead → regras da campanha em vigor, só dos
- * leads cujas campanhas mexem nos lembretes (desligado ou personalizado).
- * Uma consulta por varredura, não uma por consulta.
- */
-export async function loadReminderOverrides(
-  tenantIds: string[],
-  now = new Date(),
-): Promise<Map<string, CampaignRules>> {
-  const result = await loadCampaignReminderOverrides(tenantIds, now);
-  // Campanha de implantes: lembretes desligados. A campanha real do lead (que
-  // mexe nos lembretes) vence; falha de leitura sobe, como a das campanhas.
-  for (const [leadId, rules] of await loadOverrideReminderRules(tenantIds, now)) {
-    if (!result.has(leadId)) result.set(leadId, rules);
-  }
-  return result;
 }
 
 /**
  * Para a varredura de follow-up: leads cuja campanha em vigor desliga o
  * follow-up. Mesma escolha do turno (a campanha em vigor mais recente, mesmo
  * que ela deixe o follow-up ligado). Falha de leitura sobe: quem chama decide
- * (o scan não envia a lead de campanha). A regra provisória de implantes não
- * mexe no follow-up e fica de fora.
+ * (o scan não envia a lead de campanha).
  */
 export async function loadFollowUpOff(tenantIds: string[], leadIds: string[], now = new Date()): Promise<Set<string>> {
   const result = new Set<string>();
@@ -193,7 +169,11 @@ export async function loadTenantsWithCampaign(tenantIds: string[], now = new Dat
   return new Set(rows.map((row) => row.tenantId));
 }
 
-/** Só as campanhas reais (sem a regra provisória de implantes). */
+/**
+ * Para a varredura de lembretes: lead → regras da campanha em vigor, só dos
+ * leads cujas campanhas mexem nos lembretes (desligado ou personalizado).
+ * Uma consulta por varredura, não uma por consulta.
+ */
 export async function loadCampaignReminderOverrides(
   tenantIds: string[],
   now: Date,

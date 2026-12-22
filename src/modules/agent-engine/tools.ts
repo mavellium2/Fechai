@@ -29,8 +29,7 @@ import { LEAD_INSIGHT_TOOL, leadInsightToolResult, leadInsightToolSchema } from 
 import type { LeadCampaign } from "@/modules/campaigns/active";
 import { checkCampaignSlot, CampaignRuleError } from "@/modules/campaigns/slots";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
-import { CAMPAIGN_HANDOFF, campaignRefusalReply, campaignSlotsForTool, queueCampaignMedia, SEND_CAMPAIGN_MEDIA } from "@/modules/campaigns/agent";
-import { OverrideSlotFullError } from "@/modules/campaign-override/slot-lock";
+import { CAMPAIGN_HANDOFF, campaignOutsideReply, campaignSlotsForTool, queueCampaignMedia, SEND_CAMPAIGN_MEDIA } from "@/modules/campaigns/agent";
 
 export type ToolContext = {
   tenantId: string;
@@ -395,7 +394,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
         tenantId: ctx.tenantId, leadId: ctx.leadId, startsAt, timezone: cfg.timezone, campaign: ctx.campaign,
       });
       if (ctx.campaign === undefined) ctx.campaign = slot.campaign;
-      if (slot.problem) return campaignRefusalReply(ctx, cfg, slot.problem, slot.eventSlot, date);
+      if (slot.problem) return campaignOutsideReply(ctx, slot.problem);
 
       // A variação escolhida muda o tamanho do bloco, então entra ANTES da
       // checagem de expediente e de conflito: uma limpeza de 30 min cabe às
@@ -473,7 +472,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       } catch (err) {
         // A trava do backend (`createAppointment`) recusou: a vaga lotou entre
         // a checagem e a gravação, ou a regra mudou no meio do turno.
-        if (err instanceof CampaignRuleError) return campaignRefusalReply(ctx, cfg, err.message, err instanceof OverrideSlotFullError, date);
+        if (err instanceof CampaignRuleError) return campaignOutsideReply(ctx, err.message);
         throw err;
       }
 
