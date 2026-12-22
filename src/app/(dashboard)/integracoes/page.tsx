@@ -15,8 +15,10 @@ import { isGoogleCalendarConfigured } from "@/modules/scheduling/google";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import { getClinicorpStatus } from "@/modules/scheduling/clinicorp";
 import { getIcloudStatus } from "@/modules/scheduling/icloud";
+import { instagramAppConfig } from "@/modules/instagram/config";
+import { getInstagramStatus } from "@/modules/instagram/connection";
 import { listUnits } from "@/modules/units/units";
-import { buildOverview } from "@/modules/integrations/overview";
+import { buildOverview, daysUntil } from "@/modules/integrations/overview";
 import { INTEGRATION_ROUTES, legacyRedirect } from "@/modules/integrations/routes";
 import { CatalogCard } from "./CatalogCard";
 
@@ -40,7 +42,7 @@ export default async function IntegracoesPage({
 
   const unconfirmed = member.impersonating ? null : await pendingEmailOwner(tenantId);
 
-  const [instances, tenant, units, features, googleRow, clinicorpRow, icloudRow, bitrix] = await Promise.all([
+  const [instances, tenant, units, features, googleRow, clinicorpRow, icloudRow, bitrix, igStatus] = await Promise.all([
     prisma.whatsappInstance.findMany({ where: { tenantId } }),
     prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -52,6 +54,8 @@ export default async function IntegracoesPage({
     getClinicorpStatus(tenantId),
     getIcloudStatus(tenantId),
     getBitrixStatus(tenantId),
+    // Só o banco, sem rede. Sem unidade = a principal.
+    getInstagramStatus(tenantId),
   ]);
 
   // Publica o widget.js do tenant na CDN na primeira visita — sem comando
@@ -90,6 +94,11 @@ export default async function IntegracoesPage({
       serverConfigured: encryption,
       connected: Boolean(clinicorpRow),
       hasError: Boolean(clinicorpRow?.lastError),
+    },
+    instagram: {
+      serverConfigured: instagramAppConfig() !== null,
+      status: igStatus?.status ?? null,
+      expiresInDays: daysUntil(igStatus?.tokenExpiresAt ?? null),
     },
     bitrix: bitrix
       ? { connected: bitrix.connected, enabled: bitrix.enabled, errors: bitrix.errors, uncertain: bitrix.uncertain }
@@ -156,7 +165,8 @@ export default async function IntegracoesPage({
             name="Instagram Direct"
             description="Responder mensagens do Direct com o mesmo agente."
             icon={<AtSign size={18} className={ICON} />}
-            soon
+            href={INTEGRATION_ROUTES.instagram}
+            status={cards.instagram}
           />
         </div>
       </section>

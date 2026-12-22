@@ -6,7 +6,7 @@ import { INTEGRATION_ROUTES } from "./routes";
 
 export type IntegrationState = "connected" | "disconnected" | "attention" | "disabled";
 
-export type IntegrationId = "qr" | "meta" | "widget" | "google" | "apple" | "clinicorp" | "bitrix24";
+export type IntegrationId = "qr" | "meta" | "widget" | "google" | "apple" | "clinicorp" | "bitrix24" | "instagram";
 
 export type CardStatus = {
   state: IntegrationState;
@@ -15,6 +15,15 @@ export type CardStatus = {
   /** `false` = sem botão: o usuário não pode ligar sozinho (admin desativou, falta configuração do servidor). */
   actionable: boolean;
 };
+
+/** Dias de acesso do Instagram que ainda faltam; abaixo disso o cartão pede atenção. */
+export const INSTAGRAM_TOKEN_WARN_DAYS = 10;
+
+/** Dias inteiros até a validade (arredonda para cima); `null` sem data. Negativo/zero = vencido. */
+export function daysUntil(date: Date | null, now: Date = new Date()): number | null {
+  if (!date) return null;
+  return Math.ceil((date.getTime() - now.getTime()) / 86_400_000);
+}
 
 export type OverviewAlert = { id: IntegrationId; message: string; href: string };
 
@@ -30,6 +39,13 @@ export type OverviewFacts = {
   google: { featureEnabled: boolean; serverConfigured: boolean; connected: boolean };
   apple: { featureEnabled: boolean; serverConfigured: boolean; connected: boolean; hasError: boolean };
   clinicorp: { featureEnabled: boolean; serverConfigured: boolean; connected: boolean; hasError: boolean };
+  /** Instagram Direct da unidade principal; `status: null` = nunca conectou. */
+  instagram: {
+    serverConfigured: boolean;
+    status: "connected" | "disconnected" | "error" | null;
+    /** Dias até o acesso vencer (`daysUntil`); `null` = sem data. */
+    expiresInDays: number | null;
+  };
   bitrix: {
     connected: boolean;
     enabled: boolean;
@@ -140,5 +156,39 @@ export function buildOverview(f: OverviewFacts): Overview {
     bitrix24 = { state: "connected", actionable: true };
   }
 
-  return { cards: { qr, meta, widget, google, apple, clinicorp, bitrix24 }, alerts };
+  let instagram: CardStatus;
+  const ig = f.instagram;
+  const igConnected = ig.status === "connected" || ig.status === "error";
+  if (!ig.serverConfigured) {
+    instagram = { state: "disabled", detail: "Indisponível nesta instalação", actionable: false };
+  } else if (!igConnected) {
+    instagram = { state: "disconnected", actionable: true };
+  } else if (ig.status === "error") {
+    instagram = { state: "attention", detail: "Acesso recusado — reconecte", actionable: true };
+    alerts.push({
+      id: "instagram",
+      message: "O Instagram Direct perdeu o acesso e o agente não está respondendo por ele.",
+      href: INTEGRATION_ROUTES.instagram,
+    });
+  } else if (ig.expiresInDays !== null && ig.expiresInDays <= INSTAGRAM_TOKEN_WARN_DAYS) {
+    const expired = ig.expiresInDays <= 0;
+    instagram = {
+      state: "attention",
+      detail: expired
+        ? "O acesso venceu — reconecte"
+        : `O acesso vence em ${ig.expiresInDays} ${ig.expiresInDays === 1 ? "dia" : "dias"}`,
+      actionable: true,
+    };
+    alerts.push({
+      id: "instagram",
+      message: expired
+        ? "O acesso ao Instagram Direct venceu. Reconecte para o agente voltar a responder."
+        : "O acesso ao Instagram Direct vai vencer em breve. Reconecte para não interromper o atendimento.",
+      href: INTEGRATION_ROUTES.instagram,
+    });
+  } else {
+    instagram = { state: "connected", actionable: true };
+  }
+
+  return { cards: { qr, meta, widget, instagram, google, apple, clinicorp, bitrix24 }, alerts };
 }

@@ -24,6 +24,11 @@ export function whatsappUnitHref(units: UnitLike[], id: string): string {
   return id === units[0]?.id ? "/integracoes/whatsapp" : `/integracoes/whatsapp?unidade=${id}`;
 }
 
+/** Link do seletor do Instagram: a principal usa a URL limpa. */
+export function instagramUnitHref(units: UnitLike[], id: string): string {
+  return id === units[0]?.id ? "/integracoes/instagram" : `/integracoes/instagram?unidade=${id}`;
+}
+
 /** O seletor só existe com mais de uma unidade. */
 export function showUnitSwitcher(units: UnitLike[]): boolean {
   return units.length > 1;
