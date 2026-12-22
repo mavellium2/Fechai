@@ -14,8 +14,8 @@ Duas ideias sustentam o módulo:
 - `events.ts` — catálogo de eventos (`AUDIT_EVENTS`): a chave `dominio.acao`, o rótulo em português, o `kind` e se é revertível. Fonte única: a tela não escreve texto de evento à mão, e `revertAuditLog` consulta daqui se o evento aceita undo. Os eventos `crm.*` e `handoff.*` (grupo "CRM e transbordo") são gravados por `crm/trail.ts`, direto pelo Prisma e com ator explícito (`OWNER`, `GROUP`, `PHONE` ou `SYSTEM`), porque nascem também no webhook e no worker; ver `docs/painel/crm/domain.md#trilha-do-crm-e-do-transbordo`.
 - `log.ts` — escrita. `recordAudit()` (evento avulso) e `recordChange()` (calcula o diff entre dois objetos e só grava se algo mudou). Resolve ator, tenant e IP sozinho a partir da sessão/headers.
 - `diff.ts` — `diffFields(before, after)`: reduz dois objetos aos campos que realmente mudaram. Comparação por valor (datas por timestamp, JSON por conteúdo), não por referência.
-- `query.ts` — leitura para o painel: `listAuditLogs(filters)` com paginação por cursor, `getAuditLog(id)` e `auditFilterOptions()`. Evento sobre lead sem `targetLabel` (a trilha do CRM e do transbordo) volta com `leadLabel`: nome atual e telefone mascarado, lidos na hora e presos à conta do evento, sem gravar nada na linha. O estado do desfazimento combina a relação nova e as marcas históricas.
-- `revert.ts` — `revertAuditLog(logId, actor)`: desfaz uma alteração (regrava `before`) ou uma exclusão (recria a linha com o **mesmo id**). Whitelist de modelos e campos.
+- `admin/audit-query.ts` — leitura para o painel: `listAuditLogs(filters)` com paginação por cursor, `getAuditLog(id)` e `auditFilterOptions()`. Evento sobre lead sem `targetLabel` (a trilha do CRM e do transbordo) volta com `leadLabel`: nome atual e telefone mascarado, lidos na hora e presos à conta do evento, sem gravar nada na linha. O estado do desfazimento combina a relação nova e as marcas históricas.
+- `admin/audit-revert.ts` — `revertAuditLog(logId, actor)`: desfaz uma alteração (regrava `before`) ou uma exclusão (recria a linha com o **mesmo id**). Whitelist de modelos e campos.
 - `redact.ts` — tira do snapshot o que não pode ser guardado em claro (`passwordHash`, tokens, credenciais cifradas) antes de qualquer gravação.
 
 ## Contratos expostos
@@ -32,7 +32,7 @@ revertAuditLog(logId): Promise<{ ok: true; info: string } | { ok: false; error: 
 
 ## Reverter: o que é e o que não é
 
-**Alteração** (`kind: "update"`) — regrava em `targetType`/`targetId` os campos de `before`. Só campos escalares de uma whitelist por modelo (`REVERTIBLE_MODELS` em `revert.ts`): reverter é escrever no banco a partir de dados guardados, e sem whitelist um log adulterado escreveria qualquer coluna, incluindo `role` e `tenantId`.
+**Alteração** (`kind: "update"`) — regrava em `targetType`/`targetId` os campos de `before`. Só campos escalares de uma whitelist por modelo (`REVERTIBLE_MODELS` em `admin/audit-revert.ts`): reverter é escrever no banco a partir de dados guardados, e sem whitelist um log adulterado escreveria qualquer coluna, incluindo `role` e `tenantId`.
 
 **Exclusão** (`kind: "delete"`) — recria o registro com o mesmo id, a partir da linha inteira guardada em `before`. O id volta igual de propósito: o que apontava para ele (conversas de um agente, chunks de um documento) volta a apontar. O que a restauração **não** traz de volta são os filhos apagados em cascade e os efeitos externos — arquivo já removido da CDN, voz apagada na Fish Audio, sessão derrubada na Evolution. A tela diz isso antes de confirmar; o módulo não finge que reverte o que é irreversível.
 

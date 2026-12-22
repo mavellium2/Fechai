@@ -5,7 +5,7 @@ Métricas do tenant para `/relatorios`, a home e o ROI mensal revisado pela Mave
 | Aspecto | Onde |
 | --- | --- |
 | Domain | `monthly.ts` (tipos), `monthly-config.ts`, `monthly-evidence.ts`, `monthly-quality.ts`, `monthly-pendencies.ts`, `monthly-limitations.ts`, `monthly-analysis.ts`, `monthly-executive.ts`, `monthly-decision-maker.ts` → [domain.md](domain.md) |
-| Actions (escrita) | `admin/relatorios/[tenantId]/actions.ts`, `ai-actions.ts`, `relatorios/actions.ts`, `events.ts` → [actions.md](actions.md) |
+| Actions (escrita) | `admin/relatorios/[tenantId]/actions.ts`, `ai-actions.ts`, `relatorios/actions.ts`, `report-events/conversation.ts` → [actions.md](actions.md) |
 | Queries (leitura) | `service.ts`, `monthly.ts`, `monthly-publication.ts`, `origin-hours.ts` → [queries.md](queries.md) |
 | Copy-paste | [patterns.md](patterns.md) · Histórico: [changelog.md](changelog.md) |
 

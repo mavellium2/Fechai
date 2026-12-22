@@ -1339,7 +1339,7 @@ export async function loadWhatsAppGroupsAction(): Promise<GroupListResult> {
 }
 
 /**
- * Config da ação "Transferir para humano" (ver módulo `agent-engine/handoff`):
+ * Config da ação "Transferir para humano" (ver módulo `crm/handoff`):
  * o grupo interno do WhatsApp que recebe o aviso de transferência e quando avisar.
  */
 export async function saveHandoffConfigAction(

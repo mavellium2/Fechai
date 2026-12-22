@@ -82,7 +82,7 @@ export function formatBRL(cents: number) {
  * `new Date(y,m,d)` interpretaria as partes no fuso do servidor — em UTC,
  * "hoje" viraria "ontem" no fim da tarde de Brasília. Aqui as partes são lidas
  * com `timeZone: America/Sao_Paulo` e montadas como se fossem UTC: é o mesmo
- * truque de `modules/scheduling/time.ts` (que não é importado aqui para o
+ * truque de `lib/time.ts` (que não é importado aqui para o
  * `lib/format` não depender de um módulo de negócio).
  */
 function startOfPanelDay(date: Date): number {

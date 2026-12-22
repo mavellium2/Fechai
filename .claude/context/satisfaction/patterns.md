@@ -7,7 +7,7 @@ const settings = await getSurveySettings(tenantId); // padrão quando não há l
 if (!settings.enabled) return;
 ```
 
-## Gancho no webhook (antes do turno do agente) — `process-incoming.ts`
+## Gancho no webhook (antes do turno do agente) — `inbound/process-incoming.ts`
 ```typescript
 const survey = await handleSurveyReply({
   tenantId,

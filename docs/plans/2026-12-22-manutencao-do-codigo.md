@@ -38,9 +38,9 @@ Atualize esta tabela no mesmo commit da etapa.
 | 2.1 | Dividir a entrada do WhatsApp | 0.3 | Feita em 22/12/2026 |
 | 2.2 | Dividir o turno do agente | 2.1 | Feita em 22/12/2026 |
 | 2.3 | Dividir os lembretes | 0.3 | Feita em 22/12/2026 (falta acompanhar no laboratório) |
-| 3.1 | ADR-007: direção das dependências | 1.1 | Pendente |
-| 3.2 | Desfazer os ciclos de um import | 3.1 | Pendente |
-| 3.3 | Separar conversa e transbordo do motor | 2.1, 2.2 e 3.1 | Pendente |
+| 3.1 | [ADR-007](../decisions/ADR-007-direcao-das-dependencias.md): direção das dependências | 1.1 | Feita em 22/12/2026 |
+| 3.2 | Desfazer os ciclos de um import | 3.1 | Feita em 22/12/2026: de 27 para 6; os que restam estão no ADR-007 |
+| 3.3 | Separar conversa e transbordo do motor | 2.1, 2.2 e 3.1 | Feita em 22/12/2026: conversa em `crm`, entrada em `inbound` |
 | 4.1 | Dividir as actions grandes | 0.2 | Pendente |
 | 4.2 | Dividir telas e formulários grandes | 0.3 | Pendente |
 | 5.1 | ADR-008 e ensaio do `prisma migrate` | 1.2 | Pendente |

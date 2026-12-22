@@ -22,11 +22,11 @@ o QR recebe o atendimento e a Meta deve ficar **somente para Disparos**
   contato** (`listWhatsappChannels`, `pickWhatsappChannel`,
   `setConversationChannel`, `summarizeWhatsappStatus`). Ver "Duas conexões ao
   mesmo tempo".
-- `process-incoming.ts` — fluxo comum depois que cada webhook foi autenticado e
-  normalizado. Só coordena três etapas: `incoming-gate.ts` (bloqueio, comandos da
-  equipe, grupos, repetidas e limite de taxa, nesta ordem), `incoming-team-message.ts`
+- `inbound/process-incoming.ts` — fluxo comum depois que cada webhook foi autenticado e
+  normalizado. Só coordena três etapas: `inbound/incoming-gate.ts` (bloqueio, comandos da
+  equipe, grupos, repetidas e limite de taxa, nesta ordem), `inbound/incoming-team-message.ts`
   (o que saiu do número da clínica: ecos, reação e resposta pelo celular) e
-  `incoming-contact-message.ts` (mensagem do contato, até a resposta do agente).
+  `inbound/incoming-contact-message.ts` (mensagem do contato, até a resposta do agente).
   Quem para na primeira etapa não abre conversa nem baixa mídia. A conversa anota
   em `Conversation.whatsappProvider` por qual número o contato falou.
 - `index.ts` — factory dos adapters e nomes aceitos (`evolution | meta`).
@@ -213,7 +213,7 @@ celular permanece ativo; nunca chamar register/deregister nesse fluxo.
 Configuração, deploy e links do app estão em
 [`docs/operacao/whatsapp/META_COEXISTENCIA.md`](../../../docs/operacao/whatsapp/META_COEXISTENCIA.md). Arquivos:
 `embedded-signup*.ts`, `/api/integrations/meta/signup`, callback compartilhado
-`/api/webhooks/whatsapp/meta` e `meta-webhook-handler.ts`. O callback antigo por
+`/api/webhooks/whatsapp/meta` e `inbound/meta-webhook-handler.ts`. O callback antigo por
 tenant permanece disponível. No compartilhado, assinatura + WABA + telefone
 delimitam a conta; o segredo do app salvo precisa corresponder ao parceiro.
 
@@ -316,7 +316,7 @@ LID (`learnTeamMemberLid`, uma consulta por chave única, nunca lança). Regras
 em [`crm/team-whatsapp.ts`](../crm/team-whatsapp.ts).
 
 Logo depois, ainda antes de "ignorar grupos", vem o **grupo de transbordo**
-(CRM-08, [`agent-engine/handoff-group.ts`](../crm/handoff-group.ts)): se o grupo é o
+(CRM-08, [`agent-engine/handoff-group.ts`](../agent-engine/handoff-group.ts)): se o grupo é o
 escolhido na ação de transbordo de algum agente, ou já recebeu um aviso,
 `handleHandoffGroupEvent` devolve `handled` e **nada** dele vira conversa,
 cadastro, mensagem ou turno, nem com "ignorar grupos" desligado. Só são lidos
@@ -527,7 +527,7 @@ era a única coisa que resolveria.
 título da opção, então o resto do fluxo a trata como mensagem comum. A Meta também
 tem `sendRatingPrompt` (lista interativa de até 10 linhas, título ≤ 24 caracteres)
 — opcional no contrato, só a Cloud API implementa; no QR (Evolution) não há botões
-nem lista e a pergunta vai como texto numerado. Em `process-incoming.ts` o que a
+nem lista e a pergunta vai como texto numerado. Em `inbound/process-incoming.ts` o que a
 pesquisa envia é reconhecido no ramo `fromMe` (`satisfaction/echo.ts`) para **não
 pausar o agente**, e a resposta do contato é capturada antes do turno
 (`satisfaction/capture.ts`). Ver `src/modules/satisfaction/README.md`.
@@ -551,10 +551,10 @@ sem recriar uma mensagem a partir de print ou disparar um novo turno de IA.
 
 ### Recuperação dos últimos 30 dias
 
-`history-recovery.ts` agenda uma reconciliação da instância inteira, inclusive
+`inbound/history-recovery.ts` agenda uma reconciliação da instância inteira, inclusive
 contatos ausentes no painel. Só SUPERADMIN personificando uma conta ativa pode
 iniciá-la em Integrações; cada leitura/action confere conta e liberação do QR.
-`history-recovery-worker.ts` roda na fila independente `whatsapp-history-recovery`:
+`inbound/history-recovery-worker.ts` roda na fila independente `whatsapp-history-recovery`:
 lotes pequenos, janela congelada de 30 × 24 h, cursor e lease no banco, retomada
 após reinício. `evolution-history.ts` consulta `POST /chat/findMessages/{instance}`
 com as duas bordas ISO, `page` e `offset`. Nunca requisita reenvio de mensagens.

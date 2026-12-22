@@ -65,6 +65,8 @@ Outras referências:
 
 ## Dependência entre módulos
 
+A ordem das camadas e os 6 ciclos que restam estão no [ADR-007](../../decisions/ADR-007-direcao-das-dependencias.md).
+
 - Não crie um par de módulos em que cada um importa do outro. `import type` e `import()` também contam.
 - Se A precisa de algo de B e B já usa A, escolha nesta ordem:
   1. Passe o dado por parâmetro.

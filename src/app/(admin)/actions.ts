@@ -946,7 +946,7 @@ export type RevertResultAction = { ok: boolean; error?: string; info?: string };
 /**
  * Desfaz um evento da trilha (`/admin/logs`).
  *
- * A regra de quem pode e o que aceita undo mora em `modules/audit/revert.ts`,
+ * A regra de quem pode e o que aceita undo mora em `modules/admin/audit-revert.ts`,
  * não aqui: esta action só garante o papel e revalida as telas. Reverter é uma
  * escrita no banco a partir de um snapshot, e as checagens que a tornam segura
  * (whitelist de modelo e campo, evento já revertido, alvo inexistente) são as

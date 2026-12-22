@@ -23,7 +23,7 @@ turno do agente) ou **manual** (aba Leads e card do contato em `/conversas`).
 Um lead pode estar em várias; a primeira origem fica. Atribuir **nunca lança**.
 Só campanha ativada, não arquivada e não terminada recebe lead automático.
 
-## Regras do agente (`rules.ts`, `active.ts`, `slots.ts`, `agent.ts`)
+## Regras do agente (`rules.ts`, `active.ts`, `slots.ts` e `agent-engine/campaign-tools.ts`)
 
 `Campaign.rules` (Json, `parseCampaignRules` nunca lança): datas permitidas,
 horários (gerais e por data), **vagas por horário** (evento: várias pessoas no

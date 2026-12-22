@@ -18,7 +18,7 @@ mostrada no painel, e o horário combinado com o lead continua de pé.
 | --- | --- |
 | `repository.ts` | Toda leitura/escrita da agenda. Filtra por `tenantId` sempre. A tela, as server actions e a tool `schedule_meeting` passam por aqui. |
 | `config.ts` | `ScheduleConfig` (expediente, fuso, duração padrão + variações) em `TenantAction.config`, chave `schedule_meeting`. Por agente. |
-| `time.ts` | Fuso: `parseLocalDateTime`, `partsInZone`, `monthRangeUtc`. Nada de data no projeto sem passar por aqui. |
+| `src/lib/time.ts` | Fuso: `parseLocalDateTime`, `partsInZone`, `monthRangeUtc`. Nada de data no projeto sem passar por aqui. |
 | `google.ts` | Espelho no Google Agenda (OAuth por tenant). |
 | `clinicorp.ts` | Espelho + leitura de disponibilidade e da agenda (para a `/agenda`) no Clinicorp (Basic auth por tenant). Cache da agenda: `listClinicorpAgenda`, `clearClinicorpAgendaCache`. |
 | `agenda-pulse.ts` | A `/agenda` ao vivo: `agendaVersion` (versão do mês, igual na página e na rota), `readAgendaPulse` (o pulso), `monthDays`, `warmNeighborMonths`. |
@@ -526,7 +526,7 @@ agenda do fechai é a fonte da verdade, nada lança e falha de envio não desfaz
   teste), DESCRIPTION com procedimento, WhatsApp e observações, LOCATION com
   `ScheduleConfig.location`. Lead de teste não leva telefone.
 - Fuso: `DTSTART;TZID=<cfg.timezone>` com um `VTIMEZONE` de período único, cujo
-  deslocamento sai de `zoneOffsetMinutes()` em `time.ts`. Consulta que atravessa a
+  deslocamento sai de `zoneOffsetMinutes()` em `src/lib/time.ts`. Consulta que atravessa a
   troca de horário de verão grava o `DTEND` em UTC (limite conhecido).
 - Consulta no passado nunca é enviada, nem na marcação nem na varredura.
 - Falha de envio na marcação: a consulta continua marcada e a varredura tenta depois.

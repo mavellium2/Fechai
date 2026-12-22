@@ -178,7 +178,7 @@ sabemos enviar (telefone, link com variável) some da lista de disparo.
 - Editor (`/disparos/modelos/novo`): seção "Botões" com atalhos; prévia com os
   botões abaixo do balão (`ButtonRow`). Duplicar um modelo traz os botões.
 
-## Imagem, vídeo e documento (`media.ts`, `media-storage.ts`)
+## Imagem, vídeo e documento (`whatsapp/template-media.ts`, `media-storage.ts`)
 
 A Meta só aceita mídia em disparo **no topo de um modelo aprovado**, em três
 formatos: imagem (JPG/PNG, 5 MB), vídeo (MP4/3GP, 16 MB) e documento (PDF,
@@ -247,7 +247,7 @@ a tela declara os campos (`select` e `period`) e o componente cuida do botão,
 do cartão, de abrir/fechar, Limpar/Aplicar e das etiquetas removíveis.
 
 **Criar modelo pelo fechai** (`/disparos/modelos/novo`, mesmo guarda dos Disparos):
-o formulário monta exatamente esse formato — `template-draft.ts` valida (nome
+o formulário monta exatamente esse formato — `whatsapp/template-draft.ts` valida (nome
 `a-z0-9_`, Utilidade ou Marketing, `pt_BR`, variáveis em sequência, corpo que
 não começa nem termina em variável, um exemplo por variável) e
 `createMessageTemplate` faz `POST /{WABA}/message_templates`. Quem aprova é a
@@ -423,8 +423,8 @@ Sem processo de worker ativo, envios confirmados continuam aguardando na base.
 ## Mapa e validação
 
 - `access.ts`, `connection.ts`: acesso e integração.
-- `import.ts`, `phone.ts`, `template.ts`: leitura, normalização e conteúdo.
-- `template-draft.ts` + `src/app/(dashboard)/disparos/modelos/`: criar modelo e acompanhar a aprovação.
+- `import.ts`, `whatsapp/phone.ts`, `whatsapp/template.ts`: leitura, normalização e conteúdo.
+- `whatsapp/template-draft.ts` + `src/app/(dashboard)/disparos/modelos/`: criar modelo e acompanhar a aprovação.
 - `schedule.ts`, `queue.ts`, `worker.ts`, `send.ts`: horário, distribuição e envio protegido.
 - `receipts.ts`, `outcomes.ts`, `recent.ts`: retorno, atribuição e frequência.
 - `queries.ts`, `csv.ts`, `health.ts`: histórico, exportação e diagnóstico.

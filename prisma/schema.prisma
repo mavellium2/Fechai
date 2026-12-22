@@ -828,7 +828,7 @@ model BroadcastCampaign {
   /// recebem esta. Revalidada junto com `template` em cada etapa do envio.
   namelessTemplate  Json?
   /// Imagem/vídeo/documento no topo, quando o template tem mídia
-  /// (`modules/broadcasts/media.ts`, `CampaignMedia`): um arquivo para todos
+  /// (`modules/whatsapp/template-media.ts`, `CampaignMedia`): um arquivo para todos
   /// (`mode: "file"`, guardado na CDN) ou o link de cada contato (`"column"`).
   media             Json?
   createdAt         DateTime             @default(now())
@@ -1861,7 +1861,7 @@ enum HandoffAssumedVia {
 /// Existe também sem grupo (conta só com a Meta, aviso desligado ou falha no
 /// envio): o transbordo acontece no Fechai de qualquer jeito. Só uma espera
 /// fica aberta (`waiting`) por conversa; um novo transbordo com ela aberta só
-/// a atualiza. Ver `src/modules/agent-engine/handoff-notice.ts`.
+/// a atualiza. Ver `src/modules/crm/handoff-notice.ts`.
 model HandoffNotice {
   id             String              @id @default(cuid())
   tenantId       String
@@ -2694,7 +2694,7 @@ model RetentionPolicy {
 //
 // Exclusão usa o mesmo mecanismo, ao contrário: `before` é a linha inteira e
 // `after` é null; restaurar recria o registro com o MESMO id (ver
-// `modules/audit/revert.ts`), para que o que apontava para ele volte a apontar.
+// `modules/admin/audit-revert.ts`), para que o que apontava para ele volte a apontar.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Um evento registrado da plataforma. Operações de autorização sensíveis
