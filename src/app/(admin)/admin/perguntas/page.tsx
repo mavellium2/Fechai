@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CircleHelp } from "lucide-react";
 import { requireSuperadmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { countGaps, listGaps, parseGapStatus } from "@/modules/knowledge-gaps/queue";
 import { mavelliumAnswers, parseGapSettings } from "@/modules/knowledge-gaps/settings";
 import { Alert } from "@/components/ui/alert";
@@ -31,7 +32,8 @@ export default async function AdminPerguntasPage({ searchParams }: { searchParam
       orderBy: { name: "asc" },
       select: { id: true, name: true, knowledgeGapSettings: { select: { responders: true } } },
     }),
-    prisma.knowledgeGap.groupBy({ by: ["tenantId"], where: { status: "open" }, _count: { _all: true } }),
+    systemScope("admin: perguntas abertas por conta", () =>
+      prisma.knowledgeGap.groupBy({ by: ["tenantId"], where: { status: "open" }, _count: { _all: true } })),
   ]);
   const openBy = new Map(openCounts.map((c) => [c.tenantId, c._count._all]));
   const rows = tenants

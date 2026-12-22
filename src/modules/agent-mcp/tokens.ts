@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 
 /**
  * Tokens de acesso da rota MCP (`/api/mcp`).
@@ -184,7 +185,7 @@ export type McpTokenAdminRow = McpTokenSummary & { tenantId: string; tenantName:
  * chamadas MCP nunca passam por aqui: elas só enxergam a conta do próprio token.
  */
 export async function listAllMcpTokens(): Promise<McpTokenAdminRow[]> {
-  const rows = await prisma.mcpToken.findMany({
+  const rows = await systemScope("admin: tokens MCP de todas as contas", () => prisma.mcpToken.findMany({
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -199,7 +200,7 @@ export async function listAllMcpTokens(): Promise<McpTokenAdminRow[]> {
       lastUsedAt: true,
       tenant: { select: { name: true } },
     },
-  });
+  }));
   return rows.map(({ tenant, ...row }) => ({ ...row, tenantName: tenant.name }));
 }
 

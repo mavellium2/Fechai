@@ -32,7 +32,7 @@ Atualize esta tabela no mesmo commit da etapa.
 | 0.1 | Node 22 em todo lugar | | Feita em 22/12/2026 |
 | 0.2 | Testes de autorização leem todas as actions | | Feita em 22/12/2026 |
 | 0.3 | Medidor no CI | 0.1 | Feita em 22/12/2026 (roda no workflow Seguranca) |
-| 0.4 | Trava entre contas em `throw` | | Pendente |
+| 0.4 | Trava entre contas em `throw` | | Código feito em 22/12/2026; falta ligar no laboratório e na produção (exige aprovação) |
 | 1.1 | Retirar os ganchos da campanha de implantes | 0.3 | Feita em 22/12/2026 |
 | 1.2 | Retirar o modelo do banco | 1.1 e aprovação | Pendente |
 | 2.1 | Dividir a entrada do WhatsApp | 0.3 | Feita em 22/12/2026 |
@@ -62,6 +62,7 @@ Atualize esta tabela no mesmo commit da etapa.
 - Pronto quando: um commit de teste que aumenta uma função grande é reprovado.
 
 **0.4 Trava entre contas.** Por padrão, a produção registra a consulta sem `tenantId` e a deixa passar ([`tenant-scope.ts`](../../src/lib/tenant-scope.ts)). O `throw` é o destino previsto no [ADR-006](../decisions/ADR-006-organizacao-unidades-membros.md).
+- Em 22/12/2026, a leitura de todas as consultas achou fluxos da web que parariam com `throw`: e-mail repetido no cadastro, comissão e painel do afiliado, envio imediato ao Clinicorp e telas do superadmin. Estão corrigidos e cobertos por [`escopo-fluxos-web`](../../tests/escopo-fluxos-web.integration.test.ts). Os avisos da VPS ainda não foram conferidos.
 - Conferir o valor na VPS, listar os avisos `[tenant-scope]` e corrigir cada origem.
 - Ligar `TENANT_SCOPE_GUARD=throw` primeiro no laboratório. Na produção, só depois de sete dias sem avisos e com aprovação.
 - Risco: uma consulta esquecida passa a falhar. A volta é retornar a variável para `log`.

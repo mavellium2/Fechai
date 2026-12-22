@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { BCRYPT_COST } from "@/lib/password";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { rateLimit, formatWait } from "@/lib/rate-limit";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
@@ -168,7 +169,8 @@ export async function POST(req: Request) {
     roles,
   } = parsed.data;
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  // O e-mail é único na plataforma inteira: a busca não tem conta.
+  const existing = await systemScope("cadastro: e-mail já usado", () => prisma.user.findUnique({ where: { email } }));
   if (existing) {
     return NextResponse.json({ error: "E-mail já cadastrado" }, { status: 409 });
   }

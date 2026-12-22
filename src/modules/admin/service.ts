@@ -281,7 +281,7 @@ export async function adminCreateAccount(input: {
 }): Promise<{ ok: true; tempPassword?: string } | { ok: false; error: string }> {
   const email = input.email.trim().toLowerCase();
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await systemScope("admin: e-mail já usado", () => prisma.user.findUnique({ where: { email } }));
   if (existing) return { ok: false, error: "Já existe um usuário com esse e-mail." };
 
   // Sem senha informada: gera uma provisória e devolve para o admin repassar.
@@ -435,10 +435,10 @@ export async function adminSetUserPassword(
   userId: string,
   password: string,
 ): Promise<AdminSetPasswordResult> {
-  const user = await prisma.user.findUnique({
+  const user = await systemScope("admin: senha de uma pessoa pelo id", () => prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, email: true, role: true, tenantId: true },
-  });
+  }));
   if (!user) return { ok: false, error: "Usuário não encontrado." };
   if (user.role === "SUPERADMIN")
     return { ok: false, error: "Não é permitido trocar a senha de uma conta do admin." };

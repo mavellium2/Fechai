@@ -51,24 +51,24 @@ export async function syncAppointmentToClinicorp(tenantId: string, appointmentId
       select: { id: true, tenantId: true },
     });
     if (job.tenantId !== tenantId) return { status: "failed", error: "O envio não pertence a esta conta." };
-    return await processClinicorpSync(job.id);
+    return await processClinicorpSync(job);
   } catch {
     return { status: "failed", error: "Não foi possível iniciar o envio automático ao Clinicorp. A consulta foi preservada." };
   }
 }
 
 /** Claim no banco, compartilhado pela tentativa imediata e pelo worker. */
-export async function processClinicorpSync(id: string, now = new Date()): Promise<ClinicorpSyncResult> {
+export async function processClinicorpSync({ id, tenantId }: { id: string; tenantId: string }, now = new Date()): Promise<ClinicorpSyncResult> {
   const token = randomUUID();
   const claimed = await prisma.clinicorpAppointmentSync.updateMany({
     where: {
-      id, state: { in: ["queued", "retry", "processing"] }, nextAttemptAt: { lte: now },
+      id, tenantId, state: { in: ["queued", "retry", "processing"] }, nextAttemptAt: { lte: now },
       OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }],
     },
     data: { state: "processing", lockToken: token, lockedUntil: new Date(now.getTime() + LEASE_MS), attempts: { increment: 1 } },
   });
   if (!claimed.count) {
-    const row = await prisma.clinicorpAppointmentSync.findUnique({ where: { id }, select: { state: true, externalId: true } });
+    const row = await prisma.clinicorpAppointmentSync.findUnique({ where: { id, tenantId }, select: { state: true, externalId: true } });
     return row?.state === "synced" && row.externalId
       ? { status: "synced", appointmentId: row.externalId }
       : row?.state === "conflict"
@@ -77,10 +77,10 @@ export async function processClinicorpSync(id: string, now = new Date()): Promis
           : { status: "failed", automatic: Boolean(row), error: "O envio ao Clinicorp está sendo concluído automaticamente." };
   }
   const finish = (data: Prisma.ClinicorpAppointmentSyncUpdateManyMutationInput) => prisma.clinicorpAppointmentSync.updateMany({
-    where: { id, lockToken: token }, data: { ...data, lockedUntil: null, lockToken: null },
+    where: { id, tenantId, lockToken: token }, data: { ...data, lockedUntil: null, lockToken: null },
   });
   try {
-    const job = await prisma.clinicorpAppointmentSync.findUnique({ where: { id }, include: { appointment: true } });
+    const job = await prisma.clinicorpAppointmentSync.findUnique({ where: { id, tenantId }, include: { appointment: true } });
     if (!job || job.tenantId !== job.appointment.tenantId) throw new Error("Escopo inválido");
     const parsed = payloadSchema.safeParse(job.payload);
     if (!parsed.success) throw new Error("Dados do envio inválidos");
@@ -89,7 +89,7 @@ export async function processClinicorpSync(id: string, now = new Date()): Promis
       const status = await getClinicorpStatus(job.tenantId);
       target = targetSchema.safeParse(status);
       if (!target.success) throw new Error("Conexão da clínica ainda não disponível");
-      await prisma.clinicorpAppointmentSync.updateMany({ where: { id, lockToken: token }, data: { target: target.data } });
+      await prisma.clinicorpAppointmentSync.updateMany({ where: { id, tenantId, lockToken: token }, data: { target: target.data } });
     }
     const input: ClinicorpEventInput = {
       ...parsed.data, startsAt: new Date(parsed.data.startsAt), endsAt: new Date(parsed.data.endsAt),
@@ -168,10 +168,10 @@ export async function scanClinicorpSync(now = new Date()) {
       OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }],
       appointment: { tenant: { status: "active" } },
     },
-    orderBy: { nextAttemptAt: "asc" }, take: 30, select: { id: true },
+    orderBy: { nextAttemptAt: "asc" }, take: 30, select: { id: true, tenantId: true },
   });
   // A varredura pode durar minutos: cada lease começa na hora da tentativa,
   // não no início da varredura (senão já nasceria expirada para as últimas).
-  for (const job of due) await processClinicorpSync(job.id);
+  for (const job of due) await processClinicorpSync(job);
   return { recovered: legacy.length, processed: due.length };
 }
