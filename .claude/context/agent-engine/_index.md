@@ -5,7 +5,7 @@ regras), roda o loop de tools e grava a resposta.
 
 | Área | Fonte |
 | --- | --- |
-| Turno | `orchestrator.ts` (`runAgentTurn`) |
+| Turno | `orchestrator.ts` (`runAgentTurn`), `turn-context.ts`, `turn-prompt.ts`, `tool-loop.ts`, `model-chain.ts` |
 | Tools | `tools.ts`, `scheduling-tools.ts`; catálogo em `actions.ts` |
 | Conversa | `conversation.ts`, `summary.ts`, `variables.ts` |
 | Prompt | `persona.ts`, `time-context.ts`, `injection-guard.ts`, `unanswered-rule.ts` |

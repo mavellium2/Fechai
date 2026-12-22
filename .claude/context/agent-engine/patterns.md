@@ -2,7 +2,7 @@
 
 ## Bloco novo no system prompt
 ```ts
-// orchestrator.ts — entra no array `systemPrompt`, filtrado por Boolean
+// turn-prompt.ts — entra no array de `buildSystemPrompt`, filtrado por Boolean
 const now = new Date(); // um só por turno
 const timeContext = conversationTimeContext({
   now,

@@ -11,7 +11,13 @@ Cérebro do produto: recebe uma mensagem, monta o contexto (persona + RAG + hist
 - ~~`llm.ts`~~ — removido. A camada de IA mora em `src/modules/ai` (providers Gemini/OpenAI, catálogo, modelo ativo no banco). Use `import { getLLMProvider } from "@/modules/ai"` — é `async`.
 - `tools.ts` — schemas + handlers por ação (`getToolSchemas`, `runToolHandler`). Handlers gravam no banco (lead/conversation).
 - `conversation.ts` — `getOrCreateConversation`, `appendMessage`, `getRecentMessages`, `startFreshTestConversation`, `sendManualReply`.
-- `orchestrator.ts` — `runAgentTurn({tenantId, conversationId, leadId, userMessage})`: loop de tools (máx 3), RAG via `searchSimilarChunks`, persiste mensagens.
+- `orchestrator.ts` — `runAgentTurn({tenantId, conversationId, leadId, userMessage})`: a ordem do turno (registra a mensagem, decide se responde, escolhe o agente, responde ou escala) e a gravação do resultado. É a porta de entrada: importe `runAgentTurn` e `resolveAgent` daqui.
+  - `agent-resolver.ts` — qual agente atende.
+  - `turn-context.ts` — carrega histórico, agenda, variáveis, base e campanha, e monta a lista de ferramentas. Só lê.
+  - `turn-prompt.ts` — monta o prompt. Função pura; a ordem dos blocos decide qual regra vence.
+  - `tool-loop.ts` — conversa com o modelo e executa ferramentas (máx 3 voltas), com a recuperação de comando escrito em texto.
+  - `model-chain.ts` — cadeia de fallback entre provedores. `knowledge-context.ts` — busca na base. `tool-markup.ts` — detecta comando em texto. `turn-types.ts` — entrada e saída do turno.
+  - Contrato em `tests/agente-turno-contrato.test.ts`.
 - `reply-sanitizer.ts` — última barreira antes de persistir/enviar: remove variáveis de template não resolvidas (`[Nome]`, `{{push_name}}` etc.) e recompõe a pontuação.
 - `variables.ts` — definições por agente e valores por conversa. Nome, número e endereço existem por padrão; as demais são opcionais e configuradas em Agentes › Variáveis.
 - `summary.ts` — `summarizeConversation(tenantId, conversationId)`: resumo em texto da conversa, sob demanda, com cache no banco. Ver seção abaixo.

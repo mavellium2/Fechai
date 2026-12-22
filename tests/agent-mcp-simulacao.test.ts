@@ -708,7 +708,9 @@ describe("a simulação não faz nada fora da simulação (turno real)", () => {
       /whatsapp|webhook|sendMessage|sendAudio|speakReply|sendManualReply|broadcast/i,
     );
     // O envio (voz e texto) mora no webhook e no worker, que a simulação não alcança.
-    expect(code("src/modules/agent-engine/orchestrator.ts")).not.toMatch(/sendMessage|sendAudio|getWhatsAppProvider/);
+    for (const file of ["orchestrator", "tool-loop", "model-chain", "turn-context", "turn-prompt", "knowledge-context", "agent-resolver"]) {
+      expect(code(`src/modules/agent-engine/${file}.ts`), file).not.toMatch(/sendMessage|sendAudio|getWhatsAppProvider/);
+    }
   });
 });
 

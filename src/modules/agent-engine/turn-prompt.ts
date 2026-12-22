@@ -1,0 +1,42 @@
+import { campaignRulesPrompt } from "@/modules/campaigns/rules";
+import { leadInsightRule } from "@/modules/lead-insights/tool";
+import { INJECTION_GUARD } from "./injection-guard";
+import type { TurnContext, TurnScope } from "./turn-context";
+import { unansweredRule } from "./unanswered-rule";
+import { variablesSystemContext } from "./variables";
+
+const DEFAULT_SYSTEM =
+  "Você é um atendente virtual comercial. Seja cordial e objetivo. Configure a persona em Configuração.";
+
+export function personaPromptOf({ input, agent }: TurnScope): string {
+  return input.systemPromptOverride?.trim() || agent.systemPrompt || DEFAULT_SYSTEM;
+}
+
+/** Monta o prompt do sistema. Função pura; a ordem dos blocos decide qual regra vence. */
+export function buildSystemPrompt(scope: TurnScope, turn: TurnContext): string {
+  const { input, agent, leadCampaign } = scope;
+  const campaignContext = leadCampaign
+    ? campaignRulesPrompt(leadCampaign.campaign, leadCampaign.rules, { handoffAvailable: turn.handoffEnabled, assets: turn.pendingAssets })
+    : "";
+  return [
+    personaPromptOf(scope),
+    input.incomingWasAudio && agent.speakReplies && agent.voiceId && agent.voicePrompt.trim()
+      ? `Ao formular a resposta que será falada, siga estas instruções de estilo de fala do dono da conta. Preserve fatos, horários, valores e o resultado das ferramentas:\n${agent.voicePrompt.trim()}`
+      : "",
+    // Depois da persona: a regra de datas precisa valer sobre os exemplos dela
+    // ("Te esperamos amanhã às 10h" como modelo a repetir).
+    turn.timeContext,
+    turn.scheduleContext,
+    // Depois da agenda geral: a regra da campanha vence o expediente normal.
+    campaignContext,
+    turn.appointmentsContext,
+    turn.autoReturnContext,
+    variablesSystemContext(turn.variableDefinitions, turn.variableValues, turn.editedVariables),
+    turn.retrieved?.text ?? "",
+    unansweredRule(turn.retrieved),
+    leadInsightRule(),
+    INJECTION_GUARD,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
