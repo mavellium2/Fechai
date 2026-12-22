@@ -29,13 +29,13 @@ Atualize esta tabela no mesmo commit da etapa.
 
 | Etapa | Entrega | Depende de | Situação |
 | --- | --- | --- | --- |
-| 0.1 | Node 22 em todo lugar | | Pendente |
-| 0.2 | Testes de autorização leem todas as actions | | Pendente |
-| 0.3 | Medidor no CI | 0.1 | Pendente |
+| 0.1 | Node 22 em todo lugar | | Feita em 22/12/2026 |
+| 0.2 | Testes de autorização leem todas as actions | | Feita em 22/12/2026 |
+| 0.3 | Medidor no CI | 0.1 | Feita em 22/12/2026 (roda no workflow Seguranca) |
 | 0.4 | Trava entre contas em `throw` | | Pendente |
-| 1.1 | Retirar os ganchos da campanha de implantes | 0.3 | Pendente |
+| 1.1 | Retirar os ganchos da campanha de implantes | 0.3 | Feita em 22/12/2026 |
 | 1.2 | Retirar o modelo do banco | 1.1 e aprovação | Pendente |
-| 2.1 | Dividir a entrada do WhatsApp | 0.3 | Pendente |
+| 2.1 | Dividir a entrada do WhatsApp | 0.3 | Feita em 22/12/2026 |
 | 2.2 | Dividir o turno do agente | 2.1 | Pendente |
 | 2.3 | Dividir os lembretes | 0.3 | Pendente |
 | 3.1 | ADR-007: direção das dependências | 1.1 | Pendente |

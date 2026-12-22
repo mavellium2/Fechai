@@ -55,7 +55,7 @@ describe("Liberação administrativa do WhatsApp por QR (Evolution)", () => {
   });
 
   it("o webhook da Evolution ignora a conta desligada com 200, sem processar", () => {
-    const incoming = read("src/modules/whatsapp/process-incoming.ts");
+    const incoming = read("src/modules/whatsapp/incoming-gate.ts");
     expect(incoming).toContain("evolutionWhatsappEnabled: true");
     expect(incoming).toMatch(/provider\.name === "evolution" && instance\.tenant\?\.evolutionWhatsappEnabled === false/);
   });

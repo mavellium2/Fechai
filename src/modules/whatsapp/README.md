@@ -23,8 +23,12 @@ o QR recebe o atendimento e a Meta deve ficar **somente para Disparos**
   `setConversationChannel`, `summarizeWhatsappStatus`). Ver "Duas conexões ao
   mesmo tempo".
 - `process-incoming.ts` — fluxo comum depois que cada webhook foi autenticado e
-  normalizado: bloqueio, áudio, conversa, agente, voz e resposta. Anota em
-  `Conversation.whatsappProvider` por qual número o contato falou.
+  normalizado. Só coordena três etapas: `incoming-gate.ts` (bloqueio, comandos da
+  equipe, grupos, repetidas e limite de taxa, nesta ordem), `incoming-team-message.ts`
+  (o que saiu do número da clínica: ecos, reação e resposta pelo celular) e
+  `incoming-contact-message.ts` (mensagem do contato, até a resposta do agente).
+  Quem para na primeira etapa não abre conversa nem baixa mídia. A conversa anota
+  em `Conversation.whatsappProvider` por qual número o contato falou.
 - `index.ts` — factory dos adapters e nomes aceitos (`evolution | meta`).
 - `blocklist.ts` — números que o agente ignora (`isPhoneBlocked`,
   `canonicalPhone`, `listBlockedNumbers`). Ver abaixo.
