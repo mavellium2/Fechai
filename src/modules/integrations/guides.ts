@@ -5,7 +5,7 @@
  * `videoUrl`: quando houver um tutorial gravado, coloque o link aqui e o cartão
  * "Assistir ao tutorial" aparece sozinho.
  */
-export type GuideId = "whatsapp" | "widget" | "instagram" | "google" | "icloud" | "clinicorp" | "bitrix24";
+export type GuideId = "whatsapp" | "whatsapp-oficial" | "widget" | "instagram" | "google" | "icloud" | "clinicorp" | "bitrix24";
 
 export type Guide = {
   name: string;
@@ -20,33 +20,63 @@ export type Guide = {
   steps: { title: string; text: string }[];
   security: string;
   videoUrl?: string | null;
+  /** Integrações que aparecem em "Relacionadas", no fim da página. */
+  related: GuideId[];
 };
 
 export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
   whatsapp: {
-    name: "WhatsApp",
-    tagline: "O número onde seu agente atende os clientes",
+    name: "WhatsApp por QR code",
+    tagline: "Conecte o número que você já usa, lendo um código no celular",
     category: "Canais",
-    time: "2 minutos pelo QR code",
+    time: "2 minutos",
     about: [
       "Conecte o número de WhatsApp da clínica para o agente conversar com os clientes, tirar dúvidas e marcar horários, e para você assumir a conversa quando quiser.",
-      "Há dois jeitos de conectar. O QR code usa o número que você já tem, lendo um código no celular. A API oficial da Meta usa um número oficial e é a que permite os Disparos em massa.",
+      "É o jeito mais rápido: não precisa de cadastro na Meta nem de número novo. Você lê um código no celular, como no WhatsApp Web.",
     ],
     does: [
-      "Responde mensagens recebidas no número conectado, com o seu agente",
+      "Responde as mensagens recebidas no número conectado, inclusive em grupos se você permitir",
       "Deixa você assumir qualquer conversa e devolver ao agente depois",
       "Envia lembretes de consulta e mensagens de acompanhamento",
     ],
     requirements: [
-      "Um celular com o WhatsApp do número que será conectado",
-      "Para a API oficial: conta no Facebook Business e um número que não esteja em uso no aplicativo",
+      "O celular com o WhatsApp do número que será conectado",
+      "O celular precisa continuar com internet para a conexão ficar ativa",
     ],
     steps: [
-      { title: "Escolha como conectar", text: "O QR code é o mais rápido. A API oficial serve para quem vai usar Disparos." },
-      { title: "Leia o código", text: "No celular, abra o WhatsApp, vá em Aparelhos conectados, toque em Conectar um aparelho e aponte a câmera para o código da tela." },
+      { title: "Abra o código", text: "A tela mostra um código QR assim que você abre a página." },
+      { title: "Leia no celular", text: "No WhatsApp, vá em Aparelhos conectados, toque em Conectar um aparelho e aponte a câmera para o código." },
       { title: "Teste", text: "Mande uma mensagem de outro celular para o número e veja o agente responder em Conversas." },
     ],
     security: "A conexão é só da sua conta. Você desconecta quando quiser, e as mensagens ficam apenas nas conversas da sua conta.",
+    related: ["whatsapp-oficial", "instagram", "widget"],
+  },
+  "whatsapp-oficial": {
+    name: "WhatsApp API oficial",
+    tagline: "Número oficial da Meta, para conversas e Disparos em massa",
+    category: "Canais",
+    time: "15 minutos",
+    about: [
+      "A API oficial é a forma que a própria Meta oferece para empresas. Com ela você faz os Disparos em massa com modelos aprovados e o número fica protegido contra bloqueios por uso automatizado.",
+      "O número é próprio da API e também atende conversas com o agente. Se você só quer o agente respondendo, o QR code é mais simples.",
+    ],
+    does: [
+      "Envia Disparos com modelos de mensagem aprovados pela Meta",
+      "Atende as conversas do número oficial com o seu agente",
+      "Mantém o número conectado sem depender do celular ligado",
+    ],
+    requirements: [
+      "Uma conta no Facebook Business (portfólio empresarial)",
+      "Um número de telefone que não esteja ativo no aplicativo do WhatsApp",
+      "Acesso de administrador ao portfólio empresarial",
+    ],
+    steps: [
+      { title: "Inicie a conexão", text: "Clique em conectar e entre com o Facebook da empresa." },
+      { title: "Escolha ou crie o número", text: "Selecione o número da API oficial e confirme o código recebido por SMS ou ligação." },
+      { title: "Aprove os modelos", text: "Para os Disparos, a Meta precisa aprovar os modelos de mensagem. Isso acontece em Disparos." },
+    ],
+    security: "O acesso é autorizado pela Meta e guardado cifrado. Você revoga quando quiser no portfólio empresarial.",
+    related: ["whatsapp", "instagram", "widget"],
   },
   widget: {
     name: "Botão no site",
@@ -69,6 +99,7 @@ export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
       { title: "Cole no site", text: "Cole antes do fechamento da tag body. Em WordPress, Wix ou construtores parecidos, use o campo de código personalizado." },
     ],
     security: "O código só mostra o botão. O visitante não tem acesso a nenhum dado da sua conta.",
+    related: ["whatsapp", "instagram"],
   },
   instagram: {
     name: "Instagram Direct",
@@ -94,6 +125,7 @@ export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
       { title: "Teste", text: "Mande uma mensagem para a conta, de outro perfil, e veja o agente responder." },
     ],
     security: "Você autoriza pelo próprio Instagram, sem passar a senha para o Fechai. O acesso é guardado cifrado e você desconecta quando quiser.",
+    related: ["whatsapp", "widget"],
   },
   google: {
     name: "Google Agenda",
@@ -114,6 +146,7 @@ export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
       { title: "Escolha a agenda", text: "Defina em qual agenda os eventos serão criados." },
     ],
     security: "O acesso é pedido pelo Google, e você revoga quando quiser nas configurações da sua conta Google.",
+    related: ["icloud", "clinicorp"],
   },
   icloud: {
     name: "Calendário da Apple",
@@ -137,6 +170,7 @@ export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
       { title: "Escolha o calendário", text: "Defina onde os horários serão criados e quais calendários o agente deve respeitar." },
     ],
     security: "Você usa uma senha de app, que dá acesso só ao calendário e pode ser apagada a qualquer momento. Ela é guardada cifrada.",
+    related: ["google", "clinicorp"],
   },
   clinicorp: {
     name: "Clinicorp",
@@ -157,6 +191,7 @@ export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
       { title: "Escolha a clínica", text: "Se houver mais de uma, selecione a que o agente deve usar e o profissional padrão." },
     ],
     security: "As credenciais são guardadas cifradas e usadas só para falar com o Clinicorp.",
+    related: ["google", "icloud", "bitrix24"],
   },
   bitrix24: {
     name: "Bitrix24",
@@ -177,5 +212,6 @@ export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
       { title: "Teste", text: "Crie um contato de teste no Fechai e confira se ele aparece no Bitrix24." },
     ],
     security: "O endereço do webhook é guardado cifrado. Você pode revogá-lo no Bitrix24 a qualquer momento.",
+    related: ["clinicorp"],
   },
 };

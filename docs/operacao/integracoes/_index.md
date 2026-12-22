@@ -4,7 +4,8 @@
 
 | Rota | O que carrega | Guia |
 |---|---|---|
-| `/integracoes/whatsapp` | Instâncias, unidades, mensagens dos últimos 7 dias, agente e flags da conta. QR code, API oficial da Meta e, no fim, "Regras da conta" | [WhatsApp](../whatsapp/_index.md) |
+| `/integracoes/whatsapp-oficial` | API oficial da Meta (22/12/2026): cartão de conexão, resumo e regras da conta; sem a liberação do administrador mostra só um aviso. |
+| `/integracoes/whatsapp` (somente QR code desde 22/12/2026) | Instâncias, unidades, mensagens dos últimos 7 dias, agente e flags da conta. QR code, API oficial da Meta e, no fim, "Regras da conta" | [WhatsApp](../whatsapp/_index.md) |
 | `/integracoes/widget` | Aparência do widget; publica o `widget.js` do tenant (`ensureTenantWidgetDeployed`) | [Widget](../widget/_index.md) |
 | `/integracoes/instagram` | Só o status do Instagram (`getInstagramStatus`) e a configuração do servidor; unidade em `?unidade=` | [Instagram](../instagram/telas.md) |
 | `/integracoes/google-agenda` | Só `CalendarFeatures` e `CalendarIntegration` | [Calendários](../calendarios/_index.md) |

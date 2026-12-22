@@ -207,7 +207,7 @@ export function BirthdayReminderSettings({
         </p>
         {!metaConnected && (
           <p className="agent-help">
-            Conecte a API oficial da Meta na unidade principal em <Link href="/integracoes/whatsapp" className="agent-inline-link">Integrações</Link> para escolher um modelo.
+            Conecte a API oficial da Meta na unidade principal em <Link href="/integracoes/whatsapp-oficial" className="agent-inline-link">Integrações</Link> para escolher um modelo.
           </p>
         )}
         {templates && metaConnected && (

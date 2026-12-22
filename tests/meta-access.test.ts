@@ -12,10 +12,11 @@ describe("Liberação administrativa da API oficial da Meta", () => {
   });
 
   it("não renderiza o cartão da Meta sem a liberação", () => {
-    const page = read("src/app/(dashboard)/integracoes/whatsapp/page.tsx");
+    const page = read("src/app/(dashboard)/integracoes/whatsapp-oficial/page.tsx");
+    const data = read("src/modules/integrations/whatsapp-page-data.ts");
     // Falha fechada: linha Meta residual não aparece nem conta como conectada.
-    expect(page).toContain("const metaRow = metaEnabled ?");
-    expect(page).toContain("{metaEnabled && (");
+    expect(data).toContain("metaRow: metaEnabled ?");
+    expect(page).toContain("!metaEnabled ?");
     expect(page).toContain("API oficial da Meta");
   });
 
@@ -78,10 +79,13 @@ describe("Evolution e Meta conectadas ao mesmo tempo", () => {
   });
 
   it("não sobra seletor de provedor: cada conexão tem o próprio cartão", () => {
-    // Os cartões de conexão vivem na tela própria do WhatsApp.
-    const page = read("src/app/(dashboard)/integracoes/whatsapp/page.tsx");
-    expect(page).not.toContain("WhatsappProviderSelector");
-    expect(page).toContain("<MetaWhatsappConnect");
-    expect(page).toContain('layout="channel"');
+    // Cada conexão vive na própria tela: QR em /whatsapp, API oficial em /whatsapp-oficial.
+    const qr = read("src/app/(dashboard)/integracoes/whatsapp/page.tsx");
+    const meta = read("src/app/(dashboard)/integracoes/whatsapp-oficial/page.tsx");
+    expect(qr).not.toContain("WhatsappProviderSelector");
+    expect(qr).not.toContain("<MetaWhatsappConnect");
+    expect(meta).toContain("<MetaWhatsappConnect");
+    expect(meta).not.toContain("<WhatsappConnect");
+    expect(qr).toContain('layout="channel"');
   });
 });

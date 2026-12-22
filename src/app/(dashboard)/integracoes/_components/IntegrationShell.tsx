@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Clock, PlayCircle } from "lucide-react";
 import { EmailConfirmationNotice } from "@/components/auth/EmailConfirmationNotice";
 import { pendingEmailOwner } from "@/modules/auth/email-verification";
 import { INTEGRATION_GUIDES, type GuideId } from "@/modules/integrations/guides";
+import { GUIDE_HREF } from "@/modules/integrations/routes";
 import { GuideIcon } from "./GuideIcon";
 
 /**
@@ -116,6 +117,30 @@ export async function IntegrationShell({
         <h2 id="configuracao" className="font-display text-lg font-semibold text-white">Configuração</h2>
         {children}
       </section>
+
+      {guide.related.length > 0 && (
+        <section aria-labelledby="relacionadas" className="space-y-4 border-t border-white/10 pt-8">
+          <h2 id="relacionadas" className="font-display text-lg font-semibold text-white">Integrações relacionadas</h2>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {guide.related.map((id) => (
+              <li key={id}>
+                <Link
+                  href={GUIDE_HREF[id]}
+                  className="flex h-full items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                >
+                  <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06]">
+                    <GuideIcon id={id} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-white">{INTEGRATION_GUIDES[id].name}</span>
+                    <span className="mt-0.5 line-clamp-2 block text-xs text-white/60">{INTEGRATION_GUIDES[id].tagline}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -7,6 +7,8 @@ export const INTEGRATION_ROUTES = {
   /** Grupo "Agenda" do catálogo (âncora, para os links antigos de calendários). */
   catalogAgenda: "/integracoes#agenda",
   whatsapp: "/integracoes/whatsapp",
+  /** API oficial da Meta: página própria, separada do QR code. */
+  whatsappOficial: "/integracoes/whatsapp-oficial",
   widget: "/integracoes/widget",
   instagram: "/integracoes/instagram",
   googleAgenda: "/integracoes/google-agenda",
@@ -32,3 +34,15 @@ export function legacyRedirect(params: { aba?: string; unidade?: string }): stri
   }
   return null;
 }
+
+/** Página de cada integração (usado em "Relacionadas"). */
+export const GUIDE_HREF = {
+  whatsapp: INTEGRATION_ROUTES.whatsapp,
+  "whatsapp-oficial": INTEGRATION_ROUTES.whatsappOficial,
+  widget: INTEGRATION_ROUTES.widget,
+  instagram: INTEGRATION_ROUTES.instagram,
+  google: INTEGRATION_ROUTES.googleAgenda,
+  icloud: INTEGRATION_ROUTES.apple,
+  clinicorp: INTEGRATION_ROUTES.clinicorp,
+  bitrix24: INTEGRATION_ROUTES.bitrix24,
+} as const;

@@ -110,7 +110,7 @@ export function buildOverview(f: OverviewFacts): Overview {
     alerts.push({
       id: "meta",
       message: "A API oficial da Meta está configurada, mas não está conectada.",
-      href: INTEGRATION_ROUTES.whatsapp,
+      href: INTEGRATION_ROUTES.whatsappOficial,
     });
   }
 

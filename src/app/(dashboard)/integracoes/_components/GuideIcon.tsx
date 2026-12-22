@@ -6,6 +6,7 @@ import { BrandIcon } from "../BrandIcon";
 export function GuideIcon({ id, size = 22 }: { id: GuideId; size?: number }) {
   switch (id) {
     case "whatsapp": return <BrandIcon brand="whatsapp" size={size} />;
+    case "whatsapp-oficial": return <BrandIcon brand="meta" size={size} />;
     case "instagram": return <BrandIcon brand="instagram" size={size} />;
     case "google": return <BrandIcon brand="googleCalendar" size={size} />;
     case "icloud": return <BrandIcon brand="apple" size={size} />;

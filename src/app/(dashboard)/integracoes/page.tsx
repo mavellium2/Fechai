@@ -116,7 +116,7 @@ export default async function IntegracoesPage({
   });
   const items: DirectoryItem[] = [
     item("qr", "WhatsApp por QR code", "Conecte o número lendo um código no celular.", "canais", INTEGRATION_ROUTES.whatsapp, <BrandIcon brand="whatsapp" />, cards.qr),
-    ...(metaEnabled ? [item("meta", "WhatsApp API oficial da Meta", "Número oficial para conversas e Disparos.", "canais", INTEGRATION_ROUTES.whatsapp, <BrandIcon brand="meta" />, cards.meta)] : []),
+    ...(metaEnabled ? [item("meta", "WhatsApp API oficial da Meta", "Número oficial para conversas e Disparos.", "canais", INTEGRATION_ROUTES.whatsappOficial, <BrandIcon brand="meta" />, cards.meta)] : []),
     item("widget", "Botão no site", "Um código para colar no site e atender nele.", "canais", INTEGRATION_ROUTES.widget, <Globe size={20} className="text-iris" />, cards.widget),
     item("instagram", "Instagram Direct", "Responder mensagens do Direct com o mesmo agente.", "canais", INTEGRATION_ROUTES.instagram, <BrandIcon brand="instagram" />, cards.instagram),
     item("google", "Google Agenda", "Espelha os horários marcados na agenda do Google.", "agendas", INTEGRATION_ROUTES.googleAgenda, <BrandIcon brand="googleCalendar" />, cards.google),

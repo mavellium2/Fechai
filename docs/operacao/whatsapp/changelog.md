@@ -1,5 +1,9 @@
 # WhatsApp — Histórico
 
+## 2026-12-22 — QR code e API oficial em páginas separadas
+
+`/integracoes/whatsapp` trata só do QR code; a API oficial da Meta passou para `/integracoes/whatsapp-oficial`, cada uma com guia próprio, resumo e as regras da conta. As páginas de integração terminam com "Integrações relacionadas". Links de Disparos e de lembretes de aniversário apontam para a página oficial.
+
 ### 2026-12-22 — Regras da conta e interruptor do agente
 
 - O bloco "Atendimento" virou "Regras da conta": cada regra tem título, uma linha com o efeito concreto e interruptor com resposta imediata (volta ao valor anterior se falhar), e o resultado aparece como aviso na tela. Com as duas conexões, diz que vale para todos os números.
