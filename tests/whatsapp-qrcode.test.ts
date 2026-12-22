@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   updateMany: vi.fn(),
   upsert: vi.fn(),
   update: vi.fn(),
+  convCount: vi.fn(),
+  remove: vi.fn(),
   disconnect: vi.fn(),
   getQrCode: vi.fn(),
   createInstance: vi.fn(),
@@ -47,10 +49,11 @@ vi.mock("@/lib/prisma", () => ({
       findMany: mocks.findMany,
       upsert: mocks.upsert,
       update: mocks.update,
+      delete: mocks.remove,
     },
     // QR liberado pelo admin: é o estado de toda conta que não foi bloqueada.
     tenant: { findUnique: vi.fn(async () => ({ evolutionWhatsappEnabled: true })) },
-    conversation: { updateMany: mocks.updateMany },
+    conversation: { updateMany: mocks.updateMany, count: mocks.convCount },
     agent: { findFirst: vi.fn(async () => null) },
     lead: { findFirst: vi.fn(async () => null) },
     clinicorpIntegration: { updateMany: vi.fn() },
@@ -75,7 +78,7 @@ vi.mock("@/modules/scheduling/features", () => ({}));
 vi.mock("@/modules/scheduling/clinicorp", () => ({}));
 vi.mock("@/lib/crypto", () => ({ isEncryptionConfigured: () => true }));
 
-import { connectWhatsapp } from "@/app/(dashboard)/integracoes/actions";
+import { cancelWhatsappNumber, connectWhatsapp } from "@/app/(dashboard)/integracoes/actions";
 
 /** Instância existente na conta, no estado indicado. */
 function instancia(status: string) {
@@ -241,6 +244,29 @@ describe("vários números por QR code na mesma unidade", () => {
     expect(mocks.findUnique).toHaveBeenCalledWith({
       where: { tenantId_provider_unitId_slot: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1", slot: 0 } },
     });
+  });
+});
+
+describe("cancelar um número que ainda não leu o código", () => {
+  it("tira a linha, sem mexer na instância da Evolution", async () => {
+    mocks.findUnique.mockResolvedValue({ id: "inst-2", status: "pending_qr", externalId: "tenant_tenant-1_n1" });
+    mocks.convCount.mockResolvedValue(0);
+
+    const res = await cancelWhatsappNumber(undefined, 1);
+
+    expect(res.ok).toBe(true);
+    expect(mocks.remove).toHaveBeenCalledWith({ where: { id: "inst-2" } });
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+  });
+
+  it("número conectado ou com conversas não é removido", async () => {
+    mocks.findUnique.mockResolvedValue({ id: "inst-2", status: "connected", externalId: "x" });
+    expect((await cancelWhatsappNumber(undefined, 1)).ok).toBe(false);
+
+    mocks.findUnique.mockResolvedValue({ id: "inst-2", status: "pending_qr", externalId: "x" });
+    mocks.convCount.mockResolvedValue(3);
+    expect((await cancelWhatsappNumber(undefined, 1)).ok).toBe(false);
+    expect(mocks.remove).not.toHaveBeenCalled();
   });
 });
 

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { LoadingDots } from "@/components/ui/loading-dots";
-import { connectWhatsapp, refreshWhatsappStatus } from "./actions";
+import { cancelWhatsappNumber, connectWhatsapp, refreshWhatsappStatus } from "./actions";
 import { disconnectWhatsapp, setWhatsappAgentReplies } from "./whatsapp-control-actions";
 import { phoneLabel } from "@/lib/format";
 import { NUMBER_ROW_GRID } from "./number-row-grid";
@@ -82,6 +82,8 @@ type CommonProps = {
   heading?: React.ReactNode;
   /** O agente responde por este número? (linha compacta: botão de pausar/retomar). */
   agentReplies?: boolean;
+  /** Mostra "Cancelar" no código: desiste de um número que ainda não foi conectado. */
+  cancellable?: boolean;
 };
 
 /**
@@ -109,7 +111,7 @@ type Props = CommonProps &
  * — e por isso é gerado sozinho, sem exigir um clique antes.
  */
 export function WhatsappConnect(props: Props) {
-  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0, compact = false, heading, agentReplies = true } = props;
+  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0, compact = false, heading, agentReplies = true, cancellable = false } = props;
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [qr, setQr] = useState<string | null>(null);
@@ -405,6 +407,24 @@ export function WhatsappConnect(props: Props) {
               >
                 Já escaneei, verificar
               </Button>
+              {cancellable && (
+                <Button
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      const res = await cancelWhatsappNumber(unitId, slot);
+                      if (!res.ok) {
+                        setError(res.error ?? "Não foi possível cancelar.");
+                        return;
+                      }
+                      router.refresh();
+                    })
+                  }
+                >
+                  Cancelar
+                </Button>
+              )}
             </div>
           </div>
         </div>

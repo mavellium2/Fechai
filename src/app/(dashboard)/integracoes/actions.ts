@@ -360,6 +360,26 @@ export async function addWhatsappNumber(requestedUnit?: string): Promise<Connect
   return { ...res, slot };
 }
 
+/**
+ * "Cancelar" um número que ainda não leu o código: tira a linha da lista. Número
+ * conectado não passa por aqui (desconectar é outra ação) e número que já teve
+ * conversas fica, porque elas apontam para ele. A instância na Evolution não é
+ * apagada (levaria o histórico junto): o nome é fixo e o próximo "Adicionar
+ * número" a reaproveita.
+ */
+export async function cancelWhatsappNumber(requestedUnit: string | undefined, slot: number): Promise<ConnectResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
+  const row = await prisma.whatsappInstance.findUnique({ where: instanceKey(tenantId, "evolution", unitId, validSlot(slot)) });
+  if (!row) return { ok: true, status: "disconnected" };
+  if (row.status === "connected") return { ok: false, error: "Este número está conectado. Use Desconectar." };
+  const conversations = await prisma.conversation.count({ where: { tenantId, whatsappInstanceId: row.id } });
+  if (conversations > 0) return { ok: false, error: "Este número já teve conversas e não pode ser removido." };
+  await prisma.whatsappInstance.delete({ where: { id: row.id } });
+  revalidatePath("/integracoes", "layout");
+  return { ok: true, status: "disconnected" };
+}
+
 /** Nome do número ("Recepção", "Comercial"), só para a pessoa se achar na lista. */
 export async function labelWhatsappNumber(requestedUnit: string | undefined, slot: number, label: string): Promise<ConnectResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");

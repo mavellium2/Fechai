@@ -60,6 +60,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
           key={`${slot}-${status}`}
           layout="channel"
           compact
+          cancellable={numbers.length > 1}
           heading={
             <WhatsappNumberLabel
               unitId={unitId}
