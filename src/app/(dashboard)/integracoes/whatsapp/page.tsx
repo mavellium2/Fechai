@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
-import { MessageCircle } from "lucide-react";
 import { requireSession, requirePagePermission } from "@/lib/session";
 import { dateLabel } from "@/lib/format";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
-import { buildWhatsappSummary } from "@/modules/integrations/whatsapp-summary";
 import { loadWhatsappPageData } from "@/modules/integrations/whatsapp-page-data";
 import { Alert } from "@/components/ui/alert";
 import { StatusDot } from "@/components/ui/badge";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { WhatsappConnect } from "../WhatsappConnect";
 import { AttendanceControls } from "../WhatsappControls";
 import { WhatsappHistoryRecovery } from "../WhatsappHistoryRecovery";
-import { WhatsappSummary } from "../WhatsappSummary";
 import { IntegrationShell } from "../_components/IntegrationShell";
 import { showUnitSwitcher, whatsappUnitHref } from "../_lib/unit";
 
@@ -44,15 +41,16 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   const evolutionLabel = STATUS_LABEL[evolutionStatus] ?? { label: evolutionStatus, tone: "neutral" as const };
   // Gerar o QR sozinho ao abrir a tela só vale para quem usa (ou pode usar) o QR.
   const autoStartQr = evolutionEnabled && (!data.metaEnabled || Boolean(evolutionRow?.externalId));
-  // O resumo desta tela fala só do QR code.
-  const summary = buildWhatsappSummary({
-    evolutionEnabled, metaEnabled: false, evolutionRow, metaRow: null,
-    inboundLast7: data.inboundLast7, agentEnabled,
-  });
   const unitSuffix = showUnitSwitcher(units) && unit ? ` · ${unit.name}` : "";
 
   return (
-    <IntegrationShell tenantId={tenantId} impersonating={member.impersonating} guide="whatsapp">
+    <IntegrationShell
+      tenantId={tenantId}
+      impersonating={member.impersonating}
+      guide="whatsapp"
+      connected={evolutionConnected}
+      status={<StatusDot tone={evolutionLabel.tone}>{evolutionLabel.label}</StatusDot>}
+    >
       {showUnitSwitcher(units) && unit && (
         // SEG-07: cada unidade conecta os próprios números.
         <FilterTabs
@@ -63,31 +61,14 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
         />
       )}
 
-      <WhatsappSummary summary={summary} agentName={agentName} agentEnabled={agentEnabled} />
-
-      {actualSession.user.role === "SUPERADMIN" && evolutionEnabled && evolutionRow?.externalId && (
-        <WhatsappHistoryRecovery initial={await readHistoryRecovery(tenantId)} />
-      )}
-
       {evolutionEnabled && !evolutionConfigured && (
         <Alert tone="warn" title="Conexão indisponível neste ambiente">
           A conexão por QR code ainda não foi configurada neste ambiente. Fale com o suporte.
         </Alert>
       )}
 
-      {evolutionEnabled && !evolutionConfigured ? null : evolutionEnabled ? (
-        <Card id="whatsapp-qr" className={`scroll-mt-6 ${evolutionConnected ? "p-5 md:p-6" : "border-white/20 md:p-8"}`}>
-          <CardTitle
-            as="h3"
-            hintLabel="WhatsApp por QR code"
-            action={<StatusDot tone={evolutionLabel.tone}>{evolutionLabel.label}</StatusDot>}
-          >
-            <span className="inline-flex items-center gap-2">
-              <MessageCircle size={18} aria-hidden className="text-success" />
-              Número por QR code{unitSuffix}
-            </span>
-          </CardTitle>
-
+      {evolutionEnabled && evolutionConfigured && (
+        <Card id="whatsapp-qr" aria-label={`Número por QR code${unitSuffix}`} className="scroll-mt-6 p-5 md:p-8">
           {/* key={status}: quando desconecta, o componente remonta no estado
               novo (o status é estado local dele e não se atualizaria sozinho). */}
           <WhatsappConnect
@@ -97,42 +78,37 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
             initialStatus={evolutionStatus}
             configured={evolutionConfigured}
             autoStart={autoStartQr}
+            inboundLast7={data.inboundLast7}
             connectedSince={evolutionConnected && evolutionRow?.updatedAt ? dateLabel(evolutionRow.updatedAt) : undefined}
           />
         </Card>
-      ) : evolutionDisabledNotice ? (
-        // Sem WhatsappConnect de propósito: nada de QR nem de botão de conectar.
-        <Card id="whatsapp-qr" className="scroll-mt-6 md:p-8">
-          <CardTitle
-            as="h3"
-            hintLabel="WhatsApp por QR code"
-            hint="Esta conexão foi desativada pelo administrador."
-            action={<StatusDot tone="neutral">Desativado</StatusDot>}
-          >
-            <span className="inline-flex items-center gap-2">
-              <MessageCircle size={18} aria-hidden className="text-white/40" />
-              Número por QR code{unitSuffix}
-            </span>
-          </CardTitle>
-          <p className="mt-3 max-w-prose text-sm text-white/60">
-            Desativado pelo administrador. O agente não recebe nem envia mensagens por este número
-            enquanto isso. Para reativar, fale com o suporte.
-          </p>
-        </Card>
-      ) : null}
+      )}
 
-      {evolutionEnabled && evolutionConfigured && (
-        // O interruptor do agente já está no resumo; aqui ficam só as regras do número.
-        <Card className="space-y-6 md:p-8">
+      {!evolutionEnabled && evolutionDisabledNotice && (
+        // Sem WhatsappConnect de propósito: nada de QR nem de botão de conectar.
+        <Alert title="Desativado pelo administrador">
+          O agente não recebe nem envia mensagens por este número enquanto isso. Para reativar, fale com o suporte.
+        </Alert>
+      )}
+
+      {evolutionEnabled && (
+        <Card className="md:p-8">
           <AttendanceControls
             agentName={agentName}
             agentEnabled={agentEnabled}
             ignoreGroups={data.ignoreGroups}
-            showAgent={false}
             allNumbers={data.metaEnabled}
             as="h2"
           />
         </Card>
+      )}
+
+      {actualSession.user.role === "SUPERADMIN" && evolutionEnabled && evolutionRow?.externalId && (
+        // Ferramenta do suporte: fica por último, para não empurrar o QR.
+        <section aria-labelledby="ferramentas-suporte" className="space-y-3">
+          <h2 id="ferramentas-suporte" className="font-display text-base font-semibold text-white">Ferramentas de suporte</h2>
+          <WhatsappHistoryRecovery initial={await readHistoryRecovery(tenantId)} />
+        </section>
       )}
     </IntegrationShell>
   );

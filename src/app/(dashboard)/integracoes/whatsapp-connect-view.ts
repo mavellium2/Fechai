@@ -89,7 +89,7 @@ export function connectCopy(view: ConnectView, hasError: boolean): ConnectCopy {
     default:
       return {
         heading: "Conecte lendo o código",
-        hint: "",
+        hint: "Gere um código para conectar seu número.",
         primaryLabel: hasError ? "Tentar de novo" : "Gerar código",
         primaryIsMain: true,
       };

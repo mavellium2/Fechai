@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { QrCode } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
@@ -264,15 +265,8 @@ export function WhatsappConnect(props: Props) {
                       <p className="mt-1 text-xs text-neutral/70">Leva alguns segundos.</p>
                     </>
                   ) : (
-                    <p className="text-sm">
-                      {view === "expired"
-                        ? "O código expirou. Gere um novo para continuar."
-                        : view === "dropped"
-                          ? "Reconecte para gerar um código novo."
-                          : configured
-                            ? "Gere um código para conectar seu número."
-                            : "Conexão indisponível neste ambiente."}
-                    </p>
+                    // A mensagem fica no título ao lado; aqui só o espaço do código.
+                    <QrCode size={72} aria-hidden strokeWidth={1.25} className="mx-auto text-neutral/35" />
                   )}
                 </div>
               )}
@@ -283,15 +277,7 @@ export function WhatsappConnect(props: Props) {
                 <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
                   muda em {formatCountdown(secondsLeft)} · aguardando leitura
                 </p>
-              ) : (
-                <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/40">
-                  {view === "expired"
-                    ? "código expirado"
-                    : view === "loading"
-                      ? "gerando o código"
-                      : "nenhum código ativo"}
-                </p>
-              )}
+              ) : null}
             </div>
           </div>
 
