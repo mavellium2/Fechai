@@ -121,11 +121,11 @@ export function AttendanceControls({
   const ignore = groups.value;
 
   return (
-    <section className="space-y-4" aria-label="Regras da conta">
+    <section className="space-y-4 [&>*+*]:border-t [&>*+*]:border-white/10 [&>*+*]:pt-4" aria-label="Regras da conta">
       <div>
         <Heading className="font-display text-base font-semibold text-white">Regras da conta</Heading>
         {allNumbers && (
-          <p className="mt-0.5 text-sm text-white/65">Valem para todos os números conectados.</p>
+          <p className="mt-0.5 text-xs text-white/70">Valem para todos os números conectados.</p>
         )}
       </div>
 
@@ -181,33 +181,33 @@ function RuleRow({
   label: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <span
-          aria-hidden
-          className={cn(
-            "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-            tone === "ok" && "bg-success/20 text-success",
-            tone === "off" && "bg-danger/20 text-danger",
-            tone === "neutral" && "bg-iris/15 text-iris",
-          )}
-        >
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <p className="font-medium text-white">{title}</p>
-          <p id={descId} className="mt-0.5 max-w-prose text-sm text-white/65">
-            {description}
-          </p>
-        </div>
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+          tone === "ok" && "bg-success/20 text-success",
+          tone === "off" && "bg-danger/20 text-danger",
+          tone === "neutral" && "bg-iris/15 text-iris",
+        )}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-white">{title}</p>
+        <p id={descId} className="mt-0.5 text-xs leading-relaxed text-white/70">
+          {description}
+        </p>
       </div>
-      <Switch
-        checked={checked}
-        onCheckedChange={onChange}
-        disabled={pending}
-        label={label}
-        describedBy={descId}
-      />
+      <div className="shrink-0 pt-1">
+        <Switch
+          checked={checked}
+          onCheckedChange={onChange}
+          disabled={pending}
+          label={label}
+          describedBy={descId}
+        />
+      </div>
     </div>
   );
 }
