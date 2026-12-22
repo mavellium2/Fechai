@@ -25,12 +25,14 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = path.join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, out);
-    else if (entry === "actions.ts") out.push(full);
+    else out.push(full);
   }
   return out;
 }
 
-const actionFiles = walk(APP);
+/** `actions.ts`, `*-actions.ts` e `*-action.ts`: é pelo nome que os testes acham as actions. */
+const isActionFile = (file: string) => /^(?:.+-)?actions?\.ts$/.test(path.basename(file));
+const actionFiles = walk(APP).filter(isActionFile);
 const rel = (f: string) => path.relative(ROOT, f).replace(/\\/g, "/");
 
 /** Guards que estabelecem quem é o usuário e a que tenant ele pertence. */
@@ -141,6 +143,14 @@ describe("Server Actions do painel: permissão do papel (SEG-05)", () => {
 });
 
 describe("Server Actions: guard de sessão", () => {
+  it("todo arquivo de actions tem um nome que estes testes encontram", () => {
+    const foraDoPadrao = walk(path.join(ROOT, "src"))
+      .filter((file) => /\.tsx?$/.test(file) && /^(?:\s|\/\/.*|\/\*[\s\S]*?\*\/)*["']use server["']/.test(readFileSync(file, "utf8")))
+      .filter((file) => !file.startsWith(APP) || !isActionFile(file))
+      .map(rel);
+    expect(foraDoPadrao, "Use actions.ts ou *-actions.ts em src/app.").toEqual([]);
+  });
+
   it("encontrou os arquivos de actions", () => {
     expect(actionFiles.length).toBeGreaterThan(5);
   });
