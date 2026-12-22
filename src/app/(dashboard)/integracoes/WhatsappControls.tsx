@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { OPEN_NUMBER_RULES } from "./whatsapp-rules-event";
 import { useRouter } from "next/navigation";
 import { Bot, Power, Unplug, Users } from "lucide-react";
 import { FormFeedback } from "@/components/ui/alert";
@@ -168,9 +169,19 @@ export type NumberRulesItem = { slot: number; name: string; ignoreGroups: boolea
 export function NumberRules({ unitId, numbers, as: Heading = "h2" }: { unitId?: string; numbers: NumberRulesItem[]; as?: "h2" | "h3" }) {
   const [slot, setSlot] = useState(numbers[0]?.slot ?? 0);
   const current = numbers.find((n) => n.slot === slot) ?? numbers[0];
+  const ref = useRef<HTMLElement>(null);
+  // O ícone "Regras" da linha do número pede este cartão naquele número.
+  useEffect(() => {
+    const open = (event: Event) => {
+      setSlot((event as CustomEvent<number>).detail);
+      ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    window.addEventListener(OPEN_NUMBER_RULES, open);
+    return () => window.removeEventListener(OPEN_NUMBER_RULES, open);
+  }, []);
   if (!current) return null;
   return (
-    <section className="space-y-4 [&>*+*]:border-t [&>*+*]:border-white/10 [&>*+*]:pt-4" aria-label="Regras do número">
+    <section ref={ref} className="space-y-4 [&>*+*]:border-t [&>*+*]:border-white/10 [&>*+*]:pt-4" aria-label="Regras do número">
       <div className="space-y-2">
         <Heading className="font-display text-base font-semibold text-white">Regras do número</Heading>
         {numbers.length > 1 ? (

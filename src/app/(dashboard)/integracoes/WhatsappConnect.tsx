@@ -3,7 +3,8 @@
 import type React from "react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Pause, Play, QrCode, RefreshCw, Unplug } from "lucide-react";
+import { Pause, Play, QrCode, RefreshCw, SlidersHorizontal, Unplug } from "lucide-react";
+import { OPEN_NUMBER_RULES } from "./whatsapp-rules-event";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/badge";
@@ -236,6 +237,15 @@ export function WhatsappConnect(props: Props) {
               }
             >
               {agentOn ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              title="Regras deste número"
+              aria-label="Regras deste número"
+              onClick={() => window.dispatchEvent(new CustomEvent(OPEN_NUMBER_RULES, { detail: slot }))}
+            >
+              <SlidersHorizontal size={16} aria-hidden />
             </Button>
             <ConfirmButton
               size="icon"
