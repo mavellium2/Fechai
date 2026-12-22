@@ -10,7 +10,6 @@ import { StatusDot } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { MetaWhatsappConnect } from "../MetaWhatsappConnect";
-import { AttendanceControls } from "../WhatsappControls";
 import { IntegrationShell } from "../_components/IntegrationShell";
 import { metaUnitHref, showUnitSwitcher } from "../_lib/unit";
 
@@ -26,7 +25,7 @@ export default async function WhatsappOficialPage({ searchParams }: { searchPara
   const { tenantId, member } = await requirePagePermission("integracoes:gerenciar");
   const { unidade } = await searchParams;
   const data = await loadWhatsappPageData(tenantId, unidade);
-  const { units, unit, unitId, metaEnabled, metaRow, agentName, agentEnabled } = data;
+  const { units, unit, unitId, metaEnabled, metaRow } = data;
 
   const metaStatus = metaRow?.status ?? "disconnected";
   const metaConnected = metaStatus === "connected";
@@ -40,18 +39,6 @@ export default async function WhatsappOficialPage({ searchParams }: { searchPara
       impersonating={member.impersonating}
       guide="whatsapp-oficial"
       connected={metaConnected}
-      aside={metaEnabled ? (
-        <Card className="p-5">
-          <AttendanceControls
-            agentName={agentName}
-            agentEnabled={agentEnabled}
-            ignoreGroups={data.ignoreGroups}
-            showGroups={false}
-            allNumbers
-            as="h2"
-          />
-        </Card>
-      ) : undefined}
       status={metaEnabled ? <StatusDot tone={metaLabel.tone}>{metaLabel.label}</StatusDot> : undefined}
     >
       {!metaEnabled ? (

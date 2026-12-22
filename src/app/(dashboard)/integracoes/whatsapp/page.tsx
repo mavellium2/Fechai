@@ -59,6 +59,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
             agentEnabled={agentEnabled}
             ignoreGroups={data.ignoreGroups}
             allNumbers={data.metaEnabled}
+            showAgent={false}
             as="h2"
           />
         </Card>
