@@ -5,12 +5,17 @@ estados, deploy e testes em
 [`src/modules/broadcasts/README.md`](../../../modules/broadcasts/README.md).
 
 - `layout.tsx` e `page.tsx`: guarda de acesso e estado da conexão.
-- `DisparosClient.tsx`: importação, associação de colunas e atualização periódica.
-- `BroadcastReview.tsx`: revisão, teste explícito, faixa/data/fuso, consentimento
-  e aviso de contatos recentes.
-- `BroadcastHistory.tsx`: busca, filtros, paginação, pausa/retomada, CSV, saúde e
-  resultados. `RecipientTable.tsx` separa execução de entrega e identifica testes.
-  Os formulários usam os componentes do painel e `SelectMenu`.
+- `NewBroadcastWizard.tsx`: novo disparo em três etapas. As regras (o que falta em
+  cada etapa, prévia, quem não tem nome) são funções puras em `broadcast-draft.ts`.
+  `use-audience.ts` guarda contatos e espaços; `use-broadcast-review.ts`, o rascunho,
+  o teste, as confirmações e o envio. `AudienceStep`, `ReviewStep`, `SendOptions` e
+  `WizardFooter` desenham.
+- `BroadcastList.tsx`, `CampaignDetail.tsx` e `RecipientList.tsx`: histórico,
+  resultados e destinatários.
+- `modelos/TemplateEditor.tsx`: editor de modelo. Texto e variáveis em
+  `use-template-body.ts`, topo em `HeaderField`, botões em `ButtonsSection` e pendências
+  em `template-editor-rules.ts`.
+- `prepare-actions.ts` monta o rascunho; `detail-actions.ts` consulta e exporta.
 - `actions.ts`: autorização repetida em cada chamada, importação validada no
   servidor, confirmação idempotente, consultas isoladas por tenant e modelos
   Excel/JSON para download, testes idempotentes, pausa/retomada e exportação.
