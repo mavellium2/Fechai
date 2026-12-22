@@ -1,11 +1,16 @@
 # Evolution API — gateway de WhatsApp, rodando só ela na máquina local.
 #
 # Subir apenas este serviço (não a stack de produção):
-#   docker compose -f docker-compose.evolution.yml up -d
+#   docker compose --env-file .env -f deploy/docker-compose.evolution.yml up -d
 #
 # Reaproveita o Redis local do projeto (saas_redis, localhost:6379) via
 # host.docker.internal — não cria Redis nem Postgres do app. O Postgres aqui é
 # exclusivo da Evolution (evolution-postgres), com volume próprio.
+#
+# O nome fixo mantém o volume fechai_evolutionpgdata. Sem ele, o Compose usaria
+# o nome desta pasta e subiria um banco vazio.
+name: fechai
+
 services:
   evolution-postgres:
     image: postgres:16-alpine

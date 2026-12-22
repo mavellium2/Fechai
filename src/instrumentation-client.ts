@@ -1,5 +1,5 @@
 import posthog from "posthog-js"
-import { PRODUCT_TELEMETRY_CONFIG } from "./src/lib/product-telemetry"
+import { PRODUCT_TELEMETRY_CONFIG } from "./lib/product-telemetry"
 
 const projectToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
 const host = process.env.NEXT_PUBLIC_POSTHOG_HOST

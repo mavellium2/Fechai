@@ -46,7 +46,7 @@ services:
   web:
     image: fechai-app:test
     build:
-      context: .
+      context: ..
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${TEST_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}

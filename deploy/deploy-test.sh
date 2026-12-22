@@ -2,7 +2,7 @@
 # Publica o laboratório online sem tocar nos containers ou volumes de produção.
 set -Eeuo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 ENV_FILE="${TEST_ENV_FILE:-.env.test-vps}"
 [[ -f "${ENV_FILE}" ]] || {
@@ -10,7 +10,7 @@ ENV_FILE="${TEST_ENV_FILE:-.env.test-vps}"
   exit 1
 }
 
-COMPOSE=(docker compose --project-name fechai-test --env-file "${ENV_FILE}" -f docker-compose.test.yml)
+COMPOSE=(docker compose --project-name fechai-test --env-file "${ENV_FILE}" -f deploy/docker-compose.test.yml)
 
 # Lock diferente do deploy de produção: os dois ambientes não compartilham
 # containers, mas duas publicações do laboratório não podem correr juntas.

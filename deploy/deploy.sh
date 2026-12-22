@@ -6,10 +6,11 @@ set -Eeuo pipefail
 MODE="${1:-all}"
 case "${MODE}" in
   web|worker|all|rollback) ;;
-  *) echo "Uso: ./deploy.sh [web|worker|all|rollback]" >&2; exit 2 ;;
+  *) echo "Uso: ./deploy/deploy.sh [web|worker|all|rollback]" >&2; exit 2 ;;
 esac
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
+# O Compose de produção e o .env ficam na raiz do projeto.
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Impede dois pushes próximos de trocarem os containers ao mesmo tempo.
 exec 9>/tmp/fechai-deploy.lock

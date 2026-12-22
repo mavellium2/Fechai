@@ -45,7 +45,7 @@ Todas degradam com graça quando a env não está configurada (respostas canned 
   `evolution-postgres`, gateway self-hosted). O HTTPS de `fechai.januscms.com.br` é feito pelo
   **Traefik** do servidor (rede externa `traefik-public` + labels no `web`; mesmo padrão do projeto
   janus). Ver [README.docker.md](README.docker.md). Localmente, só a Evolution pode subir isolada
-  via `docker-compose.evolution.yml`.
+  via `deploy/docker-compose.evolution.yml`.
 - **Laboratório administrativo local** — `npm run dev:test` usa o banco lógico
   separado `saas_test`. Ele não é criado na VPS por commit/push e não substitui
   uma implantação de homologação; ver

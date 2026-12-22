@@ -6,7 +6,7 @@ muda), e `evolution` +
 `evolution-postgres` são o gateway de WhatsApp (Evolution API v2, self-hosted). O acesso HTTPS do
 subdomínio `fechai.januscms.com.br` é feito pelo **Traefik** do servidor (mesmo padrão do projeto
 janus). Para rodar só a Evolution na sua máquina local (sem a stack), existe o
-`docker-compose.evolution.yml`.
+`deploy/docker-compose.evolution.yml`.
 
 > Este arquivo substituiu o `docker-compose.yml` anterior, que só tinha Postgres+Redis para
 > desenvolvimento local. Esse uso continua funcionando: `npm run db:up` agora roda
@@ -127,7 +127,7 @@ O projeto usa `prisma db push` (não há `prisma migrate` configurado ainda — 
 abaixo). Depois do primeiro `up -d`, rode uma vez:
 
 ```bash
-DEPLOY_DB_PUSH=1 ./deploy.sh all
+DEPLOY_DB_PUSH=1 ./deploy/deploy.sh all
 ```
 
 Se quiser popular dados iniciais (opcional, ver `prisma/seed.ts`):
@@ -156,7 +156,7 @@ Sem isso o app envia (mensagens de saída), mas não responde entradas reais.
 Reaproveita o Postgres/Redis já rodando via `npm run db:up`:
 
 ```bash
-docker compose -f docker-compose.evolution.yml up -d
+docker compose --env-file .env -f deploy/docker-compose.evolution.yml up -d
 ```
 
 `http://localhost:8080` deve responder. A Evolution fica no ar; o restante (`web`/`worker`) continua
@@ -184,13 +184,13 @@ docker compose down -v
 ```bash
 git pull --ff-only origin main
 docker login ghcr.io            # uma vez, com um token read:packages
-APP_IMAGE=ghcr.io/mavellium/fechai:prod ./deploy.sh all
+APP_IMAGE=ghcr.io/mavellium/fechai:prod ./deploy/deploy.sh all
 ```
 
 **A imagem não é construída na VPS.** O `next build` consumia a máquina de
 produção por 30+ minutos e derrubava o que estava no ar, com ou sem blue/green.
 O GitHub Actions compila e publica no GHCR; a VPS só baixa. Rodar
-`./deploy.sh` **sem** `APP_IMAGE` ainda funciona (build local com `nice`/`ionice`),
+`./deploy/deploy.sh` **sem** `APP_IMAGE` ainda funciona (build local com `nice`/`ionice`),
 mas é só para emergência — é exatamente o caminho que derrubava o servidor.
 
 ### O que acontece ao fazer push para `main`
@@ -216,7 +216,7 @@ o volume `pgdata`. O container de produção existente continua sendo usado e os
 dados permanecem no volume. Na primeira instalação, Postgres, Redis e Evolution
 precisam ter sido iniciados manualmente pela seção "Primeira subida".
 
-O workflow executa `DEPLOY_DB_PUSH=1 ./deploy.sh all`. Confira a compatibilidade
+O workflow executa `DEPLOY_DB_PUSH=1 ./deploy/deploy.sh all`. Confira a compatibilidade
 do schema com a versão em uso antes de integrar a mudança. O deploy testa a
 conexão dedicada, prepara os índices, aplica o schema e as proteções da trilha
 e verifica a credencial antes de substituir cada processo.
@@ -225,10 +225,10 @@ O laboratório `saas_test` é local por padrão. Git envia código e documentaç
 nunca o conteúdo de um banco. Para uma homologação online, use outra instância
 do app e uma conexão própria, conforme `docs/plataforma/ambientes/ambiente-de-testes-admin.md`.
 
-O laboratório online já tem stack própria em `docker-compose.test.yml`. Depois
+O laboratório online já tem stack própria em `deploy/docker-compose.test.yml`. Depois
 de criar `.env.test-vps` a partir de `deploy/test.env.example` e configurar o
 DNS, publique manualmente pelo workflow **Deploy Laboratório** ou execute
-`./deploy-test.sh` na VPS. Essa operação usa o projeto Compose `fechai-test` e
+`./deploy/deploy-test.sh` na VPS. Essa operação usa o projeto Compose `fechai-test` e
 não compartilha containers, rede interna ou volumes com produção. O Traefik
 exige `TEST_BASIC_AUTH` antes de mostrar o login do app, porque as contas do
 seed usam credenciais públicas de demonstração.
@@ -238,10 +238,10 @@ inativo, espera seu `/api/health`, aguarda o Traefik descobri-lo e só então pa
 build, o boot ou o health check falhar, a versão atual continua no ar. Os comandos disponíveis são:
 
 ```bash
-./deploy.sh web       # somente o site
-./deploy.sh worker    # somente o worker
-./deploy.sh all       # site e worker; padrão do GitHub Actions
-./deploy.sh rollback  # religa o slot anterior se ele já usava o ambiente restrito
+./deploy/deploy.sh web       # somente o site
+./deploy/deploy.sh worker    # somente o worker
+./deploy/deploy.sh all       # site e worker; padrão do GitHub Actions
+./deploy/deploy.sh rollback  # religa o slot anterior se ele já usava o ambiente restrito
 ```
 
 ## Validar que cada serviço está saudável
