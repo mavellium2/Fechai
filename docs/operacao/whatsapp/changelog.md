@@ -5,6 +5,11 @@
 - O bloco "Atendimento" virou "Regras da conta": cada regra tem título, uma linha com o efeito concreto e interruptor com resposta imediata (volta ao valor anterior se falhar), e o resultado aparece como aviso na tela. Com as duas conexões, diz que vale para todos os números.
 - Novo `AgentStatusToggle` ("Agente respondendo" / "Agente pausado") usa a mesma ação e a mesma permissão de pausar o agente.
 
+### 2026-12-22 — Tela do WhatsApp mais clara
+
+- `/integracoes/whatsapp` ganhou uma faixa de resumo no topo: o estado em uma frase (quantos números respondem e as mensagens dos últimos 7 dias), o interruptor do agente e, quando algo caiu, um botão que leva ao cartão certo (`#whatsapp-qr`, `#whatsapp-meta`). A decisão da frase é função pura em `src/modules/integrations/whatsapp-summary.ts`.
+- Cada cartão diz para que serve antes de qualquer ação, leva o nome da unidade no título quando a conta tem mais de uma e pesa menos quando está conectado. O título genérico "Conexão" saiu. Sem a Evolution configurada, o aviso orienta falar com o suporte, sem botão.
+
 ### 2026-12-22 — Integrações vira catálogo
 
 - `/integracoes` passou a ser um catálogo de cartões (Mensagens, Agenda, Sistemas externos) com o estado de cada integração e uma faixa de alerta quando o QR que já conectou caiu ou a Meta está sem conexão. O WhatsApp (QR, Meta e regras da conta) fica em `/integracoes/whatsapp`.

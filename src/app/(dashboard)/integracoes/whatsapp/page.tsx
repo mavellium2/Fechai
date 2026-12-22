@@ -9,15 +9,16 @@ import { metaWebhookUrl, readMetaWebhookSecrets } from "@/modules/whatsapp/meta-
 import { embeddedSignupPublicConfig } from "@/modules/whatsapp/embedded-signup-config";
 import { readHistoryRecovery } from "@/modules/whatsapp/history-recovery";
 import { listUnits } from "@/modules/units/units";
+import { buildWhatsappSummary } from "@/modules/integrations/whatsapp-summary";
 import { Alert } from "@/components/ui/alert";
 import { StatusDot } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { WhatsappConnect } from "../WhatsappConnect";
 import { MetaWhatsappConnect } from "../MetaWhatsappConnect";
 import { AttendanceControls } from "../WhatsappControls";
 import { WhatsappHistoryRecovery } from "../WhatsappHistoryRecovery";
+import { WhatsappSummary } from "../WhatsappSummary";
 import { IntegrationShell } from "../_components/IntegrationShell";
 import { instancesOfUnit, resolveUnit, showUnitSwitcher, whatsappUnitHref } from "../_lib/unit";
 
@@ -94,10 +95,23 @@ export default async function WhatsappIntegrationPage({
   const agentEnabled = agent?.enabled ?? false;
   const ignoreGroups = tenant?.whatsappIgnoreGroups ?? true;
   const showRules = metaEnabled || evolutionEnabled;
+  const summary = buildWhatsappSummary({
+    evolutionEnabled,
+    metaEnabled,
+    evolutionRow,
+    metaRow,
+    inboundLast7,
+    agentEnabled,
+  });
+  // Com mais de uma unidade, o título diz de qual é o número.
+  const unitSuffix = showUnitSwitcher(units) && unit ? ` · ${unit.name}` : "";
+  // Cartão conectado pesa menos: o que pede ação é o desconectado.
+  const cardClass = (isConnected: boolean) =>
+    isConnected ? "p-5 md:p-6" : "border-white/20 md:p-8";
 
   // Sem WhatsappConnect de propósito: nada de QR nem de botão de conectar.
   const evolutionDisabledCard = (
-    <Card className="md:p-8">
+    <Card id="whatsapp-qr" className="scroll-mt-6 md:p-8">
       <CardTitle
         as="h3"
         hintLabel="WhatsApp por QR code"
@@ -106,7 +120,7 @@ export default async function WhatsappIntegrationPage({
       >
         <span className="inline-flex items-center gap-2">
           <MessageCircle size={18} aria-hidden className="text-white/40" />
-          Número por QR code
+          Número por QR code{unitSuffix}
         </span>
       </CardTitle>
       <p className="mt-3 max-w-prose text-sm text-white/60">
@@ -138,50 +152,38 @@ export default async function WhatsappIntegrationPage({
         />
       )}
 
+      <WhatsappSummary summary={summary} agentName={agentName} agentEnabled={agentEnabled} />
+
       {actualSession.user.role === "SUPERADMIN" && evolutionEnabled && evolutionRow?.externalId && (
         <WhatsappHistoryRecovery initial={await readHistoryRecovery(tenantId)} />
       )}
 
       {evolutionEnabled && !evolutionConfigured && (
         <Alert tone="warn" title="Conexão indisponível neste ambiente">
-          A Evolution API não está configurada neste ambiente.{" "}
-          <ButtonLink href="/conversas" variant="ghost" size="sm" className="ml-1 underline">
-            Ir para Conversas
-          </ButtonLink>
+          A conexão por QR code ainda não foi configurada neste ambiente. Fale com o suporte.
         </Alert>
       )}
 
-      <section aria-labelledby="whatsapp-conexoes" className="space-y-4">
-        <div className="space-y-1">
-          <h2 id="whatsapp-conexoes" className="font-display text-lg font-semibold text-white">
-            {metaEnabled ? "Números de WhatsApp" : "Conexão"}
-          </h2>
-          {metaEnabled && (
-            <p className="max-w-prose text-sm text-white/60">
-              {evolutionEnabled
-                ? "QR code e Meta podem ficar conectados ao mesmo tempo. Com a Meta só para Disparos, as conversas entram apenas pelo QR code."
-                : "O agente responde pelo número em que o contato escreveu, e os Disparos saem sempre pelo oficial."}
-            </p>
-          )}
-        </div>
+      <section
+        aria-label={metaEnabled ? "Números de WhatsApp" : "Conexão do WhatsApp"}
+        className="space-y-4"
+      >
+        {metaEnabled && (
+          <h2 className="font-display text-lg font-semibold text-white">Números de WhatsApp</h2>
+        )}
 
         {evolutionEnabled ? (
-          <Card className="md:p-8">
+          <Card id="whatsapp-qr" className={`scroll-mt-6 ${cardClass(evolutionConnected)}`}>
             <CardTitle
               as="h3"
               hintLabel="WhatsApp por QR code"
-              hint={
-                evolutionConnected
-                  ? "Este é o número que seus clientes usam para falar com o agente."
-                  : metaEnabled
-                    ? "Conecte lendo o código no celular — leva menos de um minuto."
-                    : "Leva menos de um minuto — o código é gerado assim que a página abre."
-              }
+              hintInline
+              hint="Rápido: usa o seu número atual do WhatsApp. Atende conversas e grupos."
               action={<StatusDot tone={evolutionLabel.tone}>{evolutionLabel.label}</StatusDot>}
             >
               <span className="inline-flex items-center gap-2">
                 <MessageCircle size={18} aria-hidden className="text-success" />
-                Número por QR code
+                Número por QR code{unitSuffix}
               </span>
             </CardTitle>
 
@@ -204,20 +206,17 @@ export default async function WhatsappIntegrationPage({
         )}
 
         {metaEnabled && (
-          <Card className="md:p-8">
+          <Card id="whatsapp-meta" className={`scroll-mt-6 ${cardClass(metaConnected)}`}>
             <CardTitle
               as="h3"
               hintLabel="API oficial da Meta"
-              hint={
-                metaConnected
-                  ? "Número oficial: recebe e responde conversas e envia os Disparos."
-                  : "Conecte com as credenciais da WhatsApp Business Platform."
-              }
+              hintInline
+              hint="Oficial: é por ele que saem os Disparos. Também atende conversas, em número próprio."
               action={<StatusDot tone={metaLabel.tone}>{metaLabel.label}</StatusDot>}
             >
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck size={18} aria-hidden className="text-iris" />
-                API oficial da Meta
+                API oficial da Meta{unitSuffix}
               </span>
             </CardTitle>
 
@@ -255,13 +254,6 @@ export default async function WhatsappIntegrationPage({
             Regras da conta
           </h2>
           <Card className="space-y-6 md:p-8">
-            {connected && (
-              <p className="text-sm text-white/70">
-                <span className="font-mono tabular-nums text-white">{inboundLast7}</span>{" "}
-                {inboundLast7 === 1 ? "mensagem recebida" : "mensagens recebidas"} de clientes nos
-                últimos 7 dias{metaEnabled ? ", somando os números" : ""}.
-              </p>
-            )}
             <AttendanceControls
               agentName={agentName}
               agentEnabled={agentEnabled}
