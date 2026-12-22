@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { prisma } from "@/lib/prisma";
 import { eventDef, type AuditEvent } from "@/modules/audit/events";
 
@@ -30,6 +31,7 @@ type MetaValue = string | number | boolean | null;
 
 /** Só o final do número: o registro nunca guarda o telefone inteiro. */
 export function maskPhone(phone: string | null | undefined): string | null {
+  if (isInstagramPhone(phone)) return null;
   const digits = (phone ?? "").replace(/\D/g, "");
   return digits.length >= 4 ? `•••• ${digits.slice(-4)}` : null;
 }

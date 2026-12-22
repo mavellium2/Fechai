@@ -924,7 +924,7 @@ describe("Varredura (scanAndSendReminders)", () => {
       1,
       expect.objectContaining({
         where: expect.objectContaining({
-          lead: { isTest: false },
+          lead: { isTest: false, phone: { not: { startsWith: "ig:" } } },
           status: "scheduled",
           startsAt: { gte: AGORA },
         }),

@@ -77,7 +77,7 @@ export function LeadPanel({ conversation, canAttend = true }: { conversation: Le
 
       <dl>
         <Row label="Telefone">
-          <span className="font-mono">{phoneLabel(conversation.lead.phone)}</span>
+          <span className="font-mono">{phoneLabel(conversation.lead.phone, conversation.lead.name)}</span>
         </Row>
         <Row label="Primeiro contato">
           <time dateTime={conversation.lead.createdAt.toISOString()}>

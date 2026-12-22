@@ -192,7 +192,7 @@ describe("Conversas de antes da segunda conexão (stampLegacyConversations)", ()
         isTest: false,
         whatsappProvider: null,
         // Chat do site não é WhatsApp.
-        lead: { phone: { not: { startsWith: "web:" } } },
+        lead: { NOT: [{ phone: { startsWith: "web:" } }, { phone: { startsWith: "ig:" } }] },
       },
       data: { whatsappProvider: "meta" },
     });

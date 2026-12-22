@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
+import { isInstagramPhone, withinInstagramWindow } from "@/modules/instagram/identity";
 import { recordAudit } from "@/modules/audit/log";
 import { addNote, removeNote } from "@/modules/contacts/notes";
 import { ADDRESS_KEYS } from "@/modules/contacts/address";
@@ -67,10 +68,26 @@ export async function sendMessageToContact(leadId: string, text: string): Promis
     return { ok: false, error: "Este contato é do chat de teste — envie para um WhatsApp real." };
   }
 
-  const contact = await getOrCreatePanelContactConversation({ tenantId, phone: lead.phone, scope, leadId });
-  if (!contact) return { ok: false, error: "Contato não encontrado." };
+  // Instagram: `ig:<IGSID>` não é telefone, então não passa pela resolução de
+  // número do WhatsApp. A conversa já existe (o contato escreveu primeiro) e o
+  // roteamento pelo Direct, com a janela de 24 h, é do `sendManualReply`.
+  let conversationId: string;
+  if (isInstagramPhone(lead.phone)) {
+    const conversation = await prisma.conversation.findFirst({
+      where: { tenantId, leadId, isTest: false }, select: { id: true, lastInboundAt: true },
+    });
+    if (!conversation) return { ok: false, error: "Este contato ainda não escreveu pelo Instagram." };
+    if (!withinInstagramWindow(conversation.lastInboundAt)) {
+      return { ok: false, error: "Passaram mais de 24 horas desde a última mensagem do contato. O Instagram só permite responder dentro desse prazo." };
+    }
+    conversationId = conversation.id;
+  } else {
+    const contact = await getOrCreatePanelContactConversation({ tenantId, phone: lead.phone, scope, leadId });
+    if (!contact) return { ok: false, error: "Contato não encontrado." };
+    conversationId = contact.conversation.id;
+  }
 
-  const res = await sendManualReply(tenantId, contact.conversation.id, parsed.data, {
+  const res = await sendManualReply(tenantId, conversationId, parsed.data, {
     actorUserId: session?.user.id,
     author: messageAuthorOf(member),
     contactScope: scope ?? undefined,

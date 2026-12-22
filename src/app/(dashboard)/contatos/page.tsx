@@ -1,4 +1,5 @@
 import { CONTACT_TYPES } from "@/modules/contacts/types";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, UsersRound, UserPlus, MessageSquare, Plus } from "lucide-react";
@@ -217,6 +218,7 @@ export default async function ContatosPage({
                     name: lead.name ?? "",
                     phone: lead.phone,
                     isSandbox: lead.isTest,
+                    lastInboundAt: lead.conversation?.lastInboundAt?.toISOString() ?? null,
                   };
                   return (
                     <li
@@ -232,7 +234,7 @@ export default async function ContatosPage({
                           {CONTACT_TYPES.filter(({ value }) => lead.types.includes(value)).map(({ value, label }) => <Badge key={value} tone="neutral">{label}</Badge>)}
                         </div>
                         <p className="mt-0.5 text-xs tabular-nums text-neutral panel:text-white/60">
-                          {phoneLabel(lead.phone)}
+                          {phoneLabel(lead.phone, lead.name)}
                           {lead.whatsappName && lead.whatsappName !== lead.name && ` · no WhatsApp: ${lead.whatsappName}`}
                         </p>
                         {preview && <p className="mt-1 truncate text-xs text-neutral panel:text-white/50">{preview}</p>}
@@ -259,7 +261,7 @@ export default async function ContatosPage({
 
                       {/* Acima do link da linha, para o clique não abrir o perfil. */}
                       <div className="relative z-10 ml-auto flex justify-end gap-2">
-                        {canAttend && connected && !lead.isTest && <SendMessageDialog contact={contact} canSend iconOnly />}
+                        {canAttend && (connected || isInstagramPhone(lead.phone)) && !lead.isTest && <SendMessageDialog contact={contact} canSend iconOnly />}
                       </div>
                     </li>
                   );

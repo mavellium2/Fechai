@@ -1,3 +1,4 @@
+import { isInstagramPhone } from "@/modules/instagram/identity";
 /**
  * Máscara de dados do paciente para quem NÃO é da clínica (LGPD): a
  * Mavellium no painel do admin e o superadmin personificando a conta.
@@ -21,6 +22,7 @@ export function maskName(name: string | null | undefined): string {
 
 /** Só os dois últimos dígitos: "+•• •• •••••-••63". */
 export function maskPhone(phone: string | null | undefined): string {
+  if (isInstagramPhone(phone)) return "contato do Instagram";
   const digits = (phone ?? "").replace(/\D/g, "");
   if (digits.length < 4) return "número oculto";
   return `+•• •• •••••-••${digits.slice(-2)}`;

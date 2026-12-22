@@ -55,7 +55,7 @@ export async function DataTab({ contact, tenantId, users, canAttend, canOperate,
           <div className="space-y-4">
             <Facts rows={[
               ["Nome", data.name || "Sem nome"],
-              ["Telefone", phoneLabel(lead.phone)],
+              [lead.phone.startsWith("ig:") ? "Canal" : "Telefone", phoneLabel(lead.phone, data.name)],
               ["Nome no WhatsApp", data.whatsappName ?? "Não informado"],
               ["Responsável", lead.ownerName ?? "Sem responsável"],
               ["Como conheceu", [origin, ad].filter(Boolean).join(" · ")],
