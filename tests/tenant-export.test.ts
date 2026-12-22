@@ -42,13 +42,10 @@ describe("download dos dados de um tenant", () => {
     expect(mocks.audit).not.toHaveBeenCalled();
   });
 
-  it.each([false, undefined])("recusa Superadmin sem segundo fator (%s) antes de consultar dados", async (totpVerified) => {
-    mocks.auth.mockResolvedValue({ user: { id: "admin-1", role: "SUPERADMIN", totpVerified } });
-    const response = await download();
-    expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: "Confirme a verificação em duas etapas para continuar." });
-    expect(mocks.db.tenant.findUnique).not.toHaveBeenCalled();
-    expect(mocks.audit).not.toHaveBeenCalled();
+  it("atende o superadmin que não ativou a verificação em duas etapas e registra o download", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: "admin-1", role: "SUPERADMIN", totpVerified: false } });
+    expect((await download()).status).toBe(200);
+    expect(mocks.audit).toHaveBeenCalledOnce();
   });
 
   it("devolve 404 para conta inexistente", async () => {

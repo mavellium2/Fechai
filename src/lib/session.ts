@@ -101,7 +101,6 @@ export async function requirePagePermission(permission: Permission) {
 export async function requireSuperadmin({ allowSupport = false } = {}) {
   const session = await requireSession();
   if (session.user.role !== "SUPERADMIN") redirect("/inicio");
-  if (session.user.totpVerified !== true) redirect("/login");
   if (!allowSupport && await getSupportAccess(session.user.id)) redirect("/admin/suporte");
   return session;
 }

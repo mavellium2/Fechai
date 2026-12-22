@@ -71,9 +71,11 @@ Configuração: `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` (prioridade) ou `GOOGLE_CL
 
 ## Verificação em duas etapas (SEG-12)
 
-Quem já ativou o TOTP, superadmins e membros de clínicas com a exigência do Dono precisam concluir a verificação. O primeiro fator pode ser senha ou Google. O fluxo Google redireciona para a segunda etapa antes de emitir o JWT. Uma pessoa com ativação obrigatória recebe um desafio de cinco minutos válido apenas na tela de segurança.
+A verificação é opcional para todos, inclusive superadmins. Quem já ativou o TOTP e membros de clínicas com a exigência do Dono precisam concluí-la. O primeiro fator pode ser senha ou Google. O fluxo Google redireciona para a segunda etapa antes de emitir o JWT. Uma pessoa com ativação obrigatória recebe um desafio de cinco minutos válido apenas na tela de segurança.
 
 `src/modules/auth/totp-login.ts` aceita códigos de seis dígitos e códigos de recuperação. O Postgres faz o consumo atômico e impede reuso. O mesmo freio de login contabiliza as falhas de segundo fator. A trilha recebe o resultado, sem armazenar os códigos.
+
+`src/modules/auth/totp-disable.ts` desativa o fator com um código do aplicativo ou de recuperação e encerra as sessões da pessoa.
 
 O QR é gerado localmente. `ENCRYPTION_KEY` cifra o segredo TOTP. Antes de substituir essa chave, recifre `User.totpSecretCiphertext` com a chave nova preservando acesso à antiga durante a operação. Os hashes dos códigos de recuperação independem da chave.
 

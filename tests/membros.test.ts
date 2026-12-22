@@ -94,9 +94,13 @@ describe("membro na sessão", () => {
     expect(supportAccess).toHaveBeenCalledExactlyOnceWith("admin-1");
   });
 
-  it("recusa a guarda de superadmin sem segundo fator mesmo que chegue uma sessão antiga", async () => {
-    auth.mockResolvedValue({ user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" } });
-    await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /login");
+  it("a guarda de superadmin recusa outros papéis e aceita quem não ativou o segundo fator", async () => {
+    supportAccess.mockResolvedValue(null);
+    auth.mockResolvedValue({ user: { id: "u-1", tenantId: "t-1", role: "OWNER", teamRole: "OWNER" } });
+    await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /inicio");
+    const admin = { user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" } };
+    auth.mockResolvedValue(admin);
+    await expect(requireSuperadmin()).resolves.toBe(admin);
   });
 
   it("papel desconhecido no token cai em Dono só para sessões antigas, nunca vira outro papel", async () => {
