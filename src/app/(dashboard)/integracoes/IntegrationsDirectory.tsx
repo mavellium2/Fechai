@@ -21,9 +21,9 @@ export type DirectoryItem = {
 };
 
 export const CATEGORY_LABELS = {
-  canais: { label: "Canais", title: "Canais de atendimento", hint: "Onde seus clientes falam com o agente." },
-  agendas: { label: "Agendas", title: "Agendas", hint: "Onde os horários marcados são gravados e conferidos." },
-  crm: { label: "CRM", title: "CRM e gestão", hint: "Sistemas que recebem os leads e agendamentos." },
+  canais: { label: "Canais", title: "Canais de atendimento" },
+  agendas: { label: "Agendas", title: "Agendas" },
+  crm: { label: "CRM", title: "CRM e gestão" },
 } as const;
 export type Category = keyof typeof CATEGORY_LABELS;
 const ORDER: Category[] = ["canais", "agendas", "crm"];
@@ -95,13 +95,10 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
           {ORDER.map((category) => {
             const group = visible.filter((item) => item.category === category);
             if (group.length === 0) return null;
-            const { title, hint } = CATEGORY_LABELS[category];
+            const { title } = CATEGORY_LABELS[category];
             return (
               <section key={category} id={category === "agendas" ? "agenda" : undefined} aria-labelledby={`grupo-${category}`} className="scroll-mt-6 space-y-3">
-                <div>
-                  <h2 id={`grupo-${category}`} className="font-display text-lg font-semibold text-white">{title}</h2>
-                  <p className="text-xs text-white/55">{hint}</p>
-                </div>
+                <h2 id={`grupo-${category}`} className="font-display text-lg font-semibold text-white">{title}</h2>
                 <Grid items={group} />
               </section>
             );
