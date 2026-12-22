@@ -40,6 +40,18 @@ export default async function WhatsappOficialPage({ searchParams }: { searchPara
       impersonating={member.impersonating}
       guide="whatsapp-oficial"
       connected={metaConnected}
+      aside={metaEnabled ? (
+        <Card className="p-5">
+          <AttendanceControls
+            agentName={agentName}
+            agentEnabled={agentEnabled}
+            ignoreGroups={data.ignoreGroups}
+            showGroups={false}
+            allNumbers
+            as="h2"
+          />
+        </Card>
+      ) : undefined}
       status={metaEnabled ? <StatusDot tone={metaLabel.tone}>{metaLabel.label}</StatusDot> : undefined}
     >
       {!metaEnabled ? (
@@ -82,16 +94,6 @@ export default async function WhatsappOficialPage({ searchParams }: { searchPara
             />
           </Card>
 
-          <Card className="md:p-8">
-            <AttendanceControls
-              agentName={agentName}
-              agentEnabled={agentEnabled}
-              ignoreGroups={data.ignoreGroups}
-              showGroups={false}
-              allNumbers
-              as="h2"
-            />
-          </Card>
         </>
       )}
     </IntegrationShell>

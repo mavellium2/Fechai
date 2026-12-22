@@ -49,6 +49,17 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       impersonating={member.impersonating}
       guide="whatsapp"
       connected={evolutionConnected}
+      aside={evolutionEnabled ? (
+        <Card className="p-5">
+          <AttendanceControls
+            agentName={agentName}
+            agentEnabled={agentEnabled}
+            ignoreGroups={data.ignoreGroups}
+            allNumbers={data.metaEnabled}
+            as="h2"
+          />
+        </Card>
+      ) : undefined}
       status={<StatusDot tone={evolutionLabel.tone}>{evolutionLabel.label}</StatusDot>}
     >
       {showUnitSwitcher(units) && unit && (
@@ -89,18 +100,6 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
         <Alert title="Desativado pelo administrador">
           O agente não recebe nem envia mensagens por este número enquanto isso. Para reativar, fale com o suporte.
         </Alert>
-      )}
-
-      {evolutionEnabled && (
-        <Card className="md:p-8">
-          <AttendanceControls
-            agentName={agentName}
-            agentEnabled={agentEnabled}
-            ignoreGroups={data.ignoreGroups}
-            allNumbers={data.metaEnabled}
-            as="h2"
-          />
-        </Card>
       )}
 
       {actualSession.user.role === "SUPERADMIN" && evolutionEnabled && evolutionRow?.externalId && (

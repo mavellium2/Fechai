@@ -18,6 +18,7 @@ export async function IntegrationShell({
   guide: guideId,
   status,
   connected = false,
+  aside: asideTop,
   children,
 }: {
   tenantId: string;
@@ -27,6 +28,8 @@ export async function IntegrationShell({
   status?: React.ReactNode;
   /** Conectado: o guia "Sobre" começa recolhido, porque já foi lido. */
   connected?: boolean;
+  /** Cartões da coluna lateral, acima dos detalhes (ex.: regras do atendimento). */
+  aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const unconfirmed = impersonating ? null : await pendingEmailOwner(tenantId);
@@ -56,7 +59,7 @@ export async function IntegrationShell({
 
       {/* A configuração vem primeiro: quem abre a página quer conectar ou conferir.
           O guia e os detalhes ficam ao lado e abaixo, para quem precisa deles. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0 space-y-6">
           {children}
 
@@ -116,19 +119,22 @@ export async function IntegrationShell({
           </details>
         </div>
 
-        <aside aria-label="Detalhes" className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm lg:sticky lg:top-6">
-          <Detail label="Tempo para conectar">
-            <span className="inline-flex items-center gap-1.5 text-white/85"><Clock size={14} aria-hidden />{guide.time}</span>
-          </Detail>
-          <Detail label="O que você precisa">
-            <ul className="space-y-1.5 text-white/85">
-              {guide.requirements.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          </Detail>
-          <Detail label="Segurança e acesso">
-            <p className="text-white/85">{guide.security}</p>
-          </Detail>
-        </aside>
+        <div className="space-y-6 lg:sticky lg:top-6">
+          {asideTop}
+          <aside aria-label="Detalhes" className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm">
+            <Detail label="Tempo para conectar">
+              <span className="inline-flex items-center gap-1.5 text-white/85"><Clock size={14} aria-hidden />{guide.time}</span>
+            </Detail>
+            <Detail label="O que você precisa">
+              <ul className="space-y-1.5 text-white/85">
+                {guide.requirements.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </Detail>
+            <Detail label="Segurança e acesso">
+              <p className="text-white/85">{guide.security}</p>
+            </Detail>
+          </aside>
+        </div>
       </div>
 
       {guide.related.length > 0 && (
