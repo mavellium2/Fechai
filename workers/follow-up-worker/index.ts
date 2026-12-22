@@ -27,6 +27,7 @@ import { scanAutoReturn } from "../../src/modules/agent-engine/handoff-auto-retu
 import { scanBirthdayReminders } from "../../src/modules/crm/birthday-worker";
 import { scanNoShows } from "../../src/modules/crm/no-show-worker";
 import { scanSignupFollowUps } from "../../src/modules/signup/follow-up";
+import { refreshExpiringTokens } from "../../src/modules/instagram/connection";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
 import { logProtectedFailure } from "../../src/lib/protected-log";
 
@@ -115,6 +116,19 @@ async function main() {
     return { ...result, purge };
   }, { connection, concurrency: 1 });
   retentionWorker.on("failed", () => logProtectedFailure("[retenção] verificação diária falhou"));
+  // Instagram: o acesso vale 60 dias; renova o que vence em até 10 (uma vez por dia).
+  const instagramQueue = createProtectedQueue("instagram-token-refresh", { connection });
+  await instagramQueue.setGlobalConcurrency(1);
+  await instagramQueue.upsertJobScheduler(
+    "instagram-token-refresh-daily", { pattern: "30 7 * * *", tz: "UTC" },
+    { name: "instagram-token-refresh", opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, removeOnComplete: 7, removeOnFail: 14 } },
+  );
+  const instagramWorker = createProtectedWorker("instagram-token-refresh", async () => {
+    const result = await refreshExpiringTokens();
+    if (result.checked) console.log(`[instagram] tokens verificados=${result.checked} renovados=${result.refreshed} falhas=${result.failed}`);
+    return result;
+  }, { connection, concurrency: 1 });
+  instagramWorker.on("failed", () => logProtectedFailure("[instagram] renovação de tokens falhou"));
   const historyQueue = createProtectedQueue("whatsapp-history-recovery", { connection });
   await historyQueue.setGlobalConcurrency(1);
   await historyQueue.upsertJobScheduler("history-recovery-scheduler", { every: 10_000 }, { name: "recover-history" });

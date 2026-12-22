@@ -39,3 +39,7 @@ Atende as mensagens do Direct da conta profissional do Instagram com o mesmo age
 - **Anexos:** grava `[anexo]` e avisa uma vez que só lê texto. O agente não recebe telefone, áudio nem arquivos da campanha no Direct.
 - **Bloqueio de números** (`WhatsappBlockedNumber`) é por telefone e não vale para `ig:`.
 - Resposta manual (`sendManualReply`) roteia por Instagram quando `lead.phone` é `ig:`; fora da janela devolve o erro de 24 h. Conversa do Instagram segue a unidade da conta conectada no recorte por unidade.
+
+## Renovação do acesso (22/12/2026)
+
+O worker (`workers/follow-up-worker/index.ts`) roda `refreshExpiringTokens()` uma vez por dia, às 07:30 UTC, fila `instagram-token-refresh`. Renova o que vence em até 10 dias; token recusado marca a conexão como `error` e a tela pede a reconexão.
