@@ -41,7 +41,7 @@ export function ChartTooltip({
       className="pointer-events-none absolute z-10 -translate-y-full"
       style={{ left: `${left}%`, top: `${top ?? 0}%`, transform: `translateX(${translate}) translateY(-100%)` }}
     >
-      <div className="mb-2 min-w-[9rem] rounded-control border border-ink/10 bg-white px-3 py-2 shadow-lg panel:border-white/15 panel:bg-ink">
+      <div className="mb-2 w-max min-w-[9rem] max-w-64 rounded-control border border-ink/10 bg-white px-3 py-2 shadow-lg panel:border-white/15 panel:bg-ink">
         <p className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
           {content.title}
         </p>

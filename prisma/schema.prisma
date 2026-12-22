@@ -2580,6 +2580,12 @@ model AiUsageDaily {
   /// Quantas chamadas bem-sucedidas compõem este total — não é o mesmo que
   /// turnos do agente (uma iteração de tool-calling pode chamar o LLM 2+ vezes).
   requests         Int      @default(0)
+  /// Custo em milionésimos de dólar, calculado na chamada. Só provedores com
+  /// preço conhecido (hoje, a DeepSeek: src/modules/ai/deepseek-price.ts).
+  costMicros       Int      @default(0)
+  /// Quantos dos `totalTokens` já têm custo em `costMicros`. O resto é anterior
+  /// a este registro ou de serviço sem preço conhecido.
+  costedTokens     Int      @default(0)
 
   @@unique([provider, day])
 }

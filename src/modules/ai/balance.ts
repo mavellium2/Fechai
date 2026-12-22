@@ -1,3 +1,4 @@
+import { isDeepSeekUrl } from "./deepseek-price";
 import { resolveSecret, type SafeCredential } from "./credentials";
 
 /**
@@ -7,7 +8,8 @@ import { resolveSecret, type SafeCredential } from "./credentials";
  * código, e não montado a partir do que foi digitado no cadastro: a chave só
  * pode ir para o dono dela.
  *
- * A DeepSeek informa apenas o saldo do momento. Gasto por dia não existe na API.
+ * A DeepSeek informa apenas o saldo do momento. O gasto por dia é calculado a
+ * cada chamada (`deepseek-price.ts`).
  */
 const BALANCE_URL = "https://api.deepseek.com/user/balance";
 const TIMEOUT_MS = 5_000;
@@ -20,12 +22,7 @@ export type AccountBalance =
   | { status: "unavailable" };
 
 export function isDeepSeek(credential: Pick<SafeCredential, "provider" | "baseUrl">): boolean {
-  if (credential.provider !== "custom" || !credential.baseUrl) return false;
-  try {
-    return new URL(credential.baseUrl).hostname === "api.deepseek.com";
-  } catch {
-    return false;
-  }
+  return credential.provider === "custom" && isDeepSeekUrl(credential.baseUrl);
 }
 
 /** Nunca lança: a tela de uso não pode cair porque um serviço externo falhou. */

@@ -8,6 +8,8 @@ A aba inicial destaca quem responde e quem assume. O catálogo ganhou aba própr
 
 A aba **Uso** passou a mostrar o saldo da DeepSeek e o consumo por dia, e a somar os serviços cadastrados no painel, que eram gravados mas ficavam fora do total.
 
+O gasto na DeepSeek, em dólar, passou a ser registrado por dia. Os dias anteriores aparecem como estimativa.
+
 ## 2026-11-23 — Guia por funcionalidade
 
 Incluído o mapa de domínio, telas, consultas, ações e padrões desta área.

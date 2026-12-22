@@ -5,6 +5,7 @@ vi.mock("@/modules/ai/credentials", () => ({ resolveSecret }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import { getDeepSeekBalance, isDeepSeek, parseBalance } from "@/modules/ai/balance";
+import { deepSeekCallCost, hasDeepSeekPrice } from "@/modules/ai/deepseek-price";
 import { dailyUsage } from "@/modules/ai/usage";
 
 const body = {
@@ -79,7 +80,9 @@ describe("saldo da DeepSeek", () => {
 describe("uso por dia", () => {
   it("preenche os dias sem uso e soma os provedores, incluindo os cadastrados no painel", () => {
     const since = new Date("2026-12-20T00:00:00Z");
-    const row = (provider: string, day: string, totalTokens: number, requests: number) => ({ provider, day: new Date(day), totalTokens, requests });
+    const row = (provider: string, day: string, totalTokens: number, requests: number) => ({
+      provider, day: new Date(day), totalTokens, requests, promptTokens: totalTokens, completionTokens: 0, costMicros: 0, costedTokens: 0,
+    });
     const days = dailyUsage(
       [row("gemini", "2026-12-22T00:00:00Z", 100, 1), row("custom", "2026-12-22T00:00:00Z", 900, 4), row("custom", "2026-12-20T00:00:00Z", 50, 1)],
       since,
@@ -91,5 +94,51 @@ describe("uso por dia", () => {
       ["2026-12-22", 1000, 5],
     ]);
     expect(days[2].providers).toEqual([{ provider: "custom", tokens: 900 }, { provider: "gemini", tokens: 100 }]);
+  });
+});
+
+describe("gasto na DeepSeek", () => {
+  const url = "https://api.deepseek.com";
+  const normal = new Date("2026-12-22T15:00:00Z"); // terça, fora do pico
+  const usage = { prompt_tokens: 1_000_000, completion_tokens: 100_000, prompt_cache_hit_tokens: 600_000 };
+
+  it("cobra cache, entrada e saída pelos preços de cada um", () => {
+    // 600 mil × 0,003 + 400 mil × 0,15 + 100 mil × 0,60
+    expect(deepSeekCallCost(url, "deepseek-flash", usage, normal)).toBe(121_800);
+    expect(deepSeekCallCost(url, "deepseek-v4-flash", usage, normal)).toBe(121_800);
+    expect(deepSeekCallCost(url, "deepseek-flash", { prompt_tokens: 1_000_000, completion_tokens: 0 }, normal)).toBe(150_000);
+  });
+
+  it("dobra no horário de pico, só de segunda a sexta", () => {
+    const at = (iso: string) => deepSeekCallCost(url, "deepseek-flash", usage, new Date(iso));
+    expect(at("2026-12-22T01:00:00Z")).toBe(243_600);
+    expect(at("2026-12-22T04:00:00Z")).toBe(121_800);
+    expect(at("2026-12-22T09:59:00Z")).toBe(243_600);
+    expect(at("2026-12-22T10:00:00Z")).toBe(121_800);
+    expect(at("2026-12-20T02:00:00Z")).toBe(121_800); // domingo
+  });
+
+  it("não inventa preço para outro serviço ou modelo desconhecido", () => {
+    expect(deepSeekCallCost("https://openrouter.ai/api/v1", "deepseek-flash", usage, normal)).toBeUndefined();
+    expect(deepSeekCallCost(undefined, "gpt-4o-mini", usage, normal)).toBeUndefined();
+    expect(deepSeekCallCost(url, "deepseek-novo", usage, normal)).toBeUndefined();
+    expect(hasDeepSeekPrice(null)).toBe(false);
+  });
+
+  it("soma o custo registrado e estima só os tokens gravados sem custo", () => {
+    const since = new Date("2026-12-22T00:00:00Z");
+    const row = { provider: "custom", day: since, promptTokens: 900_000, completionTokens: 100_000, totalTokens: 1_000_000, requests: 9 };
+    const cost = (costMicros: number, costedTokens: number, model: string | null) => {
+      const [day] = dailyUsage([{ ...row, costMicros, costedTokens }], since, 1, model);
+      return [day.costMicros, day.costEstimated];
+    };
+    expect(cost(80_000, 1_000_000, "deepseek-flash")).toEqual([80_000, false]);
+    expect(cost(40_000, 500_000, "deepseek-flash")).toEqual([40_000 + 97_500, true]);
+    expect(cost(0, 0, "deepseek-flash")).toEqual([195_000, true]);
+    // Com outro serviço cadastrado, não dá para saber de quem são os tokens sem custo.
+    expect(cost(0, 0, null)).toEqual([null, false]);
+    expect(cost(40_000, 500_000, null)).toEqual([40_000, false]);
+    expect(dailyUsage([], since, 1, "deepseek-flash")[0].costMicros).toBe(0);
+    expect(dailyUsage([], since, 1)[0].costMicros).toBeNull();
   });
 });

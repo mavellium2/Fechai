@@ -12,6 +12,7 @@ import {
   type LlmToolSchema,
   type ProviderKey,
 } from "../types";
+import { deepSeekCallCost } from "../deepseek-price";
 import { recordRateLimitHeaders } from "../usage";
 
 /**
@@ -112,6 +113,7 @@ export class OpenAICompatProvider implements LLMProvider {
             promptTokens: res.usage.prompt_tokens,
             completionTokens: res.usage.completion_tokens,
             totalTokens: res.usage.total_tokens,
+            costMicros: deepSeekCallCost(this.config.baseURL, this.model, res.usage, new Date()),
           };
         }
         recordRateLimitHeaders(this.provider, response.headers);

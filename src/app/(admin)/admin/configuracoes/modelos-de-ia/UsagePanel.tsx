@@ -4,6 +4,7 @@ import { InfoHint } from "@/components/ui/info-hint";
 import { MeterChart } from "@/components/charts/MeterChart";
 import { DailyUsageChart } from "./DailyUsageChart";
 import { formatTokens } from "./format-tokens";
+import { formatUsd } from "./format-usd";
 import { PROVIDER_LABEL } from "./provider-labels";
 
 /**
@@ -71,14 +72,18 @@ export function UsagePanel({
     <div className="max-w-5xl space-y-8">
       <div className={`grid gap-4 ${balances.length > 0 ? "@2xl:grid-cols-3" : "@xl:grid-cols-2"}`}>
         {balances}
-        <Total label="Tokens hoje" value={today} />
-        <Total label="Tokens nos últimos 30 dias" value={month} />
+        <Total label="Tokens hoje" value={today} days={daily.slice(-1)} />
+        <Total label="Tokens nos últimos 30 dias" value={month} days={daily} />
       </div>
 
       {month > 0 && (
         <section aria-labelledby="diario-titulo">
           <h3 id="diario-titulo" className="font-display text-lg font-semibold text-white">Uso por dia</h3>
-          <p className="mb-6 mt-1 max-w-prose text-sm text-white/70">Tokens de todos os provedores. O dia vira às 21h, no horário de Brasília.</p>
+          <p className="mb-6 mt-1 max-w-prose text-sm text-white/70">
+            Tokens de todos os provedores. O dia vira às 21h, no horário de Brasília.
+            {daily.some((day) => day.costEstimated) &&
+              " Gastos com ≈ são uma estimativa pelos preços de hoje, sem o desconto de cache. O valor real costuma ser menor."}
+          </p>
           <div className="rounded-surface border border-white/10 bg-white/5 p-4 @2xl:p-6">
             <DailyUsageChart days={daily} labels={labels} />
           </div>
@@ -116,11 +121,18 @@ export function UsagePanel({
   );
 }
 
-function Total({ label, value }: { label: string; value: number }) {
+function Total({ label, value, days }: { label: string; value: number; days: DailyUsage[] }) {
+  const known = days.filter((day) => day.costMicros !== null);
+  const cost = known.reduce((sum, day) => sum + (day.costMicros ?? 0), 0);
   return (
     <div className="rounded-surface border border-white/10 bg-white/5 p-4 @2xl:p-6">
       <p className="text-sm text-white/70">{label}</p>
       <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-white">{formatTokens(value)}</p>
+      {known.length > 0 && (
+        <p className="mt-1 text-sm tabular-nums text-white/70">
+          {known.some((day) => day.costEstimated) && "≈ "}{formatUsd(cost)} na DeepSeek
+        </p>
+      )}
     </div>
   );
 }
