@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }),
 }));
 // Nenhuma consulta pode acontecer antes da recusa: o banco simulado explode se for usado.
-const untouchable = new Proxy({}, { get: () => { throw new Error("o banco não podia ser consultado antes da permissão"); } });
+const untouchable = vi.hoisted(() => new Proxy({}, { get: () => { throw new Error("o banco não podia ser consultado antes da permissão"); } }));
 vi.mock("@/lib/prisma", () => ({ prisma: untouchable }));
 
 import { hasPermission, permissionsOf, PERMISSIONS, teamRolesWith, type Permission } from "@/lib/permissions";

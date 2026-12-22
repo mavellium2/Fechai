@@ -9,6 +9,7 @@ import { signOut } from "@/auth";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
 import { Button } from "@/components/ui/button";
+import { SupportBanner } from "@/components/shell/SupportBanner";
 import { PanelShell } from "@/components/shell/PanelShell";
 import { UsageBeacon } from "@/components/shell/UsageBeacon";
 import type { NavItem } from "@/components/shell/ShellNav";
@@ -88,6 +89,7 @@ async function signOutAction() {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireOwner();
+  const impersonating = session.user.impersonating ?? false;
   const tenantId = session.user.tenantId;
   const tenant = await prisma.tenant.findUnique({
     where: { id: tenantId },
@@ -113,7 +115,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const me = await prisma.user.findUnique({ where: { id: session.user.id, tenantId }, select: { avatarUrl: true, mustChangePassword: true } });
   // Usuário criado com senha temporária troca antes de usar o painel.
-  if (me?.mustChangePassword) redirect("/trocar-senha");
+  if (me?.mustChangePassword && !impersonating) redirect("/trocar-senha");
 
   const roles = await getAccountRoles(session.user.id);
   const affiliateOnly = isAffiliateOnly(roles);
@@ -170,9 +172,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
         userRole={session.user.role}
         signOutAction={signOutAction}
         usage={usage}
+        banner={impersonating ? <SupportBanner email={session.user.email ?? ""} /> : undefined}
       >
-        <UsageBeacon />
-        {survey && <ProfileQuestions prompt={survey.prompt} />}
+        {!impersonating && <UsageBeacon />}
+        {survey && !impersonating && <ProfileQuestions prompt={survey.prompt} />}
         {children}
       </PanelShell>
     </VocabularyProvider>

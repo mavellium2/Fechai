@@ -5,7 +5,6 @@ import { Eye } from "lucide-react";
 import { FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
 import { errorToResult, isFrameworkSignal } from "@/components/ui/toast/save-service";
@@ -78,15 +77,12 @@ function SupportAccessDialog({ targetLabel, userId, onClose }: {
   onClose: () => void;
 }) {
   const reasonId = useId();
-  const ticketId = useId();
   const [reason, setReason] = useState("");
-  const [ticket, setTicket] = useState("");
   const [state, submit, pending] = useActionState<ActionResult | null, FormData>(async (_previous, formData) => {
     try {
       return await impersonateUser({
         userId,
         reason: String(formData.get("reason") ?? "").trim(),
-        ticket: String(formData.get("ticket") ?? ""),
       });
     } catch (error) {
       if (isFrameworkSignal(error)) throw error;
@@ -114,20 +110,6 @@ function SupportAccessDialog({ targetLabel, userId, onClose }: {
             value={reason}
             disabled={pending}
             onChange={(event) => setReason(event.target.value)}
-          />
-        </Field>
-        <Field label="Número do chamado" htmlFor={ticketId} hint="Comece com uma letra ou um número. Use até 60 letras sem acento, números, pontos, sublinhados ou hífens.">
-          <Input
-            {...fieldProps(ticketId, { hint: true })}
-            name="ticket"
-            required
-            maxLength={60}
-            pattern="[A-Za-z0-9](?:[A-Za-z0-9._]|-){0,59}"
-            autoComplete="off"
-            spellCheck={false}
-            value={ticket}
-            disabled={pending}
-            onChange={(event) => setTicket(event.target.value)}
           />
         </Field>
         <FormFeedback error={state && !state.ok ? state.error ?? "Não foi possível abrir a consulta de suporte." : null} />

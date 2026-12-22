@@ -1,6 +1,6 @@
 # Acesso de suporte
 
-Em **Clientes** ou **Usuários**, o superadmin informa o chamado e a finalidade para abrir uma consulta técnica a uma conta ativa. Use o motivo para explicar o diagnóstico e mantenha dados de pacientes no canal autorizado da clínica.
+Em **Clientes** ou **Usuários**, o superadmin informa a finalidade (o chamado é opcional; sem ele, a sessão recebe um código `sessao-…` gerado) para abrir uma consulta técnica a uma conta ativa. Use o motivo para explicar o diagnóstico e mantenha dados de pacientes no canal autorizado da clínica.
 
 O acesso dura até 30 minutos e abre `/admin/suporte` em modo somente leitura, com indicadores técnicos de plano, equipe, unidades e conexões. A sessão mantém a identidade do superadmin e restringe o painel administrativo à área de suporte até ser encerrada.
 
@@ -12,3 +12,7 @@ O acesso dura até 30 minutos e abre `/admin/suporte` em modo somente leitura, c
 - A exportação administrativa mantém as coleções de conversa, mensagens, atribuições e transbordos vazias quando a clínica exige aprovação. A clínica continua podendo consultar os próprios dados pelas permissões do painel.
 
 A validação em homologação deve usar uma conta sintética e conferir recebimento do aviso, revogação durante o acesso e reprodução de áudio pelo painel. [Histórico da clínica](../logs/historico-clinica.md)
+
+## Entrada no painel da clínica (22/12/2026)
+
+Com o acesso de suporte aberto (motivo registrado, aviso ao Dono e trilha), o superadmin é levado ao painel da clínica e age como o Dono dela, com todas as permissões. O autor registrado continua sendo o superadmin (`actorUserId`) e um aviso fixo no topo traz o botão **Encerrar acesso**. Sem acesso aberto, o superadmin segue na área administrativa. O código fica em `supportOverlay()` de `src/lib/session.ts`.

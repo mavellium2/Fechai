@@ -18,7 +18,7 @@ export async function impersonateUser(input: SupportRequestInput): Promise<Imper
   const session = await requireSuperadmin({ allowSupport: true });
   const result = await beginSupportAccess({ id: session.user.id, email: session.user.email ?? null, tenantId: session.user.tenantId }, input);
   if (!result.ok) return result;
-  redirect("/admin/suporte");
+  redirect("/inicio");
 }
 
 /** Encerra a consulta técnica e volta à lista de clientes. */

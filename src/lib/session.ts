@@ -2,6 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
 import { getSupportAccess } from "@/lib/impersonation";
+import { prisma } from "@/lib/prisma";
+import { currentSupportAccess } from "@/modules/admin/support-access";
 import { hasPermission, sessionCan, sessionTeamRole, type Permission } from "@/lib/permissions";
 
 // Guards de sessão para Server Components / route handlers.
@@ -53,8 +55,8 @@ export function memberOf(session: Session): Member {
     tenantId: session.user.tenantId,
     teamRole: teamRoleOf(session),
     ...(session.user.extraPermissions?.length ? { extraPermissions: session.user.extraPermissions } : {}),
-    actorUserId: session.user.id,
-    impersonating: false,
+    actorUserId: session.user.actorUserId ?? session.user.id,
+    impersonating: Boolean(session.user.impersonating),
   };
 }
 
@@ -106,10 +108,45 @@ export async function requireSuperadmin({ allowSupport = false } = {}) {
   return session;
 }
 
-// O superadmin usa a área administrativa para prestar suporte ao cliente.
+/**
+ * Superadmin com acesso de suporte aberto (chamado, motivo, aviso ao Dono e
+ * trilha já registrados) entra no painel da clínica como o Dono dela. `userId`
+ * é o Dono, `actorUserId` continua sendo o superadmin real, que é quem fica
+ * como autor das ações (SEG-08).
+ */
+async function supportOverlay(session: Session): Promise<Session | null> {
+  const access = await currentSupportAccess(session.user.id);
+  if (!access) return null;
+  const owner = await prisma.user.findFirst({
+    where: { tenantId: access.tenantId, role: "OWNER", active: true },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, email: true, role: true, teamRole: true, extraPermissions: true },
+  });
+  if (!owner) return null;
+  return {
+    ...session,
+    user: {
+      ...session.user,
+      id: owner.id,
+      email: owner.email,
+      role: owner.role,
+      tenantId: access.tenantId,
+      teamRole: isTeamRole(owner.teamRole) ? owner.teamRole : "OWNER",
+      extraPermissions: owner.extraPermissions ?? [],
+      impersonating: true,
+      actorUserId: session.user.id,
+    },
+  };
+}
+
+// Superadmin sem acesso de suporte aberto usa a área administrativa.
 export async function requireOwner() {
   const session = await requireSession();
-  if (session.user.role === "SUPERADMIN") redirect("/admin/clientes");
+  if (session.user.role === "SUPERADMIN") {
+    const overlay = session.user.totpVerified === true ? await supportOverlay(session) : null;
+    if (!overlay) redirect("/admin/clientes");
+    return overlay;
+  }
   return session;
 }
 

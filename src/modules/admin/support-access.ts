@@ -8,25 +8,29 @@ import { systemScope } from "@/lib/tenant-scope";
 import { tryRecordAudit } from "@/modules/audit/log";
 import { notifySupportOwner } from "@/modules/audit/support-notice";
 
+const ticketSchema = z.string().trim().regex(/^[a-z0-9][a-z0-9._-]{0,59}$/i);
+
 const inputSchema = z.object({
   userId: z.string().regex(/^[a-z0-9_-]{1,100}$/i),
   reason: z.string().trim().transform((value) => value.replace(/\s+/g, " "))
     .pipe(z.string().min(12).max(300)),
-  ticket: z.string().trim().regex(/^[a-z0-9][a-z0-9._-]{0,59}$/i),
+  ticket: ticketSchema,
 });
+/** O chamado é opcional: sem ele, a sessão recebe um código gerado. */
+const requestSchema = inputSchema.extend({ ticket: ticketSchema.optional() });
 
-export type SupportRequestInput = z.input<typeof inputSchema>;
+export type SupportRequestInput = z.input<typeof requestSchema>;
 type Actor = { id: string; email: string | null };
 type AuditReader = Pick<Prisma.TransactionClient, "auditLog">;
 type StartResult = { ok: true } | { ok: false; error: string };
 
 /** Chamado pela ação que confere a sessão real de superadmin. */
 export async function beginSupportAccess(actor: Actor & { tenantId: string }, input: unknown): Promise<StartResult> {
-  const parsed = inputSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Informe o número do chamado e um motivo de 12 a 300 caracteres." };
+  const parsed = requestSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Informe um motivo de 12 a 300 caracteres." };
   if (await getSupportAccess(actor.id)) return { ok: false, error: "Encerre o acesso de suporte atual antes de abrir outro." };
 
-  const { userId, ticket, reason } = parsed.data;
+  const { userId, reason } = parsed.data;
   const target = await systemScope("suporte: localizar cliente pelo login escolhido no painel administrativo", () =>
     prisma.user.findFirst({
       where: {
@@ -40,6 +44,7 @@ export async function beginSupportAccess(actor: Actor & { tenantId: string }, in
 
   const tenantId = target.tenantId;
   const accessId = randomUUID();
+  const ticket = parsed.data.ticket ?? `sessao-${accessId.slice(0, 8)}`;
   const startedAt = new Date();
   const expiresAt = new Date(+startedAt + SUPPORT_ACCESS_TTL_MS);
   const auditTarget = { type: "SupportAccess", id: accessId };
