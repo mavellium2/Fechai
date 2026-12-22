@@ -1,5 +1,11 @@
 # WhatsApp — Histórico
 
+### 2026-12-22 — Cartão da API oficial da Meta mais simples
+
+- A conexão guiada pela Meta ganhou destaque como caminho principal. Token, Phone Number ID, WABA ID e App Secret ficam em "Prefiro configurar manualmente", que abre sozinho se a conexão guiada não estiver habilitada ou se já existem credenciais manuais com a conta desconectada.
+- Webhook e verify token foram para "Dados técnicos", recolhido. Conectado, o cartão mostra só o número, desde quando (se informado) e se o agente responde; reconectar, dados técnicos, chave do agente e desconectar ficam em "Gerenciar". Desconectar mantém a confirmação.
+- A regra da API oficial virou nota compacta, com o mesmo conteúdo. Decisões em `src/modules/whatsapp/meta-connect-view.ts`.
+
 ### 2026-12-18 — QR não derruba sessão aberta
 
 - Gerar o código com o número conectado não desloga nem reinicia a sessão. Trocar o número virou ação própria, com confirmação.
