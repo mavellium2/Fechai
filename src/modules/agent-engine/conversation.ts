@@ -27,6 +27,8 @@ import { withConversationContactLock } from "./conversation-lock";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { parseWhatsappInboundProof, recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
 import { conversationWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
+import { isInstagramPhone } from "@/modules/instagram/identity";
+import { sendInstagramReply } from "@/modules/instagram/send";
 
 /**
  * Encontra (ou cria) o lead + conversa de um telefone, dentro do tenant.
@@ -292,15 +294,24 @@ export async function sendManualReply(
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Escreva algo antes de enviar." };
 
-  let target = crm ? await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId) : null;
+  // Contato do Direct (`ig:<IGSID>`) responde pelo Instagram, nunca pelo WhatsApp.
+  const viaInstagram = isInstagramPhone((await prisma.conversation.findFirst({
+    where: { id: conversationId, tenantId, isTest: false, ...(contactScope && conversationWhereForUnits(contactScope)) },
+    select: { lead: { select: { phone: true } } },
+  }))?.lead.phone);
+  if (viaInstagram && audio) return { ok: false, error: "O Instagram só aceita texto por aqui. Envie sem áudio." };
+
+  let target = crm && !viaInstagram ? await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId) : null;
   if (target && target.status !== "ready") return { ok: false, error: crmReplyPaused[target.status] };
   if (crm) {
     const claim = await claimCrmConversation({ tenantId, conversationId, ...crm });
     if (claim === "unavailable") return { ok: false, error: "Esta conversa está indisponível no CRM." };
     if (claim === "assigned_elsewhere") return { ok: false, error: "Outra pessoa já está atendendo esta conversa." };
-    // Repete a leitura depois de assumir: a conexão e a janela podem mudar entre as duas etapas.
-    target = await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId);
-    if (target.status !== "ready") return { ok: false, error: crmReplyPaused[target.status] };
+    if (!viaInstagram) {
+      // Repete a leitura depois de assumir: a conexão e a janela podem mudar entre as duas etapas.
+      target = await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId);
+      if (target.status !== "ready") return { ok: false, error: crmReplyPaused[target.status] };
+    }
   }
 
   const conversation = target?.conversation ?? await prisma.conversation.findFirst({
@@ -309,8 +320,17 @@ export async function sendManualReply(
   });
   if (!conversation) return { ok: false, error: "Conversa não encontrada." };
 
+  // SEG-08: toda mensagem humana nova tem autor e por onde saiu.
+  const writer = author ?? (crm?.userId ?? actorUserId ? { userId: (crm?.userId ?? actorUserId)!, support: false } : null);
+
   let externalId: string | null = null;
-  if (!conversation.isTest) {
+  let instagramSent: { id: string; createdAt: Date } | null = null;
+  if (viaInstagram) {
+    // Fora da janela de 24 h o Instagram não deixa enviar: o erro volta para a tela.
+    const sent = await sendInstagramReply({ tenantId, conversationId, text: trimmed, author: writer });
+    if (!sent.ok) return { ok: false, error: sent.error };
+    instagramSent = sent.message;
+  } else if (!conversation.isTest) {
     // Sai pelo número em que o contato escreveu (ver `pickWhatsappChannel`).
     let channels = target ? [] : await listWhatsappChannels(tenantId);
     if (contactScope?.ids) {
@@ -390,9 +410,7 @@ export async function sendManualReply(
     });
   }
 
-  // SEG-08: toda mensagem humana nova tem autor e por onde saiu.
-  const writer = author ?? (crm?.userId ?? actorUserId ? { userId: (crm?.userId ?? actorUserId)!, support: false } : null);
-  const sent = await appendMessage(
+  const sent = instagramSent ?? await appendMessage(
     conversationId,
     "assistant",
     trimmed,
@@ -419,7 +437,7 @@ export async function sendManualReply(
           kind: eventDef("conversation.message_sent")?.kind ?? "create",
           targetType: "Conversation",
           targetId: conversationId,
-          meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio) },
+          meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio), ...(viaInstagram && { channel: "instagram" }) },
         },
       });
     } catch (error) {
