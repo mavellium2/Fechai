@@ -192,7 +192,7 @@ export async function saveMetaWhatsapp(formData: FormData): Promise<MetaConnectR
       });
     }
 
-    revalidatePath("/integracoes");
+    revalidatePath("/integracoes", "layout");
     revalidatePath("/inicio");
     return {
       ok: true,
@@ -244,7 +244,7 @@ export async function reconnectMetaWhatsapp(requestedUnit?: string): Promise<Met
       where: instanceKey(tenantId, "meta", unitId),
       data: { status: "connected", externalId: instance.metaPhoneNumberId },
     });
-    revalidatePath("/integracoes");
+    revalidatePath("/integracoes", "layout");
     revalidatePath("/inicio");
     return {
       ok: true,
@@ -330,7 +330,7 @@ async function startQr(requestedUnit: string | undefined, replace: boolean): Pro
       if (!reachable) return { ok: false, error: QR_UNCONFIRMED };
       if (existing.status !== "connected") {
         await prisma.whatsappInstance.update({ where: instanceKey(tenantId, "evolution", unitId), data: { status: "connected" } });
-        revalidatePath("/integracoes");
+        revalidatePath("/integracoes", "layout");
         revalidatePath("/inicio");
       }
       return { ok: true, status: "connected" };
@@ -386,7 +386,7 @@ async function startQr(requestedUnit: string | undefined, replace: boolean): Pro
       create: { tenantId, unitId, provider: "evolution", externalId: res.externalId, status: res.status },
       update: { externalId: res.externalId, status: res.status },
     });
-    revalidatePath("/integracoes");
+    revalidatePath("/integracoes", "layout");
     revalidatePath("/inicio");
     const notice = live?.cause && !replace ? QR_NOTICE[live.cause] : undefined;
     return { ok: true, status: res.status, qrCode: res.qrCode, ...(notice ? { notice } : {}) };
@@ -442,7 +442,7 @@ export async function refreshWhatsappStatus(requestedUnit?: string): Promise<Con
       });
     }
 
-    revalidatePath("/integracoes");
+    revalidatePath("/integracoes", "layout");
     revalidatePath("/inicio");
     return { ok: true, status: res.status, qrCode: res.qrCode };
   } catch (err) {
@@ -521,7 +521,7 @@ export async function disconnectWhatsapp(requested: string, requestedUnit?: stri
     after: { status: "disconnected", provider: requested },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/inicio");
   return {
     ok: true,
@@ -547,7 +547,7 @@ export async function setWhatsappAgentEnabled(enabled: boolean): Promise<Whatsap
   if (!agent) return { ok: false, error: "Nenhum agente nesta conta." };
 
   await prisma.agent.update({ where: { tenantId, id: agent.id }, data: { enabled } });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agentes");
   revalidatePath(`/agentes/${agent.id}`);
   revalidatePath("/inicio");
@@ -582,7 +582,7 @@ export async function setWhatsappAgentReplies(
   });
   if (updated.count === 0) return { ok: false, error: "Esta conexão ainda não foi configurada." };
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return {
     ok: true,
     info: enabled
@@ -595,7 +595,7 @@ export async function setWhatsappAgentReplies(
 export async function setWhatsappIgnoreGroups(ignore: boolean): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   await prisma.tenant.update({ where: { id: tenantId }, data: { whatsappIgnoreGroups: ignore } });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return {
     ok: true,
     info: ignore ? "O agente ignora mensagens de grupos." : "O agente passa a responder em grupos.",
@@ -644,7 +644,7 @@ export async function blockWhatsappNumber(
     data: { tenantId, phone: canonical, label: trimmedLabel || null },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/configuracoes");
   return { ok: true, info: `${formatBlockedPhone(canonical)} bloqueado. O agente vai ignorá-lo.` };
 }
@@ -664,7 +664,7 @@ export async function unblockWhatsappNumber(id: string): Promise<WhatsappControl
   if (!count || !row) return { ok: false, error: "Esse número não está na lista." };
 
   const reopened = await reopenUnblockedRecipients(tenantId, row.phone);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/configuracoes");
   revalidatePath("/disparos");
   return {
@@ -786,7 +786,7 @@ export async function updateWidgetConfig(
       widgetDeployedAt: new Date(),
     },
   });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return { ok: true, info: "Personalização salva e publicada." };
 }
 
@@ -824,7 +824,7 @@ export async function setWidgetEnabled(enabled: boolean): Promise<WidgetConfigRe
     where: { id: tenantId },
     data: { widgetEnabled: enabled, widgetDeployedAt: new Date() },
   });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return { ok: true, info: enabled ? "O botão agora aparece no seu site." : "O botão foi desativado no seu site." };
 }
 
@@ -862,7 +862,7 @@ export async function setCalendarFeatureAction(
     meta: { calendario: key },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return {
     ok: true,
@@ -880,7 +880,7 @@ export async function setGoogleSyncEnabled(enabled: boolean): Promise<WhatsappCo
     data: { syncEnabled: enabled },
   });
   if (count === 0) return { ok: false, error: "Google Agenda não está conectado." };
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true };
 }
@@ -896,7 +896,7 @@ export async function disconnectGoogleAction(): Promise<WhatsappControlResult> {
     target: { type: "CalendarIntegration", id: tenantId, label: "Google Agenda" },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Google Agenda desconectado." };
 }
@@ -958,7 +958,7 @@ export async function connectClinicorpAction(
     after: { businessId: onlyBusiness, clinicas: check.businesses.length },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Clinicorp conectado." };
 }
@@ -1000,7 +1000,7 @@ export async function saveClinicorpSettingsAction(
   });
   if (count === 0) return { ok: false, error: "Clinicorp não está conectado." };
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Preferências salvas." };
 }
@@ -1016,7 +1016,7 @@ export async function setClinicorpToggle(
     data: { [field]: enabled },
   });
   if (count === 0) return { ok: false, error: "Clinicorp não está conectado." };
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true };
 }
@@ -1030,7 +1030,7 @@ export async function disconnectClinicorpAction(): Promise<WhatsappControlResult
     target: { type: "ClinicorpIntegration", id: tenantId, label: "Clinicorp" },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Clinicorp desconectado." };
 }
@@ -1057,7 +1057,7 @@ export async function rereadClinicorpHistoryAction(): Promise<WhatsappControlRes
     data: { historyBirthMonth: 0, historyBefore: null, historyEmptyWindows: 0, historyDoneAt: null },
   });
   if (!count) return { ok: false, error: "A leitura já está em andamento ou a conexão foi removida." };
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/contatos");
   return { ok: true, info: "Releitura agendada." };
 }
@@ -1065,7 +1065,7 @@ export async function rereadClinicorpHistoryAction(): Promise<WhatsappControlRes
 export async function testClinicorpConnectionAction(): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const result = await testClinicorpConnection(tenantId);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return result.ok ? { ok: true, info: result.data } : { ok: false, error: result.error };
 }
@@ -1125,7 +1125,7 @@ export async function connectIcloudAction(
     after: { calendarios: check.data.calendars.length, calendarioEscolhido: Boolean(only) },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: only ? "Calendário da Apple conectado." : "Conectado. Escolha o calendário que recebe os horários." };
 }
@@ -1172,7 +1172,7 @@ export async function saveIcloudSettingsAction(
   // Os horários futuros já enviados saem do calendário antigo e vão para o novo.
   if (current.calendarUrl && current.calendarUrl !== chosen.url) await moveIcloudEvents(tenantId);
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Preferências salvas." };
 }
@@ -1190,7 +1190,7 @@ export async function setIcloudToggle(
   });
   if (count === 0) return { ok: false, error: "Calendário da Apple não está conectado." };
   clearIcloudAgendaCache(tenantId);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true };
 }
@@ -1198,7 +1198,7 @@ export async function setIcloudToggle(
 export async function testIcloudConnectionAction(): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const result = await testIcloudConnection(tenantId);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return result.ok ? { ok: true, info: result.data } : { ok: false, error: result.error };
 }
@@ -1212,7 +1212,7 @@ export async function disconnectIcloudAction(): Promise<WhatsappControlResult> {
     target: { type: "IcloudCalendarIntegration", id: tenantId, label: "Calendário da Apple" },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Calendário da Apple desconectado." };
 }

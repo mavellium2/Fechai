@@ -26,7 +26,7 @@ export async function saveBitrixAction(_previous: ActionResult | null, data: For
   try {
     await saveBitrix(access.tenantId, { webhook, syncLeads: data.get("syncLeads") === "on",
       syncAppointments: data.get("syncAppointments") === "on", responsibleId: String(data.get("responsibleId") ?? "") });
-    revalidatePath("/integracoes");
+    revalidatePath("/integracoes", "layout");
     return { ok: true, info: "Bitrix24 conectado. Os registros serão enviados automaticamente." };
   } catch (error) { return resultError(error); }
 }
@@ -48,7 +48,7 @@ export async function manageBitrixAction(_previous: ActionResult | null, data: F
     }
     else if (operation === "retry") { await retryBitrix(access.tenantId); info = "Os envios serão conferidos novamente."; }
     else return { ok: false, error: "Escolha uma operação válida.", code: "validation" };
-    revalidatePath("/integracoes");
+    revalidatePath("/integracoes", "layout");
     return { ok: true, info };
   } catch (error) { return resultError(error); }
 }
