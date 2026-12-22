@@ -59,10 +59,9 @@ export function WhatsappHistoryRecovery({ initial }: { initial: HistoryRecoveryV
     : run?.status === "failed" ? "Recuperação interrompida" : null;
 
   const notes = [
-    "Não duplica mensagens e não envia nenhuma resposta.",
-    "Só recupera o que ainda está guardado na origem. Áudios e anexos entram como registro, com legenda quando houver; os arquivos não são recuperados.",
-    "Começa depois de dois minutos, para terminar de receber as mensagens ao vivo.",
-    "Conversas novas ficam pausadas para revisão. O atendimento das conversas existentes é preservado.",
+    "As datas originais são mantidas e as conversas existentes seguem como estão.",
+    "Só recupera o que ainda está guardado na origem. Áudios e anexos entram como registro; os arquivos não.",
+    "Começa depois de dois minutos. Conversas novas ficam pausadas para revisão.",
   ];
   const tiles: [string, string | number][] = stats ? [
     ["Registros conferidos", run.total === null ? `${stats.scanned}` : `${stats.scanned} de ${run.total}`],
@@ -71,31 +70,31 @@ export function WhatsappHistoryRecovery({ initial }: { initial: HistoryRecoveryV
     ["Para conferir", unresolved],
   ] : [];
 
-  return <Card className="space-y-6 p-5 md:p-6">
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-      <div className="space-y-4">
+  return <Card className="space-y-4 p-4 md:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 flex-1 basis-80">
         <CardTitle>Recuperar histórico do WhatsApp</CardTitle>
-        <p className="text-sm text-neutral panel:text-white/75">
-          Confere as conversas do número por QR dos últimos 30 dias e recupera as mensagens que não chegaram, inclusive de contatos que ainda não aparecem no Fechai. As datas originais são mantidas.
+        <p className="mt-1 text-sm text-neutral panel:text-white/75">
+          Traz as mensagens dos últimos 30 dias que não chegaram, sem duplicar e sem enviar resposta.
         </p>
-        <form action={action}>
-          <Button type="submit" loading={pending || running} loadingLabel="Recuperando histórico">
-            {run?.status === "failed" ? "Conferir novamente os últimos 30 dias" : "Recuperar últimos 30 dias"}
-          </Button>
-        </form>
       </div>
-      <div className="rounded-2xl border border-ink/10 p-4 panel:border-white/10 panel:bg-white/[0.03]">
-        <h3 className="mb-2.5 text-xs font-medium uppercase tracking-wide text-neutral panel:text-white/60">O que acontece</h3>
-        <ul className="space-y-2">
-          {notes.map((note) => (
-            <li key={note} className="flex items-start gap-2 text-sm text-neutral panel:text-white/75">
-              <Check size={15} aria-hidden className="mt-0.5 shrink-0 text-success" />
-              {note}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <form action={action}>
+        <Button type="submit" loading={pending || running} loadingLabel="Recuperando histórico">
+          {run?.status === "failed" ? "Conferir novamente" : "Recuperar 30 dias"}
+        </Button>
+      </form>
     </div>
+    <details className="group text-sm">
+      <summary className="cursor-pointer text-neutral panel:text-white/70">O que acontece</summary>
+      <ul className="mt-2 space-y-1.5">
+        {notes.map((note) => (
+          <li key={note} className="flex items-start gap-2 text-neutral panel:text-white/75">
+            <Check size={15} aria-hidden className="mt-0.5 shrink-0 text-success" />
+            {note}
+          </li>
+        ))}
+      </ul>
+    </details>
     {run && stats && <div className="space-y-4 border-t border-ink/10 pt-5 panel:border-white/10" aria-live="polite">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="text-sm font-medium text-ink panel:text-white">{status}</p>

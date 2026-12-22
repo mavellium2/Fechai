@@ -12,6 +12,7 @@ import { LoadingDots } from "@/components/ui/loading-dots";
 import { connectWhatsapp, refreshWhatsappStatus, replaceWhatsappNumber } from "./actions";
 import { disconnectWhatsapp } from "./whatsapp-control-actions";
 import { phoneLabel } from "@/lib/format";
+import { NUMBER_ROW_GRID } from "./number-row-grid";
 import { WhatsappControls } from "./WhatsappControls";
 import {
   QR_FAILURE_FALLBACK,
@@ -39,9 +40,6 @@ const POLL_MS = 5000;
  * segurança para quando o provedor para de mandar código novo.
  */
 const QR_TTL_S = 25;
-
-/** Colunas da lista de números (a página usa o mesmo grid no cabeçalho). */
-export const NUMBER_ROW_GRID = "grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_8rem_auto]";
 
 const STEPS = [
   <>
@@ -191,7 +189,7 @@ export function WhatsappConnect(props: Props) {
     <>
       {view === "connected" && compact ? (
         <div className={`${NUMBER_ROW_GRID} items-center gap-x-4 gap-y-1`}>
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2">
             <p className="text-sm font-semibold text-white">{phone ? phoneLabel(phone) : "Seu número"}</p>
             {heading}
           </div>

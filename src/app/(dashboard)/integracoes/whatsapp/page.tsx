@@ -5,10 +5,10 @@ import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
 import { loadWhatsappPageData } from "@/modules/integrations/whatsapp-page-data";
 import { Alert } from "@/components/ui/alert";
-import { StatusDot } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { NUMBER_ROW_GRID, WhatsappConnect } from "../WhatsappConnect";
+import { WhatsappConnect } from "../WhatsappConnect";
+import { NUMBER_ROW_GRID } from "../number-row-grid";
 import { AddWhatsappNumber } from "../AddWhatsappNumber";
 import { WhatsappNumberLabel } from "../WhatsappNumberLabel";
 import { AttendanceControls } from "../WhatsappControls";
@@ -17,12 +17,6 @@ import { IntegrationShell } from "../_components/IntegrationShell";
 import { showUnitSwitcher, whatsappUnitHref } from "../_lib/unit";
 
 export const metadata: Metadata = { title: "WhatsApp por QR code · Integrações" };
-
-const STATUS_LABEL: Record<string, { label: string; tone: "success" | "warn" | "neutral" }> = {
-  disconnected: { label: "Não conectado", tone: "neutral" },
-  pending_qr: { label: "Aguardando leitura", tone: "warn" },
-  connected: { label: "Conectado", tone: "success" },
-};
 
 /** WhatsApp por QR code (não oficial). A API oficial da Meta tem página própria. */
 export default async function WhatsappQrPage({ searchParams }: { searchParams: Promise<{ unidade?: string }> }) {
@@ -45,7 +39,6 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       ? "connected"
       : (numbers[0]?.status ?? "disconnected");
   const evolutionConnected = evolutionStatus === "connected";
-  const evolutionLabel = STATUS_LABEL[evolutionStatus] ?? { label: evolutionStatus, tone: "neutral" as const };
   // Gerar o QR sozinho ao abrir a tela só vale para quem usa (ou pode usar) o QR.
   const autoStartQr = evolutionEnabled && (!data.metaEnabled || Boolean(evolutionRow?.externalId));
   const unitSuffix = showUnitSwitcher(units) && unit ? ` · ${unit.name}` : "";
@@ -67,7 +60,6 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
           />
         </Card>
       ) : undefined}
-      status={<StatusDot tone={evolutionLabel.tone}>{evolutionLabel.label}</StatusDot>}
     >
       {showUnitSwitcher(units) && unit && (
         // SEG-07: cada unidade conecta os próprios números.
@@ -125,7 +117,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
                         unitId={unitId}
                         slot={slot}
                         initial={row?.label ?? null}
-                        placeholder={slot === 0 ? "Número principal" : `Número ${slot + 1}`}
+                        placeholder="Dar um nome"
                       />
                     }
                     initialStatus={status}
