@@ -7,7 +7,7 @@ Cada evento incluído após a ativação recebe uma sequência, o hash anterior 
 ## Ativação no ambiente
 
 1. Faça a atualização de schema e gere o client Prisma para web e worker. Para uma instalação existente, execute `prisma/manual/005-audit-reversal.sql` e `prisma/manual/006-audit-integrity-columns.sql` antes do `db push`. O deploy e a preparação do laboratório incluem esse passo.
-2. Prepare `fechai_runtime` com senha própria e configure o canal de alertas. Durante a primeira troca, suspenda reversões e exclusões de logs em versões antigas. Os gatilhos passam a recusar essas operações assim que são instalados. [Preparação do login](../../../README.docker.md#primeira-subida)
+2. Prepare `fechai_runtime` com senha própria e configure o canal de alertas. Durante a primeira troca, suspenda reversões e exclusões de logs em versões antigas. Os gatilhos passam a recusar essas operações assim que são instalados. [Preparação do login](../../README.docker.md#primeira-subida)
 3. O deploy com `DEPLOY_DB_PUSH=1` e o laboratório online aplicam os scripts abaixo após o schema. Em uma instalação manual, use a credencial de migração e siga a mesma ordem.
 
    ```bash

@@ -22,7 +22,7 @@
 # Uso (dev local — só a infra, app roda via `next dev` fora do Docker):
 #   npm run db:up             # == docker compose up -d postgres redis
 #
-# Detalhes e passo a passo completo em README.docker.md.
+# Detalhes e passo a passo completo em docs/README.docker.md.
 
 x-web-common: &web-common
   # APP_IMAGE vem do GitHub Actions (imagem pronta no GHCR, a VPS só baixa).

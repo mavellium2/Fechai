@@ -21,7 +21,7 @@ O painel local usa a porta `3001`. Veja as variáveis em [`.env.example`](../../
 
 ## Produção e worker
 
-- Deploy e serviços Docker. [Guia de produção](../../../README.docker.md)
+- Deploy e serviços Docker. [Guia de produção](../../README.docker.md)
 - Fila de follow-up, lembretes e demais tarefas periódicas. [Worker](../../../workers/follow-up-worker/README.md)
 - Backup e recuperação dos bancos. [Serviço de backup](../../../deploy/BACKUP_SERVICE.md) · [Runbook de recuperação](../../RECUPERACAO.md)
 - Rotação da chave usada nas credenciais da aplicação. [Rotação de chaves](../../ROTACAO_DE_CHAVES.md)

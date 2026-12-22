@@ -46,7 +46,7 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 
 ## Referências do projeto
 
-- [Arquitetura](../ARCHITECTURE.md) e [convenções de código](../CONVENTIONS.md)
+- [Arquitetura](ARCHITECTURE.md) e [convenções de código](../CONVENTIONS.md)
 - [Histórico de entregas](projeto/CHANGELOG.md)
 - [Decisões técnicas](decisions/), [planos de trabalho](plans/) e [relatos de incidentes](incidentes/)
 

@@ -11,7 +11,7 @@ janus). Para rodar só a Evolution na sua máquina local (sem a stack), existe o
 > Este arquivo substituiu o `docker-compose.yml` anterior, que só tinha Postgres+Redis para
 > desenvolvimento local. Esse uso continua funcionando: `npm run db:up` agora roda
 > `docker compose up -d postgres redis` (só esses dois serviços, não a stack inteira) — o fluxo de
-> `next dev` local descrito no [README.md](./README.md) não muda. `postgres`/`redis` publicam a
+> `next dev` local descrito no [README.md](../README.md) não muda. `postgres`/`redis` publicam a
 > porta só em `127.0.0.1` (não em `0.0.0.0`): acessível do próprio servidor, não da rede externa.
 
 ## Arquitetura
@@ -115,7 +115,7 @@ CREATE ROLE fechai_runtime LOGIN;
 \q
 ```
 
-Confira as credenciais antes de publicar. O perfil de manutenção usa a imagem do aplicativo só para sincronizar o schema e as permissões. Os processos web e worker recebem a conexão restrita. Use uma base dedicada ao Fechai. [Permissões e verificação da trilha](docs/administracao/logs/integridade.md)
+Confira as credenciais antes de publicar. O perfil de manutenção usa a imagem do aplicativo só para sincronizar o schema e as permissões. Os processos web e worker recebem a conexão restrita. Use uma base dedicada ao Fechai. [Permissões e verificação da trilha](administracao/logs/integridade.md)
 
 O `depends_on` com `condition: service_healthy` garante que app e worker só sobem depois que
 `postgres` e `redis` responderem saudáveis. No fim, o app responde em
