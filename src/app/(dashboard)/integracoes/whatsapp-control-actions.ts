@@ -165,7 +165,29 @@ export async function setWhatsappAgentReplies(
   };
 }
 
-/** Configura se o agente ignora mensagens de grupos do WhatsApp. */
+/** Este número (QR) ignora mensagens de grupo? Regra do número; a da conta é o padrão. */
+export async function setWhatsappNumberIgnoreGroups(
+  requestedUnit: string | undefined,
+  requestedSlot: number | undefined,
+  ignore: boolean,
+): Promise<WhatsappControlResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  if (typeof ignore !== "boolean") return { ok: false, error: "Valor inválido." };
+  if (!(await isEvolutionEnabled(tenantId))) return { ok: false, error: EVOLUTION_WHATSAPP_NOT_ENABLED };
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
+  const updated = await prisma.whatsappInstance.updateMany({
+    where: { tenantId, provider: "evolution", unitId, slot: validQrSlot(requestedSlot) },
+    data: { ignoreGroups: ignore },
+  });
+  if (updated.count === 0) return { ok: false, error: "Este número ainda não foi configurado." };
+  revalidatePath("/integracoes", "layout");
+  return {
+    ok: true,
+    info: ignore ? "Este número ignora mensagens de grupos." : "Este número passa a responder em grupos.",
+  };
+}
+
+/** Configura se o agente ignora mensagens de grupos do WhatsApp (padrão da conta). */
 export async function setWhatsappIgnoreGroups(ignore: boolean): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   await prisma.tenant.update({ where: { id: tenantId }, data: { whatsappIgnoreGroups: ignore } });

@@ -1321,9 +1321,12 @@ model WhatsappInstance {
 
   /// Posição do número dentro da unidade. O QR code aceita vários números por
   /// unidade (0, 1, 2…); a API oficial da Meta usa sempre 0.
-  slot  Int     @default(0)
+  slot         Int      @default(0)
   /// Nome dado pela conta ao número ("Recepção", "Comercial"). Opcional.
-  label String?
+  label        String?
+  /// Este número ignora mensagens de grupo? Vazio segue a regra da conta
+  /// (`Tenant.whatsappIgnoreGroups`). Só vale para o QR code.
+  ignoreGroups Boolean?
 
   /// Unidade (filial) dona deste número (SEG-07). Linha de antes das unidades
   /// fica sem unidade e vale como a "Unidade principal" (`units.ts`).

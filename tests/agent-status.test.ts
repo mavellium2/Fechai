@@ -27,7 +27,7 @@ describe("textos das regras da conta", () => {
 
   it("grupos dizem o efeito concreto", () => {
     expect(ignoreGroupsTitle(true)).toBe("Grupos ignorados");
-    expect(ignoreGroupsEffect(true, false)).toContain("não responde mensagens de grupos");
+    expect(ignoreGroupsEffect(true, false)).toContain("o agente não responde");
     expect(ignoreGroupsEffect(false, true)).toContain("também responde");
   });
 });

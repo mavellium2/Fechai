@@ -6,6 +6,7 @@
 - A instância na Evolution do `slot` > 0 se chama `<instância da unidade>_n<slot>`; o número de sempre mantém o nome e não pede QR novo.
 - `/integracoes/whatsapp` mostra um cartão por número (QR, estado, Trocar, Desconectar) e o botão "Adicionar número", sujeito ao limite do plano (`maxWhatsappNumbers`). As conversas continuam saindo pelo número em que o cliente escreveu (`whatsappInstanceId`).
 - A ação "Trocar número" saiu (`replaceWhatsappNumber`): era Desconectar + conectar de novo e a única que derrubava uma sessão aberta. A tela ficou com Verificar e Desconectar.
+- "Grupos ignorados" passou a ser regra do número (`WhatsappInstance.ignoreGroups`, vazio herda `Tenant.whatsappIgnoreGroups`); o filtro em `incoming-gate.ts` lê primeiro o número. O cartão lateral virou "Regras do número", com seletor quando há vários. O interruptor geral do agente saiu dessas telas (continua em Agentes); a pausa por número é o ícone de cada linha.
 - Avisos internos da conta (grupo de transbordo, comandos da equipe) seguem usando o primeiro número conectado (`slot` mais baixo).
 
 ## 2026-12-22 — QR code e API oficial em páginas separadas

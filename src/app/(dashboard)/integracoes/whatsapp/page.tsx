@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireSession, requirePagePermission } from "@/lib/session";
-import { dateLabel } from "@/lib/format";
+import { dateLabel, phoneLabel } from "@/lib/format";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
 import { loadWhatsappPageData } from "@/modules/integrations/whatsapp-page-data";
@@ -11,7 +11,7 @@ import { WhatsappConnect } from "../WhatsappConnect";
 import { NUMBER_ROW_GRID } from "../number-row-grid";
 import { AddWhatsappNumber } from "../AddWhatsappNumber";
 import { WhatsappNumberLabel } from "../WhatsappNumberLabel";
-import { AttendanceControls } from "../WhatsappControls";
+import { NumberRules } from "../WhatsappControls";
 import { WhatsappHistoryRecovery } from "../WhatsappHistoryRecovery";
 import { IntegrationShell } from "../_components/IntegrationShell";
 import { showUnitSwitcher, whatsappUnitHref } from "../_lib/unit";
@@ -24,7 +24,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   const actualSession = await requireSession();
   const { unidade } = await searchParams;
   const data = await loadWhatsappPageData(tenantId, unidade);
-  const { units, unit, unitId, evolutionRow, evolutionRows, evolutionEnabled, agentName, agentEnabled } = data;
+  const { units, unit, unitId, evolutionRow, evolutionRows, evolutionEnabled } = data;
 
   // QR desligado pelo admin: a linha segue `connected` no banco (a sessão do
   // aparelho não é derrubada), mas para a conta o número está fora. Falha
@@ -52,14 +52,16 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       connected={evolutionConnected}
       hideAbout
       hideDetails={evolutionConnected}
-      aside={evolutionEnabled ? (
+      aside={evolutionEnabled && numbers.length > 0 ? (
         <Card className="p-5">
-          <AttendanceControls
-            agentName={agentName}
-            agentEnabled={agentEnabled}
-            ignoreGroups={data.ignoreGroups}
-            allNumbers={data.metaEnabled}
-            showAgent={false}
+          <NumberRules
+            unitId={unitId}
+            numbers={numbers.map((n) => ({
+              slot: n.slot,
+              name: n.label || (n.qrPhone ? phoneLabel(n.qrPhone) : `Número ${n.slot + 1}`),
+              // Vazio herda a regra da conta.
+              ignoreGroups: n.ignoreGroups ?? data.ignoreGroups,
+            }))}
             as="h2"
           />
         </Card>

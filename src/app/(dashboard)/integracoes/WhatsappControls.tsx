@@ -7,7 +7,7 @@ import { FormFeedback } from "@/components/ui/alert";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { disconnectWhatsapp, setWhatsappAgentReplies, setWhatsappIgnoreGroups } from "./whatsapp-control-actions";
+import { disconnectWhatsapp, setWhatsappAgentReplies, setWhatsappIgnoreGroups, setWhatsappNumberIgnoreGroups } from "./whatsapp-control-actions";
 import { useAgentEnabled, useOptimisticSwitch } from "./AgentStatusToggle";
 import {
   agentStatusEffect,
@@ -155,6 +155,59 @@ export function AttendanceControls({
         />
       )}
     </section>
+  );
+}
+
+export type NumberRulesItem = { slot: number; name: string; ignoreGroups: boolean };
+
+/**
+ * "Regras do número" (QR code): o mesmo cartão de regras, valendo para UM número.
+ * Com vários, um seletor escolhe qual. Hoje a regra é "Grupos ignorados"; a
+ * vazia herda o padrão da conta, já resolvido por quem monta a lista.
+ */
+export function NumberRules({ unitId, numbers, as: Heading = "h2" }: { unitId?: string; numbers: NumberRulesItem[]; as?: "h2" | "h3" }) {
+  const [slot, setSlot] = useState(numbers[0]?.slot ?? 0);
+  const current = numbers.find((n) => n.slot === slot) ?? numbers[0];
+  if (!current) return null;
+  return (
+    <section className="space-y-4 [&>*+*]:border-t [&>*+*]:border-white/10 [&>*+*]:pt-4" aria-label="Regras do número">
+      <div className="space-y-2">
+        <Heading className="font-display text-base font-semibold text-white">Regras do número</Heading>
+        {numbers.length > 1 ? (
+          <select
+            aria-label="Número"
+            value={current.slot}
+            onChange={(e) => setSlot(Number(e.target.value))}
+            className="w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iris"
+          >
+            {numbers.map((n) => (
+              <option key={n.slot} value={n.slot} className="text-ink">{n.name}</option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-xs text-white/70">{current.name}</p>
+        )}
+      </div>
+      {/* key: trocar de número remonta a regra com o valor daquele número. */}
+      <GroupsRule key={`${current.slot}-${current.ignoreGroups}`} unitId={unitId} slot={current.slot} ignoreGroups={current.ignoreGroups} />
+    </section>
+  );
+}
+
+function GroupsRule({ unitId, slot, ignoreGroups }: { unitId?: string; slot: number; ignoreGroups: boolean }) {
+  const groups = useOptimisticSwitch(ignoreGroups, (next) => setWhatsappNumberIgnoreGroups(unitId, slot, next), "regra de grupos");
+  return (
+    <RuleRow
+      icon={<Users size={18} />}
+      tone="neutral"
+      title={ignoreGroupsTitle(groups.value)}
+      descId="whatsapp-number-groups-desc"
+      description={ignoreGroupsEffect(groups.value, false)}
+      checked={groups.value}
+      pending={groups.pending}
+      onChange={groups.toggle}
+      label={`Ignorar grupos ${groups.value ? "ligado" : "desligado"}`}
+    />
   );
 }
 

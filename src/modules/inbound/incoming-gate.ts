@@ -32,6 +32,7 @@ async function findReceivingInstance(incoming: IncomingMessage, provider: WhatsA
       tenantId: true,
       status: true,
       agentReplies: true,
+      ignoreGroups: true,
       tenant: { select: { whatsappIgnoreGroups: true, evolutionWhatsappEnabled: true } },
     },
   }));
@@ -69,7 +70,8 @@ async function stopBeforeConversation(
   if ((await handleHandoffGroupEvent({ tenantId, incoming, provider })).handled) {
     return ok({ ok: true, silent: "grupo de transbordo" });
   }
-  if (incoming.isGroup && instance.tenant?.whatsappIgnoreGroups)
+  // A regra é do número; vazia, vale a da conta.
+  if (incoming.isGroup && (instance.ignoreGroups ?? instance.tenant?.whatsappIgnoreGroups))
     return ok({ ignored: "grupo" });
   return null;
 }

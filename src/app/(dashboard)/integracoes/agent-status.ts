@@ -27,6 +27,6 @@ export function ignoreGroupsTitle(ignore: boolean): string {
 export function ignoreGroupsEffect(ignore: boolean, allNumbers: boolean): string {
   const where = ruleScope(allNumbers);
   return ignore
-    ? `O agente não responde mensagens de grupos ${where}, e elas não entram em Conversas.`
+    ? `Mensagens de grupos são descartadas ${where}: o agente não responde e elas não entram em Conversas.`
     : `O agente também responde mensagens de grupos ${where}.`;
 }

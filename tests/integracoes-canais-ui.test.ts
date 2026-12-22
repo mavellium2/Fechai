@@ -192,7 +192,7 @@ describe("Atendimento da conta", () => {
     expect(html).toContain("<h3");
     expect(html).toContain("Regras da conta");
     expect(html).toContain("Valem para todos os números conectados.");
-    expect(html).toContain("O agente não responde mensagens de grupos em todos os números conectados");
+    expect(html).toContain("Mensagens de grupos são descartadas em todos os números conectados");
   });
 
   it("agente em silêncio: oferece retomar em todos os números", () => {
