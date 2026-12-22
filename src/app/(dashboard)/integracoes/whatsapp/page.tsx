@@ -33,8 +33,8 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId);
   const evolutionConfigured = getWhatsAppProvider("evolution").isConfigured();
   const numbers = evolutionRows;
-  // Número que ainda precisa ler o código vai primeiro; depois os conectados, na ordem de sempre.
-  const rowsOrdered = [...numbers].sort((a, b) => Number(a.status === "connected") - Number(b.status === "connected") || a.slot - b.slot);
+  const connectedRows = numbers.filter((n) => n.status === "connected");
+  const pendingRows = numbers.length ? numbers.filter((n) => n.status !== "connected") : [null];
   const isSuperadmin = actualSession.user.role === "SUPERADMIN";
   const evolutionStatus = !evolutionEnabled
     ? "disconnected"
@@ -45,6 +45,39 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   // Gerar o QR sozinho ao abrir a tela só vale para quem usa (ou pode usar) o QR.
   const autoStartQr = evolutionEnabled && (!data.metaEnabled || Boolean(evolutionRow?.externalId));
   const unitSuffix = showUnitSwitcher(units) && unit ? ` · ${unit.name}` : "";
+
+  const renderNumber = (row: (typeof numbers)[number] | null) => {
+    const slot = row?.slot ?? 0;
+    const status = row?.status ?? "disconnected";
+    const connected = status === "connected";
+    return (
+      <li key={slot} className="px-5 py-3">
+        {/* key: quando o status muda, o componente remonta no estado novo
+            (o status é estado local dele e não se atualizaria sozinho). */}
+        <WhatsappConnect
+          unitId={unitId}
+          slot={slot}
+          key={`${slot}-${status}`}
+          layout="channel"
+          compact
+          heading={
+            <WhatsappNumberLabel
+              unitId={unitId}
+              slot={slot}
+              initial={row?.label ?? null}
+              placeholder="Dar um nome"
+            />
+          }
+          initialStatus={status}
+          configured={evolutionConfigured}
+          autoStart={autoStartQr}
+          phone={row?.qrPhone ?? null}
+          agentReplies={row?.agentReplies !== false}
+          connectedSince={connected && row?.updatedAt ? dateLabel(row.updatedAt) : undefined}
+        />
+      </li>
+    );
+  };
 
   return (
     <IntegrationShell
@@ -93,49 +126,28 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
             </h2>
             {evolutionConnected && <AddWhatsappNumber unitId={unitId} />}
           </div>
-          <div
-            aria-hidden
-            className={`${NUMBER_ROW_GRID} max-md:hidden gap-x-4 border-t border-white/10 px-5 py-2 text-xs font-medium uppercase tracking-wide text-white/50`}
-          >
-            <span className="text-center">Telefone</span>
-            <span className="text-center">Conectado desde</span>
-            <span className="text-center">Status</span>
-            <span className="text-center">Ações</span>
-          </div>
-          <ul className="divide-y divide-white/20 border-t border-white/10">
-            {(numbers.length ? rowsOrdered : [null]).map((row) => {
-              const slot = row?.slot ?? 0;
-              const status = row?.status ?? "disconnected";
-              const connected = status === "connected";
-              return (
-                <li key={slot} className="px-5 py-3">
-                  {/* key: quando o status muda, o componente remonta no estado novo
-                      (o status é estado local dele e não se atualizaria sozinho). */}
-                  <WhatsappConnect
-                    unitId={unitId}
-                    slot={slot}
-                    key={`${slot}-${status}`}
-                    layout="channel"
-                    compact
-                    heading={
-                      <WhatsappNumberLabel
-                        unitId={unitId}
-                        slot={slot}
-                        initial={row?.label ?? null}
-                        placeholder="Dar um nome"
-                      />
-                    }
-                    initialStatus={status}
-                    configured={evolutionConfigured}
-                    autoStart={autoStartQr}
-                    phone={row?.qrPhone ?? null}
-                    agentReplies={row?.agentReplies !== false}
-                    connectedSince={connected && row?.updatedAt ? dateLabel(row.updatedAt) : undefined}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+          {/* Número que ainda precisa ler o código fica ACIMA da tabela; os conectados, na tabela. */}
+          {pendingRows.length > 0 && (
+            <ul className="divide-y divide-white/20 border-t border-white/10">
+              {pendingRows.map(renderNumber)}
+            </ul>
+          )}
+          {connectedRows.length > 0 && (
+            <>
+              <div
+                aria-hidden
+                className={`${NUMBER_ROW_GRID} max-md:hidden gap-x-4 border-t border-white/10 px-5 py-2 text-xs font-medium uppercase tracking-wide text-white/50`}
+              >
+                <span className="text-center">Telefone</span>
+                <span className="text-center">Conectado desde</span>
+                <span className="text-center">Status</span>
+                <span className="text-center">Ações</span>
+              </div>
+              <ul className="divide-y divide-white/20 border-t border-white/10">
+                {connectedRows.map(renderNumber)}
+              </ul>
+            </>
+          )}
           {isSuperadmin && evolutionRow?.externalId && (
             // Ferramenta do suporte: discreta, no rodapé do cartão.
             <details className="border-t border-white/10 px-5 py-3 text-sm">
