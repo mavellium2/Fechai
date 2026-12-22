@@ -14,3 +14,5 @@
   - **Resumo** (padrão): próximo passo, resumo da conversa, um card por paciente, oportunidades abertas e os cinco últimos acontecimentos.
   - **Histórico** (`?aba=historico`, filtros `&tipo=` e `&paciente=`): anotações e acontecimentos por período, com autor e paciente. Oportunidades fechadas aparecem aqui. O filtro por paciente alcança o que tem nome de paciente (consultas, orçamentos e anotações marcadas).
   - **Dados** (`?aba=dados`): o único lugar de edição. Contato, aceite de disparos, etiquetas, cadastro dos pacientes, vínculos e campos extras. O que veio do Clinicorp é leitura, exceto sexo e vínculo.
+
+- **Importar planilha** (`/contatos/importar`, ao lado de Novo contato): escolha do `.xlsx`, modelo para baixar, prévia com as linhas problemáticas e botão de confirmação; no fim mostra quantos foram adicionados, quantos já existiam e quantos falharam.

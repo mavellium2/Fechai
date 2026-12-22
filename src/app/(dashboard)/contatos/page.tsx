@@ -1,7 +1,7 @@
 import { CONTACT_TYPES } from "@/modules/contacts/types";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, UsersRound, UserPlus, MessageSquare, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, UsersRound, UserPlus, MessageSquare, Plus, FileSpreadsheet } from "lucide-react";
 import { requirePagePermission } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -125,7 +125,12 @@ export default async function ContatosPage({
         hint={canAdd
           ? "Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
           : "Contatos das unidades que você pode consultar."}
-        actions={canAdd ? <NewContactLink /> : undefined}
+        actions={canAdd ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink size="sm" variant="ghost" href="/contatos/importar"><FileSpreadsheet size={16} aria-hidden />Importar planilha</ButtonLink>
+            <NewContactLink />
+          </div>
+        ) : undefined}
       />
 
       {!connected && (
