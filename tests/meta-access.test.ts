@@ -78,7 +78,8 @@ describe("Evolution e Meta conectadas ao mesmo tempo", () => {
   });
 
   it("não sobra seletor de provedor: cada conexão tem o próprio cartão", () => {
-    const page = read("src/app/(dashboard)/integracoes/page.tsx");
+    // Os cartões de conexão vivem na tela própria do WhatsApp.
+    const page = read("src/app/(dashboard)/integracoes/whatsapp/page.tsx");
     expect(page).not.toContain("WhatsappProviderSelector");
     expect(page).toContain("<MetaWhatsappConnect");
     expect(page).toContain('layout="channel"');

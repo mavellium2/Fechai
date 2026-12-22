@@ -4,7 +4,7 @@ Instala um botão de chat no site do cliente e encaminha as mensagens do visitan
 
 | Aspecto | Onde fica |
 |---|---|
-| Menu | Integrações → Canais (`/integracoes?aba=canais`) |
+| Menu | Integrações → Mensagens (`/integracoes/widget`) |
 | Configuração | Campos `widget*` do `Tenant` |
 | Script público | `widget/{tenantId}/widget.js` na CDN |
 | Mensagens | `POST /api/widget/{tenantId}/message` |
