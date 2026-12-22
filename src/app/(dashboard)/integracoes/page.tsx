@@ -20,7 +20,8 @@ import { getInstagramStatus } from "@/modules/instagram/connection";
 import { listUnits } from "@/modules/units/units";
 import { buildOverview, daysUntil } from "@/modules/integrations/overview";
 import { INTEGRATION_ROUTES, legacyRedirect } from "@/modules/integrations/routes";
-import { CatalogCard } from "./CatalogCard";
+import type { CardStatus } from "@/modules/integrations/overview";
+import { IntegrationsDirectory, type DirectoryItem } from "./IntegrationsDirectory";
 
 export const metadata: Metadata = { title: "Integrações" };
 
@@ -105,12 +106,30 @@ export default async function IntegracoesPage({
       : null,
   });
 
+  const item = (
+    id: string, name: string, description: string, category: DirectoryItem["category"],
+    href: string, icon: React.ReactNode, status: CardStatus,
+  ): DirectoryItem => ({
+    id, name, description, category, href, icon, state: status.state,
+    detail: status.detail, actionable: status.actionable,
+  });
+  const items: DirectoryItem[] = [
+    item("qr", "WhatsApp por QR code", "Conecte o número lendo um código no celular.", "Mensagens", INTEGRATION_ROUTES.whatsapp, <MessageCircle size={20} className="text-success" />, cards.qr),
+    ...(metaEnabled ? [item("meta", "WhatsApp API oficial da Meta", "Número oficial para conversas e Disparos.", "Mensagens", INTEGRATION_ROUTES.whatsapp, <ShieldCheck size={20} className="text-iris" />, cards.meta)] : []),
+    item("widget", "Botão no site", "Um código para colar no site e atender nele.", "Mensagens", INTEGRATION_ROUTES.widget, <Globe size={20} className="text-iris" />, cards.widget),
+    item("instagram", "Instagram Direct", "Responder mensagens do Direct com o mesmo agente.", "Mensagens", INTEGRATION_ROUTES.instagram, <AtSign size={20} className={ICON} />, cards.instagram),
+    item("google", "Google Agenda", "Espelha os horários marcados na agenda do Google.", "Agenda", INTEGRATION_ROUTES.googleAgenda, <CalendarDays size={20} className={ICON} />, cards.google),
+    item("apple", "Calendário da Apple", "Envia horários ao iPhone e lê o que já está ocupado.", "Agenda", INTEGRATION_ROUTES.apple, <Smartphone size={20} className={ICON} />, cards.apple),
+    item("clinicorp", "Clinicorp", "Envia horários à sua agenda e consulta os ocupados.", "Agenda", INTEGRATION_ROUTES.clinicorp, <Stethoscope size={20} className={ICON} />, cards.clinicorp),
+    item("bitrix24", "Bitrix24", "Envia leads e agendamentos ao CRM do seu portal.", "Sistemas", INTEGRATION_ROUTES.bitrix24, <Building2 size={20} className={ICON} />, cards.bitrix24),
+  ];
+
   return (
     <div className="w-full space-y-8">
       <PageHeader
         eyebrow="integracoes"
         title="Integrações"
-        hint="Ligue os canais onde seu agente atende e os sistemas que ele usa. Escolha uma integração para configurar."
+        hint="Conecte os canais onde seu agente atende e os sistemas que ele usa."
       />
 
       {unconfirmed && <EmailConfirmationNotice email={unconfirmed.email} />}
@@ -133,87 +152,7 @@ export default async function IntegracoesPage({
         </Alert>
       )}
 
-      <section aria-labelledby="grupo-mensagens" className="space-y-3">
-        <h2 id="grupo-mensagens" className="font-display text-lg font-semibold text-white">
-          Mensagens
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <CatalogCard
-            name="WhatsApp por QR code"
-            description="Conecte o número lendo um código no celular."
-            icon={<MessageCircle size={18} className="text-success" />}
-            href={INTEGRATION_ROUTES.whatsapp}
-            status={cards.qr}
-          />
-          {metaEnabled && (
-            <CatalogCard
-              name="WhatsApp API oficial da Meta"
-              description="Número oficial para conversas e Disparos."
-              icon={<ShieldCheck size={18} className="text-iris" />}
-              href={INTEGRATION_ROUTES.whatsapp}
-              status={cards.meta}
-            />
-          )}
-          <CatalogCard
-            name="Botão no site"
-            description="Um código para colar no site e atender nele."
-            icon={<Globe size={18} className="text-iris" />}
-            href={INTEGRATION_ROUTES.widget}
-            status={cards.widget}
-          />
-          <CatalogCard
-            name="Instagram Direct"
-            description="Responder mensagens do Direct com o mesmo agente."
-            icon={<AtSign size={18} className={ICON} />}
-            href={INTEGRATION_ROUTES.instagram}
-            status={cards.instagram}
-          />
-        </div>
-      </section>
-
-      <section id="agenda" aria-labelledby="grupo-agenda" className="scroll-mt-6 space-y-3">
-        <h2 id="grupo-agenda" className="font-display text-lg font-semibold text-white">
-          Agenda
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <CatalogCard
-            name="Google Agenda"
-            description="Espelha os horários marcados na agenda do Google."
-            icon={<CalendarDays size={18} className={ICON} />}
-            href={INTEGRATION_ROUTES.googleAgenda}
-            status={cards.google}
-          />
-          <CatalogCard
-            name="Calendário da Apple"
-            description="Envia horários ao iPhone e lê o que já está ocupado."
-            icon={<Smartphone size={18} className={ICON} />}
-            href={INTEGRATION_ROUTES.apple}
-            status={cards.apple}
-          />
-          <CatalogCard
-            name="Clinicorp"
-            description="Envia horários à sua agenda e consulta os ocupados."
-            icon={<Stethoscope size={18} className={ICON} />}
-            href={INTEGRATION_ROUTES.clinicorp}
-            status={cards.clinicorp}
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="grupo-sistemas" className="space-y-3">
-        <h2 id="grupo-sistemas" className="font-display text-lg font-semibold text-white">
-          Sistemas externos
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <CatalogCard
-            name="Bitrix24"
-            description="Envia leads e agendamentos ao CRM do seu portal."
-            icon={<Building2 size={18} className={ICON} />}
-            href={INTEGRATION_ROUTES.bitrix24}
-            status={cards.bitrix24}
-          />
-        </div>
-      </section>
+      <IntegrationsDirectory items={items} />
     </div>
   );
 }
