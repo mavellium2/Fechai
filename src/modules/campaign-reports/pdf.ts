@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { adTrend, rangeLabel } from "./message";
 import { percent, type CampaignSummary } from "./summary";
 

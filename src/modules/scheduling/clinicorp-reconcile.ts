@@ -4,7 +4,7 @@ import { listClinicorpAgenda, type ClinicorpAgenda, type ClinicorpAgendaItem } f
 import { clinicorpConfirmationSkip } from "./clinicorp-skip";
 import { deleteEventFromGoogle, pushEventToGoogle } from "./google";
 import { deleteIcloudEvent, updateIcloudEvent } from "./icloud";
-import { dayKeyInZone, timeInZone } from "./time";
+import { dayKeyInZone, timeInZone } from "@/lib/time";
 
 /**
  * Acompanha o Clinicorp: o que o fechai espelhou lá pode ser mudado pela
@@ -183,8 +183,8 @@ async function run(
       console.log(`[clinicorp] conta=${tenantId} remarcadas=${moved} canceladas=${canceled} ausentes=${missing.size}`);
     }
     return { status: "ok", moved, canceled, missing, unverified, skips };
-  } catch (err) {
-    console.error("[clinicorp] conferir consultas espelhadas falhou", err);
+  } catch {
+    console.error("[clinicorp] conferir consultas espelhadas falhou");
     return { status: "unavailable", error: "Não foi possível conferir as consultas com o Clinicorp." };
   }
 }
@@ -242,8 +242,8 @@ async function mirrorMoveElsewhere(tenantId: string, timezone: string, id: strin
         timeZone: timezone, isTest: appt.lead?.isTest,
       }, { agentId: appt.agentId ?? null });
     }
-  } catch (err) {
-    console.error("[clinicorp] acompanhar a remarcação no Google/iCloud falhou", id, err);
+  } catch {
+    console.error("[clinicorp] acompanhar a remarcação no Google/iCloud falhou");
   }
 }
 
@@ -270,8 +270,8 @@ async function applyCancel(tenantId: string, timezone: string, local: MirroredAp
       current.googleEventId ? deleteEventFromGoogle(tenantId, current.googleEventId) : Promise.resolve(),
       deleteIcloudEvent(tenantId, current.icloudEventUrl ?? null, current.id),
     ]);
-  } catch (err) {
-    console.error("[clinicorp] acompanhar o cancelamento falhou", current.id, err);
+  } catch {
+    console.error("[clinicorp] acompanhar o cancelamento falhou");
   }
   return true;
 }

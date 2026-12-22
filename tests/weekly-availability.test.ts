@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getWeeklyAvailability, emptyWeek, paintAvailability, parseWeeklyAvailability, validateWeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import { isWithinBusinessHours, parseScheduleConfig, scheduleSystemContext, slotStartTimes } from "@/modules/scheduling/config";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { parseLocalDateTime } from "@/lib/time";
 
 describe("grade semanal de atendimento", () => {
   it("converte expediente e pausas antigos preservando minutos exatos", () => {

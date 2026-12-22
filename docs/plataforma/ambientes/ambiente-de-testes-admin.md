@@ -56,7 +56,7 @@ variáveis `TEST_*` e ficam indisponíveis enquanto estiverem vazias.
    nano .env.test-vps
    ```
 
-3. Preencha pelo menos `TEST_APP_DOMAIN`, `TEST_POSTGRES_PASSWORD` e
+3. Preencha pelo menos `TEST_APP_DOMAIN`, `TEST_POSTGRES_PASSWORD`, `TEST_RUNTIME_PASSWORD` e
    `TEST_AUTH_SECRET`. Gere uma senha hexadecimal para o Postgres, pois ela entra
    numa URL. Preencha também `TEST_BASIC_AUTH`, que protege todo o subdomínio
    antes mesmo da tela de login:
@@ -68,7 +68,20 @@ variáveis `TEST_*` e ficam indisponíveis enquanto estiverem vazias.
    Cole o resultado inteiro após `TEST_BASIC_AUTH=`. O deploy é recusado se
    essa segunda barreira não estiver configurada, pois o seed possui contas com
    senha pública de demonstração.
-4. Depois que o commit estiver em `main`, abra GitHub → Actions → **Deploy
+4. Na primeira instalação com credenciais separadas, prepare o login exclusivo do laboratório. No prompt de senha, use o valor de `TEST_RUNTIME_PASSWORD`. Para uma conta já configurada, mantenha as credenciais do laboratório.
+
+   ```bash
+   docker compose --env-file .env.test-vps -f docker-compose.test.yml up -d --wait postgres redis
+   docker compose --env-file .env.test-vps -f docker-compose.test.yml exec postgres psql -X -U fechai_test -d saas_test
+   ```
+
+   ```sql
+   CREATE ROLE fechai_runtime LOGIN;
+   \password fechai_runtime
+   \q
+   ```
+
+5. Depois que o commit estiver em `main`, abra GitHub → Actions → **Deploy
    Laboratório** → **Run workflow**. Também é possível executar na VPS:
 
    ```bash

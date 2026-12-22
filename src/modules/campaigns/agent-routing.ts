@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { LeadCampaign } from "./active";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * O agente da campanha atende o lead dela enquanto a campanha vale
@@ -17,8 +18,8 @@ export async function campaignAgentFor(tenantId: string, campaign: LeadCampaign 
       select: { id: true },
     });
     return agent?.id ?? null;
-  } catch (err) {
-    console.error("[campanhas] agente da campanha indisponível", err);
+  } catch {
+    logProtectedFailure("[campanhas] agente da campanha indisponível");
     return null;
   }
 }

@@ -121,11 +121,12 @@ describe("Quando o agente responde em áudio (modules/voice/reply.ts)", () => {
     expect(chamou).not.toHaveBeenCalled();
   });
 
-  it("cai para texto quando a Fish Audio devolve erro — nunca deixa sem resposta", async () => {
+  it("cai para texto quando a Fish Audio devolve erro e registra somente o status", async () => {
+    const data = "Paciente Exemplo, +55 11 99999-0100, confirmar procedimento";
     globalThis.fetch = vi.fn(async () =>
-      new Response("upstream indisponível", { status: 503 }),
+      new Response(data, { status: 503 }),
     ) as unknown as typeof fetch;
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const { speakReply } = await importarReply();
 
     const r = await speakReply({
@@ -136,6 +137,7 @@ describe("Quando o agente responde em áudio (modules/voice/reply.ts)", () => {
 
     // `failed`, e não uma exceção: quem chama manda o texto e a conversa segue.
     expect(r).toEqual({ spoken: false, reason: "failed" });
+    expect(errors.mock.calls).toEqual([["[fish-audio] synthesize HTTP", { httpStatus: 503 }]]);
   });
 
   it("cai para texto quando a rede cai no meio da síntese", async () => {

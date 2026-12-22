@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       # `npm ci` roda o postinstall (prisma generate), que precisa do schema.
@@ -65,11 +65,14 @@ jobs:
     name: Lint e tipos
     runs-on: ubuntu-latest
     steps:
+      # Histórico completo: o medidor compara com o commit anterior.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Instalar dependencias
@@ -86,6 +89,15 @@ jobs:
       # defesas das rotas públicas continuem no lugar. Rodam sem banco.
       - name: Testes de seguranca
         run: npm test
+
+      # Reprova só o que piorou: função ou arquivo grande que cresceu, ciclo novo
+      # entre módulos e consulta nova ao banco em src/app. A dívida antiga passa.
+      # Fica fora do workflow de deploy para não segurar uma correção urgente.
+      - name: Manutencao do codigo
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node .claude/skills/manutencao/scripts/medir.mjs --base "$BASE_SHA"
 
       # Rede contra o erro que a auditoria encontrou: segredo commitado por
       # engano. `git ls-files` mostra o que está VERSIONADO — o .env local não

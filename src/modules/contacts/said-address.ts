@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { parseConversationVariables } from "@/modules/agent-engine/variables";
+import { parseConversationVariables } from "@/modules/crm/variables";
 
 /** O que o contato disse sobre onde mora: `{{endereco}}` e a cidade registrada pelo agente. */
 export async function loadSaidAddress(tenantId: string, leadId: string) {

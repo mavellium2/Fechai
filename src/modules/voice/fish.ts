@@ -26,6 +26,7 @@
 
 import { toSpeech } from "./speech-text";
 import { voiceStyleParams } from "./style";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const API_BASE = "https://api.fish.audio";
 
@@ -116,20 +117,20 @@ export async function cloneVoice(input: {
     });
 
     if (!res.ok) {
-      const detail = (await res.text().catch(() => "")).slice(0, 300);
-      console.error("[fish-audio] cloneVoice HTTP", res.status, detail);
+      await res.body?.cancel().catch(() => {});
+      logProtectedFailure("[fish-audio] cloneVoice HTTP", res.status);
       return { ok: false, error: cloneErrorFor(res.status) };
     }
 
     const json = (await res.json()) as { _id?: string; id?: string };
     const referenceId = json._id ?? json.id;
     if (!referenceId) {
-      console.error("[fish-audio] cloneVoice sem id na resposta", json);
+      logProtectedFailure("[fish-audio] cloneVoice sem id na resposta", res.status);
       return { ok: false, error: "A Fish Audio não devolveu a voz criada. Tente de novo." };
     }
     return { ok: true, referenceId };
-  } catch (err) {
-    console.error("[fish-audio] cloneVoice falhou", err);
+  } catch {
+    logProtectedFailure("[fish-audio] cloneVoice falhou");
     return { ok: false, error: "Não foi possível criar a voz agora. Tente de novo em instantes." };
   }
 }
@@ -158,10 +159,10 @@ export async function deleteVoice(referenceId: string): Promise<void> {
     });
     // 404 = já não existe lá, que é o estado que queríamos de todo jeito.
     if (!res.ok && res.status !== 404) {
-      console.error("[fish-audio] deleteVoice HTTP", res.status);
+      logProtectedFailure("[fish-audio] deleteVoice HTTP", res.status);
     }
-  } catch (err) {
-    console.error("[fish-audio] deleteVoice falhou", err);
+  } catch {
+    logProtectedFailure("[fish-audio] deleteVoice falhou");
   }
 }
 
@@ -212,8 +213,8 @@ export async function synthesize(input: {
       });
 
       if (!res.ok) {
-        const detail = (await res.text().catch(() => "")).slice(0, 300);
-        console.error("[fish-audio] synthesize HTTP", res.status, `(${model})`, detail);
+        await res.body?.cancel().catch(() => {});
+        logProtectedFailure("[fish-audio] synthesize HTTP", res.status);
         // 402 (sem crédito de API) é o caso que o próximo modelo resolve. Os
         // outros erros — chave inválida, texto recusado, indisponibilidade —
         // se repetiriam igual no modelo seguinte: não insiste.
@@ -223,14 +224,14 @@ export async function synthesize(input: {
 
       const audio = Buffer.from(await res.arrayBuffer());
       if (audio.length === 0) {
-        console.error("[fish-audio] synthesize devolveu áudio vazio", `(${model})`);
+        logProtectedFailure("[fish-audio] synthesize devolveu áudio vazio", res.status);
         return null;
       }
       return { audio, mime: "audio/ogg" };
-    } catch (err) {
+    } catch {
       // Falha de rede: tentar o outro modelo é a mesma rota e o mesmo host,
       // então não ajudaria — desiste e quem chama manda texto.
-      console.error("[fish-audio] synthesize falhou", `(${model})`, err);
+      logProtectedFailure("[fish-audio] synthesize falhou");
       return null;
     }
   }

@@ -1,7 +1,7 @@
 # Gestão de contas — Telas
 
-- A lista permite pesquisar, filtrar, usar **Ver como** e abrir a ficha do cliente (clique na linha ou no nome).
-- Na ficha, o grupo **Conta** reúne **Plano e limites** (valor de hoje e o próximo, valores combinados com data, consumo, mensagens por mês, ajuste de plano, cota, equipe, estrutura e teste, e o que já mudou), **Acessos** (CRM, WhatsApp e senha dos usuários) e **Administração** (baixar o JSON, suspender, excluir). **Ver como** e **Relatórios** ficam no topo.
+- A lista permite pesquisar, filtrar, abrir a ficha do cliente pelo nome ou pela linha e solicitar [Acesso de suporte](./suporte.md).
+- Na ficha, o grupo **Conta** reúne **Plano e limites** (valor de hoje e o próximo, valores combinados com data, consumo, mensagens por mês, ajuste de plano, cota, equipe, estrutura e teste, e o que já mudou), **Acessos** (CRM, WhatsApp e senha dos usuários) e **Administração** (baixar o JSON, suspender, excluir). **Acesso de suporte** e **Relatórios** ficam no topo.
 - Em **Parceiros e momento**, marketing, tráfego pago, sistema de gestão e atendimento/CRM guardam a empresa atual, as anteriores e o motivo da saída. O menu **Empresas** (`/admin/empresas`) mostra cada uma com contatos e os clientes que usam ou usaram.
 - **Usuários** também dá e tira o acesso de SuperAdmin (`modules/admin/superadmin.ts`).
 - O SuperAdmin cria logins de cliente em **Usuários → Novo usuário**, na **Equipe** da ficha ou por **Criar acesso** na pessoa sem login.

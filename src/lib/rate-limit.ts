@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { redis } from "@/lib/redis";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Limitador de taxa genérico, em Redis — para endpoints que não são o login
@@ -43,10 +44,10 @@ export async function rateLimit(
 
     const ttl = await redis.ttl(key);
     return { allowed: false, retryAfterSeconds: ttl > 0 ? ttl : windowSeconds };
-  } catch (error) {
+  } catch {
     // Mesma escolha do freio de login: cache fora do ar não pode virar
     // indisponibilidade do produto.
-    console.error(`[rate-limit] Redis indisponível em "${scope}" — liberando:`, error);
+    logProtectedFailure("[rate-limit] Redis indisponível");
     return ALLOWED;
   }
 }
@@ -77,8 +78,8 @@ export async function rateLimitReserve(
     await redis.decrby(key, amount);
     const ttl = await redis.ttl(key);
     return { allowed: false, retryAfterSeconds: ttl > 0 ? ttl : windowSeconds };
-  } catch (error) {
-    console.error(`[rate-limit] Redis indisponível em "${scope}" — liberando:`, error);
+  } catch {
+    logProtectedFailure("[rate-limit] Redis indisponível na reserva");
     return ALLOWED;
   }
 }

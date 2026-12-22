@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { useActionToast } from "@/components/ui/toast/use-save-feedback";
 import { dateTimeLabel } from "@/lib/format";
-import type { HistoryRecoveryView } from "@/modules/whatsapp/history-recovery-types";
+import type { HistoryRecoveryView } from "@/modules/inbound/history-recovery-types";
 import { recoverWhatsappHistory } from "./history-recovery-actions";
 
 const active = (run: HistoryRecoveryView | null) => run?.status === "queued" || run?.status === "running";

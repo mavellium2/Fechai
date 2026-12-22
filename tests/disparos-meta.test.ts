@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { broadcastMetaErrorCode, broadcastMetaFailure } from "@/modules/broadcasts/meta-failure";
+import { broadcastMetaErrorCode, broadcastMetaFailure } from "@/modules/whatsapp/meta-failure";
 import {
   MetaCloudProvider,
   MetaBroadcastRejected,

@@ -13,6 +13,7 @@ import { parseKeywords } from "@/modules/campaigns/schema";
 import { KEYWORD_MAX, KEYWORDS_MAX } from "@/modules/campaigns/limits";
 import { buildAgentPackage, createAgentFromPackage } from "@/modules/agent-engine/transfer";
 import { ingestDocument } from "@/modules/knowledge-base/repository";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Actions das seções da campanha: regras do agente, anúncios, mídias,
@@ -110,8 +111,8 @@ export async function saveCampaignRules(campaignId: string, raw: unknown): Promi
       where: { id: campaign.id, tenantId: actor.tenantId },
       data: { rules, updatedById: actor.userId },
     });
-  } catch (err) {
-    console.error("[campanhas] regras não gravadas", err);
+  } catch {
+    logProtectedFailure("[campanhas] regras não gravadas");
     return serverError();
   }
   await recordAudit({
@@ -184,8 +185,8 @@ export async function linkCampaignAd(
       target: { type: AUDIT_TYPE, id: campaign.id, label: campaign.name },
       after: { ad: { id: ad.id, adId: ad.adId, code: ad.code, displayName: ad.displayName } },
     });
-  } catch (err) {
-    console.error("[campanhas] anúncio não vinculado", err);
+  } catch {
+    logProtectedFailure("[campanhas] anúncio não vinculado");
     return serverError();
   }
 
@@ -278,8 +279,8 @@ export async function uploadCampaignAsset(formData: FormData): Promise<Result> {
       target: { type: AUDIT_TYPE, id: campaign.id, label: campaign.name },
       after: { asset: { id: asset.id, name: asset.name, kind: asset.kind, usage, instruction } },
     });
-  } catch (err) {
-    console.error("[campanhas] mídia não gravada", err);
+  } catch {
+    logProtectedFailure("[campanhas] mídia não gravada");
     await removeCampaignAssetFile(stored.path);
     return serverError();
   }
@@ -651,8 +652,8 @@ export async function mergeCampaignLearning(campaignId: string, docIds: string[]
     try {
       await ingestDocument({ tenantId: actor.tenantId, agentId: base.id, title: doc.title, content: doc.content });
       merged.push(doc.id);
-    } catch (err) {
-      console.error("[campanhas] documento não levado ao agente original", doc.id, err);
+    } catch {
+      logProtectedFailure("[campanhas] documento não levado ao agente original");
     }
   }
   if (merged.length) {

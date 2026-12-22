@@ -1,12 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { planOf } from "@/modules/billing/plans";
 import { ingestDocument } from "@/modules/knowledge-base/repository";
 import { ACTION_CATALOG, isActionAvailable } from "./actions";
 import { catalogVoiceByReferenceId, findCatalogVoice } from "@/modules/voice/catalog";
 import type { AgentPackage } from "./agent-package";
 import { AGENT_PACKAGE_FORMAT, AGENT_PACKAGE_VERSION } from "./agent-package";
-import { parseVariableDefinitions } from "./variables";
+import { parseVariableDefinitions } from "@/modules/crm/variables";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { RECESSES_KEY } from "./recesses";
 
 export type AgentTransferResult =
@@ -18,7 +20,9 @@ export async function buildAgentPackage(
   agentId: string,
   sourceTenantId?: string,
 ): Promise<AgentPackage | null> {
-  const agent = await prisma.agent.findFirst({
+  // Sem conta de origem, quem copia é o superadmin (de qualquer conta).
+  const read = <T,>(query: () => T) => sourceTenantId ? query() : systemScope("admin: cópia de agente", query);
+  const agent = await read(() => prisma.agent.findFirst({
     where: { id: agentId, ...(sourceTenantId ? { tenantId: sourceTenantId } : {}) },
     select: {
       name: true,
@@ -45,7 +49,7 @@ export async function buildAgentPackage(
         select: { title: true, content: true },
       },
     },
-  });
+  }));
   if (!agent) return null;
 
   const catalogVoice =
@@ -178,11 +182,11 @@ export async function createAgentFromPackage(input: {
     }
 
     return { ok: true, agentId: created.id, name: created.name, warnings };
-  } catch (error) {
+  } catch {
     if (createdId) {
       await prisma.agent.deleteMany({ where: { id: createdId, tenantId: input.tenantId } });
     }
-    console.error("[agent-transfer] falha ao criar agente", error);
+    logProtectedFailure("[agent-transfer] falha ao criar agente");
     return { ok: false, error: "Não foi possível criar a cópia completa do agente." };
   }
 }

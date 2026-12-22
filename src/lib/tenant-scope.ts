@@ -56,7 +56,12 @@ function createStorage<T>(): Storage<T> {
   return { run: (_store, fn) => fn(), getStore: () => undefined };
 }
 
-const systemStorage = createStorage<SystemStore>();
+// O Prisma reutiliza o client em desenvolvimento. As rotas do Next podem
+// carregar cópias deste módulo, que precisam ler o mesmo contexto assíncrono.
+const scopeRuntime = globalThis as { fechaiTenantSystemStorage?: Storage<SystemStore> };
+const systemStorage = typeof window === "undefined"
+  ? (scopeRuntime.fechaiTenantSystemStorage ??= createStorage<SystemStore>())
+  : createStorage<SystemStore>();
 let systemProcess: string | null = null;
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {

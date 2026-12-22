@@ -1,12 +1,12 @@
 import { loadHistoricalCities } from "@/modules/lead-insights/historical-city-store";
 import { loadConversationStarts } from "./contact-context-store";
 import type { ContextEvent, ContextMessage } from "./contact-context";
-import { contextEventMessageId } from "./contact-context-events";
+import { contextEventMessageId } from "@/modules/report-events/message-purpose";
 import { loadAutomatedSendEvents } from "./automated-sends";
 import { latestRevisionBefore } from "./monthly-assumptions";
 import { prisma } from "@/lib/prisma";
 import { readClinicorpReport, type ClinicorpReportData } from "@/modules/scheduling/clinicorp";
-import { dayKeyInZone, partsInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, partsInZone } from "@/lib/time";
 import { attendanceOf } from "@/modules/scheduling/dimensions";
 import { applyMonthlyOverrides, parseMonthlyOverrides, type MonthlyOverrides } from "./monthly-overrides";
 import { monthlyAccountPrice, sameMonthlyAgentScope } from "./monthly-import";
@@ -20,8 +20,8 @@ import { capEvidence, emptyEvidence, type AppointmentEvidence, type Bucket, type
 import { monthlyQuality, type MonthlyQuality } from "./monthly-quality";
 import { monthlyLimitations, type MonthlyLimitation } from "./monthly-limitations";
 import { parseNextActions, type MonthlyNextAction } from "./monthly-next-actions";
-import { arrivalSlot, availabilityMetrics, emptyArrivals, median, RECEPTION_LONG_WAIT_SECONDS,
-  type ArrivalBreakdown, type AvailabilityMetrics, type ReceptionMetrics, type UptimeIncident } from "./monthly-operations";
+import { arrivalSlot, availabilityMetrics, emptyArrivals, RECEPTION_LONG_WAIT_SECONDS, type ArrivalBreakdown, type AvailabilityMetrics, type ReceptionMetrics, type UptimeIncident } from "./monthly-operations";
+import { median } from "@/lib/median";
 import { CASE_AUDIOS_MAX, casePeriod, parseCaseFacts, type CaseFacts, type CasePeriod } from "./monthly-case";
 import { parsePreviousActions, reviewPreviousActions, type PreviousAction } from "./monthly-previous-actions";
 import { parseAgentChanges, type ReportedAgentChange } from "./monthly-agent-changes";
@@ -30,6 +30,7 @@ import { loadMonthlySurveys } from "./monthly-satisfaction";
 import { loadCampaignRows, loadCampaignTrackedSince, type CampaignLeadRow } from "@/modules/campaign-reports/queries";
 import { getServiceArea } from "@/modules/lead-insights/service-area-store";
 import type { ServiceArea } from "@/modules/lead-insights/service-area";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export type SplitCount = { inside: number; outside: number; unclassified: number };
 export type MonthlyMetrics = {
@@ -455,25 +456,25 @@ export async function computeMonthlyReport(tenantId: string, month: string, useS
     // Só o mês do relatório (não o comparativo), no mesmo escopo de agentes. É
     // um complemento: se falhar, o relatório sai sem o bloco em vez de não sair.
     loadLeadQualityDetail(tenantId, { from: window.start, to: window.end }, { agentIds: assumptions.agentIds ?? undefined, assumptions })
-      .catch((error) => { console.error("[monthly] qualidade dos leads indisponível", error); return undefined; }),
+      .catch(() => { logProtectedFailure("[monthly] qualidade dos leads indisponível"); return undefined; }),
     // Quedas do WhatsApp que tocam a janela. Também complemento: sem a leitura,
     // a disponibilidade sai "sem registro" e o resto do relatório segue.
     Promise.resolve().then(() => prisma.whatsappIncident.findMany({ where: { tenantId, startedAt: { lt: end }, OR: [{ endedAt: null }, { endedAt: { gt: start } }] },
       select: { provider: true, startedAt: true, endedAt: true }, orderBy: { startedAt: "asc" } }))
-      .catch((error) => { console.error("[monthly] quedas do WhatsApp indisponíveis", error); return undefined; }),
+      .catch(() => { logProtectedFailure("[monthly] quedas do WhatsApp indisponíveis"); return undefined; }),
     getServiceArea(tenantId).catch(() => null),
     // Pesquisa de satisfação do mês do relatório (envio ou resposta nele). Também
     // complemento: sem a leitura o bloco some. O texto do comentário vira só um
     // booleano aqui, no limite da consulta — nunca segue adiante.
     loadMonthlySurveys(tenantId, window.start, window.end)
-      .catch((error) => { console.error("[monthly] pesquisa de satisfação indisponível", error); return undefined; }),
+      .catch(() => { logProtectedFailure("[monthly] pesquisa de satisfação indisponível"); return undefined; }),
     // Leads novos do mês por anúncio, no escopo de agentes e com agendamentos
     // contados até o fim do mês. Complemento: sem a leitura o bloco some.
     Promise.all([
       loadCampaignRows(tenantId, { from: window.start, to: window.end }, { agentIds: assumptions.agentIds, scheduledBefore: window.end }),
       loadCampaignTrackedSince(tenantId),
     ]).then(([rows, trackedSince]) => ({ rows, trackedSince }))
-      .catch((error) => { console.error("[monthly] leads por anúncio indisponíveis", error); return undefined; }),
+      .catch(() => { logProtectedFailure("[monthly] leads por anúncio indisponíveis"); return undefined; }),
   ]);
   const uptime = incidents ? { trackedSince: tenant.uptimeTrackedSince ?? null, incidents } : undefined;
   const conversationIds = rawConversations.map((c) => c.id);

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Download } from "lucide-react";
-import { renderBroadcast, type BroadcastTemplate } from "@/modules/broadcasts/template";
+import { renderBroadcast, type BroadcastTemplate } from "@/modules/whatsapp/template";
 import {
   META_REMINDER_VARIABLES,
   metaReminderParameters,
@@ -11,7 +11,7 @@ import {
 } from "@/modules/scheduling/meta-reminder";
 import { Button } from "@/components/ui/button";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { loadReminderTemplatesAction } from "./actions";
+import { loadReminderTemplatesAction } from "./schedule-actions";
 import { useVocabulary } from "@/components/vocabulary";
 
 /** Valores de exemplo da prévia — a mesma forma que o worker preenche. */

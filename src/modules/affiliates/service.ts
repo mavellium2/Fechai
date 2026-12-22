@@ -1,5 +1,7 @@
 import type { PlanKey, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { PLAN_BY_KEY } from "@/modules/billing/plans";
 import { generateAffiliateCode, normalizeCode } from "./code";
 import { COMMISSION_HOLD_DAYS, commissionOf, tierFor } from "./config";
@@ -64,7 +66,8 @@ export async function trackClick(opts: {
   try {
     const affiliate = await findActiveAffiliateByCode(opts.code);
     if (!affiliate) return null;
-    return await prisma.referral.create({
+    // O clique ainda não tem conta: ela só nasce no cadastro.
+    return await systemScope("afiliado: clique sem conta", () => prisma.referral.create({
       data: {
         affiliateId: affiliate.id,
         status: "CLICK",
@@ -72,9 +75,9 @@ export async function trackClick(opts: {
         planKeyHint: opts.planKeyHint ?? undefined,
         utmSource: opts.utmSource ?? undefined,
       },
-    });
-  } catch (err) {
-    console.error("[affiliates] falha ao registrar clique", err);
+    }));
+  } catch {
+    logProtectedFailure("[affiliates] falha ao registrar clique");
     return null;
   }
 }
@@ -121,7 +124,7 @@ export async function attachReferralToTenant(opts: {
 
   try {
     if (pendingClick) {
-      return await db.referral.update({ where: { id: pendingClick.id }, data });
+      return await systemScope("afiliado: clique vira cadastro", () => db.referral.update({ where: { id: pendingClick.id }, data }));
     }
     return await db.referral.create({ data: { affiliateId: affiliate.id, ...data } });
   } catch (err) {
@@ -141,7 +144,7 @@ export async function attachReferralToTenant(opts: {
  * o nível na tela nunca divergir do nível que o webhook aplica.
  */
 export async function countActiveSales(affiliateId: string) {
-  return prisma.referral.count({ where: { affiliateId, status: "CONVERTED" } });
+  return systemScope("afiliado: vendas ativas", () => prisma.referral.count({ where: { affiliateId, status: "CONVERTED" } }));
 }
 
 /**
@@ -214,7 +217,7 @@ export async function recordCommissionForPayment(opts: {
     // Primeiro pagamento: o lead vira cliente de verdade.
     if (referral.status !== "CONVERTED") {
       await prisma.referral.update({
-        where: { id: referral.id },
+        where: { tenantId: opts.tenantId, id: referral.id },
         data: { status: "CONVERTED", convertedAt: referral.convertedAt ?? now, churnedAt: null },
       });
     }

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { useSaveFeedback } from "@/components/ui/toast";
 import { useUnsavedChanges, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
-import { getDocumentContent, removeDocument, updateDocumentAction } from "./actions";
+import { getDocumentContent, removeDocument, updateDocumentAction } from "./knowledge-actions";
 import { KnowledgeManager } from "./KnowledgeManager";
 
 export type KnowledgeDoc = { id: string; title: string; status: string; createdAt: Date; fileUrl: string | null; fileName: string | null };

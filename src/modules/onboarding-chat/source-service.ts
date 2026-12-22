@@ -1,4 +1,5 @@
 /** Lê uma fonte, preenche o que está vazio na ficha e diz na conversa o que achou. */
+import { logProtectedFailure } from "@/lib/protected-log";
 import { prisma } from "@/lib/prisma";
 import { isAiError } from "@/modules/ai";
 import { fieldByKey, type FieldKey, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
@@ -106,7 +107,7 @@ export async function processSource(tenantId: string, sessionId: string, input: 
     });
     return { ok: true, message: toChatMessage(saved), profile };
   } catch (error) {
-    if (!(error instanceof SourceError)) console.error("[onboarding] leitura de fonte falhou:", error);
+    if (!(error instanceof SourceError)) logProtectedFailure("[onboarding] leitura de fonte falhou");
     const message = error instanceof SourceError ? error.message : readFailureMessage(error);
     await finish({ status: "falhou", error: message });
     return { ok: false, error: message };

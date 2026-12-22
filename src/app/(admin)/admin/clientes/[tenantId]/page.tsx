@@ -67,7 +67,7 @@ export default async function ClientePage({ params, searchParams }: {
   const [data, account] = await Promise.all([getClientProfile(tenantId), getTenantAccount(tenantId)]);
   if (!data || !account) notFound();
   const isAdminAccount = account.users.some((user) => user.role === "SUPERADMIN");
-  const ownerUserId = account.users.find((user) => user.role === "OWNER")?.id ?? account.users[0]?.id;
+  const supportUserId = account.users.find((user) => user.role === "OWNER" && user.active)?.id;
   const { tenant, values } = data;
   const { identification, business } = values;
   const { secao: requested, pessoa, aba, periodo, quem } = await searchParams;
@@ -121,7 +121,7 @@ export default async function ClientePage({ params, searchParams }: {
         title="Cliente"
         actions={
           <div className="flex flex-wrap items-start justify-end gap-2">
-            <ImpersonateButton tenantName={account.name} userId={ownerUserId} isAdminAccount={isAdminAccount} suspended={account.status === "suspended"} />
+            <ImpersonateButton tenantName={account.name} userId={supportUserId} isAdminAccount={isAdminAccount} inactive={account.status !== "active"} />
             {!isAdminAccount && <ButtonLink href={`/admin/relatorios/${tenant.id}`} size="sm" variant="outline">Relatórios</ButtonLink>}
             <ButtonLink href="/admin/clientes" size="sm" variant="outline">
               <ArrowLeft size={14} aria-hidden />

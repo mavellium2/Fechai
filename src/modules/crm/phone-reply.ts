@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { identifyPhoneHandoff } from "@/modules/agent-engine/handoff-notice";
+import { identifyPhoneHandoff } from "@/modules/crm/handoff-notice";
 import { claimCrmConversation, type AssumeResult } from "./assignments";
 import { reflectHandoffInGroup, teamMemberName } from "./handoff-panel";
 

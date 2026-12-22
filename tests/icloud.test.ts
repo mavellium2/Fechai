@@ -292,6 +292,14 @@ describe("remarcar e apagar", () => {
     expect(await updateIcloudEvent("t1", null, event)).toMatchObject({ status: "synced", url: URL_OF });
   });
 
+  it("a eliminação recusa outro calendário, outra consulta e a desconexão", async () => {
+    expect(await deleteIcloudEvent("t1", URL_OF, "abc123", "outra-integracao")).toBe(false);
+    expect(await deleteIcloudEvent("t1", URL_OF, "outra-consulta", baseRow().id)).toBe(false);
+    row = null;
+    expect(await deleteIcloudEvent("t1", URL_OF, "abc123", "integracao")).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("cancelar apaga mesmo com o calendário desabilitado em /integracoes", async () => {
     db.calendarFeatures.findUnique.mockResolvedValue({ icloudEnabled: false });
     fetchMock.mockReturnValueOnce(reply(204));

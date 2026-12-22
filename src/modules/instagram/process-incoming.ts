@@ -4,8 +4,8 @@ import { decryptSecret } from "@/lib/crypto";
 import { rateLimit } from "@/lib/rate-limit";
 import { unitAgentId } from "@/modules/units/units";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
-import { appendMessage, getOrCreateConversation } from "@/modules/agent-engine/conversation";
-import { closeHandoffNoticesTimed, markHandoffFirstReply } from "@/modules/agent-engine/handoff-notice";
+import { appendMessage, getOrCreateConversation } from "@/modules/crm/conversation";
+import { closeHandoffNoticesTimed, markHandoffFirstReply } from "@/modules/crm/handoff-notice";
 import { resolveAgent, runAgentTurn } from "@/modules/agent-engine/orchestrator";
 import { getUserProfile } from "./graph";
 import { instagramPhone, isInstagramPhone } from "./identity";
@@ -249,6 +249,6 @@ async function handleAttachment(input: {
       conversationId: conversation.id, role: "assistant", content: INSTAGRAM_TEXT_ONLY_NOTICE, sentBy: "agent",
       whatsappMessageId: instagramMessageKey(delivery.messageId),
     },
-  }).catch((error) => console.error("[instagram] aviso de anexo enviado, mas não gravado", error));
+  }).catch(() => console.error("[instagram] aviso de anexo enviado, mas não gravado"));
   return { status: "replied", conversationId: conversation.id };
 }

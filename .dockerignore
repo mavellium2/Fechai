@@ -24,7 +24,6 @@ docker-compose*.yml
 .dockerignore
 docs
 *.md
-README.docker.md
 
 # Backups locais do banco — não entram no contexto de build
 backups

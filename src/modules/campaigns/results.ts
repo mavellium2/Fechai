@@ -2,11 +2,11 @@ import { optedOutLead } from "@/modules/contacts/opt-out";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { broadcastFunnel, broadcastFunnelSelect, loadBroadcastAttendance } from "@/modules/broadcasts/funnel";
-import { broadcastPhoneVariants } from "@/modules/broadcasts/phone";
+import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
 import { leadOutcome, type LeadOutcome } from "@/modules/lead-insights/summary";
-import { median } from "@/modules/reports/monthly-operations";
+import { median } from "@/lib/median";
 import { attendanceOf } from "@/modules/scheduling/dimensions";
-import { canonicalPhone } from "@/modules/whatsapp/blocklist";
+import { blockedCanonicalPhones } from "@/modules/whatsapp/contact-suppression";
 import type { AttributionSource } from "./attribution";
 
 /**
@@ -244,16 +244,13 @@ export async function loadCampaignResults(
           },
           select: { phone: true },
         }),
-        prisma.whatsappBlockedNumber.findMany({
-          where: { tenantId, phone: { in: sentPhones.map((phone) => canonicalPhone(phone)).filter(Boolean) } },
-          select: { phone: true },
-        }),
+        blockedCanonicalPhones(prisma, tenantId, sentPhones),
       ])
-    : [[], []];
+    : [[], new Set<string>()];
   const broadcastTotals = {
     ...broadcastFunnel(allRecipients, attendedIds),
     stopped: new Set(stoppedLeads.map((l) => l.phone)).size,
-    blocked: blockedNumbers.length,
+    blocked: blockedNumbers.size,
   };
 
   const broadcastCost =

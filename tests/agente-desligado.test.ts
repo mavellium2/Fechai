@@ -45,7 +45,7 @@ const ai = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/billing/usage", () => ({ getUsageSummary: usage.getUsageSummary }));
-vi.mock("@/modules/agent-engine/conversation", () => conversation);
+vi.mock("@/modules/crm/conversation", () => conversation);
 vi.mock("@/modules/knowledge-base/embeddings", () => ({ embedQuery: vi.fn(async () => null) }));
 vi.mock("@/modules/knowledge-base/repository", () => ({
   searchSimilarChunks: vi.fn(async () => []),

@@ -35,8 +35,9 @@ cortar conversas, mensagens, configurações ou textos. O JSON termina com
 contagens e `completed: true`; uma falha interrompe o download.
 
 Credenciais e hashes são omitidos das consultas de usuários/integrações e
-também filtrados recursivamente com a mesma regra da auditoria. Arquivos e
-áudios ficam como URLs, embeddings e sessões ficam de fora. Não é backup
+também filtrados recursivamente com a mesma regra da auditoria. Arquivos da base
+de conhecimento ficam como URLs. Mensagens com áudio têm apenas o indicador
+`hasAudio`, e embeddings e sessões ficam de fora. Não é backup
 restaurável nem coleta de logs de servidor ou da agenda externa. A solicitação
 é auditada em `admin.tenant_export_requested`, sem copiar o conteúdo do arquivo.
 

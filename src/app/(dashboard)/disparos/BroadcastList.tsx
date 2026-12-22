@@ -21,12 +21,8 @@ const FILTERS: FilterField[] = [
 ];
 const NO_FILTERS: FilterValues = { status: "", from: "", to: "" };
 import { FilterPopover, type FilterField, type FilterValues } from "@/components/ui/filter-popover";
-import {
-  discardBroadcastDraft,
-  pauseBroadcast,
-  refreshBroadcasts,
-  resumeBroadcast,
-} from "./actions";
+import { discardBroadcastDraft, pauseBroadcast, resumeBroadcast } from "./actions";
+import { refreshBroadcasts } from "./detail-actions";
 
 export function BroadcastList({
   initial,

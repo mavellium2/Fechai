@@ -27,7 +27,7 @@ describe("Liberação administrativa do WhatsApp por QR (Evolution)", () => {
   });
 
   it("a action do admin só muda a flag: sem logout, sem mexer nas linhas nem na Meta", () => {
-    const actions = read("src/app/(admin)/actions.ts");
+    const actions = read("src/app/(admin)/tenant-access-actions.ts");
     const start = actions.indexOf("export async function setTenantEvolutionWhatsappEnabled");
     const end = actions.indexOf("\nexport ", start + 1);
     const body = actions.slice(start, end);
@@ -43,19 +43,21 @@ describe("Liberação administrativa do WhatsApp por QR (Evolution)", () => {
   });
 
   it("protege conectar, atualizar o QR e o agente do QR no servidor", () => {
-    const actions = read("src/app/(dashboard)/integracoes/actions.ts");
+    const control = read("src/app/(dashboard)/integracoes/whatsapp-control-actions.ts");
+    const actions = read("src/app/(dashboard)/integracoes/actions.ts") + control;
     expect(actions).toContain("EVOLUTION_WHATSAPP_NOT_ENABLED");
     const checks = actions.match(/isEvolutionEnabled\(tenantId\)/g) ?? [];
     expect(checks.length).toBeGreaterThanOrEqual(3);
 
     // Desconectar continua permitido: o cliente pode soltar o número.
-    const start = actions.indexOf("export async function disconnectWhatsapp");
-    const end = actions.indexOf("\nexport async function", start + 1);
-    expect(actions.slice(start, end < 0 ? undefined : end)).not.toContain("isEvolutionEnabled");
+    const start = control.indexOf("export async function disconnectWhatsapp");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const end = control.indexOf("\nexport async function", start + 1);
+    expect(control.slice(start, end < 0 ? undefined : end)).not.toContain("isEvolutionEnabled");
   });
 
   it("o webhook da Evolution ignora a conta desligada com 200, sem processar", () => {
-    const incoming = read("src/modules/whatsapp/process-incoming.ts");
+    const incoming = read("src/modules/inbound/incoming-gate.ts");
     expect(incoming).toContain("evolutionWhatsappEnabled: true");
     expect(incoming).toMatch(/provider\.name === "evolution" && instance\.tenant\?\.evolutionWhatsappEnabled === false/);
   });
@@ -69,8 +71,9 @@ describe("Liberação administrativa do WhatsApp por QR (Evolution)", () => {
     const page = read("src/app/(dashboard)/integracoes/whatsapp/page.tsx");
     expect(page).toContain("evolutionWhatsappEnabled: true");
     // Aviso só para quem já conectou o QR; quem nunca conectou não vê nada.
-    expect(page).toContain("const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId)");
-    expect(page).toContain("const autoStartQr = evolutionEnabled &&");
+    const channels = read("src/app/(dashboard)/integracoes/WhatsappChannels.tsx");
+    expect(channels).toContain("const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId)");
+    expect(channels).toContain("const autoStartQr = evolutionEnabled &&");
   });
 });
 

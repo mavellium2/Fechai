@@ -9,7 +9,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { formatBlockedPhone } from "@/modules/whatsapp/blocklist-input";
 import { formatBlockedPhoneInput } from "@/modules/whatsapp/blocklist-input";
-import { blockWhatsappNumber, unblockWhatsappNumber } from "../integracoes/actions";
+import { blockWhatsappNumber, unblockWhatsappNumber } from "@/app/(dashboard)/integracoes/whatsapp-control-actions";
 
 export type BlockedRow = { id: string; phone: string; label: string | null };
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { prisma } from "@/lib/prisma";
 import { cancelAppointment, getScheduleConfig, listMonthAppointments } from "@/modules/scheduling/repository";
 import { listClinicorpAgenda, readClinicorpReport } from "@/modules/scheduling/clinicorp";
-import { dayKeyInZone, partsInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, partsInZone } from "@/lib/time";
 
 const tenantId = "cmtu5iycd005wnl0kqciz6w6j";
 const agentId = "cmtu5iyd6005znl0khctc3n3y";

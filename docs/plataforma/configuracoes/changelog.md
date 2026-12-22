@@ -1,5 +1,9 @@
 # Configurações — Histórico
 
+## 2026-12-07 — Histórico de auditoria da clínica
+
+Configurações ganhou a seção **Histórico**, com eventos da conta e os acessos do suporte identificados. Os filtros valem para a tela e o CSV. [Histórico da clínica](../../administracao/logs/historico-clinica.md)
+
 ## 2026-12-04 — Equipe em tabela, ficha da pessoa e exclusão
 
 A lista virou tabela (Cargo e Acesso em colunas separadas; “papel” passou a se chamar “cargo” na tela) e a edição foi para um modal. Desativar quem tem atendimento ou tarefa aberta no CRM agora pede quem assume (antes as conversas voltavam para a fila). Passou a existir a exclusão de usuário sem nenhum vínculo.

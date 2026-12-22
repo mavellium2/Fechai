@@ -4,7 +4,7 @@ import { parseMonthlyAssumptions } from "@/modules/reports/monthly-config";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import type { ClinicorpAgendaItem } from "./clinicorp";
 import { mergePeople } from "./clinicorp-people";
-import { dayKeyInZone } from "./time";
+import { dayKeyInZone } from "@/lib/time";
 
 type Row = Record<string, unknown>;
 const patientKey = (id: unknown) =>

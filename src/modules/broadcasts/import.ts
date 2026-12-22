@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
-import { normalizeBroadcastPhone, broadcastPhoneVariants } from "./phone";
-import { renderBroadcast, type BroadcastTemplate } from "./template";
-import { mediaFilenameFromUrl, mediaLinkProblem } from "./media";
+import { normalizeBroadcastPhone, broadcastPhoneVariants } from "@/modules/whatsapp/phone";
+import { renderBroadcast, type BroadcastTemplate } from "@/modules/whatsapp/template";
+import { mediaFilenameFromUrl, mediaLinkProblem } from "@/modules/whatsapp/template-media";
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 import { MAX_RECIPIENTS } from "./contacts";

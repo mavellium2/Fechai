@@ -9,4 +9,4 @@
 | Recessos em `/agentes/[id]` | Lê `TenantAction` por conta, agente e chave `recesses`. A lista completa vem em ordem de início. A tela separa o histórico e o mostra do início mais recente para o mais antigo. |
 | Página `/agentes/[id]` | Depois da verificação de posse, lê metadados dos documentos, habilidades, configuração de agenda, follow-up, transferência e disponibilidade das integrações. |
 
-[Consultas de agentes](../../../src/modules/agent-engine/agents.ts) · [Frame de Agentes](../../../src/app/(dashboard)/agentes/AgentsFrame.tsx)
+[Consultas de agentes](../../../src/modules/agents/manage.ts) · [Frame de Agentes](../../../src/app/(dashboard)/agentes/AgentsFrame.tsx)

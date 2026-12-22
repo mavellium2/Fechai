@@ -1,0 +1,9 @@
+[Unit]
+Description=Lembrete mensal de recuperação do Fechai
+
+[Timer]
+OnCalendar=*-*-01 13:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

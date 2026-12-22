@@ -64,6 +64,9 @@ export const AUDIT_EVENTS = {
   "auth.password_reset": { label: "Redefiniu a senha por e-mail", kind: "update", group: "auth" },
   "auth.google_linked": { label: "Vinculou a conta Google", kind: "update", group: "auth" },
   "auth.sessions_revoked": { label: "Saiu de todos os dispositivos", kind: "auth", group: "auth" },
+  "auth.totp_enabled": { label: "Ativou a verificação em duas etapas", kind: "auth", group: "auth" },
+  "auth.totp_disabled": { label: "Desativou a verificação em duas etapas", kind: "auth", group: "auth" },
+  "tenant.totp_policy_changed": { label: "Alterou a exigência de duas etapas para a equipe", kind: "update", group: "auth" },
 
   // ── equipe (SEG-06): convites, papéis e acesso de cada pessoa ─────────
   "team.invited": { label: "Convidou uma pessoa para a equipe", kind: "create", group: "equipe" },
@@ -87,6 +90,16 @@ export const AUDIT_EVENTS = {
 
   // ── conversa (SEG-08): o envio fica com autor, nunca com o texto ──────
   "conversation.message_sent": { label: "Enviou uma mensagem a um contato", kind: "create", group: "contatos" },
+  "contacts.privacy_export_requested": { label: "Solicitou a exportação de dados de um contato", kind: "access", group: "contatos" },
+  "privacy.contact_erasure_requested": { label: "Registrou pedido de eliminação de dados de um contato", kind: "create", group: "contatos" },
+  "privacy.contact_erasure_reviewed": { label: "Registrou decisão sobre pedido de eliminação", kind: "update", group: "contatos" },
+  "privacy.contact_erased": { label: "Eliminou os dados locais de um contato", kind: "delete", group: "contatos" },
+  "privacy.erasure_delivery": { label: "Conferiu a remoção em serviços externos", kind: "update", group: "contatos" },
+  "privacy.retention_policy_saved": { label: "Alterou prazos da simulação de retenção", kind: "update", group: "conta" },
+  "privacy.retention_preview_completed": { label: "Executou a simulação diária de retenção", kind: "access", group: "conta" },
+  "privacy.retention_purged": { label: "Aplicou a retenção de dados", kind: "delete", group: "conta" },
+  "privacy.retention_audio_started": { label: "Iniciou a revisão de áudios vencidos", kind: "access", group: "conta" },
+  "privacy.login_attempts_purged": { label: "Aplicou a retenção de tentativas de login", kind: "delete", group: "admin" },
 
   // ── conta (o cliente mexendo na própria conta) ────────────────────────
   "account.created": { label: "Conta criada", kind: "create", group: "conta" },
@@ -281,8 +294,8 @@ export const AUDIT_EVENTS = {
   "campaign.archived": { label: "Arquivou uma campanha", kind: "update", group: "campanhas" },
   "campaign.unarchived": { label: "Desarquivou uma campanha", kind: "update", group: "campanhas" },
 
-  // Regra provisória da campanha de implantes (URG-01), gravada só por script.
-  // Não revertível: corrige-se rodando o script de novo.
+  // Regra provisória da campanha de implantes (URG-01), já removida. Os eventos
+  // ficam para o histórico continuar legível em /admin/logs.
   "campaign_override.created": { label: "Criou a regra provisória da campanha", kind: "create", group: "campanhas" },
   "campaign_override.updated": { label: "Alterou a regra provisória da campanha", kind: "update", group: "campanhas" },
   // Só a quantidade de contatos da lista de reagendamento: nada de nome ou telefone.
@@ -415,6 +428,19 @@ export const AUDIT_EVENTS = {
 
   "admin.impersonated": { label: "Entrou como o cliente", kind: "access", group: "admin" },
   "admin.impersonation_ended": { label: "Saiu do modo cliente", kind: "access", group: "admin" },
+  "admin.support_access_started": { label: "Abriu o acesso de suporte", kind: "access", group: "admin" },
+  "admin.support_access_ended": { label: "Encerrou o acesso de suporte", kind: "access", group: "admin" },
+  "admin.support_notice_failed": { label: "Aviso de acesso de suporte não enviado por e-mail", kind: "access", group: "admin" },
+  "admin.support_conversations_requested": { label: "Pediu acesso de suporte às conversas", kind: "access", group: "admin" },
+  "admin.support_conversations_approved": { label: "Aprovou acesso de suporte às conversas", kind: "access", group: "admin" },
+  "admin.support_conversations_denied": { label: "Recusou acesso de suporte às conversas", kind: "access", group: "admin" },
+  "admin.support_conversations_revoked": { label: "Revogou acesso de suporte às conversas", kind: "access", group: "admin" },
+  "admin.support_conversations_policy_changed": { label: "Alterou a regra de aprovação do suporte", kind: "update", group: "admin" },
+  "admin.support_conversation_list_viewed": { label: "Consultou a lista de conversas pelo suporte", kind: "access", group: "admin" },
+  "admin.support_conversation_viewed": { label: "Consultou uma conversa pelo suporte", kind: "access", group: "admin" },
+  "admin.support_audio_viewed": { label: "Abriu um áudio pelo suporte", kind: "access", group: "admin" },
+  "admin.support_write_enabled": { label: "Liberou edição de suporte com justificativa", kind: "access", group: "admin" },
+  "admin.support_clinic_name_updated": { label: "Atualizou o nome da clínica pelo suporte", kind: "update", group: "admin" },
   "admin.agent_replicated": {
     label: "Replicou um agente entre empresas",
     kind: "create",
@@ -444,7 +470,7 @@ export const AUDIT_EVENTS = {
 export type AuditEvent = keyof typeof AUDIT_EVENTS;
 
 export function eventDef(event: string): AuditEventDef | null {
-  return (AUDIT_EVENTS as Record<string, AuditEventDef>)[event] ?? null;
+  return Object.hasOwn(AUDIT_EVENTS, event) ? (AUDIT_EVENTS as Record<string, AuditEventDef>)[event] : null;
 }
 
 /** Rótulo em pt-BR. Evento fora do catálogo (linha antiga) cai na própria chave. */

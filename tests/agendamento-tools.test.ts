@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   // Sem campanha: o lead segue a agenda normal (ver modules/campaigns/active.ts).
   campaignLead: { findMany: async () => [] },
-  campaignOverride: { findMany: async () => [] },
   $transaction: vi.fn(),
   appointmentReschedule: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn() },
   tenantAction: { findFirst: vi.fn(), findUnique: vi.fn() },
@@ -25,8 +24,8 @@ vi.mock("@/modules/scheduling/clinicorp", () => ({ pushAppointmentToClinicorp: m
 vi.mock("@/modules/scheduling/clinicorp-sync", () => ({
   syncAppointmentToClinicorp: (tenantId: string, _id: string, input: unknown) => mirrors.clinicorpPush(tenantId, input),
 }));
-vi.mock("@/modules/agent-engine/handoff", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/agent-engine/handoff")>()),
+vi.mock("@/modules/crm/handoff", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/crm/handoff")>()),
   notifyHandoffGroup: vi.fn(),
 }));
 

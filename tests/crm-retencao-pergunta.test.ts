@@ -12,10 +12,11 @@ const panel = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/modules/crm/handoff-panel", () => panel);
+vi.mock("@/modules/agent-engine/return-to-ai", () => panel);
 vi.mock("@/modules/crm/handoff-sla", () => ({
   slaMinutes: (start: Date, now: Date) => (+now - +start) / 60000,
 }));
-import { scanAutoReturn } from "@/modules/crm/handoff-auto-return";
+import { scanAutoReturn } from "@/modules/agent-engine/handoff-auto-return";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 17, 10, minutes));
 const notice = { id: "aviso", conversationId: "conversa", trigger: "unanswered", status: "waiting", createdAt: at(0) };

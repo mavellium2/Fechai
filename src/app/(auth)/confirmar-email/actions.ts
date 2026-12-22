@@ -1,7 +1,7 @@
 "use server";
 
 import { rateLimit } from "@/lib/rate-limit";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { confirmEmail } from "@/modules/auth/email-verification";
 
 export type ConfirmEmailState = { done: boolean } | null;

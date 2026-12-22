@@ -2,9 +2,9 @@
 
 import { useActionState, useCallback, useEffect, useId, useState, useTransition } from "react";
 import { useActionToast } from "@/components/ui/toast";
-import type { GroupListResult } from "@/modules/agent-engine/handoff";
+import type { GroupListResult } from "@/modules/crm/handoff";
 import { GAP_MODES, GAP_RESPONDERS, type GapSettings } from "@/modules/knowledge-gaps/settings";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { Field, Fieldset } from "@/components/ui/field";
 import { RadioCards } from "@/components/ui/radio-cards";
@@ -12,7 +12,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { GroupPicker } from "../agentes/HandoffSettings";
-import { loadWhatsAppGroupsAction } from "../agentes/actions";
+import { loadWhatsAppGroupsAction } from "@/app/(dashboard)/agentes/automation-actions";
 import { saveGapSettingsAction } from "./actions";
 import { useVocabulary } from "@/components/vocabulary";
 

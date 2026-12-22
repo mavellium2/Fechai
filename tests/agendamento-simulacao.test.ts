@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   // Sem campanha: o lead segue a agenda normal (ver modules/campaigns/active.ts).
   campaignLead: { findMany: async () => [] },
-  campaignOverride: { findMany: async () => [] },
   $transaction: vi.fn(),
   appointmentReschedule: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn() },
   tenantAction: { findFirst: vi.fn(), findUnique: vi.fn() },
@@ -27,8 +26,8 @@ vi.mock("@/modules/scheduling/clinicorp", () => ({ pushAppointmentToClinicorp: m
 vi.mock("@/modules/scheduling/clinicorp-sync", () => ({
   syncAppointmentToClinicorp: (tenantId: string, _id: string, input: unknown) => mirrors.clinicorpPush(tenantId, input),
 }));
-vi.mock("@/modules/agent-engine/handoff", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/agent-engine/handoff")>()),
+vi.mock("@/modules/crm/handoff", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/crm/handoff")>()),
   notifyHandoffGroup: vi.fn(),
 }));
 
@@ -177,7 +176,9 @@ describe("fluxo real (sem dryRun) segue igual", () => {
   });
 
   it("reschedule_meeting reagenda de verdade", async () => {
-    const out = await reschedule(real());
+    const ctx = real();
+    const out = await reschedule(ctx);
+    expect(ctx.rescheduleConfirmed).toBeTruthy();
     expect(out).not.toContain("Simulação");
     expect(out).toContain("reagendada");
     expect(db.appointmentReschedule.create).toHaveBeenCalledOnce();

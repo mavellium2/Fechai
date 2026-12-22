@@ -1,6 +1,6 @@
 ﻿import { ScrollText, ShieldBan } from "lucide-react";
 import { requireSuperadmin } from "@/lib/session";
-import { listAuditLogs, AUDIT_PAGE_SIZE } from "@/modules/audit/query";
+import { listAuditLogs, AUDIT_PAGE_SIZE } from "@/modules/admin/audit-query";
 import { AUDIT_GROUPS, type AuditGroup } from "@/modules/audit/events";
 import { activeBlocksAmong, countActiveBlocks, listBlockedIps } from "@/modules/auth/ip-block";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -146,7 +146,7 @@ export default async function LogsPage({
       <PageHeader
         eyebrow="admin"
         title="Logs"
-        description="Entradas na plataforma e alterações feitas pelas contas. Alterações e exclusões podem ser desfeitas."
+        description="Entradas na plataforma e alterações feitas pelas contas. Desfaça eventos elegíveis ao abrir os detalhes."
         actions={
           <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
             {/* Com filtro ativo o número é do recorte, não do total. E cheio até

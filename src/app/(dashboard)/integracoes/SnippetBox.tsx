@@ -11,7 +11,7 @@ import { Field, fieldProps } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
-import { setWidgetEnabled, updateWidgetConfig } from "./actions";
+import { setWidgetEnabled, updateWidgetConfig } from "./widget-actions";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 
 const MAX_ICON_BYTES = 5 * 1024 * 1024;

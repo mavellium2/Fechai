@@ -1,4 +1,4 @@
-import { partsInZone } from "@/modules/scheduling/time";
+import { partsInZone } from "@/lib/time";
 import type { SurveySettings } from "./settings";
 
 /**

@@ -27,7 +27,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
   agent: { count: mocks.agentCount, findFirst: mocks.replacement },
   $transaction: mocks.transaction,
 } }));
-vi.mock("@/modules/agent-engine/agents", () => ({ getAgentOwned: mocks.owned }));
+vi.mock("@/modules/agents/manage", () => ({ getAgentOwned: mocks.owned }));
 vi.mock("@/modules/audit/log", () => ({ recordDeletion: vi.fn(async () => {}) }));
 
 import { deleteAgent } from "@/app/(dashboard)/agentes/actions";

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { completeBackgroundText } from "@/modules/agent-engine/summary";
 import { isAiError, type LlmMessage } from "@/modules/ai";
 import { SURVEY_TOPICS, SURVEY_TOPIC_KEYS, cleanTopics, type SurveyTopicKey } from "./categories";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Classifica o comentário da pesquisa em motivos do conjunto fechado
@@ -50,7 +51,7 @@ export async function classifyComment(comment: string, rating: number | null): P
   try {
     return parseTopics(await completeBackgroundText(messages));
   } catch (err) {
-    if (!isAiError(err)) console.error("[satisfaction] falha ao classificar", err);
+    if (!isAiError(err)) logProtectedFailure("[satisfaction] falha ao classificar");
     return null;
   }
 }

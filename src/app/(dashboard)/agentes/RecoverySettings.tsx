@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { useActionToast } from "@/components/ui/toast";
 import { recoveryText, type RecoveryConfig } from "@/modules/crm/no-show-config";
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
 import { loadBirthdayTemplatesAction, saveRecoveryAction } from "./birthday-actions";
 import { FormSaveBar } from "./SaveBar";
 

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import { normalizeBrazilianPhone } from "@/modules/whatsapp/contact-phone";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * WhatsApp pessoal de quem é da equipe (CRM-05).
@@ -197,8 +198,8 @@ export async function resolveGroupMember(tenantId: string, phoneOrLid: string): 
       select: { userId: true, user: { select: { name: true, email: true } } },
     });
     return row ? { userId: row.userId, name: memberName(row.user) } : null;
-  } catch (error) {
-    console.error("[crm] falha ao identificar participante do grupo", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao identificar participante do grupo");
     return null;
   }
 }
@@ -221,7 +222,7 @@ export async function learnTeamMemberLid(tenantId: string, phone: string, lid: s
       prisma.teamMemberWhatsapp.updateMany({ where: { tenantId, lid, NOT: { id: row.id } }, data: { lid: null } }),
       prisma.teamMemberWhatsapp.updateMany({ where: { id: row.id, tenantId }, data: { lid } }),
     ]);
-  } catch (error) {
-    console.error("[crm] falha ao aprender o LID de alguém da equipe", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao aprender o LID de alguém da equipe");
   }
 }

@@ -1,3 +1,4 @@
+import { logProtectedFailure } from "@/lib/protected-log";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/session";
@@ -16,8 +17,8 @@ export async function POST(req: Request) {
   try {
     const turn = await sendTestMessage(guard.tenantId, parsed.data.text);
     return turn.ok ? NextResponse.json({ messages: turn.messages, handedOff: turn.handedOff }) : testFail(turn.error, 503);
-  } catch (error) {
-    console.error("[onboarding] teste do agente falhou", error);
+  } catch {
+    logProtectedFailure("[onboarding] teste do agente falhou");
     return testFail("Não foi possível falar com o agente agora. Tente de novo.", 503);
   }
 }

@@ -2,6 +2,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { authenticateMcp, missingScopes, type McpAuth, type McpAuthResult } from "./auth";
 import { McpRateLimitedError, McpToolError } from "./errors";
 import { findMcpTool, MCP_TOOLS, READ_ONLY_ANNOTATIONS, toolScopes } from "./tools";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * JSON-RPC 2.0 mínimo para o transporte "Streamable HTTP" do MCP, no modo sem
@@ -97,8 +98,8 @@ export async function handleMcpPost(request: Request): Promise<Response> {
   let auth: McpAuthResult;
   try {
     auth = await authenticateMcp(request);
-  } catch (error) {
-    console.error("[agent-mcp] falha ao autenticar", error);
+  } catch {
+    logProtectedFailure("[agent-mcp] falha ao autenticar");
     return rpcError(null, RPC.internal, "Erro interno.", 500);
   }
   if (!auth.ok) {
@@ -181,9 +182,9 @@ export async function handleMcpPost(request: Request): Promise<Response> {
       default:
         return rpcError(id, RPC.methodNotFound, `Método desconhecido: ${body.method}`, 200);
     }
-  } catch (error) {
+  } catch {
     // Detalhe técnico fica no log do servidor; o cliente recebe só a frase.
-    console.error("[agent-mcp] erro inesperado", error);
+    logProtectedFailure("[agent-mcp] erro inesperado");
     return rpcError(id, RPC.internal, "Erro interno.", 500);
   }
 }

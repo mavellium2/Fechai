@@ -6,8 +6,8 @@ import {
   templatePayload,
   templateStatusLabel,
   validateTemplateDraft,
-} from "@/modules/broadcasts/template-draft";
-import { supportedTemplate } from "@/modules/broadcasts/template";
+} from "@/modules/whatsapp/template-draft";
+import { supportedTemplate } from "@/modules/whatsapp/template";
 import { MetaCloudProvider, MetaTemplateRejected, templateErrorMessage } from "@/modules/whatsapp/meta";
 
 /**

@@ -31,14 +31,14 @@ const provider = vi.hoisted(() => ({
 const stage = vi.hoisted(() => ({ moveLeadToStage: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/modules/reports/events", () => ({ recordReportEvent: vi.fn(async () => {}) }));
+vi.mock("@/modules/report-events/conversation", () => ({ recordReportEvent: vi.fn(async () => {}) }));
 vi.mock("@/modules/crm/automatic-stage", () => ({ moveLeadToStage: stage.moveLeadToStage }));
 vi.mock("@/modules/knowledge-gaps/register", () => ({ registerKnowledgeGap: vi.fn(async () => ({ status: "registered", mode: "keep" })) }));
 vi.mock("@/modules/whatsapp", () => ({
   getWhatsAppProvider: (name: string) => (name === "meta" ? { isConfigured: () => true } : provider),
 }));
 
-import { closeHandoffNotices } from "@/modules/agent-engine/handoff-notice";
+import { closeHandoffNotices } from "@/modules/crm/handoff-notice";
 import { runToolHandler } from "@/modules/agent-engine/tools";
 
 const TENANT = "tenant-1";

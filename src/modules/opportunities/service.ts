@@ -6,7 +6,7 @@ import { DEFAULT_PIPELINE_KEY } from "@/modules/crm/pipeline";
 import { recordCrmTrail } from "@/modules/crm/trail";
 import { CRM_TASK_MAX, CRM_TIME_ZONE } from "@/modules/crm/board-filters";
 import { teamMemberWhere } from "@/modules/team/members";
-import { dayKeyInZone, parseLocalDateTime } from "@/modules/scheduling/time";
+import { dayKeyInZone, parseLocalDateTime } from "@/lib/time";
 import { isCalendarDate } from "@/lib/calendar-date";
 import { attendanceColumn } from "./attendance";
 import { isAttendanceColumn, leadKindFor } from "./migration-map";

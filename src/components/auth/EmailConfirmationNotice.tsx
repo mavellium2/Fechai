@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { resendVerificationEmail, type ResendState } from "./email-confirmation-actions";
+import { resendVerificationEmail, type ResendState } from "@/app/(dashboard)/integracoes/email-confirmation-actions";
 
 /** Aviso nas telas de conexão enquanto o e-mail não foi confirmado. */
 export function EmailConfirmationNotice({ email }: { email: string }) {

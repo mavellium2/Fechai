@@ -6,7 +6,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireCrmAccess, requireCrmSession } from "@/modules/crm/access";
 import { loadBusinessCalendar, readHandoffSla } from "@/modules/crm/handoff-sla";
-import { AUTO_RETURN_SUGGESTED_HOURS, parseAutoReturn } from "@/modules/crm/handoff-auto-return";
+import { AUTO_RETURN_SUGGESTED_HOURS, parseAutoReturn } from "@/modules/agent-engine/handoff-auto-return";
 import { prisma } from "@/lib/prisma";
 import { crmDurationLabel } from "@/modules/crm/sla";
 import { SlaForm } from "./SlaForm";

@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({ admin: vi.fn(), product: vi.fn(), tenant: vi.f
 vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).withPermissions({ requireSuperadmin: mocks.admin, requireTenant: mocks.tenant }));
 vi.mock("@/lib/require-product", () => ({ requireProductAccess: mocks.product }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: mocks.audit }));
-vi.mock("@/modules/whatsapp/history-recovery", () => ({ startHistoryRecovery: mocks.start, readHistoryRecovery: mocks.read, recoveryConnection: mocks.connection }));
+vi.mock("@/modules/inbound/history-recovery", () => ({ startHistoryRecovery: mocks.start, readHistoryRecovery: mocks.read, recoveryConnection: mocks.connection }));
 import { recoverWhatsappHistory } from "@/app/(dashboard)/integracoes/history-recovery-actions";
 import { GET } from "@/app/api/whatsapp/historico/route";
 beforeEach(() => {

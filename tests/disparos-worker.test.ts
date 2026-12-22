@@ -44,7 +44,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/modules/broadcasts/connection", () => ({
   getBroadcastConnection: mocks.connection,
 }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   getOrCreateConversation: mocks.conversation,
 }));
 import { prisma } from "@/lib/prisma";

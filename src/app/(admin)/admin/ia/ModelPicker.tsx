@@ -6,7 +6,7 @@ import type { AiModelInfo } from "@/modules/ai/catalog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { LoadingDots } from "@/components/ui/loading-dots";
-import { changeAiModel } from "../../actions";
+import { changeAiModel } from "@/app/(admin)/ai-actions";
 
 type Props = {
   models: (AiModelInfo & { keyConfigured: boolean })[];

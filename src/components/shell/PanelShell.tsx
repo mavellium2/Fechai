@@ -21,7 +21,6 @@ export function PanelShell({
   footerLabel,
   userLabel,
   userId,
-  userEmail,
   avatarUrl,
   userRole,
   signOutAction,
@@ -38,7 +37,6 @@ export function PanelShell({
   footerLabel: string;
   userLabel: string;
   userId: string;
-  userEmail?: string | null;
   /** Foto de quem está logado; sem ela o menu mostra iniciais. */
   avatarUrl?: string | null;
   userRole: string;
@@ -69,11 +67,10 @@ export function PanelShell({
     }
 
     posthog.identify(userId, {
-      ...(userEmail ? { email: userEmail } : {}),
       role: userRole,
     });
     identifiedUserId.current = userId;
-  }, [userEmail, userId, userRole]);
+  }, [userId, userRole]);
 
   function handleSignOut() {
     posthog.reset();

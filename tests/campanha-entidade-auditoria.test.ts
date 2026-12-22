@@ -11,7 +11,7 @@ vi.mock("@/modules/audit/log", () => ({ recordAudit: vi.fn(), recordChange: vi.f
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import { AUDIT_EVENTS, eventLabel, isRevertibleEvent, type AuditEventDef } from "@/modules/audit/events";
-import { isRevertibleTarget } from "@/modules/audit/revert";
+import { isRevertibleTarget } from "@/modules/admin/audit-revert";
 
 describe("trilha de auditoria das campanhas", () => {
   const EVENTS = AUDIT_EVENTS as Record<string, AuditEventDef>;

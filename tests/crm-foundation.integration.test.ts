@@ -30,7 +30,7 @@ describe.skipIf(!testUrl)("CRM no PostgreSQL", () => {
   let provisionDentalPipeline: typeof import("@/modules/crm/pipeline").provisionDentalPipeline;
   let setLeadStage: typeof import("@/modules/crm/lead-stage").setLeadStage;
   let setCrmEnabled: typeof import("@/modules/crm/activation").setCrmEnabled;
-  let getOrCreateConversation: typeof import("@/modules/agent-engine/conversation").getOrCreateConversation;
+  let getOrCreateConversation: typeof import("@/modules/crm/conversation").getOrCreateConversation;
   let getCrmOverview: typeof import("@/modules/crm/access").getCrmOverview;
   let editCrmStages: typeof import("@/modules/crm/stage-settings").editCrmStages;
   let moveLeadToStage: typeof import("@/modules/crm/automatic-stage").moveLeadToStage;
@@ -44,7 +44,7 @@ describe.skipIf(!testUrl)("CRM no PostgreSQL", () => {
   let updateCrmLossCatalog: typeof import("@/modules/crm/loss-reasons").updateCrmLossCatalog;
   let claimCrmConversation: typeof import("@/modules/crm/assignments").claimCrmConversation;
   let crmWhatsappReplyTarget: typeof import("@/modules/crm/whatsapp-reply").crmWhatsappReplyTarget;
-  let sendManualReply: typeof import("@/modules/agent-engine/conversation").sendManualReply;
+  let sendManualReply: typeof import("@/modules/crm/conversation").sendManualReply;
   let recordWhatsappInbound: typeof import("@/modules/whatsapp/inbound-proof").recordWhatsappInbound;
   let contactWhatsappInbound: typeof import("@/modules/whatsapp/inbound-proof").contactWhatsappInbound;
 
@@ -79,7 +79,7 @@ describe.skipIf(!testUrl)("CRM no PostgreSQL", () => {
     ({ provisionDentalPipeline } = await import("@/modules/crm/pipeline"));
     ({ setLeadStage } = await import("@/modules/crm/lead-stage"));
     ({ setCrmEnabled } = await import("@/modules/crm/activation"));
-    ({ getOrCreateConversation, sendManualReply } = await import("@/modules/agent-engine/conversation"));
+    ({ getOrCreateConversation, sendManualReply } = await import("@/modules/crm/conversation"));
     ({ getCrmOverview } = await import("@/modules/crm/access"));
     ({ editCrmStages } = await import("@/modules/crm/stage-settings"));
     ({ moveLeadToStage } = await import("@/modules/crm/automatic-stage"));

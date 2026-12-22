@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   campaignLead: { findMany: vi.fn() },
-  campaignOverride: { findMany: vi.fn() },
   $transaction: vi.fn(),
   tenantAction: { findFirst: vi.fn(), findUnique: vi.fn() },
   appointment: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn() },
@@ -36,7 +35,7 @@ vi.mock("@/modules/scheduling/clinicorp-sync", () => ({
   syncAppointmentToClinicorp: (tenantId: string, _id: string, input: unknown) => mirrors.clinicorpPush(tenantId, input),
 }));
 
-import { findLeadCampaign, loadFollowUpOff, loadReminderOverrides } from "@/modules/campaigns/active";
+import { findLeadCampaign, loadFollowUpOff, loadCampaignReminderOverrides } from "@/modules/campaigns/active";
 import { campaignPromptPreview } from "@/modules/campaigns/prompt-preview";
 import { campaignRulesPrompt, parseCampaignRules } from "@/modules/campaigns/rules";
 import { CampaignRuleError, checkCampaignSlot } from "@/modules/campaigns/slots";
@@ -94,7 +93,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
   db.campaignLead.findMany.mockResolvedValue([link(SCREEN_RULES)]);
-  db.campaignOverride.findMany.mockResolvedValue([]);
   db.appointment.findFirst.mockResolvedValue(null);
   db.appointment.findMany.mockResolvedValue([]);
   db.appointment.count.mockResolvedValue(0);
@@ -124,7 +122,7 @@ describe("aceite 1 — regra de uma Campaign real, sem o código do cliente", ()
   });
 
   it("o worker de lembretes não envia: a campanha desliga e o follow-up fica suspenso", async () => {
-    const reminders = await loadReminderOverrides([TENANT], new Date());
+    const reminders = await loadCampaignReminderOverrides([TENANT], new Date());
     expect(remindersFor({ reminderOverride: null }, { reminderEnabled: true, reminders: [{ minutesBefore: 1440, template: "x" }] }, reminders.get(LEAD))).toEqual([]);
     expect((await loadFollowUpOff([TENANT], [LEAD], new Date())).has(LEAD)).toBe(true);
   });
@@ -136,7 +134,7 @@ describe("aceite 2 — passou de endsAt, as regras deixam de valer", () => {
     expect(await findLeadCampaign(TENANT, LEAD, new Date())).toBeNull();
     await expect(book("2026-11-22T12:00:00Z")).resolves.toBeTruthy();
     expect(mirrors.clinicorpPush).toHaveBeenCalledOnce();
-    expect((await loadReminderOverrides([TENANT], new Date())).has(LEAD)).toBe(false);
+    expect((await loadCampaignReminderOverrides([TENANT], new Date())).has(LEAD)).toBe(false);
     expect((await loadFollowUpOff([TENANT], [LEAD], new Date())).has(LEAD)).toBe(false);
   });
 
@@ -179,7 +177,7 @@ describe("aceite 4 — lead sem campanha ativa não muda", () => {
     await expect(book("2026-11-20T12:00:00Z")).resolves.toBeTruthy();
     expect(mirrors.clinicorpPush).toHaveBeenCalledOnce();
     const account = { reminderEnabled: true, reminders: [{ minutesBefore: 1440, template: "x" }] };
-    expect(remindersFor({ reminderOverride: null }, account, (await loadReminderOverrides([TENANT], new Date())).get(LEAD))).toEqual(account.reminders);
+    expect(remindersFor({ reminderOverride: null }, account, (await loadCampaignReminderOverrides([TENANT], new Date())).get(LEAD))).toEqual(account.reminders);
     expect((await loadFollowUpOff([TENANT], [LEAD], new Date())).size).toBe(0);
   });
 

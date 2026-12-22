@@ -4,7 +4,7 @@ import { displayName } from "@/lib/format";
 import { HISTORY_TOPICS, inTopic, type HistoryEntry, type HistoryTopic } from "@/modules/contacts/history";
 import { nameKey } from "@/modules/contacts/patients";
 import type { ContactProfile } from "@/modules/contacts/profile";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { CRM_TIME_ZONE } from "@/modules/crm/board-filters";
 import { cn } from "@/lib/utils";
 import { Entries } from "./Entries";

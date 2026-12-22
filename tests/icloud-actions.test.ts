@@ -29,10 +29,8 @@ vi.mock("@/modules/scheduling/icloud", () => ({
   testIcloudConnection: mocks.test,
 }));
 
-import {
-  connectIcloudAction, disconnectIcloudAction, saveIcloudSettingsAction, setCalendarFeatureAction, setIcloudToggle,
-  testIcloudConnectionAction,
-} from "@/app/(dashboard)/integracoes/actions";
+import { connectIcloudAction, disconnectIcloudAction, saveIcloudSettingsAction, setIcloudToggle, testIcloudConnectionAction } from "@/app/(dashboard)/integracoes/icloud-actions";
+import { setCalendarFeatureAction } from "@/app/(dashboard)/integracoes/calendar-actions";
 
 function form(values: Record<string, string | string[]>) {
   const data = new FormData();

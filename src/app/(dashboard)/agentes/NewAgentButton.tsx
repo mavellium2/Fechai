@@ -9,7 +9,7 @@ import { UnsavedForm, useUnsavedNavigation } from "@/components/ui/unsaved-chang
 import { Field, fieldProps } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormFeedback } from "@/components/ui/alert";
-import type { AgentUsage } from "@/modules/agent-engine/agents";
+import type { AgentUsage } from "@/modules/agents/manage";
 import { createAgentAction } from "./actions";
 
 /**

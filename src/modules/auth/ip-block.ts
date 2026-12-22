@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Bloqueio de IP **decidido pelo admin**.
@@ -63,8 +64,8 @@ export async function isIpBlocked(ip: string): Promise<ActiveBlock | null> {
       blockedByEmail: block.blockedByEmail,
       expiresAt: block.expiresAt,
     };
-  } catch (error) {
-    console.error("[ip-block] não foi possível checar o bloqueio — seguindo sem ele:", error);
+  } catch {
+    logProtectedFailure("[ip-block] não foi possível checar o bloqueio");
     return null;
   }
 }
@@ -198,8 +199,8 @@ export async function activeBlocksAmong(ips: string[]): Promise<Set<string>> {
       select: { ip: true },
     });
     return new Set(rows.map((r) => r.ip));
-  } catch (error) {
-    console.error("[ip-block] não foi possível marcar os IPs bloqueados:", error);
+  } catch {
+    logProtectedFailure("[ip-block] não foi possível marcar os IPs bloqueados");
     return new Set();
   }
 }

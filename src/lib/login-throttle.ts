@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { redis } from "@/lib/redis";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Freio de força bruta do login.
@@ -83,8 +84,8 @@ function penaltyFor(failures: number): number {
 async function tolerate<T>(operation: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await operation();
-  } catch (error) {
-    console.error("[login-throttle] Redis indisponível — seguindo sem o freio:", error);
+  } catch {
+    logProtectedFailure("[login-throttle] Redis indisponível");
     return fallback;
   }
 }

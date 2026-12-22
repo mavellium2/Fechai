@@ -1,4 +1,5 @@
 import { prisma } from "../../src/lib/prisma";
+import { logProtectedFailure } from "../../src/lib/protected-log";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
 import { parseFollowUpConfig, type FollowUpConfig } from "../../src/modules/follow-up/config";
 import { parseSurveySettings, type SurveySettings } from "../../src/modules/satisfaction/settings";
@@ -213,8 +214,8 @@ async function scanTenant(tenantId: string, settings: SurveySettings, now: Date)
         if (sent.status === "sent" || sent.status === "unknown") result.sent++;
         else if (sent.status === "waiting") result.waiting++;
       }
-    } catch (err) {
-      console.error("[satisfaction] conversa não processada", c.id, err);
+    } catch {
+      logProtectedFailure("[satisfaction] conversa não processada");
     }
   }
   return result;
@@ -234,14 +235,14 @@ export async function scanSatisfactionSurveys(now: Date = new Date()) {
       totals.sent += r.sent;
       totals.expired += r.expired;
       totals.waiting += r.waiting;
-    } catch (err) {
-      console.error("[satisfaction] conta não processada", row.tenantId, err);
+    } catch {
+      logProtectedFailure("[satisfaction] conta não processada");
     }
   }
   // A classificação não depende de a pesquisa estar ligada: comentário que já
   // chegou continua valendo se a clínica desligou depois.
-  totals.classified = await classifyPendingSurveys().catch((err) => {
-    console.error("[satisfaction] classificação falhou", err);
+  totals.classified = await classifyPendingSurveys().catch(() => {
+    logProtectedFailure("[satisfaction] classificação falhou");
     return 0;
   });
   return { ...totals, closed, cooldownDays: SURVEY_COOLDOWN_DAYS };

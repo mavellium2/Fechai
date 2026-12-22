@@ -7,7 +7,7 @@ import { dateLabel } from "@/lib/format";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { metaWebhookUrl, readMetaWebhookSecrets } from "@/modules/whatsapp/meta-config";
 import { embeddedSignupPublicConfig } from "@/modules/whatsapp/embedded-signup-config";
-import { readHistoryRecovery } from "@/modules/whatsapp/history-recovery";
+import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
 import { listUnits } from "@/modules/units/units";
 import { buildWhatsappSummary } from "@/modules/integrations/whatsapp-summary";
 import { Alert } from "@/components/ui/alert";

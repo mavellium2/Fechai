@@ -1,3 +1,5 @@
+import { logProtectedFailure } from "@/lib/protected-log";
+
 /**
  * Cloudflare Turnstile: barra robôs no cadastro. Sem o par de chaves no
  * ambiente fica desligado, como o login com Google.
@@ -24,8 +26,8 @@ export async function passesTurnstile(token: string | undefined, ip: string): Pr
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return ((await response.json()) as { success?: boolean }).success === true;
-  } catch (error) {
-    console.error("[turnstile] verificação indisponível, seguindo sem ela:", error);
+  } catch {
+    logProtectedFailure("[turnstile] verificação indisponível, seguindo sem ela");
     return true;
   }
 }

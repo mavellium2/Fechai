@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteFromBunny, uploadToBunny } from "@/lib/bunny";
+import { deleteFromBunny, purgeBunnyUrl, uploadToBunny } from "@/lib/bunny";
 
 const fetchMock = vi.fn();
 
@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.stubEnv("BUNNY_PULL_ZONE", "cdn.exemplo.test");
   vi.stubEnv("BUNNY_API_KEY", "");
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("caminhos na CDN", () => {
   it("mantém o caminho comum como está", async () => {
@@ -31,5 +31,20 @@ describe("caminhos na CDN", () => {
     expect(fetchMock.mock.calls[0]![0]).toBe("https://storage.exemplo.test/zona/a/t1%3Fx%3D1%23y/b");
     await deleteFromBunny("docs/nome%20antigo.pdf");
     expect(fetchMock.mock.calls[1]![0]).toBe("https://storage.exemplo.test/zona/docs/nome%20antigo.pdf");
+  });
+
+  it("registra a falha de mídia sem caminho, URL ou conteúdo do provedor", async () => {
+    vi.stubEnv("BUNNY_API_KEY", "purga-em-teste");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const path = "voz/Paciente-Ficticio/5511999991234";
+    fetchMock.mockRejectedValueOnce(new Error(path))
+      .mockResolvedValueOnce(new Response("texto sintético do paciente", { status: 503 }));
+
+    await deleteFromBunny(path);
+    await purgeBunnyUrl("https://cdn.exemplo.test/" + path);
+    expect(log.mock.calls).toEqual([
+      ["[bunny] falha ao remover arquivo"],
+      ["[bunny] falha ao purgar cache", { httpStatus: 503 }],
+    ]);
   });
 });

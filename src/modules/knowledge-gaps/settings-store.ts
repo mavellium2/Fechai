@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { normalizeGroupId } from "@/modules/agent-engine/handoff-config";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { normalizeGroupId } from "@/modules/crm/handoff-config";
+import { TIMEZONES } from "@/lib/time";
 import { parseGapSettings, type GapResponders, type GapSettings } from "./settings";
 
 const flag = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());

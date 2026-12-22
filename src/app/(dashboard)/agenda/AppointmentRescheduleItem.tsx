@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { phoneLabel } from "@/lib/format";
 import type { listMonthAppointmentReschedules } from "@/modules/scheduling/repository";
-import { dayKeyInZone, formatInZone, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, formatInZone, timeInZone } from "@/lib/time";
 
 type History = Awaited<ReturnType<typeof listMonthAppointmentReschedules>>[number];
 

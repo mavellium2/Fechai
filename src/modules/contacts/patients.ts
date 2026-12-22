@@ -3,7 +3,7 @@
  * cadastro (`Patient`) com quem só aparece pelo nome nas consultas. Puro.
  */
 import { attendanceOf, situationOf } from "@/modules/scheduling/dimensions";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import type { ClinicorpEntry, ContactAppointment } from "./history";
 import { nameKey, pendingQuotes } from "./value";
 

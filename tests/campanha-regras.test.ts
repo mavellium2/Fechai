@@ -15,7 +15,6 @@ import { recessPolicy } from "@/modules/agent-engine/recesses";
 
 const db = vi.hoisted(() => ({
   campaignLead: { findMany: vi.fn(), updateMany: vi.fn() },
-  campaignOverride: { findMany: vi.fn() },
   $transaction: vi.fn(),
   appointmentReschedule: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn() },
   tenantAction: { findFirst: vi.fn(), findUnique: vi.fn() },
@@ -52,8 +51,8 @@ vi.mock("@/modules/scheduling/clinicorp", () => ({
 vi.mock("@/modules/scheduling/clinicorp-sync", () => ({
   syncAppointmentToClinicorp: (tenantId: string, _id: string, input: unknown) => mirrors.clinicorpPush(tenantId, input),
 }));
-vi.mock("@/modules/agent-engine/handoff", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/agent-engine/handoff")>()),
+vi.mock("@/modules/crm/handoff", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/crm/handoff")>()),
   notifyHandoffGroup: vi.fn(),
 }));
 
@@ -113,7 +112,6 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
   db.tenantAction.findFirst.mockResolvedValue({ config: cfg });
   db.campaignLead.findMany.mockResolvedValue([campaignLink(SORRISO)]);
-  db.campaignOverride.findMany.mockResolvedValue([]);
   db.campaignLead.updateMany.mockResolvedValue({ count: 1 });
   db.appointment.findFirst.mockResolvedValue(null);
   db.appointment.findMany.mockResolvedValue([]);
@@ -243,6 +241,24 @@ describe("agenda do lead da campanha — a trava do backend", () => {
     const reply = await schedule("2026-11-18", "09:00");
     expect(reply).toContain("Agendado para");
     expect(db.appointment.create).toHaveBeenCalledOnce();
+  });
+
+  it("a equipe marcando à mão não passa pela regra da campanha", async () => {
+    const { createAppointment } = await import("@/modules/scheduling/repository");
+    const input = {
+      tenantId: ctx.tenantId, leadId: ctx.leadId, title: "Paciente",
+      startsAt: new Date("2026-11-20T12:00:00Z"), durationMinutes: 30, timezone: "America/Sao_Paulo",
+    };
+    await expect(createAppointment({ ...input, source: "agent" })).rejects.toThrow(/Fora das datas/);
+    expect(db.appointment.create).not.toHaveBeenCalled();
+    await createAppointment({ ...input, source: "manual" });
+    expect(db.appointment.create).toHaveBeenCalledOnce();
+  });
+
+  it("sem conseguir ler a campanha, nada é agendado", async () => {
+    db.campaignLead.findMany.mockRejectedValue(new Error("banco fora"));
+    expect(await schedule("2026-11-18", "09:00")).toMatch(/^Falha ao executar/);
+    expect(db.appointment.create).not.toHaveBeenCalled();
   });
 
   it("vaga de evento: várias pessoas no mesmo horário até lotar, sem olhar conflito de agenda", async () => {

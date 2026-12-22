@@ -8,7 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
-import { loadClinicorpReminderProfessionalsAction, loadClinicorpReminderTypesAction } from "./actions";
+import { loadClinicorpReminderProfessionalsAction, loadClinicorpReminderTypesAction } from "./schedule-actions";
 import { MetaReminderTemplatePicker } from "./MetaReminderTemplatePicker";
 
 const DEFAULT_RULE: ClinicorpReminderRule = {

@@ -32,7 +32,6 @@ vi.mock("@/lib/require-product", () => ({
   requireProductAccess: vi.fn(async () => ({ session: session(), roles: { usesProduct: true, isAffiliate: false } })),
 }));
 vi.mock("@/auth", () => ({ auth: vi.fn(async () => session()) }));
-vi.mock("@/lib/impersonation", () => ({ getImpersonation: vi.fn(async () => null), setImpersonation: vi.fn(), clearImpersonation: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers()),
@@ -203,7 +202,8 @@ describe.skipIf(!testUrl)("isolamento entre contas no PostgreSQL (SEG-02)", () =
   it("Disparos: a conta A não lê, pausa nem cancela o disparo da B", async () => {
     const before = await snapshotB();
     const disparos = await import("@/app/(dashboard)/disparos/actions");
-    await refused(() => disparos.getBroadcastCampaign(B.campaignId));
+    const detalhes = await import("@/app/(dashboard)/disparos/detail-actions");
+    await refused(() => detalhes.getBroadcastCampaign(B.campaignId));
     await refused(() => disparos.cancelBroadcast(B.campaignId));
     await refused(() => disparos.pauseBroadcast(B.campaignId));
     await refused(() => disparos.discardBroadcastDraft(B.campaignId));

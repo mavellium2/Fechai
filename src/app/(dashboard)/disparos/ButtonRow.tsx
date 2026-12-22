@@ -1,5 +1,5 @@
 import { ExternalLink, Reply } from "lucide-react";
-import type { TemplateButton } from "@/modules/broadcasts/template-buttons";
+import type { TemplateButton } from "@/modules/whatsapp/template-buttons";
 
 /**
  * Botões do modelo como o WhatsApp mostra: faixas abaixo do balão, com o ícone

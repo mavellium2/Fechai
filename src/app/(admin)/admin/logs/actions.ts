@@ -1,6 +1,7 @@
 "use server";
 
 import { requireSuperadmin } from "@/lib/session";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { ipActivity } from "@/modules/auth/ip-block";
 
 /**
@@ -35,8 +36,8 @@ export async function ipSummaryFor(ip: string): Promise<IpSummaryResult> {
         days: activity.days,
       },
     };
-  } catch (error) {
-    console.error("[admin] falha ao resumir o IP", ip, error);
+  } catch {
+    logProtectedFailure("[admin] falha ao resumir o IP");
     return { ok: false, error: "Não foi possível carregar o histórico deste IP." };
   }
 }

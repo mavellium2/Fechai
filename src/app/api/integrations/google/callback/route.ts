@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/session";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { connectGoogleCalendar } from "@/modules/scheduling/google";
 
 /** Volta do Google e sempre termina em /agenda, com o resultado na URL. */
@@ -24,8 +25,8 @@ export async function GET(req: Request) {
   try {
     await connectGoogleCalendar(tenantId, code);
     return backToAgenda("conectado");
-  } catch (err) {
-    console.error("[google-calendar] callback falhou", err);
+  } catch {
+    logProtectedFailure("[google-calendar] callback falhou");
     return backToAgenda("erro");
   }
 }

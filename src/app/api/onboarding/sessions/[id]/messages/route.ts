@@ -1,3 +1,4 @@
+import { logProtectedFailure } from "@/lib/protected-log";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { PermissionDeniedError, requirePermission } from "@/lib/session";
@@ -48,8 +49,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       };
       try {
         await runOnboardingTurn({ tenantId, sessionId: session.id, text: parsed.data.text }, emit);
-      } catch (error) {
-        console.error("[onboarding] erro no turno:", error);
+      } catch {
+        logProtectedFailure("[onboarding] erro no turno");
         emit({ type: "error", message: AI_DOWN });
       } finally {
         await redis.del(lock).catch(() => {});

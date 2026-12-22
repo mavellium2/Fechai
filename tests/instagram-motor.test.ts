@@ -24,11 +24,11 @@ vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/crypto", () => ({ decryptSecret: (v: string) => (v === "bad" ? null : `dec:${v}`) }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit }));
 vi.mock("@/modules/instagram/graph", () => ({ sendInstagramText: m.sendInstagramText, getUserProfile: m.getUserProfile }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   getOrCreateConversation: m.getOrCreateConversation, appendMessage: m.appendMessage,
 }));
 vi.mock("@/modules/agent-engine/orchestrator", () => ({ runAgentTurn: m.runAgentTurn, resolveAgent: m.resolveAgent }));
-vi.mock("@/modules/agent-engine/handoff-notice", () => ({
+vi.mock("@/modules/crm/handoff-notice", () => ({
   closeHandoffNoticesTimed: vi.fn(async () => ({ closed: 0, since: null })), markHandoffFirstReply: vi.fn(async () => {}),
 }));
 vi.mock("@/modules/crm/automatic-stage", () => ({ moveLeadToStage: vi.fn(async () => {}) }));

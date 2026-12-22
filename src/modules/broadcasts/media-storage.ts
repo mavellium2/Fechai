@@ -9,7 +9,7 @@ import {
   type CampaignMedia,
   type MediaFormat,
   type UploadedMedia,
-} from "./media";
+} from "@/modules/whatsapp/template-media";
 import { isBroadcastSimulation } from "./simulation";
 
 /**

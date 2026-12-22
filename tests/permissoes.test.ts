@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => vi.fn());
 vi.mock("@/auth", () => ({ auth }));
-vi.mock("@/lib/impersonation", () => ({ getImpersonation: vi.fn(async () => null) }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(() => { throw new Error("NEXT_REDIRECT"); }),
   notFound: vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }),
@@ -41,6 +40,7 @@ const MATRIZ: [Permission, boolean, boolean, boolean, boolean][] = [
   ["pacientes:lgpd", sim, sim, nao, nao],
   ["usuarios:gerenciar", sim, sim, nao, nao],
   ["auditoria:ver", sim, sim, nao, nao],
+  ["seguranca:propria", sim, sim, sim, sim],
   ["conta:gerenciar", sim, nao, nao, nao],
 ];
 

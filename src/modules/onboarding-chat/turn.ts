@@ -2,6 +2,7 @@
  * Um turno da conversa de onboarding: grava o que o cliente disse, chama a IA,
  * executa as funções validadas e emite a ficha a cada campo gravado.
  */
+import { logProtectedFailure } from "@/lib/protected-log";
 import { prisma } from "@/lib/prisma";
 import type { LlmMessage } from "@/modules/ai";
 import { planOf } from "@/modules/billing/plans";
@@ -180,8 +181,8 @@ export async function runOnboardingTurn(
         break;
       }
     }
-  } catch (error) {
-    console.error("[onboarding] turno falhou:", error);
+  } catch {
+    logProtectedFailure("[onboarding] turno falhou");
     // O que já foi gravado fica: a tela recebeu a ficha atualizada.
     return emit({ type: "error", message: AI_DOWN });
   } finally {

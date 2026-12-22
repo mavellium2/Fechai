@@ -1,3 +1,4 @@
+import { logProtectedFailure } from "@/lib/protected-log";
 import { knowledgeSendFailedMessage } from "./file-messages";
 
 /** Cada request continua com um arquivo: vários arquivos de 50MB não viram um body enorme. */
@@ -24,8 +25,8 @@ export async function uploadKnowledgeItems(items: KnowledgeUploadItem[], send: (
   const results: (UploadResult & { id: string })[] = [];
   for (const [index, item] of items.entries()) {
     try { results.push({ ...await send(item, index, items.length), id: item.id }); }
-    catch (err) {
-      console.error("[knowledge-base] envio sem resposta", err);
+    catch {
+      logProtectedFailure("[knowledge-base] envio sem resposta");
       results.push({ id: item.id, ok: false, error: knowledgeSendFailedMessage(item.title) });
     }
   }

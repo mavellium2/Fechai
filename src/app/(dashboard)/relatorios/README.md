@@ -719,7 +719,7 @@ trabalho da recepção assumido pelo agente. Regras que não se quebram:
 - **Financeiro**: retorno financeiro **estimado** do investimento no projeto — KPIs (Retorno, Investido, ROI, Ponto de equilíbrio), gráfico de retorno acumulado × investido, retorno por agente, retorno mês a mês e custo por lead fechado. O valor por lead é definido manualmente pelo dono da conta; sem ele, os gráficos que dependem desse valor mostram um estado vazio com a chamada para definir, nunca uma série de zeros. No fim da visão fica **"O que o agente filtrou"** (triagem): contatos que o agente encerrou por não serem clientes em potencial, e o tempo/dinheiro que isso poupou.
 - **ROI mensal** (`mensal`): competência mensal fechada pela Mavellium, com receita somente de avaliações realizadas de contatos que chegaram fora do horário humano, economia estimada, premissas por procedimento e PDF com resumo executivo (página 1) e análise detalhada. Contrato em `docs/resultados/relatorio-mensal/P-79-relatorio-mensal-roi.md`.
 
-Tudo começa na `page.tsx`, que resolve a janela (`?periodo=`/`?de=&ate=`), computa os dados no servidor e entrega a props serializáveis aos componentes client.
+Tudo começa na `page.tsx`, que confere o acesso e resolve a janela (`?periodo=`/`?de=&ate=`). `report-data.ts` lê os dados só da visão aberta e `ReportBody.tsx` entrega a props serializáveis aos componentes client.
 
 ## Auditoria operacional × mensal (01/10/2026)
 
@@ -790,7 +790,7 @@ recontados localmente.
 3. **Dinheiro é sempre em centavos** (`Int`): `valueCents`, `priceCents`. Exibir com `formatBRL()` de `src/lib/format.ts`.
 4. **A visão Financeira é estimativa**: valor por lead é subjetivo e o investido presume o **plano atual** por todo o período. A UI usa as palavras "estimado"/"aproximado" — nunca prometer exatidão.
 5. **Cor nunca é o único indicador** (design-ui skill §4): selo de ROI carrega texto (`ROI +128%`), não só verde/vermelho; o meter de resolução autônoma sempre mostra o `%` em texto.
-6. **Todo bucketing usa o fuso do painel** (`America/Sao_Paulo`, constante `PANEL_TIME_ZONE` em `service.ts`). Nunca `new Date(y, m, d)`/`getFullYear()`/`Intl.DateTimeFormat` sem `timeZone` — isso é hora do SERVIDOR, que em produção é UTC. Use `partsInZone`/`zonedTimeToUtc` de `src/modules/scheduling/time.ts`.
+6. **Todo bucketing usa o fuso do painel** (`America/Sao_Paulo`, constante `PANEL_TIME_ZONE` em `service.ts`). Nunca `new Date(y, m, d)`/`getFullYear()`/`Intl.DateTimeFormat` sem `timeZone` — isso é hora do SERVIDOR, que em produção é UTC. Use `partsInZone`/`zonedTimeToUtc` de `src/lib/time.ts`.
 7. **Número que vira dinheiro precisa de régua declarada pelo cliente.** Valor por lead (`TenantLeadValue`) e custo do atendimento (`TenantAttendanceCost`) são definidos pelo dono da conta. Sem a régua, a métrica derivada é `null` e a UI mostra o convite para definir — **nunca** uma média do sistema apresentada como fato. O cliente confere esse número contra a própria folha de pagamento.
 8. **Paleta categórica só de `src/components/charts/palette.ts`** (`chartColor(index)`, variáveis CSS `--chart-1..5`). Nunca um hex novo solto num gráfico — a ordem atual foi validada com o script do skill dataviz; um hex fora dela pode reprovar CVD sem ninguém notar.
 
@@ -801,7 +801,7 @@ recontados localmente.
 | Arquivo | Papel |
 | --- | --- |
 | `src/modules/reports/service.ts` | `resolveRange`, `computePeriodReport`, `computeFinancialSummary` + todos os tipos (`PeriodKey`, `ReportRange`, `FlowPoint`, `ResultPoint`, `AiHumanPoint`, `FunnelStep`, `HeatmapCell`, `ResponseTimeBucket`, `AttendanceOutcomePoint`, `PeriodReport`, `CumulativeReturnPoint`, `AgentReturnPoint`, `MonthlyReturnPoint`, `FinancialSummary`). |
-| `src/modules/scheduling/time.ts` | `partsInZone`, `zonedTimeToUtc` — base de todo o bucketing com fuso correto (ver regra 6). |
+| `src/lib/time.ts` | `partsInZone`, `zonedTimeToUtc` — base de todo o bucketing com fuso correto (ver regra 6). |
 | `src/modules/billing/plans.ts` | `PLANS` e `planOf(planKey)` — fonte do "investido" (preço do plano). |
 | `src/lib/format.ts` | `formatBRL(cents)` (e `dateLabel`, `relativeTime`, etc.). |
 | `prisma/schema.prisma` | Modelos `TenantLeadValue` (valor por lead) e `TenantAttendanceCost` (custo do atendimento manual), ambos com vigência. `Lead.disqualifiedAt`/`disqualifiedReason` (carimbo da triagem). `TenantPrice` (valor combinado com data) e `Tenant.priceCentsOverride` (negociado antigo). |
@@ -813,6 +813,9 @@ recontados localmente.
 | Arquivo | Papel |
 | --- | --- |
 | `page.tsx` | Server Component: lê `?periodo/de/ate/visao/mes`, resolve janela e publicações, computa sob demanda e renderiza Operacional, Financeiro, ROI mensal ou afiliados conforme papel/visão. |
+| `report-params.ts` | Funções puras: período, visão permitida (`resolveView`), endereços (`reportLinks`) e descrição do topo. Testes em `tests/relatorios-visao.test.ts`. |
+| `report-data.ts` | Leitura dos dados da visão aberta. A permissão é conferida antes, na `page.tsx`. |
+| `ReportToolbar.tsx` · `ReportBody.tsx` · `OperationalView.tsx` | Seletores e exportação · conteúdo da visão aberta · indicadores e gráficos operacionais. |
 | `MonthlyEvidence.tsx` / `EvidenceDialog.tsx` | Selo de qualidade (`QualityBadge`) e "Ver registros"/"Ver cálculo" de cada indicador do ROI mensal: tabelas montadas no servidor a partir de `report.evidence`, abertas num `Modal` (`size="full"`) que só monta o conteúdo aberto. |
 | `MonthlyView.tsx` | Resumo executivo (`MonthlyRoiSummary`: 4 números, resumo do período, próximas ações) e "Análise detalhada", bloco "Tempo que o Fechai devolveu" (`TimeReturnedCard`), comparação, premissas, fontes e link para exportação do snapshot em PDF. |
 | `OperationalSummary.tsx` | Indicadores e variações do Operacional. A taxa de resposta compara os percentuais exibidos em pontos percentuais. As mensagens recebidas e enviadas aparecem junto ao gráfico de fluxo. |
@@ -920,7 +923,7 @@ recontados localmente.
 1. Tipo + série nova em `computePeriodReport` (`service.ts`) — reuse o padrão de buscar timestamps com `select` estreito e bucketar em memória (não há `_lib`/SQL cru nesta seção).
 2. Declare a variante em `ChartData` e sua descrição em `DESCRIPTIONS`. Em `chartContent`, monte o gráfico, a tabela e as fontes a partir da mesma série.
 3. (Opcional) seção nova no CSV em `export/route.ts`.
-4. Posicionar o `ChartPanel` na `page.tsx`.
+4. Posicionar o `ChartPanel` em `OperationalView.tsx`.
 5. Se o gráfico usa cor categórica (mais de 2 séries por identidade, não por polaridade), usar `chartColor(index)` de `palette.ts` — nunca um hex novo (regra 8).
 
 ### Nova métrica Financeira
@@ -930,7 +933,7 @@ recontados localmente.
 
 ### Toggle de visão
 
-O toggle é `FilterTabs` (links, querystring) — preserva `periodo/de/ate` e seta `visao`. Qualquer novo valor de `visao` precisa entrar em `VIEWS` no `page.tsx`.
+O toggle é `FilterTabs` (links, querystring) — preserva `periodo/de/ate` e seta `visao`. Qualquer novo valor de `visao` precisa entrar em `VIEWS` no `report-params.ts`.
 
 ## Próximos passos sugeridos (não feitos)
 

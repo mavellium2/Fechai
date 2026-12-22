@@ -8,7 +8,7 @@ import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 import { dateLabel } from "@/lib/format";
-import { deleteAgentVoice, saveAgentVoice } from "./actions";
+import { deleteAgentVoice, saveAgentVoice } from "./voice-actions";
 import { CatalogVoicePicker } from "./CatalogVoicePicker";
 import { useUnsavedChanges, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
 

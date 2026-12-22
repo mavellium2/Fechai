@@ -1,4 +1,4 @@
-import { renderBroadcast } from "@/modules/broadcasts/template";
+import { renderBroadcast } from "@/modules/whatsapp/template";
 import { z } from "zod";
 import { isCalendarDate } from "@/modules/scheduling/config";
 import { sanitizeUnresolvedPlaceholders } from "./reply-sanitizer";

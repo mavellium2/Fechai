@@ -6,7 +6,7 @@ import { Alert, FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
 import { UnsavedForm, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
-import type { AgentUsage } from "@/modules/agent-engine/agents";
+import type { AgentUsage } from "@/modules/agents/manage";
 import { importAgentAction } from "./actions";
 import { useActionToast } from "@/components/ui/toast";
 

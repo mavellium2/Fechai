@@ -1,6 +1,6 @@
 /**
  * Mede a duração dos áudios recebidos antes de `Message.audioSeconds` existir,
- * lendo o arquivo que já está na CDN (`audioUrl`, guardado desde 23/09/2026).
+ * lendo o arquivo pela origem da Bunny com as credenciais do servidor.
  * Sem arquivo não há o que medir: o relatório mostra esses áudios como "sem
  * duração medida", nunca como zero.
  *
@@ -22,6 +22,7 @@
 import "dotenv/config";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { audioDurationSeconds } from "../src/modules/voice/received-audio";
+import { readVoiceMessage } from "../src/modules/voice/storage";
 
 const BATCH = 50;
 const PARALLEL = 5;
@@ -36,11 +37,19 @@ function databaseUrl(): string | undefined {
 
 const prisma = new PrismaClient({ datasourceUrl: databaseUrl() });
 
-async function measure(url: string): Promise<number | null | "falha"> {
+type AudioRow = { id: string; audioUrl: string; tenantId: string; conversationId: string };
+
+async function measure(row: AudioRow): Promise<number | null | "falha"> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-    if (!res.ok) return "falha";
-    return audioDurationSeconds(Buffer.from(await res.arrayBuffer()));
+    const result = await readVoiceMessage({
+      reference: row.audioUrl, tenantId: row.tenantId, conversationId: row.conversationId,
+      range: null, signal: AbortSignal.timeout(15_000),
+    });
+    if (result?.upstream.status !== 200) {
+      await result?.upstream.body?.cancel();
+      return "falha";
+    }
+    return audioDurationSeconds(Buffer.from(await result.upstream.arrayBuffer()));
   } catch {
     return "falha";
   }
@@ -67,8 +76,8 @@ async function main() {
   let measured = 0, unreadable = 0, failed = 0, seconds = 0;
   for (;;) {
     // `id > cursor`, não OFFSET: com --apply as linhas medidas saem do filtro.
-    const rows: { id: string; audioUrl: string }[] = await prisma.$queryRaw`
-      SELECT m."id", m."audioUrl" FROM "Message" m
+    const rows: AudioRow[] = await prisma.$queryRaw`
+      SELECT m."id", m."audioUrl", m."conversationId", c."tenantId" FROM "Message" m
       JOIN "Conversation" c ON c."id" = m."conversationId"
       WHERE m."role" = 'user' AND m."audioUrl" IS NOT NULL AND c."isTest" = false
         ${column ? Prisma.sql`AND m."audioSeconds" IS NULL` : Prisma.empty}
@@ -78,7 +87,7 @@ async function main() {
     cursor = rows.at(-1)!.id;
     for (let i = 0; i < rows.length; i += PARALLEL) {
       await Promise.all(rows.slice(i, i + PARALLEL).map(async (row) => {
-        const duration = await measure(row.audioUrl);
+        const duration = await measure(row);
         if (duration === "falha") { failed++; return; }
         if (duration === null) { unreadable++; return; }
         measured++;
@@ -92,7 +101,7 @@ async function main() {
 
   console.log(`Medidos: ${measured} (${Math.round(seconds / 60)} min de áudio)`);
   console.log(`Formato que não sabemos ler (ficam sem duração): ${unreadable}`);
-  console.log(`Falha ao baixar da CDN (rode de novo depois): ${failed}`);
+  console.log(`Falha ao ler o áudio na origem (rode de novo depois): ${failed}`);
   console.log(apply ? "Durações gravadas." : "Prévia apenas. Use --apply para gravar.");
 }
 

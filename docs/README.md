@@ -36,15 +36,17 @@ A documentação acompanha as funcionalidades do painel. Abra o `_index.md` da �
 ## Plataforma
 
 - [Autenticação e sessão](plataforma/autenticacao/_index.md)
+- [Privacidade, inventário de dados e incidentes](plataforma/privacidade/_index.md)
 - [Cadastro e onboarding](plataforma/contas/_index.md)
 - [Planos e cobrança](plataforma/cobranca/_index.md)
 - [Interface, tema e notificações](plataforma/interface/_index.md)
 - [Ambiente local, laboratório, deploy e backup](plataforma/ambientes/_index.md)
 - [Site público e SEO](plataforma/site-publico/_index.md)
+- [Padrões de código e manutenção](plataforma/padroes-de-codigo/_index.md)
 
 ## Referências do projeto
 
-- [Arquitetura](../ARCHITECTURE.md) e [convenções de código](../CONVENTIONS.md)
+- [Arquitetura](ARCHITECTURE.md) e [convenções de código](../CONVENTIONS.md)
 - [Histórico de entregas](projeto/CHANGELOG.md)
 - [Decisões técnicas](decisions/), [planos de trabalho](plans/) e [relatos de incidentes](incidentes/)
 

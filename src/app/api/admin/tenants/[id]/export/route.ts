@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prepareTenantExport } from "@/modules/admin/tenant-export";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { recordAudit } from "@/modules/audit/log";
 
 export const runtime = "nodejs";
@@ -9,6 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const session = await auth();
   if (!session?.user) return Response.json({ error: "Entre na conta para continuar." }, { status: 401 });
   if (session.user.role !== "SUPERADMIN") return Response.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
+  if (session.user.totpVerified !== true) return Response.json({ error: "Confirme a verificação em duas etapas para continuar." }, { status: 403 });
 
   const { id } = await params;
   const result = await prepareTenantExport(id);
@@ -27,8 +29,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         const next = await iterator.next();
         if (next.done) controller.close();
         else controller.enqueue(encoder.encode(next.value));
-      } catch (error) {
-        console.error("[admin] exportação do tenant falhou", id, error);
+      } catch {
+        logProtectedFailure("[admin] exportação do tenant falhou");
         controller.error(new Error("Não foi possível concluir a exportação."));
       }
     },

@@ -7,7 +7,7 @@ import {
   verifyMetaWebhookSignature,
   WHATSAPP_PROVIDER_SELECT,
 } from "@/modules/whatsapp/meta-config";
-import { handleMetaWebhook } from "@/modules/whatsapp/meta-webhook-handler";
+import { handleMetaWebhook } from "@/modules/inbound/meta-webhook-handler";
 import {
   isRepeatedCoexistenceRemoval,
   markCoexistenceRemoved,

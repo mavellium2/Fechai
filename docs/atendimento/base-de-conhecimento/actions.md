@@ -1,6 +1,6 @@
 # Base de conhecimento — Server Actions
 
-As operações estão em `src/app/(dashboard)/agentes/actions.ts` e passam pela resolução do agente da sessão.
+As operações estão em `src/app/(dashboard)/agentes/knowledge-actions.ts` e passam pela resolução do agente da sessão.
 
 | Função | Retorno e efeito |
 |---|---|
@@ -11,4 +11,4 @@ As operações estão em `src/app/(dashboard)/agentes/actions.ts` e passam pela 
 
 `POST /api/sandbox` recebe o rascunho para teste em conversa isolada e devolve a inspeção quando solicitada. Aprovação de pergunta usa as [actions da fila](../perguntas-sem-resposta/actions.md).
 
-[Actions](../../../src/app/(dashboard)/agentes/actions.ts) · [Sandbox](../../../src/app/api/sandbox/route.ts)
+[Actions](../../../src/app/(dashboard)/agentes/knowledge-actions.ts) · [Sandbox](../../../src/app/api/sandbox/route.ts)

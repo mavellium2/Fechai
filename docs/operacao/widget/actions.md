@@ -8,4 +8,4 @@
 | `POST /api/widget/{tenantId}/message` | Valida requisição, conta e limites. Resolve conversa e executa `runAgentTurn`. |
 | `OPTIONS /api/widget/{tenantId}/message` | Responde ao preflight CORS dos sites que instalam o script. |
 
-[Ações de integrações](../../../src/app/(dashboard)/integracoes/actions.ts) · [Rota de mensagens](../../../src/app/api/widget/%5BtenantId%5D/message/route.ts)
+[Ações de integrações](../../../src/app/(dashboard)/integracoes/widget-actions.ts) · [Rota de mensagens](../../../src/app/api/widget/%5BtenantId%5D/message/route.ts)

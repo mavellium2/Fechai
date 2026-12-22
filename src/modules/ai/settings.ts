@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { AI_MODELS, DEFAULT_MODEL_ID, findModel, type AiModelInfo } from "./catalog";
 
 const SINGLETON_ID = "singleton";
@@ -18,9 +19,9 @@ export async function getActiveModelId(): Promise<string> {
     const row = await prisma.aiSetting.findUnique({ where: { id: SINGLETON_ID } });
     // Se o modelo salvo saiu do catálogo, ignora e usa o padrão.
     if (row && findModel(row.modelId)) modelId = row.modelId;
-  } catch (err) {
+  } catch {
     // Banco fora do ar não pode derrubar o agente — segue no padrão.
-    console.error("[ai/settings] falha ao ler modelo ativo, usando padrão", err);
+    logProtectedFailure("[ai/settings] falha ao ler modelo ativo, usando padrão");
   }
 
   cache = { modelId, expiresAt: Date.now() + CACHE_TTL_MS };

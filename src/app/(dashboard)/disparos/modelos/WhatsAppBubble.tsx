@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { CheckCheck, FileText, Film, ImageIcon } from "lucide-react";
-import { MEDIA_RULES, type MediaFormat } from "@/modules/broadcasts/media";
-import type { TemplateButton } from "@/modules/broadcasts/template-buttons";
+import { MEDIA_RULES, type MediaFormat } from "@/modules/whatsapp/template-media";
+import type { TemplateButton } from "@/modules/whatsapp/template-buttons";
 import { ButtonRow } from "../ButtonRow";
 import { cn } from "@/lib/utils";
 

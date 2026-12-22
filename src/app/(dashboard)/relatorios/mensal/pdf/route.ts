@@ -5,6 +5,7 @@ import { monthKey } from "@/modules/reports/monthly-config";
 import { loadApprovedReport } from "@/modules/reports/monthly";
 import { generateMonthlyPdf } from "@/modules/reports/monthly-pdf";
 import { monthlyPdfFilename, monthlyPrintRedirect, printMonthlyPdf } from "@/modules/reports/monthly-print";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export const runtime = "nodejs";
 export async function GET(request: Request) {
@@ -23,9 +24,9 @@ export async function GET(request: Request) {
     try {
       const pdf = await printMonthlyPdf(grant, new URL(request.url).origin);
       return new Response(Buffer.from(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${monthlyPdfFilename(report.tenantName, month, report.snapshotVersion, false)}"`, "Cache-Control": "private, no-store" } });
-    } catch (error) {
+    } catch {
       // Sem navegador no servidor, a pessoa ainda salva o PDF pela própria página.
-      console.error("[monthly] impressão do PDF falhou", error);
+      logProtectedFailure("[monthly] impressão do PDF falhou");
       return monthlyPrintRedirect(grant);
     }
   }

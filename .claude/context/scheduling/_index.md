@@ -5,7 +5,7 @@ Agenda, espelhos Google/Clinicorp/Calendário da Apple (iCloud), confirmações 
 | Área | Fonte |
 | --- | --- |
 | Domínio | config.ts, qr-risk-terms.ts |
-| Escrita/leitura | repository.ts, clinicorp.ts; agentes/actions.ts |
+| Escrita/leitura | repository.ts, clinicorp.ts; agentes/schedule-actions.ts |
 | Envio | workers/follow-up-worker/{reminders,clinicorp-reminders}.ts |
 
 [Domínio](domain.md) · [Actions](actions.md) · [Queries](queries.md) ·

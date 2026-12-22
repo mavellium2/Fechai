@@ -1,7 +1,9 @@
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getImpersonation } from "@/lib/impersonation";
-import { requestContext } from "@/modules/auth/attempts";
+import { logProtectedFailure } from "@/lib/protected-log";
+import { requestContext } from "@/lib/request-context";
+import { notifyAuditFailure } from "./alert";
 import { diffFields, hasChanges } from "./diff";
 import { AUDIT_EVENTS, eventDef, type AuditEvent } from "./events";
 import { redactSnapshot } from "./redact";
@@ -11,11 +13,9 @@ import { redactSnapshot } from "./redact";
  *
  * Duas regras que valem para tudo aqui:
  *
- * 1. **Nunca lança.** Auditar é observação: se a gravação falhar, a ação que
- *    estava sendo auditada continua. O contrário — o cliente não conseguir
- *    salvar a persona porque um índice do log quebrou — troca um problema de
- *    observabilidade por uma indisponibilidade do produto. Mesma regra de
- *    `modules/auth/attempts.ts`.
+ * 1. **Nunca lança.** Em geral, a gravação é observação. Para operações
+ *    de autorização sensíveis, o chamador verifica o resultado e pode
+ *    cancelar a transação quando a gravação falha.
  * 2. **O chamador não monta o ator.** Quem fez, em qual conta e de qual IP sai
  *    da sessão e dos headers aqui dentro. Passar isso por parâmetro faria cada
  *    action repetir cinco linhas — e a primeira que esquecesse gravaria um log
@@ -42,38 +42,42 @@ export type RecordAuditInput = {
    * do admin) e quando não há sessão (webhook, worker).
    */
   tenantId?: string | null;
-  /** Ator explícito para caminhos sem sessão (worker, webhook, cron). */
+  /** Ator explícito em rotinas de sistema ou para gravar só a identidade já autorizada. */
   actor?: { id?: string | null; email?: string | null; role?: string } | null;
 };
 
 /**
- * Grava um evento. Silenciosa por contrato — o retorno é `void` e a falha vai
- * para o console, não para o chamador.
+ * Grava um evento. Uma falha aciona o alerta e preserva o contrato de retorno.
  */
 export async function recordAudit(input: RecordAuditInput): Promise<void> {
+  await tryRecordAudit(input);
+}
+
+type AuditWriter = Pick<Prisma.TransactionClient, "auditLog" | "tenant">;
+
+/** Permite que operações sensíveis exijam a gravação da trilha antes de continuar. */
+export async function tryRecordAudit(input: RecordAuditInput, db: AuditWriter = prisma): Promise<boolean> {
   try {
     const def = eventDef(input.event);
     if (!def) {
-      // Evento fora do catálogo é bug de quem chamou, não do usuário: registra
-      // no console e não grava, para a tabela não juntar chaves inventadas que
-      // a tela não sabe rotular nem filtrar.
-      console.error("[audit] evento desconhecido:", input.event);
-      return;
+      logProtectedFailure("[audit] evento desconhecido");
+      await notifyAuditFailure("write");
+      return false;
     }
 
     const actor = await resolveActor(input.actor);
     const tenantId = input.tenantId !== undefined ? input.tenantId : actor.tenantId;
-    const tenantName = tenantId ? await tenantNameOf(tenantId) : null;
+    const tenantName = tenantId ? await tenantNameOf(tenantId, db) : null;
     const context = await safeRequestContext();
 
-    await prisma.auditLog.create({
+    await db.auditLog.create({
       data: {
         tenantId: tenantId ?? null,
         tenantName,
         actorId: actor.id,
         actorEmail: actor.email,
         actorRole: actor.role,
-        impersonated: actor.impersonated,
+        impersonated: false,
         event: input.event,
         kind: def.kind,
         targetType: input.target?.type ?? null,
@@ -87,8 +91,11 @@ export async function recordAudit(input: RecordAuditInput): Promise<void> {
         revertible: def.revertible === true,
       },
     });
-  } catch (error) {
-    console.error("[audit] não foi possível registrar o evento", input.event, error);
+    return true;
+  } catch {
+    logProtectedFailure("[audit] não foi possível registrar o evento");
+    await notifyAuditFailure("write");
+    return false;
   }
 }
 
@@ -156,15 +163,9 @@ type ResolvedActor = {
   email: string | null;
   role: string;
   tenantId: string | null;
-  impersonated: boolean;
 };
 
-/**
- * Quem está agindo. Personificação é resolvida aqui, e não pela sessão crua: o
- * que interessa à auditoria é que **o admin** fez aquilo na conta do cliente.
- * Registrar o dono da conta como autor de uma mudança feita pelo suporte é
- * exatamente o erro que uma trilha de auditoria existe para não cometer.
- */
+/** Identidade do ator autenticado ou informada por um fluxo de sistema. */
 async function resolveActor(explicit: RecordAuditInput["actor"]): Promise<ResolvedActor> {
   if (explicit) {
     return {
@@ -172,37 +173,30 @@ async function resolveActor(explicit: RecordAuditInput["actor"]): Promise<Resolv
       email: explicit.email ?? null,
       role: explicit.role ?? "SYSTEM",
       tenantId: null,
-      impersonated: false,
     };
   }
 
   try {
     const session = await auth();
     if (!session?.user) {
-      return { id: null, email: null, role: "SYSTEM", tenantId: null, impersonated: false };
+      return { id: null, email: null, role: "SYSTEM", tenantId: null };
     }
 
-    const impersonation =
-      session.user.role === "SUPERADMIN" ? await getImpersonation() : null;
-
     return {
-      // Ator é sempre o humano real (o admin), mesmo personificando; o tenant
-      // é o da conta em que ele está agindo.
       id: session.user.id ?? null,
       email: session.user.email ?? null,
       role: session.user.role ?? "OWNER",
-      tenantId: impersonation?.tenantId ?? session.user.tenantId ?? null,
-      impersonated: Boolean(impersonation),
+      tenantId: session.user.tenantId ?? null,
     };
   } catch {
-    return { id: null, email: null, role: "SYSTEM", tenantId: null, impersonated: false };
+    return { id: null, email: null, role: "SYSTEM", tenantId: null };
   }
 }
 
 /** Nome do tenant congelado na linha — sobrevive à exclusão da conta. */
-async function tenantNameOf(tenantId: string): Promise<string | null> {
+async function tenantNameOf(tenantId: string, db: AuditWriter): Promise<string | null> {
   try {
-    const tenant = await prisma.tenant.findUnique({
+    const tenant = await db.tenant.findUnique({
       where: { id: tenantId },
       select: { name: true },
     });

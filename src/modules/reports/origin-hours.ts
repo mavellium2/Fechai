@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { originHours, type OriginHours } from "@/modules/scheduling/dimensions";
 import { outsideHumanHours, parseMonthlyAssumptions } from "./monthly-config";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * "Horário de origem" de uma lista de agendamentos: a primeira mensagem do
@@ -59,8 +60,8 @@ export async function loadAppointmentOriginHours(
       const first = a.conversationId ? byConversation.get(a.conversationId) : a.leadId ? byLead.get(a.leadId) : null;
       result.set(a.id, originHours(first, a.createdAt, outside));
     }
-  } catch (error) {
-    console.error("[agenda] horário de origem indisponível", error);
+  } catch {
+    logProtectedFailure("[agenda] horário de origem indisponível");
   }
   return result;
 }

@@ -1,5 +1,6 @@
-import { recordMessageContext } from "../../src/modules/reports/contact-context-events";
+import { recordMessageContext } from "../../src/modules/report-events/message-purpose";
 import { prisma } from "../../src/lib/prisma";
+import { logProtectedFailure } from "../../src/lib/protected-log";
 import { loadFollowUpOff, loadTenantsWithCampaign } from "../../src/modules/campaigns/active";
 import { getWhatsAppProviderForInstance } from "../../src/modules/whatsapp/meta-config";
 import { agentRepliesOn, findWhatsappChannel } from "../../src/modules/whatsapp/instances";
@@ -14,10 +15,10 @@ import {
 } from "../../src/modules/follow-up/config";
 import { composeFollowUp } from "../../src/modules/follow-up/compose";
 import { parseScheduleConfig } from "../../src/modules/scheduling/config";
-import { partsInZone } from "../../src/modules/scheduling/time";
+import { partsInZone } from "../../src/lib/time";
 import { sanitizeUnresolvedPlaceholders } from "../../src/modules/agent-engine/reply-sanitizer";
 import { DEFAULT_AGENT_TIMEZONE } from "../../src/modules/agent-engine/time-context";
-import { parseConversationVariables, withContactDefaults } from "../../src/modules/agent-engine/variables";
+import { parseConversationVariables, withContactDefaults } from "../../src/modules/crm/variables";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
 import { NOT_INSTAGRAM_PHONE } from "../../src/lib/contact-channel";
 
@@ -252,12 +253,12 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
     const tenantIds = [...new Set(convos.map((c) => c.tenantId))];
     try {
       followUpOff = await loadFollowUpOff(tenantIds, convos.map((c) => c.leadId), now);
-    } catch (err) {
-      console.error("[follow-up] campanhas indisponíveis; contas com campanha ficam sem envio nesta volta", err);
+    } catch {
+      logProtectedFailure("[follow-up] campanhas indisponíveis; contas com campanha ficam sem envio nesta volta");
       try {
         silencedTenants = await loadTenantsWithCampaign(tenantIds, now);
-      } catch (err2) {
-        console.error("[follow-up] não foi possível saber quais contas têm campanha; sem enviar nesta volta", err2);
+      } catch {
+        logProtectedFailure("[follow-up] não foi possível saber quais contas têm campanha; sem enviar nesta volta");
         return { scanned: convos.length, sent: 0 };
       }
     }
@@ -325,8 +326,8 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
     let keyId: string | null;
     try {
       keyId = await provider.sendMessage(instance.externalId, c.lead.phone, composed.text);
-    } catch (err) {
-      console.error("[follow-up] falha ao enviar", c.id, err);
+    } catch {
+      logProtectedFailure("[follow-up] falha ao enviar");
       continue;
     }
 

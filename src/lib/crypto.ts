@@ -20,6 +20,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 const ALGORITHM = "aes-256-gcm";
 const IV_BYTES = 12; // 96 bits, o tamanho recomendado para GCM
 const PREFIX = "v1";
+export const ENCRYPTED_SECRET_PREFIX = `${PREFIX}:`;
 
 /**
  * Deriva os 32 bytes da chave a partir do `ENCRYPTION_KEY` do ambiente.

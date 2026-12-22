@@ -12,8 +12,9 @@ import { useUnsavedChanges, useUnsavedNavigation } from "@/components/ui/unsaved
 import {
   activeRecessSummary, previewNotice, type RecessTemplate, RECESS_MODES, recessRange, recessStatus, type Recess, type RecessBook, type RecessFields,
 } from "@/modules/agent-engine/recesses";
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
-import { loadReminderTemplatesAction, saveAgentRecess, type Result } from "./actions";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
+import { loadReminderTemplatesAction, saveAgentRecess } from "./schedule-actions";
+import type { Result } from "./agent-guard";
 import { SaveBar } from "./SaveBar";
 
 const empty: RecessFields = { name: "", start: "", end: "", message: "", instructions: "", mode: "pause" };

@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { isSecretField, REDACTED } from "@/modules/audit/redact";
 import { getClinicorpStatus } from "@/modules/scheduling/clinicorp";
+import { manualBlockFilter } from "@/modules/whatsapp/contact-suppression";
 
 const PAGE_SIZE = 500;
+const CONVERSATION_SOURCES = new Set(["conversations", "messages", "conversationAssignments", "handoffNotices"]);
 
 /** Mesma proteção da auditoria, sem cortar textos, listas ou configurações. */
 export function exportJson(value: unknown): string {
@@ -24,9 +26,21 @@ const page = (cursor?: string) => ({
 export async function prepareTenantExport(tenantId: string) {
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, omit: { crmActivationToken: true } });
   if (!tenant) return null;
+  const includeConversations = tenant.supportConversationApprovalRequired === false;
 
   const sources: Source[] = [
-    { name: "users", read: (cursor) => prisma.user.findMany({ where: { tenantId }, omit: { passwordHash: true }, include: { affiliate: true }, ...page(cursor) }) },
+    { name: "users", read: (cursor) => prisma.user.findMany({
+      where: { tenantId },
+      omit: {
+        passwordHash: true,
+        totpSecretCiphertext: true,
+        totpLastStep: true,
+        totpRecoveryHashes: true,
+        totpGoogleChallengeId: true,
+      },
+      include: { affiliate: true },
+      ...page(cursor),
+    }) },
     { name: "agents", read: (cursor) => prisma.agent.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "actions", read: (cursor) => prisma.tenantAction.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "knowledgeDocuments", read: (cursor) => prisma.knowledgeDocument.findMany({ where: { tenantId }, ...page(cursor) }) },
@@ -48,9 +62,12 @@ export async function prepareTenantExport(tenantId: string) {
     { name: "handoffNotices", read: (cursor) => prisma.handoffNotice.findMany({ where: { tenantId }, ...page(cursor) }) },
     // O hash do código de confirmação não sai: é credencial de uso único.
     { name: "teamMemberWhatsapps", read: (cursor) => prisma.teamMemberWhatsapp.findMany({ where: { tenantId }, omit: { codeHash: true }, ...page(cursor) }) },
-    { name: "messages", read: (cursor) => prisma.message.findMany({ where: { conversation: { tenantId } }, ...page(cursor) }) },
+    { name: "messages", read: async (cursor) => {
+      const messages = await prisma.message.findMany({ where: { conversation: { tenantId } }, ...page(cursor) });
+      return messages.map(({ audioUrl, ...message }) => ({ ...message, hasAudio: Boolean(audioUrl) }));
+    } },
     { name: "appointments", read: (cursor) => prisma.appointment.findMany({ where: { tenantId }, ...page(cursor) }) },
-    { name: "blockedNumbers", read: (cursor) => prisma.whatsappBlockedNumber.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "blockedNumbers", read: (cursor) => prisma.whatsappBlockedNumber.findMany({ where: { tenantId, ...manualBlockFilter }, ...page(cursor) }) },
     { name: "feedbacks", read: (cursor) => prisma.feedback.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "leadValues", read: (cursor) => prisma.tenantLeadValue.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "attendanceCosts", read: (cursor) => prisma.tenantAttendanceCost.findMany({ where: { tenantId }, ...page(cursor) }) },
@@ -69,7 +86,11 @@ export async function prepareTenantExport(tenantId: string) {
     { name: "clientEvents", read: (cursor) => prisma.clientEvent.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "clientMedia", read: (cursor) => prisma.clientMedia.findMany({ where: { tenantId }, ...page(cursor) }) },
     { name: "usageHits", read: (cursor) => prisma.usageHit.findMany({ where: { tenantId }, ...page(cursor) }) },
-    { name: "auditLogs", read: (cursor) => prisma.auditLog.findMany({ where: { tenantId }, ...page(cursor) }) },
+    { name: "auditLogs", read: (cursor) => prisma.auditLog.findMany({
+      where: { tenantId },
+      ...page(cursor),
+      omit: { integritySequence: true, integrityHash: true, integrityPrevHash: true, integrityTenantHash: true },
+    }) },
   ];
 
   async function* chunks() {
@@ -84,9 +105,11 @@ export async function prepareTenantExport(tenantId: string) {
       format: "fechai-tenant-export", version: 2, exportedAt: new Date().toISOString(),
       tenantId, timezoneForDates: "UTC (ISO 8601); fusos de atendimento estão nas configurações",
       notes: [
-        "Inclui todo o histórico disponível no banco, inclusive testes e registros arquivados, sem limite de quantidade.",
+        includeConversations
+          ? "Inclui todo o histórico disponível no banco, inclusive testes e registros arquivados, sem limite de quantidade."
+          : "Conversas, mensagens, atribuições e transbordos ficam reservados à consulta individual aprovada pela clínica.",
         "Senhas, tokens, chaves, sessões de autenticação e vetores de embeddings não são exportados.",
-        "Áudios e arquivos originais são referenciados por URL; seu conteúdo binário não está incorporado.",
+        "Mensagens com áudio têm o indicador hasAudio. Arquivos da base de conhecimento são referenciados por URL.",
         "Agenda externa e logs do servidor não são consultados. Dados podem mudar durante a leitura.",
         "Dados de outras contas indicadas por afiliados não fazem parte desta exportação.",
       ],
@@ -98,7 +121,14 @@ export async function prepareTenantExport(tenantId: string) {
       yield `,\n${JSON.stringify(source.name)}:[`;
       let cursor: string | undefined;
       let count = 0;
-      while (true) {
+      const conversationSource = CONVERSATION_SOURCES.has(source.name);
+      while (!conversationSource || includeConversations) {
+        if (conversationSource) {
+          const allowed = await prisma.tenant.findFirst({
+            where: { id: tenantId, supportConversationApprovalRequired: false }, select: { id: true },
+          });
+          if (!allowed) throw new Error("A política de acesso às conversas mudou durante a exportação.");
+        }
         const rows = await source.read(cursor);
         for (const row of rows) {
           yield (count++ ? ",\n" : "\n") + exportJson(row);

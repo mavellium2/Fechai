@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
 import { hashMcpToken, isMcpScope, MCP_TOKEN_PATTERN, type McpScope } from "./tokens";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Autenticação da rota MCP.
@@ -79,8 +80,8 @@ export async function authenticateMcp(
   // Marcar o uso é observação: se falhar, a chamada segue.
   try {
     await prisma.mcpToken.update({ where: { id: row.id, tenantId: row.tenantId }, data: { lastUsedAt: now } });
-  } catch (error) {
-    console.error("[agent-mcp] não foi possível registrar lastUsedAt", error);
+  } catch {
+    logProtectedFailure("[agent-mcp] não foi possível registrar lastUsedAt");
   }
 
   return {

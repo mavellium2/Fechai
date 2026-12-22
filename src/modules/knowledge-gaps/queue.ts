@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { dayKeyInZone, partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
+import { dayKeyInZone, partsInZone, zonedTimeToUtc } from "@/lib/time";
 import { maskName, maskPhone, maskText } from "./mask";
 
 export type GapStatus = "open" | "answered" | "dismissed";

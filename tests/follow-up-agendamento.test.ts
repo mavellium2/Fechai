@@ -256,6 +256,10 @@ describe("esteira (regra pura)", () => {
     expect(nextFollowUp({ ...conversation(), lastMessage: { role: "user", createdAt: ago(119) } }, ESTEIRA)).toBeNull();
   });
 
+  it("remarcação encaminhada à equipe não dispara follow-up de silêncio", () => {
+    expect(nextFollowUp(silent({ needsHuman: true }), ESTEIRA)).toBeNull();
+  });
+
   it("humano assumiu a conversa manualmente: esteira não fala por cima", () => {
     expect(nextFollowUp(silent({ agentPaused: true }), ESTEIRA)).toBeNull();
   });
@@ -327,11 +331,16 @@ describe("esteira (varredura)", () => {
     expect(db.conversation.update).not.toHaveBeenCalled();
   });
 
-  it("falha no envio não registra mensagem nem consome a etapa", async () => {
+  it("falha no envio não registra dados pessoais nem consome a etapa", async () => {
     db.conversation.findMany.mockResolvedValue([conversation()]);
-    provider.sendMessage.mockRejectedValue(new Error("WhatsApp indisponível"));
-
-    await expect(scanAndSendFollowUps(NOW)).resolves.toEqual({ scanned: 1, sent: 0 });
+    provider.sendMessage.mockRejectedValue(new Error("5511999999999: texto sintético da consulta"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(scanAndSendFollowUps(NOW)).resolves.toEqual({ scanned: 1, sent: 0 });
+      expect(log.mock.calls).toEqual([["[follow-up] falha ao enviar"]]);
+    } finally {
+      log.mockRestore();
+    }
     expect(db.message.create).not.toHaveBeenCalled();
     expect(db.conversation.update).not.toHaveBeenCalled();
   });

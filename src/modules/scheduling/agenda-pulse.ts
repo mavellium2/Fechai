@@ -5,7 +5,7 @@ import { listClinicorpAgendas, type ClinicorpAgenda } from "./clinicorp";
 import { appointmentWhereForUnits, clinicorpBusinessesFor, resolveUnitScope, type UnitScope } from "@/modules/units/units";
 import { listIcloudAgenda, type IcloudAgenda } from "./icloud";
 import { parseScheduleConfig } from "./config";
-import { clockInZone, monthRangeUtc } from "./time";
+import { clockInZone, monthRangeUtc } from "@/lib/time";
 
 /**
  * "A agenda deste mês mudou?" — o que a `/agenda` ao vivo pergunta a cada 15s.

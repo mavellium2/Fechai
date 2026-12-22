@@ -4,6 +4,7 @@
  * ninguém. Cada fato chega aqui uma vez (novo ou com situação nova), então não
  * desfaz o que a equipe arrastou depois.
  */
+import { logProtectedFailure } from "@/lib/protected-log";
 import { prisma } from "@/lib/prisma";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { followFunnelEvent } from "@/modules/opportunities/follow";
@@ -59,7 +60,7 @@ async function openTreatment(tenantId: string, leadId: string, record: PersonRec
       },
       skipDuplicates: true,
     });
-  } catch (error) {
-    console.error("[clinicorp] tratamento não aberto no funil", error);
+  } catch {
+    logProtectedFailure("[clinicorp] tratamento não aberto no funil");
   }
 }

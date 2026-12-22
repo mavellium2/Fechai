@@ -8,7 +8,7 @@ const action = await prisma.tenantAction.findUnique({
 });
 return parseScheduleConfig(action?.config);
 ```
-Aceite em agentes/actions.ts (após validar ownership):
+Aceite em agentes/schedule-reminder-checks.ts (após validar ownership):
 ```ts
 const consent = validateQrRiskConsent(formData);
 if (!consent.ok) return consent;

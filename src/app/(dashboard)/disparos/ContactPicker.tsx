@@ -12,7 +12,7 @@ import type {
   LeadStatusFilter,
 } from "@/modules/broadcasts/contact-search";
 import { MAX_RECIPIENTS, type ListContact } from "@/modules/broadcasts/contacts";
-import { listBroadcastContacts } from "./actions";
+import { listBroadcastContacts } from "./prepare-actions";
 import { formatPhone } from "./labels";
 
 export type PickedContacts = Map<string, ListContact>;

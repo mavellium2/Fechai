@@ -8,7 +8,7 @@ import { CrmAccess } from "../CrmAccess";
 import { FunnelMigration } from "./FunnelMigration";
 import { UserPasswords } from "../UserPasswords";
 import { WHATSAPP_DOT, WHATSAPP_PT } from "../whatsapp-status";
-import { setTenantEvolutionWhatsappEnabled, setTenantMetaWhatsappEnabled } from "../../../actions";
+import { setTenantEvolutionWhatsappEnabled, setTenantMetaWhatsappEnabled } from "@/app/(admin)/tenant-access-actions";
 
 /** O que a conta pode usar (CRM, conexões de WhatsApp) e a senha de quem entra nela. */
 export function AccountAccess({ account: t, whatsappStatus }: { account: TenantAccount; whatsappStatus: string }) {

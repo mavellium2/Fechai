@@ -109,7 +109,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
                           <UserActions
                             user={{ id: user.id, email: user.email, role: user.role }}
                             name={name}
-                            canImpersonate={user.active && !suspended && user.tenantId !== session.user.tenantId}
+                            canImpersonate={user.active && user.tenant.status === "active" && user.tenant._count.users === 0}
                           />
                         )}
                       </div>

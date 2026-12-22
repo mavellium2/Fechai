@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import path from "node:path";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 // Extrai texto de um arquivo enviado. Suporta texto puro (.txt/.md) e PDF.
 export async function extractTextFromFile(file: File): Promise<string> {
@@ -35,7 +36,7 @@ export async function extractTextFromFile(file: File): Promise<string> {
     const result = await parser.getText();
     return result.text.trim();
   } catch (err) {
-    console.error("[knowledge-base] falha ao extrair PDF", err);
+    logProtectedFailure("[knowledge-base] falha ao extrair PDF");
     // A causa fica junto: quem chama decide se explica (senha, arquivo corrompido).
     throw new Error("Não consegui ler este PDF. Tente colar o texto ou enviar um .txt.", { cause: err });
   }

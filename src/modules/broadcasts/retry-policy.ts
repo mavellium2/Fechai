@@ -1,4 +1,4 @@
-import { broadcastMetaErrorCode } from "./meta-failure";
+import { broadcastMetaErrorCode } from "@/modules/whatsapp/meta-failure";
 
 type Attempt = {
   status: string;

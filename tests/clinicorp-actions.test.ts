@@ -30,10 +30,10 @@ vi.mock("@/modules/scheduling/repository", () => ({
   hasConflictAnywhere: mocks.conflict,
 }));
 
-import { rereadClinicorpHistoryAction, saveClinicorpSettingsAction } from "@/app/(dashboard)/integracoes/actions";
+import { rereadClinicorpHistoryAction, saveClinicorpSettingsAction } from "@/app/(dashboard)/integracoes/calendar-actions";
 import { createManualAppointment } from "@/app/(dashboard)/agenda/actions";
 import { AvailabilityUnavailableError } from "@/modules/scheduling/availability-error";
-import { loadClinicorpDurationNamesAction, loadClinicorpReminderTypesAction } from "@/app/(dashboard)/agentes/actions";
+import { loadClinicorpDurationNamesAction, loadClinicorpReminderTypesAction } from "@/app/(dashboard)/agentes/schedule-actions";
 
 it("agenda a releitura apenas após a conclusão e preserva a pausa do worker", async () => {
   mocks.features.mockResolvedValueOnce({ clinicorpEnabled: false });

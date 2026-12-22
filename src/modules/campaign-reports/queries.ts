@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { campaignKey, NO_AD_KEY, summarizeCampaigns, type CampaignRow, type CampaignSummary } from "./summary";
 import { attendanceOf } from "@/modules/scheduling/dimensions";
-import { median } from "@/modules/reports/monthly-operations";
+import { median } from "@/lib/median";
 
 export type CampaignLeadRow = Omit<CampaignRow, "appointments"> & {
   leadId: string;

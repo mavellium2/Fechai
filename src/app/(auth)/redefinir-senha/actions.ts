@@ -9,7 +9,7 @@ import { forgetSessionState } from "@/modules/auth/session-state";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { strongPassword } from "@/lib/password-schema";
 import { clearLoginFailures } from "@/lib/login-throttle";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { hashResetToken, resolveUsableResetToken } from "@/modules/auth/password-reset";
 
 const schema = z

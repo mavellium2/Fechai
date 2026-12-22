@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { AI_MODELS, findModel, type AiModelInfo } from "./catalog";
 import { getActiveModelId } from "./settings";
 
@@ -86,9 +87,9 @@ export async function getChain(): Promise<ChainStep[]> {
         };
       })
       .filter((s): s is ChainStep => s !== null);
-  } catch (err) {
+  } catch {
     // Banco fora do ar não pode calar o agente — cai no padrão do código.
-    console.error("[ai/chain] falha ao ler a cadeia, usando o padrão", err);
+    logProtectedFailure("[ai/chain] falha ao ler a cadeia, usando o padrão");
   }
 
   if (steps.length === 0) steps = await defaultChain();

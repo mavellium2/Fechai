@@ -2,7 +2,7 @@ import { birthdayResults, type BirthdayResults } from "./birthday-results";
 import { activeCrm } from "@/modules/crm/lead-scope";
 import { CONTACT_CONTEXT_LABEL, PATIENT_CONTEXTS, summarizeContactContexts, type ContactContext, type ContactContextSummary, type ContextBooking } from "./contact-context";
 import { loadConversationStarts } from "./contact-context-store";
-import { contextEventMessageId } from "./contact-context-events";
+import { contextEventMessageId } from "@/modules/report-events/message-purpose";
 import { loadAutomatedSendEvents } from "./automated-sends";
 import { type MonthlyAssumptions } from "./monthly-config";
 import { isAgentEvaluation, periodAssumptions } from "./monthly-assumptions";
@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { dateLabel } from "@/lib/format";
 import { monthEnd, priceOn, priceOverMonths } from "@/modules/billing/price";
 import { planOf } from "@/modules/billing/plans";
-import { partsInZone, zonedTimeToUtc } from "@/modules/scheduling/time";
+import { partsInZone, zonedTimeToUtc } from "@/lib/time";
 import { attendanceOf } from "@/modules/scheduling/dimensions";
 import { appointmentWhereForUnits, conversationWhereForUnits, leadWhereForUnits, type UnitScope } from "@/modules/units/units";
 import {

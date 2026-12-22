@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { dayKeyInZone, parseLocalDateTime } from "@/modules/scheduling/time";
+import { dayKeyInZone, parseLocalDateTime } from "@/lib/time";
 import { requireCrmAccess } from "./access";
 import { workspaceLeads } from "./lead-scope";
 import { CRM_TIME_ZONE, validCrmId } from "./board-filters";
@@ -160,7 +160,10 @@ async function readMessages(tenantId: string, conversationId: string, before?: s
     select: { id: true, role: true, content: true, sentBy: true, sentVia: true, sentByUserId: true, audioUrl: true, createdAt: true },
   });
   const page = messages.slice(0, MESSAGE_PAGE_SIZE).reverse();
-  return { messages: page, before: messages.length > MESSAGE_PAGE_SIZE ? page[0]?.id : undefined };
+  return {
+    messages: page.map(({ audioUrl, ...message }) => ({ ...message, hasAudio: Boolean(audioUrl) })),
+    before: messages.length > MESSAGE_PAGE_SIZE ? page[0]?.id : undefined,
+  };
 }
 
 export function listCrmReminders(tenantId: string, now: Date) {

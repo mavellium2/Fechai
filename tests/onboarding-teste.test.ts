@@ -63,7 +63,7 @@ vi.mock("@/modules/agent-engine/orchestrator", () => ({
   resolveAgent: async () => ({ id: "ag1", enabled: false }),
   runAgentTurn: mocks.turn,
 }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   getOrCreateConversation: mocks.getOrCreate,
   startFreshTestConversation: mocks.fresh,
 }));

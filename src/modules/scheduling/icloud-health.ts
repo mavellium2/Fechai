@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { checkIcloudCalendar } from "./icloud";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Monitor de saúde do Calendário da Apple (roda no worker, depois do envio).
@@ -43,8 +44,8 @@ export async function scanIcloudHealth(now = new Date()): Promise<IcloudHealthSc
       else if (health === "calendar") result.calendarMissing++;
       else result.unreachable++;
     }
-  } catch (err) {
-    console.error("[icloud] monitor de saúde falhou", err instanceof Error ? err.name : "erro");
+  } catch {
+    logProtectedFailure("[icloud] monitor de saúde falhou");
   }
   return result;
 }

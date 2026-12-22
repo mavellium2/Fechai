@@ -13,7 +13,7 @@ import { conversationWhereForUnits, resolveUnitScope } from "@/modules/units/uni
 import { readHandoffSla } from "@/modules/crm/handoff-sla";
 import { crmSlaLabel, crmSlaLevel, crmWaitMinutes, type CrmSlaLimits } from "@/modules/crm/sla";
 import { CRM_TIME_ZONE } from "@/modules/crm/board-filters";
-import { formatInZone, timeInZone } from "@/modules/scheduling/time";
+import { formatInZone, timeInZone } from "@/lib/time";
 import { loadServiceQueue, QUEUE_AI_HOURS, type QueueCard } from "@/modules/service-queue/queue";
 import { SERVICE_COLUMNS, type ServiceSituation } from "@/modules/service-queue/situation";
 import { ViewSwitch } from "../ViewSwitch";

@@ -104,6 +104,17 @@ describe("redação — o que nunca pode ser gravado", () => {
     expect(JSON.stringify(safe)).not.toContain("$2a$12$");
   });
 
+  it("oculta o material de autenticação TOTP em snapshots de usuários", () => {
+    const safe = redactSnapshot({ user: {
+      totpSecretCiphertext: "segredo-cifrado", totpLastStep: 123,
+      totpRecoveryHashes: ["hash-de-recuperação"], totpGoogleChallengeId: "desafio-de-login",
+    } });
+    expect(safe).toEqual({ user: {
+      totpSecretCiphertext: REDACTED, totpLastStep: REDACTED,
+      totpRecoveryHashes: REDACTED, totpGoogleChallengeId: REDACTED,
+    } });
+  });
+
   it("remove segredo de integração, comparando sem diferenciar maiúscula", () => {
     const safe = redactSnapshot({
       apiToken: "tok_123",

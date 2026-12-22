@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
-import { disconnectGoogleAction, setGoogleSyncEnabled } from "./actions";
+import { disconnectGoogleAction, setGoogleSyncEnabled } from "./calendar-actions";
 
 export type GoogleState =
   | { configured: false }

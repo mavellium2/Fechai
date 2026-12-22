@@ -1,6 +1,6 @@
 import type { IcloudAgendaItem } from "./icloud";
 import { appointmentIdFromUid } from "./ical";
-import { dayKeyInZone, partsInZone, zonedTimeToUtc } from "./time";
+import { dayKeyInZone, partsInZone, zonedTimeToUtc } from "@/lib/time";
 
 /**
  * Como os eventos do iPhone entram na `/agenda`. Funções puras: a página só

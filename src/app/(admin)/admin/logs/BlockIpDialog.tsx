@@ -8,7 +8,7 @@ import { Field, fieldProps } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { blockIpAddress } from "../../actions";
+import { blockIpAddress } from "@/app/(admin)/security-actions";
 
 /** Espelha `BLOCK_DURATIONS` do módulo — o servidor é quem decide de verdade. */
 const DURATIONS = [

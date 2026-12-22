@@ -7,7 +7,7 @@ import { sanitizeReason } from "@/components/ui/toast/messages";
 import { errorToResult, isFrameworkSignal } from "@/components/ui/toast/save-service";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { useSaveFeedback } from "@/components/ui/toast/use-save-feedback";
-import { setTenantCrmEnabled } from "../../actions";
+import { setTenantCrmEnabled } from "@/app/(admin)/tenant-access-actions";
 
 export function CrmAccess({ tenantId, tenantName, enabled, active }: {
   tenantId: string;

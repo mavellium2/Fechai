@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { requireSuperadmin } from "@/lib/session";
 import { signOut } from "@/auth";
+import { getSupportAccess } from "@/lib/impersonation";
+import { endSupportAccess } from "@/modules/admin/support-access";
 import { PanelShell } from "@/components/shell/PanelShell";
 import type { NavItem } from "@/components/shell/ShellNav";
 
@@ -15,7 +17,9 @@ const NAV: NavItem[] = [
   { href: "/admin/agentes", label: "Agentes", icon: "Bot" },
   { href: "/admin/logs", label: "Logs", icon: "ScrollText" },
   { href: "/admin/ia", label: "IA", icon: "Cpu" },
+  { href: "/configuracoes/seguranca", label: "Verificação em duas etapas", icon: "Settings" },
 ];
+const SUPPORT_NAV: NavItem[] = [{ href: "/admin/suporte", label: "Acesso de suporte", icon: "CircleHelp" }];
 
 /** Painel restrito: nunca indexar. */
 export const metadata: Metadata = {
@@ -24,21 +28,23 @@ export const metadata: Metadata = {
 
 async function signOutAction() {
   "use server";
+  const { user } = await requireSuperadmin({ allowSupport: true });
+  await endSupportAccess({ id: user.id, email: user.email ?? null }, { signingOut: true });
   await signOut({ redirectTo: "/login" });
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await requireSuperadmin();
+  const session = await requireSuperadmin({ allowSupport: true });
+  const support = await getSupportAccess(session.user.id);
 
   return (
     <PanelShell
-      navItems={NAV}
-      brandHref="/admin/clientes"
+      navItems={support ? SUPPORT_NAV : NAV}
+      brandHref={support ? "/admin/suporte" : "/admin/clientes"}
       brandSubtitle="painel do admin"
       footerLabel="acesso restrito"
       userLabel={`${session.user.email} · superadmin`}
       userId={session.user.id}
-      userEmail={session.user.email}
       userRole={session.user.role}
       signOutAction={signOutAction}
       accent="signal"

@@ -9,6 +9,7 @@ import {
 import { buildCampaignDocument } from "./document";
 import { isPhoneRefused } from "./phone";
 import { currentSlot, parseCampaignSettings, type CampaignSendStatus } from "./settings";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Envio do relatório semanal, em PDF (`document.ts`): a um grupo interno da clínica (o escolhido aqui ou,
@@ -38,7 +39,7 @@ export async function deliverCampaignReport(tenantId: string, now = new Date()):
   const status = await attempt(tenantId, now);
   await prisma.campaignReportSettings
     .updateMany({ where: { tenantId }, data: { lastStatus: status, ...(status === "sent" ? { lastSentAt: now } : {}) } })
-    .catch((err) => console.error("[campanhas] estado do envio não gravado", tenantId, err));
+    .catch(() => logProtectedFailure("[campanhas] estado do envio não gravado"));
   return status;
 }
 
@@ -76,8 +77,8 @@ async function attempt(tenantId: string, now: Date): Promise<CampaignSendStatus>
         : await sendToInternalGroup(tenantId, groupId, report.text);
     }
     return delivered ? "sent" : "no_channel";
-  } catch (err) {
-    console.error("[campanhas] envio do relatório falhou", tenantId, err);
+  } catch {
+    logProtectedFailure("[campanhas] envio do relatório falhou");
     return "failed";
   }
 }
@@ -112,8 +113,8 @@ export async function scanCampaignReports(now = new Date()): Promise<{ sent: num
           data: { lastSentAt: row.lastSentAt },
         });
       }
-    } catch (err) {
-      console.error("[campanhas] volta do worker falhou", row.tenantId, err);
+    } catch {
+      logProtectedFailure("[campanhas] volta do worker falhou");
     }
   }
   return { sent, waiting };

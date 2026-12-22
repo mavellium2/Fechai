@@ -422,7 +422,7 @@ pacientes.
   seleção do mês disponível no tenant.
 - `src/modules/reports/monthly-import.ts`: preço da conta, competência inicial,
   leitura de grades cadastradas e união dos horários dos agentes.
-- `src/modules/reports/events.ts`: registro explícito, best-effort e idempotente.
+- `src/modules/report-events/conversation.ts`: registro explícito, best-effort e idempotente.
 - `src/modules/reports/monthly-pdf.ts`: PDF com resumo executivo (página 1) e análise detalhada.
 - `src/modules/reports/monthly-time.ts`: tempo devolvido, duração dos
   atendimentos, formatação, frase do bloco e checagem do caso do mês.

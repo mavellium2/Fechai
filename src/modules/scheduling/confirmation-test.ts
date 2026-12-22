@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { getOrCreateConversation, appendMessage } from "@/modules/agent-engine/conversation";
+import { getOrCreateConversation, appendMessage } from "@/modules/crm/conversation";
 import { parseScheduleConfig, renderReminder } from "./config";
-import { dateInZone, timeInZone } from "./time";
+import { dateInZone, timeInZone } from "@/lib/time";
 
 /** Called only by an authenticated action or an explicitly dispatched operator test. */
 export async function prepareConfirmationTest(tenantId: string, agentId: string) {

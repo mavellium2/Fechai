@@ -1,0 +1,44 @@
+{
+  "Rules": [
+    {
+      "ID": "fechai-expire-daily",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "fechai/daily/" },
+      "Expiration": { "Days": 7 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
+    },
+    {
+      "ID": "fechai-expire-weekly",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "fechai/weekly/" },
+      "Expiration": { "Days": 28 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
+    },
+    {
+      "ID": "fechai-expire-monthly",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "fechai/monthly/" },
+      "Expiration": { "Days": 186 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
+    },
+    {
+      "ID": "fechai-expire-manual",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "fechai/manual/" },
+      "Expiration": { "Days": 30 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
+    },
+    {
+      "ID": "fechai-abort-incomplete-multipart",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "fechai/" },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    },
+    {
+      "ID": "fechai-remove-expired-delete-markers",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "fechai/" },
+      "Expiration": { "ExpiredObjectDeleteMarker": true }
+    }
+  ]
+}

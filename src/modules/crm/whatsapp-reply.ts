@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { outsideMetaWindow } from "@/modules/scheduling/meta-reminder";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
+import { isContactSuppressed } from "@/modules/whatsapp/contact-suppression";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { parseWhatsappInboundProof } from "@/modules/whatsapp/inbound-proof";
 import { agentRepliesOn, listWhatsappChannels, pickWhatsappChannel } from "@/modules/whatsapp/instances";
@@ -29,7 +30,7 @@ export async function crmWhatsappReplyTarget(tenantId: string, leadId: string, c
   const blocked = await prisma.whatsappBlockedNumber.findUnique({
     where: { tenantId_phone: { tenantId, phone: canonicalPhone(lead.phone) } }, select: { id: true },
   });
-  if (blocked) return { status: "stopped", templates: false } as const;
+  if (blocked || await isContactSuppressed(prisma, tenantId, lead.phone)) return { status: "stopped", templates: false } as const;
   const proof = parseWhatsappInboundProof(conversation.whatsappInbound);
   // Também filtra números sem evidência (widget, histórico importado ou criação manual).
   if (!proof || !conversation.whatsappInboundAt || !contactPhoneAliases(lead.phone).includes(proof.sender)) {

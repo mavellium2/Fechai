@@ -15,7 +15,7 @@
 1. **Documentação-primeiro.** Antes de codar um módulo, crie/atualize seu `README.md`.
 2. **Nunca hardcode o caso "escola de esportes".** É só seed/template.
 3. **Toda query filtra por `tenantId`** — obtenha-o via guards de `src/lib/session.ts`.
-4. **Arquivos pequenos, uma responsabilidade.** Nada de `page.tsx` monolítico; componentize por seção.
+4. **Arquivos pequenos, uma responsabilidade.** Nada de `page.tsx` monolítico; componentize por seção. Limites, camadas e dependência entre módulos: [padrões de código](docs/plataforma/padroes-de-codigo/_index.md).
 5. Decisão de arquitetura não especificada → escolha simples+escalável, registre em `docs/decisions/ADR-XXX-titulo.md`, siga.
 
 ## Como adicionar uma "Ação" (tool) nova

@@ -27,7 +27,7 @@ import {
   type ReminderRule,
 } from "@/modules/scheduling/config";
 import { serializeReminderOverride } from "@/modules/scheduling/reminder-override";
-import { parseLocalDateTime } from "@/modules/scheduling/time";
+import { parseLocalDateTime } from "@/lib/time";
 import { getClinicorpStatus } from "@/modules/scheduling/clinicorp";
 import { getCalendarFeatures } from "@/modules/scheduling/features";
 import { AvailabilityUnavailableError } from "@/modules/scheduling/availability-error";

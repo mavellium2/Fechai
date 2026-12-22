@@ -48,6 +48,8 @@ const PROTECTED_PREFIXES = [
 ];
 
 function isProtected(pathname: string) {
+  // A própria página de segurança verifica a sessão ou o desafio restrito de ativação.
+  if (pathname === "/configuracoes/seguranca") return false;
   return PROTECTED_PREFIXES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 

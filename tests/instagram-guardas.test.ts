@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NOT_INSTAGRAM_PHONE, canSendWhatsApp, instagramHandleLabel } from "@/lib/contact-channel";
 import { isSyntheticPhone, phoneLabel, waLink } from "@/lib/format";
-import { normalizeBroadcastPhone } from "@/modules/broadcasts/phone";
+import { normalizeBroadcastPhone } from "@/modules/whatsapp/phone";
 import { parsePastedContacts } from "@/modules/broadcasts/contacts";
-import { formatHandoffNotice } from "@/modules/agent-engine/handoff";
+import { formatHandoffNotice } from "@/modules/crm/handoff";
 import { maskPhone } from "@/modules/knowledge-gaps/mask";
 import { evaluateSurvey, type SurveyCandidate } from "@/modules/satisfaction/eligibility";
 import { DEFAULT_SURVEY_SETTINGS } from "@/modules/satisfaction/settings";
@@ -80,7 +80,8 @@ describe("toda seleção para envio exclui ig:", () => {
   const read = (path: string) => readFileSync(path, "utf8");
   const guarded: [string, RegExp][] = [
     ["workers/follow-up-worker/scan.ts", /phone: NOT_INSTAGRAM_PHONE/],
-    ["workers/follow-up-worker/reminders.ts", /isTest: false, phone: NOT_INSTAGRAM_PHONE/],
+    ["workers/follow-up-worker/reminder-scan-data.ts", /isTest: false, phone: NOT_INSTAGRAM_PHONE/],
+    ["workers/follow-up-worker/reminder-recheck.ts", /isTest: false, phone: NOT_INSTAGRAM_PHONE/],
     ["workers/follow-up-worker/satisfaction.ts", /phone: NOT_INSTAGRAM_PHONE/],
     ["src/modules/satisfaction/send.ts", /isInstagramPhone\(conv\.lead\.phone\)/],
     ["src/modules/broadcasts/contact-search.ts", /phone: NOT_INSTAGRAM_PHONE/],

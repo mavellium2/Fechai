@@ -14,6 +14,7 @@ import {
   EXT_MIME,
   type AssetKind,
 } from "./asset-types";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 export { ASSET_ACCEPT, ASSET_KIND_LABEL, ASSET_USAGE_LABEL, ASSET_USAGES, type AssetKind, type AssetUsage } from "./asset-types";
 
@@ -60,5 +61,5 @@ export async function storeCampaignAsset(
 /** Apaga da CDN; nunca lança (a linha já saiu do banco). */
 export async function removeCampaignAssetFile(path: string | null): Promise<void> {
   if (!path) return;
-  await deleteFromBunny(path).catch((err) => console.error("[campanhas] arquivo não apagado da CDN", path, err));
+  await deleteFromBunny(path).catch(() => logProtectedFailure("[campanhas] arquivo não apagado da CDN"));
 }

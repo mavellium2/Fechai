@@ -29,7 +29,7 @@ buscar sob demanda. UI em `agentes/ViewEditDocumentDialog.tsx`.
 
 - Coluna `embedding vector(1536)` é `Unsupported` no Prisma → gravada/consultada via `$executeRaw`/`$queryRaw`. Distância por cosseno (`<=>`).
 - **Toda** query filtra por `tenantId`.
-- `fileUrl`/`fileName`: o arquivo original enviado pelo cliente (`addDocument` em `agentes/actions.ts`) é guardado na BunnyCDN via `@/lib/bunny` — `content` continua sendo só o texto extraído para o RAG. `deleteDocument` apaga o arquivo da CDN junto com a linha.
+- `fileUrl`/`fileName`: o arquivo original enviado pelo cliente (`addDocument` em `agentes/knowledge-actions.ts`) é guardado na BunnyCDN via `@/lib/bunny` — `content` continua sendo só o texto extraído para o RAG. `deleteDocument` apaga o arquivo da CDN junto com a linha.
 
 ## Documentos criados pela fila de perguntas (P-87)
 

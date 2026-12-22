@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useUnsavedNavigation } from "@/components/ui/unsaved-changes";
-import { setCalendarFeatureAction } from "./actions";
+import { setCalendarFeatureAction } from "./calendar-actions";
 import type { CalendarFeatureKey } from "@/modules/scheduling/features";
 
 /**

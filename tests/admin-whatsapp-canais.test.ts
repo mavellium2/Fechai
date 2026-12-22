@@ -18,7 +18,7 @@ const adapters = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/lib/bunny", () => ({ deleteFromBunny: vi.fn(async () => {}) }));
+vi.mock("@/lib/bunny", () => ({ deleteFromBunny: vi.fn(async () => {}), deleteBunnyTenantAudio: vi.fn(async () => {}) }));
 vi.mock("@/modules/voice/fish", () => ({ deleteVoice: vi.fn(async () => {}) }));
 vi.mock("@/modules/tenants/provision", () => ({ createTenantWithOwner: vi.fn() }));
 vi.mock("@/modules/whatsapp/meta-config", () => ({
@@ -29,6 +29,7 @@ vi.mock("@/modules/whatsapp/meta-config", () => ({
 }));
 
 import { deleteTenant, listTenants } from "@/modules/admin/service";
+import { deleteBunnyTenantAudio } from "@/lib/bunny";
 
 // Tira a cláusula padrão que esconde suspensas e testes encerrados: este arquivo
 // testa só o filtro de WhatsApp (essa regra tem o seu próprio caso abaixo).
@@ -118,6 +119,7 @@ describe("Excluir a conta (deleteTenant)", () => {
     expect(adapters.disconnect).toHaveBeenCalledTimes(2);
     expect(adapters.disconnect).toHaveBeenCalledWith("evolution", "tenant_tenant-1");
     expect(adapters.disconnect).toHaveBeenCalledWith("meta", "109876543210");
+    expect(deleteBunnyTenantAudio).toHaveBeenCalledExactlyOnceWith("tenant-1");
     expect(db.tenant.delete).toHaveBeenCalledWith({ where: { id: "tenant-1" } });
   });
 

@@ -44,18 +44,20 @@ export interface PgExecContext {
   binPath?: string
 }
 
-export function resolvePgContext(port: string): PgExecContext {
+export function resolvePgContext(port: string, { localOnly = false } = {}): PgExecContext {
   if (process.env.PGBIN) {
     return { mode: 'local', binPath: process.env.PGBIN }
   }
 
-  if (process.env.BACKUP_PG_CONTAINER) {
-    return { mode: 'docker', containerName: process.env.BACKUP_PG_CONTAINER }
-  }
+  if (!localOnly) {
+    if (process.env.BACKUP_PG_CONTAINER) {
+      return { mode: 'docker', containerName: process.env.BACKUP_PG_CONTAINER }
+    }
 
-  const container = findDockerContainerByPort(port)
-  if (container) {
-    return { mode: 'docker', containerName: container }
+    const container = findDockerContainerByPort(port)
+    if (container) {
+      return { mode: 'docker', containerName: container }
+    }
   }
 
   if (os.platform() === 'win32') {

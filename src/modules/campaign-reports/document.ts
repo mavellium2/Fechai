@@ -3,6 +3,7 @@ import { formatCampaignCaption, formatCampaignMessage } from "./message";
 import { campaignPdfFileName, generateCampaignPdf } from "./pdf";
 import { loadCampaignReport } from "./queries";
 import { weekWindow } from "./settings";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * O relatório semanal pronto para sair: o PDF, o nome do arquivo, a legenda do
@@ -65,8 +66,8 @@ export async function buildCampaignDocument(tenantId: string, timezone: string, 
       trackedSince: report.trackedSince,
       generatedAt: now,
     });
-  } catch (err) {
-    console.error("[campanhas] geração do PDF falhou; o relatório sai em texto", tenantId, err);
+  } catch {
+    logProtectedFailure("[campanhas] geração do PDF falhou; o relatório sai em texto");
   }
   return { pdf, fileName, caption, text, window: { from: window.from, to: window.to } };
 }

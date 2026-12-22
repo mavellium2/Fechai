@@ -1,7 +1,7 @@
 /**
  * Apaga de `Conversation.variables` os valores que o sistema preencheu sozinho
  * antes de as variáveis passarem a nascer "não informado" (ver
- * `withContactDefaults()` em src/modules/agent-engine/variables.ts).
+ * `withContactDefaults()` em src/modules/crm/variables.ts).
  *
  * Remove só o que é inequivocamente herdado:
  *
@@ -28,7 +28,7 @@
  */
 import { prisma } from "../src/lib/prisma";
 import { isSyntheticPhone } from "../src/lib/format";
-import { parseConversationVariables } from "../src/modules/agent-engine/variables";
+import { parseConversationVariables } from "../src/modules/crm/variables";
 
 async function main() {
   // Sem filtro por `variables`: em Json nulo o Prisma exige `JsonNull`, e as

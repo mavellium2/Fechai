@@ -6,16 +6,16 @@ import {
   mediaLinkProblem,
   mediaMime,
   parseCampaignMedia,
-} from "@/modules/broadcasts/media";
+} from "@/modules/whatsapp/template-media";
 import {
   findNamelessVersion,
   renderBroadcast,
   sameBroadcastTemplate,
   supportedTemplate,
   type BroadcastTemplate,
-} from "@/modules/broadcasts/template";
+} from "@/modules/whatsapp/template";
 import { parseBroadcastRows } from "@/modules/broadcasts/import";
-import { templatePayload, validateTemplateDraft } from "@/modules/broadcasts/template-draft";
+import { templatePayload, validateTemplateDraft } from "@/modules/whatsapp/template-draft";
 
 const provider = new MetaCloudProvider({
   phoneNumberId: "123",

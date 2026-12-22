@@ -12,7 +12,7 @@ import type { IcloudAgendaItem } from "@/modules/scheduling/icloud";
 import type { ReminderRule } from "@/modules/scheduling/config";
 import type { listMonthAppointments, listMonthAppointmentReschedules } from "@/modules/scheduling/repository";
 import { parseReminderOverride } from "@/modules/scheduling/reminder-override";
-import { timeInZone } from "@/modules/scheduling/time";
+import { timeInZone } from "@/lib/time";
 import {
   ATTENDANCE_LABELS,
   KIND_LABELS,

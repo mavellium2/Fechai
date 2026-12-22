@@ -1,3 +1,4 @@
+import { logProtectedFailure } from "@/lib/protected-log";
 import { prisma } from "@/lib/prisma";
 import { AWAY_AFTER_DAYS } from "@/modules/contacts/overview";
 import { pendingQuotes, type ValueQuote } from "@/modules/contacts/value";
@@ -101,7 +102,7 @@ export async function scanSignalOpportunities(now = new Date()): Promise<{ tenan
   });
   let created = 0;
   for (const { id } of tenants) {
-    try { created += await syncSignalOpportunities(id, now); } catch (error) { console.error("[funis] sinais do Clinicorp não aplicados", id, error); }
+    try { created += await syncSignalOpportunities(id, now); } catch { logProtectedFailure("[funis] sinais do Clinicorp não aplicados"); }
   }
   return { tenants: tenants.length, created };
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DisparosNav } from "../DisparosNav";
 import { CampaignDetail } from "../CampaignDetail";
-import { getBroadcastCampaign } from "../actions";
+import { getBroadcastCampaign } from "@/app/(dashboard)/disparos/detail-actions";
 
 export const metadata: Metadata = { title: "Disparo" };
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Switch } from "@/components/ui/switch";
 import { useSaveFeedback } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { setWhatsappAgentEnabled } from "./actions";
+import { setWhatsappAgentEnabled } from "./whatsapp-control-actions";
 import { agentStatusLabel } from "./agent-status";
 
 type ActionResult = { ok: boolean; error?: string; info?: string };

@@ -5,7 +5,7 @@ import { dueBroadcastCampaigns } from "../src/modules/broadcasts/queue";
 import {
   sameBroadcastTemplate,
   type BroadcastTemplate,
-} from "../src/modules/broadcasts/template";
+} from "../src/modules/whatsapp/template";
 
 // Smoke local, sempre rollback. Nunca inicia worker nem faz chamadas à Meta.
 const url = new URL(process.env.DATABASE_URL ?? "");

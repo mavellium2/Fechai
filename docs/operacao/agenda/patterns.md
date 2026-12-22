@@ -12,4 +12,4 @@
 - Use `validateReminders` e `renderReminder`. As regras antigas com `reminderMinutesBefore` e `reminderTemplate` ainda são lidas. A fila ignora consultas passadas e, se vários avisos vencerem juntos, envia o mais próximo da consulta.
 - Preserve `ReminderDispatch` na confirmação automática e manual, inclusive no espelho Clinicorp. Resultado incerto pede conferência, sem reenvio automático. Envio aceito e entrega têm registros próprios.
 
-[Helpers de tempo](../../../src/modules/scheduling/time.ts) · [Testes da agenda](../../../tests/agenda-pulse.test.ts) · [Worker de lembretes](../../../workers/follow-up-worker/reminders.ts)
+[Helpers de tempo](../../../src/lib/time.ts) · [Testes da agenda](../../../tests/agenda-pulse.test.ts) · [Worker de lembretes](../../../workers/follow-up-worker/reminders.ts)

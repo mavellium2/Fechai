@@ -69,14 +69,14 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
   const tenantIds: string[] = [];
   let prisma: typeof import("@/lib/prisma").prisma;
   let setCrmEnabled: typeof import("@/modules/crm/activation").setCrmEnabled;
-  let getOrCreateConversation: typeof import("@/modules/agent-engine/conversation").getOrCreateConversation;
+  let getOrCreateConversation: typeof import("@/modules/crm/conversation").getOrCreateConversation;
   let getCrmBoard: typeof import("@/modules/crm/board").getCrmBoard;
   let claimCrmConversation: typeof import("@/modules/crm/assignments").claimCrmConversation;
   let team: typeof import("@/modules/crm/team-whatsapp");
-  let notices: typeof import("@/modules/agent-engine/handoff-notice");
+  let notices: typeof import("@/modules/crm/handoff-notice");
   let runToolHandler: typeof import("@/modules/agent-engine/tools").runToolHandler;
   let panel: typeof import("@/modules/crm/handoff-panel");
-  let processIncomingWhatsapp: typeof import("@/modules/whatsapp/process-incoming").processIncomingWhatsapp;
+  let processIncomingWhatsapp: typeof import("@/modules/inbound/process-incoming").processIncomingWhatsapp;
   let EvolutionProvider: typeof import("@/modules/whatsapp/evolution").EvolutionProvider;
 
   beforeAll(async () => {
@@ -100,14 +100,14 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     // código do app continua com a conferência de escopo por conta (SEG-02).
     prisma = (await import("@/lib/tenant-scope")).systemClient((await import("@/lib/prisma")).prisma, "teste: preparação");
     ({ setCrmEnabled } = await import("@/modules/crm/activation"));
-    ({ getOrCreateConversation } = await import("@/modules/agent-engine/conversation"));
+    ({ getOrCreateConversation } = await import("@/modules/crm/conversation"));
     ({ getCrmBoard } = await import("@/modules/crm/board"));
     ({ claimCrmConversation } = await import("@/modules/crm/assignments"));
     team = await import("@/modules/crm/team-whatsapp");
-    notices = await import("@/modules/agent-engine/handoff-notice");
+    notices = await import("@/modules/crm/handoff-notice");
     ({ runToolHandler } = await import("@/modules/agent-engine/tools"));
     panel = await import("@/modules/crm/handoff-panel");
-    ({ processIncomingWhatsapp } = await import("@/modules/whatsapp/process-incoming"));
+    ({ processIncomingWhatsapp } = await import("@/modules/inbound/process-incoming"));
     ({ EvolutionProvider } = await import("@/modules/whatsapp/evolution"));
   }, 15_000);
 
@@ -313,7 +313,7 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     await prisma.agent.create({ data: { tenantId, enabled: true } });
     await prisma.whatsappInstance.create({ data: { tenantId, provider: "evolution", status: "connected", externalId: `qa-grupo-${randomUUID()}` } });
     const actions = await import("@/app/(dashboard)/conversas/actions");
-    const { sendManualReply } = await import("@/modules/agent-engine/conversation");
+    const { sendManualReply } = await import("@/modules/crm/conversation");
     const as = (userId: string) => Object.assign(sessionUser, { tenantId, id: userId });
     const row = (id: string) => prisma.conversation.findUniqueOrThrow({ where: { id }, select: { assignedUserId: true, agentPaused: true, needsHuman: true } });
     fakeGroup.sends.length = 0; fakeGroup.direct.length = 0;
@@ -613,7 +613,7 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     const phone = "5511940009004";
     const { lead, conversation } = await getOrCreateConversation(tenantId, phone);
     const before = await stageOf(lead.id);
-    const { appendMessage } = await import("@/modules/agent-engine/conversation");
+    const { appendMessage } = await import("@/modules/crm/conversation");
 
     // IA: o eco chega com o id que o orquestrador gravou…
     // (a reentrega com id já gravado para antes mesmo do caminho do `fromMe`).
@@ -815,7 +815,7 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     const { tenantId } = await phoneAccount();
     const ana = await person(tenantId, "Ana");
     const bia = await person(tenantId, "Bia");
-    const { sendManualReply } = await import("@/modules/agent-engine/conversation");
+    const { sendManualReply } = await import("@/modules/crm/conversation");
     const { handoffIndicators } = await import("@/modules/crm/handoff-indicators");
     const wait = async (phone: string, minutesAgo: number) => {
       const { lead, conversation } = await getOrCreateConversation(tenantId, phone);
@@ -870,7 +870,7 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
     };
     const message = (conversationId: string, role: "user" | "assistant", sentBy: "agent" | "human" | null, minutes: number) =>
       prisma.message.create({ data: { conversationId, role, content: "mensagem de teste", sentBy, createdAt: at(minutes) } });
-    const { scanAutoReturn } = await import("@/modules/crm/handoff-auto-return");
+    const { scanAutoReturn } = await import("@/modules/agent-engine/handoff-auto-return");
     const scan = (minutes: number) => scanAutoReturn(at(minutes));
     fakeGroup.sends.length = 0;
     return { tenantId, waiting, message, scan, at };
@@ -916,7 +916,7 @@ describe.skipIf(!testUrl)("transbordo e equipe no PostgreSQL", () => {
       .toEqual([{ actorRole: "SYSTEM", meta: expect.objectContaining({ via: "auto" }) }]);
 
     // A próxima resposta da IA reconhece a espera, uma vez só.
-    const { autoReturnTurnInstruction, AUTO_RETURN_INSTRUCTION } = await import("@/modules/agent-engine/handoff-notice");
+    const { autoReturnTurnInstruction, AUTO_RETURN_INSTRUCTION } = await import("@/modules/crm/handoff-notice");
     expect(await autoReturnTurnInstruction(tenantId, lead.conversationId)).toBe(AUTO_RETURN_INSTRUCTION);
     await prisma.message.create({ data: { conversationId: lead.conversationId, role: "assistant", content: "Desculpe a demora!", sentBy: "agent" } });
     expect(await autoReturnTurnInstruction(tenantId, lead.conversationId)).toBe("");

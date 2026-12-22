@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Input } from "@/components/ui/input";
-import { saveSpeechBlocklist, type Result } from "./actions";
+import { type Result } from "./agent-guard";
+import { saveSpeechBlocklist } from "./voice-actions";
 
 /** Mesmos limites de `modules/voice/speech-text.ts`, para a tela recusar antes do servidor. */
 const MIN_TERMO = 2;

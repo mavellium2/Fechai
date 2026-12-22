@@ -75,7 +75,6 @@
 .tenant-theme[data-surface="light"] .settings-surface :is(input:not([type="checkbox"]), textarea) { border-color: var(--tenant-line); background-color: color-mix(in srgb, #fff 55%, transparent); }
 .tenant-theme .settings-surface button[type="submit"] { border-radius: 12px; }
 .tenant-theme :where(button, a, input, textarea, summary):focus-visible { outline: 2px solid var(--tenant-accent); outline-offset: 3px; }
-.tenant-theme .impersonation-banner button:focus-visible { outline-color: var(--tenant-nav-accent); }
 .tenant-frame { display: flex; gap: 12px; height: 100dvh; padding: 12px; overflow: hidden; }
 .tenant-rail { width: 64px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--tenant-line); border-radius: 16px; background: var(--tenant-surface); transition: width 260ms cubic-bezier(.2,.8,.2,1); }
 .tenant-rail-expanded { width: 232px; }
@@ -133,10 +132,6 @@
 .tenant-mobile-header { display: none; }
 .tenant-skip { position: absolute; left: 12px; top: -100px; z-index: 100; padding: 10px 16px; background: var(--tenant-surface); border-radius: 8px; }
 .tenant-skip:focus { top: 12px; }
-.tenant-theme .impersonation-banner { margin-bottom: 8px; border-radius: 12px; }
-.impersonation-label { display: block; font-weight: 600; font-size: 12px; }
-.impersonation-account { display: block; font-size: 12px; }
-.tenant-theme .impersonation-banner p { color: var(--tenant-text); }
 
 /* Transitional colors in existing screens are adapted only on light surfaces.
    Dark surfaces continue to use the existing panel: variants. */
@@ -168,7 +163,6 @@
   .tenant-content { --tenant-content-padding-block: 20px; padding-inline: 16px; }
   .tenant-main { border-radius: 12px; }
   .tenant-main-crm { overflow: auto; }
-  .tenant-theme .impersonation-banner { margin-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tenant-rail, .tenant-rail :is(.tenant-rail-label, .tenant-nav-label), .tenant-mobile-nav, .tenant-mobile-nav::backdrop { transition: none; }

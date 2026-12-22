@@ -13,7 +13,7 @@ controle de publicação.
 
 ## Arquivos
 
-- `monthly-config.ts`, `monthly.ts`, `monthly-pdf.ts`, `events.ts`: ROI mensal
+- `monthly-config.ts`, `monthly.ts`, `monthly-pdf.ts`, `report-events/conversation.ts`: ROI mensal
   odontológico P-79, separado do Financeiro legado. Premissas mensais revisadas
   pelo superadmin, comparecimento confirmado, receita apenas da chegada fora
   do horário humano, economia estimada declarada, fechamento em snapshot e

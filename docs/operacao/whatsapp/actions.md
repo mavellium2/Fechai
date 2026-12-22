@@ -13,4 +13,4 @@
 | `setTenantEvolutionWhatsappEnabled` | Altera a liberação administrativa sem descartar a sessão do aparelho. |
 | `recoverWhatsappHistory` | Inicia uma varredura persistente dos últimos 30 dias retidos pela Evolution, com autorização do superadmin e escopo da conta personificada. |
 
-O webhook Evolution entra em `/api/webhooks/whatsapp`. A Meta usa `/api/webhooks/whatsapp/meta`, com callback por conta ainda disponível. [Ações de integrações](../../../src/app/(dashboard)/integracoes/actions.ts) · [Ações administrativas](../../../src/app/(admin)/actions.ts) · [Webhook Meta](../../../src/modules/whatsapp/meta-webhook-handler.ts)
+O webhook Evolution entra em `/api/webhooks/whatsapp`. A Meta usa `/api/webhooks/whatsapp/meta`, com callback por conta ainda disponível. [Ações de integrações](../../../src/app/(dashboard)/integracoes/actions.ts) · [Ações administrativas](../../../src/app/(admin)/actions.ts) · [Webhook Meta](../../../src/modules/inbound/meta-webhook-handler.ts)

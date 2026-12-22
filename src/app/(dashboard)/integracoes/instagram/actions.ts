@@ -14,8 +14,8 @@ export async function setInstagramReplies(enabled: boolean, requestedUnit?: stri
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   try {
     await setInstagramAgentReplies(tenantId, unitId, enabled);
-  } catch (err) {
-    console.error("[instagram] falha ao mudar a resposta do agente", err);
+  } catch {
+    console.error("[instagram] falha ao mudar a resposta do agente");
     return { ok: false, error: "Não foi possível salvar agora. Tente de novo." };
   }
   revalidatePath("/integracoes", "layout");
@@ -33,8 +33,8 @@ export async function disconnectInstagramAccount(requestedUnit?: string): Promis
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   try {
     await disconnectInstagram(tenantId, unitId);
-  } catch (err) {
-    console.error("[instagram] falha ao desconectar", err);
+  } catch {
+    console.error("[instagram] falha ao desconectar");
     return { ok: false, error: "Não foi possível desconectar agora. Tente de novo." };
   }
   revalidatePath("/integracoes", "layout");

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { broadcastPhoneVariants } from "./phone";
+import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
 import { attributeByBroadcast } from "@/modules/campaigns/attribution";
 export const ATTRIBUTION_DAYS = 7;
 

@@ -2,7 +2,7 @@
 
 import { signIn } from "@/auth";
 import { formatRetryAfter, peekLoginBlock } from "@/lib/login-throttle";
-import { requestContext } from "@/modules/auth/attempts";
+import { requestContext } from "@/lib/request-context";
 import { safeCallbackUrl } from "@/modules/auth/callback-url";
 import { isIpBlocked } from "@/modules/auth/ip-block";
 
@@ -34,7 +34,7 @@ export type LoginBlockStatus = {
  * esqueceu. Não vaza informação: o contador é do par e-mail+IP de quem está
  * perguntando, ou seja, dados que a própria pessoa gerou.
  */
-export async function loginBlockStatus(email: string): Promise<LoginBlockStatus> {
+export async function loginBlockStatus(email: string, secondFactor = false): Promise<LoginBlockStatus> {
   if (!email.includes("@")) return { blocked: false, message: null };
 
   const { ip } = await requestContext();
@@ -55,9 +55,7 @@ export async function loginBlockStatus(email: string): Promise<LoginBlockStatus>
   if (block.blocked) {
     return {
       blocked: true,
-      message: `Muitas tentativas seguidas nesta conta. Espere ${formatRetryAfter(
-        block.retryAfterSeconds,
-      )} e tente de novo — ou redefina sua senha agora.`,
+      message: `Muitas tentativas seguidas nesta conta. Espere ${formatRetryAfter(block.retryAfterSeconds)} e tente de novo${secondFactor ? "." : " — ou redefina sua senha agora."}`,
     };
   }
 

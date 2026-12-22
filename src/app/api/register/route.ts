@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import bcrypt from "bcryptjs";
 import { BCRYPT_COST } from "@/lib/password";
 import { z } from "zod";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { rateLimit, formatWait } from "@/lib/rate-limit";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
 import { REFERRAL_COOKIE } from "@/modules/affiliates/config";
@@ -234,21 +235,21 @@ export async function POST(req: Request) {
   // "e-mail já cadastrado".
   try {
     await fillSignupRecords({ tenantId: tenant.id, user, jobFunction, suppliers: signupSuppliers(businessSegment, answers) });
-  } catch (err) {
-    console.error("[register] falha ao completar a ficha do cliente", err);
+  } catch {
+    logProtectedFailure("[register] falha ao completar a ficha do cliente");
   }
 
   try {
     await deleteDraft(email);
-  } catch (err) {
-    console.error("[register] falha ao apagar o rascunho do cadastro", err);
+  } catch {
+    logProtectedFailure("[register] falha ao apagar o rascunho do cadastro");
   }
 
   try {
     const sent = await sendVerificationEmail(user);
-    if (!sent.ok) console.error("[register] confirmação de e-mail não enviada:", sent.error);
-  } catch (err) {
-    console.error("[register] falha ao enviar a confirmação de e-mail", err);
+    if (!sent.ok) logProtectedFailure("[register] confirmação de e-mail não enviada");
+  } catch {
+    logProtectedFailure("[register] falha ao enviar a confirmação de e-mail");
   }
 
   const jar = await cookies();
@@ -265,16 +266,16 @@ export async function POST(req: Request) {
       // segunda conta no mesmo navegador não ser creditada de novo.
       jar.delete(REFERRAL_COOKIE);
       jar.delete(`${REFERRAL_COOKIE}_plano`);
-    } catch (err) {
-      console.error("[register] falha ao vincular indicação", err);
+    } catch {
+      logProtectedFailure("[register] falha ao vincular indicação");
     }
   }
 
   if (roles.includes("afiliado")) {
     try {
       await ensureAffiliate(user.id);
-    } catch (err) {
-      console.error("[register] falha ao criar afiliado", err);
+    } catch {
+      logProtectedFailure("[register] falha ao criar afiliado");
     }
   }
 

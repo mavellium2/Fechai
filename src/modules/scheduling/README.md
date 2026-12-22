@@ -18,7 +18,7 @@ mostrada no painel, e o horário combinado com o lead continua de pé.
 | --- | --- |
 | `repository.ts` | Toda leitura/escrita da agenda. Filtra por `tenantId` sempre. A tela, as server actions e a tool `schedule_meeting` passam por aqui. |
 | `config.ts` | `ScheduleConfig` (expediente, fuso, duração padrão + variações) em `TenantAction.config`, chave `schedule_meeting`. Por agente. |
-| `time.ts` | Fuso: `parseLocalDateTime`, `partsInZone`, `monthRangeUtc`. Nada de data no projeto sem passar por aqui. |
+| `src/lib/time.ts` | Fuso: `parseLocalDateTime`, `partsInZone`, `monthRangeUtc`. Nada de data no projeto sem passar por aqui. |
 | `google.ts` | Espelho no Google Agenda (OAuth por tenant). |
 | `clinicorp.ts` | Espelho + leitura de disponibilidade e da agenda (para a `/agenda`) no Clinicorp (Basic auth por tenant). Cache da agenda: `listClinicorpAgenda`, `clearClinicorpAgendaCache`. |
 | `agenda-pulse.ts` | A `/agenda` ao vivo: `agendaVersion` (versão do mês, igual na página e na rota), `readAgendaPulse` (o pulso), `monthDays`, `warmNeighborMonths`. |
@@ -39,6 +39,8 @@ Fora do módulo, o que usa estas peças:
 | Arquivo | O que faz |
 | --- | --- |
 | `app/(dashboard)/agenda/page.tsx` | A tela. Banco primeiro, Clinicorp por streaming (`<Suspense key={mês}>`); `after()` aquece os meses vizinhos. |
+| `app/(dashboard)/agenda/agenda-params.ts` · `agenda-entries.ts` · `agenda-data.ts` | Endereço e datas da URL · junção do fechai com as agendas de fora por dia · situação dos lembretes do mês. |
+| `app/(dashboard)/agenda/AgendaAlerts.tsx` · `AgendaSupport.tsx` · `calendar-sync-items.ts` | Avisos da tela · linha de apoio · estado de cada calendário conectado. |
 | `app/(dashboard)/agenda/DayPanel.tsx` | A lista do dia (compromissos do fechai + consultas do Clinicorp), desenhada com e sem a agenda de lá. |
 | `app/(dashboard)/agenda/ClinicorpAppointmentItem.tsx` | Card só leitura da consulta do Clinicorp, com "lembrete enviado". |
 | `app/(dashboard)/agenda/CalendarMonth.tsx` | Grade do mês; prefetch completo em ‹ › e "Hoje", `prefetch={false}` nos dias. |
@@ -526,7 +528,7 @@ agenda do fechai é a fonte da verdade, nada lança e falha de envio não desfaz
   teste), DESCRIPTION com procedimento, WhatsApp e observações, LOCATION com
   `ScheduleConfig.location`. Lead de teste não leva telefone.
 - Fuso: `DTSTART;TZID=<cfg.timezone>` com um `VTIMEZONE` de período único, cujo
-  deslocamento sai de `zoneOffsetMinutes()` em `time.ts`. Consulta que atravessa a
+  deslocamento sai de `zoneOffsetMinutes()` em `src/lib/time.ts`. Consulta que atravessa a
   troca de horário de verão grava o `DTEND` em UTC (limite conhecido).
 - Consulta no passado nunca é enviada, nem na marcação nem na varredura.
 - Falha de envio na marcação: a consulta continua marcada e a varredura tenta depois.
@@ -1148,7 +1150,7 @@ Quem já está na Meta continua na Meta; falta de canal não troca de número.
 **O bloqueio do admin vence a exceção:** com `Tenant.evolutionWhatsappEnabled`
 desligado não há canal QR (`listWhatsappChannels` exclui a linha), então nada
 sai por ele mesmo com `clinicorpQrEnabled` ligado, e ativar a opção é recusado
-(`agentes/actions.ts`). Ver `whatsapp/README.md`, "QR desligado pelo admin".
+(`agentes/schedule-actions.ts`). Ver `whatsapp/README.md`, "QR desligado pelo admin".
 
 `ReminderDispatch` identifica tenant + origem + horário + antecedência. Consulta
 espelhada usa `clinicorp:<id>` também na fila local. Claim condicional precede o

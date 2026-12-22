@@ -23,17 +23,17 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ allowed: true })) }));
-vi.mock("@/modules/reports/events", () => ({ recordReportEvent: vi.fn(async () => {}) }));
+vi.mock("@/modules/report-events/conversation", () => ({ recordReportEvent: vi.fn(async () => {}) }));
 vi.mock("@/modules/whatsapp", () => ({
   getWhatsAppProvider: () => ({ name: "evolution", parseWebhook: () => mocks.incoming }),
 }));
 vi.mock("@/modules/whatsapp/blocklist", () => ({ isPhoneBlocked: vi.fn(async () => false) }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   appendMessage: vi.fn(),
   getOrCreateConversation: mocks.getOrCreateConversation,
 }));
 vi.mock("@/modules/agent-engine/orchestrator", () => ({ runAgentTurn: mocks.runAgentTurn, resolveAgent: vi.fn() }));
-vi.mock("@/modules/agent-engine/handoff", () => ({ notifyHandoffGroup: vi.fn() }));
+vi.mock("@/modules/crm/handoff", () => ({ notifyHandoffGroup: vi.fn() }));
 vi.mock("@/modules/crm/team-whatsapp-command", () => ({ handleTeamLinkCommand: mocks.handleTeamLinkCommand }));
 vi.mock("@/modules/crm/team-whatsapp", () => ({ learnTeamMemberLid: mocks.learnTeamMemberLid }));
 vi.mock("@/modules/ai/transcribe", () => ({ transcribeAudio: vi.fn() }));

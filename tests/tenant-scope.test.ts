@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   enforceTenantScope,
   inSystemScope,
@@ -108,6 +108,23 @@ describe("escopo obrigatório por conta (SEG-02)", () => {
     expect(seen).toBe(true);
   });
 
+  it("compartilha o escopo entre módulos carregados por rotas diferentes sem liberá-lo para outra requisição", async () => {
+    vi.resetModules();
+    const route = await import("@/lib/tenant-scope");
+    expect(route.systemScope).not.toBe(systemScope);
+    let finish!: () => void;
+    const pending = route.systemScope("login: identificar a conta pela sessão", async () => {
+      await new Promise<void>((resolve) => { finish = resolve; });
+      expect(() => enforceTenantScope("User", "findUnique", { where: { email: "conta@example.test" } })).not.toThrow();
+    });
+    try {
+      expect(() => enforceTenantScope("User", "findUnique", { where: { email: "conta@example.test" } })).toThrow(TenantScopeError);
+    } finally {
+      finish();
+    }
+    await pending;
+  });
+
   it("o systemClient roda cada operação dos delegates e o $transaction como sistema", async () => {
     const seen: boolean[] = [];
     const lazy = () => ({
@@ -132,7 +149,7 @@ describe("escopo obrigatório por conta (SEG-02)", () => {
 
   it("o client do app recusa a consulta sem escopo antes de chegar ao banco", async () => {
     const { prisma } = await import("@/lib/prisma");
-    await expect(prisma.conversation.findMany()).rejects.toThrow(TenantScopeError);
-    await expect(prisma.lead.findUnique({ where: { id: "qualquer" } })).rejects.toThrow(TenantScopeError);
+    await expect(prisma.conversation.findMany()).rejects.toMatchObject({ name: "TenantScopeError" });
+    await expect(prisma.lead.findUnique({ where: { id: "qualquer" } })).rejects.toMatchObject({ name: "TenantScopeError" });
   });
 });

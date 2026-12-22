@@ -1,7 +1,7 @@
 import type { LlmToolSchema } from "@/modules/ai";
 import { isWithinBusinessHours, type ScheduleConfig } from "@/modules/scheduling/config";
 import { cancelAppointment, findLeadAppointment, hasConflictAnywhere, listFreeSlots, listUpcomingLeadAppointments, rescheduleAppointment } from "@/modules/scheduling/repository";
-import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, timeInZone } from "@/lib/time";
 import type { ToolContext } from "./tools";
 import { closedForRecess } from "./recesses";
 import { relativeDayLabel } from "./time-context";
@@ -9,10 +9,11 @@ import { conversationAgendaUnit } from "./agenda-unit";
 import { agendaUnit } from "@/modules/units/units";
 import { describeRanges, getWeeklyAvailability } from "@/modules/scheduling/weekly-availability";
 import { clinicorpConfirmationPending } from "@/modules/scheduling/clinicorp";
-import { campaignRefusalReply, campaignSlotsForTool } from "@/modules/campaigns/agent";
+import { campaignOutsideReply, campaignSlotsForTool } from "@/modules/agent-engine/campaign-tools";
 import { findLeadCampaign } from "@/modules/campaigns/active";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
 import { checkCampaignSlot } from "@/modules/campaigns/slots";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const DEFAULT_AVAILABILITY_SEARCH_DAYS = 14;
 const MAX_AVAILABILITY_SEARCH_DAYS = 14;
@@ -39,8 +40,8 @@ export async function offerAlternativeSlots(
     ctx.replyOverride = alternatives.length
       ? `Esse horário está ocupado. Encontrei estas opções disponíveis:\n${alternatives.map((at) => `• ${formatInZone(at, cfg.timezone)}`).join("\n")}\nQual fica melhor para você?`
       : "Esse horário está ocupado e não encontrei outra opção livre nos próximos 14 dias a partir dessa data. Você prefere que eu consulte uma data mais adiante?";
-  } catch (err) {
-    console.error("[tools] consulta de alternativas falhou", err);
+  } catch {
+    logProtectedFailure("[tools] consulta de alternativas falhou");
   }
   return ctx.replyOverride;
 }
@@ -231,8 +232,8 @@ export async function freeSlotsHint(ctx: Pick<ToolContext, "tenantId" | "convers
     return slots.length
       ? ` Livres no mesmo dia: ${slots.map((s) => timeInZone(s, cfg.timezone)).join(", ")}. Ofereça somente um destes, ou use list_available_slots para outros dias.`
       : " Não há horário livre nesse dia. Use list_available_slots para os próximos dias antes de sugerir outro.";
-  } catch (err) {
-    console.error("[tools] horários livres falhou", err);
+  } catch {
+    logProtectedFailure("[tools] horários livres falhou");
     return " Use list_available_slots antes de sugerir outro horário.";
   }
 }
@@ -295,6 +296,7 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
       ctx.replyOverride = `A reserva para ${previous} ainda precisa ser conferida na agenda da clínica antes da confirmação. Não fiz outra reserva.`;
       return ctx.replyOverride;
     }
+    ctx.rescheduleConfirmed = previous;
     return `A consulta já está marcada para ${previous}. Nenhuma alteração necessária.`;
   }
   if (startsAt.getTime() < now.getTime() + cfg.minNoticeHours * 3_600_000) return "O novo horário já passou ou não respeita a antecedência mínima. O horário original continua reservado.";
@@ -305,7 +307,7 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
     ignoreAppointmentId: appointment.id, campaign: ctx.campaign,
   });
   if (ctx.campaign === undefined) ctx.campaign = slot.campaign;
-  if (slot.problem) return `${await campaignRefusalReply(ctx, cfg, slot.problem, slot.eventSlot, dayKeyInZone(startsAt, cfg.timezone))} O horário original continua reservado.`;
+  if (slot.problem) return `${campaignOutsideReply(ctx, slot.problem)} O horário original continua reservado.`;
   if (!slot.eventSlot && !isWithinBusinessHours(startsAt, { ...cfg, durationMinutes })) return "O novo horário fica fora do expediente ou atravessa uma pausa. O horário original continua reservado. Combine outro horário.";
   if (ctx.dryRun) {
     // Mesma checagem de conflito da remarcação real (ignora a própria consulta
@@ -320,7 +322,7 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
   const result = await rescheduleAppointment({
     tenantId: ctx.tenantId, leadId: ctx.leadId, id: appointment.id, startsAt, timezone: cfg.timezone, eventSlot: slot.eventSlot,
   });
-  if (result.status === "campaign_rule") return `${await campaignRefusalReply(ctx, cfg, result.reason, result.full, dayKeyInZone(startsAt, cfg.timezone))} O horário original continua reservado.`;
+  if (result.status === "campaign_rule") return `${campaignOutsideReply(ctx, result.reason)} O horário original continua reservado.`;
   if (result.status === "conflict") {
     if (ctx.campaign && restrictsSchedule(ctx.campaign.rules)) {
       return `Esse horário está ocupado. O horário original continua reservado. ${await campaignSlotsForTool(ctx, cfg, dayKeyInZone(startsAt, cfg.timezone))}`;
@@ -329,10 +331,14 @@ export async function runSchedulingTool(name: string, ctx: ToolContext, args: Re
   }
   if (result.status === "unavailable") return "A consulta mudou ou não está mais disponível. Consulte os agendamentos novamente antes de confirmar qualquer alteração.";
   const when = formatInZone(startsAt, cfg.timezone);
-  if (result.status === "unchanged") return `A consulta já está marcada para ${when}. Nenhuma alteração necessária.`;
+  if (result.status === "unchanged") {
+    ctx.rescheduleConfirmed = when;
+    return `A consulta já está marcada para ${when}. Nenhuma alteração necessária.`;
+  }
   if (result.status === "rescheduled" && result.clinicorpSync.status === "failed") {
     ctx.replyOverride = `Ainda não consegui confirmar a mudança da sua consulta para ${when} na agenda da clínica. A reserva precisa ser conferida pela equipe antes da confirmação.`;
     return ctx.replyOverride;
   }
+  ctx.rescheduleConfirmed = when;
   return `Consulta reagendada para ${when}${cfg.location ? ` (${cfg.location})` : ""}. O horário anterior foi liberado e permanece na data original no histórico do Fechai como remarcado, com a nova data.`;
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { monthRangeUtc, partsInZone, TIMEZONES, zonedTimeToUtc } from "@/modules/scheduling/time";
+import { monthRangeUtc, partsInZone, TIMEZONES, zonedTimeToUtc } from "@/lib/time";
 
 const nullableNumber = (max: number) => z.number().finite().min(0).max(max).nullable();
 const period = z.object({ start: z.number().int().min(0).max(1439), end: z.number().int().min(1).max(1440) })

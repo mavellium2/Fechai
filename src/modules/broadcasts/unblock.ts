@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** Erro gravado no destinatário pulado por bloqueio (ver `send.ts`). */
 export const BLOCKED_SKIP_ERROR = "Número bloqueado na conta.";
@@ -35,8 +36,8 @@ export async function reopenUnblockedRecipients(
       data: { status: "pending", error: null },
     });
     return count;
-  } catch (error) {
-    console.error("[broadcasts] falha ao reabrir contatos desbloqueados", error);
+  } catch {
+    logProtectedFailure("[broadcasts] falha ao reabrir contatos desbloqueados");
     return 0;
   }
 }

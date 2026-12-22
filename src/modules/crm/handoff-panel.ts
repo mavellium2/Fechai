@@ -8,11 +8,12 @@ import {
   recordHandoffNoticeSent,
   returnHandoffNotices,
   transferHandoffNotice,
-} from "@/modules/agent-engine/handoff-notice";
+} from "@/modules/crm/handoff-notice";
 import { moveLeadToStage } from "./automatic-stage";
 import { recordCrmTrail } from "./trail";
 import { teamMemberWhere } from "@/modules/team/members";
 import { whereCan } from "@/lib/permissions";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * CRM-07: transferir e devolver para a IA pelo painel, e o reflexo de cada
@@ -66,8 +67,8 @@ export async function reopenHandoffAfterRelease(tenantId: string, conversationId
     const text = handoffGroupText.released(await teamMemberName(tenantId, actorUserId));
     const messageId = await provider.sendGroupMessage(instance.externalId, previous.groupId, text, previous.messageId);
     await recordHandoffNoticeSent(tenantId, notice.id, { groupId: previous.groupId, messageId });
-  } catch (error) {
-    console.error("[crm] falha ao reabrir a espera da conversa liberada", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao reabrir a espera da conversa liberada");
   }
 }
 
@@ -86,8 +87,8 @@ export async function reflectHandoffInGroup(tenantId: string, conversationId: st
     if (!provider.sendGroupMessage || !provider.isConfigured()) return false;
     await provider.sendGroupMessage(instance.externalId, notice.groupId, text, notice.messageId);
     return true;
-  } catch (error) {
-    console.error("[crm] falha ao refletir o atendimento no grupo do WhatsApp", error);
+  } catch {
+    logProtectedFailure("[crm] falha ao refletir o atendimento no grupo do WhatsApp");
     return false;
   }
 }
@@ -200,7 +201,7 @@ export async function returnConversationToAi(input: {
   if (conversation.assignedUserId && actorUserId && !conversation.isTest) {
     await prisma.conversationAssignment.create({
       data: { tenantId, conversationId, fromUserId: conversation.assignedUserId, toUserId: null, actorUserId, via, createdAt: at },
-    }).catch((error) => console.error("[crm] devolução sem registro no histórico de responsáveis", error));
+    }).catch(() => logProtectedFailure("[crm] devolução sem registro no histórico de responsáveis"));
   }
   const returned = await returnHandoffNotices(tenantId, conversationId, at, via);
   // Trilha (CRM-11): só quando havia atendimento humano para encerrar.
@@ -232,32 +233,4 @@ export async function currentAssigneeName(tenantId: string, conversationId: stri
     where: { id: conversationId, tenantId }, select: { assignedUserId: true },
   }).catch(() => null);
   return conversation?.assignedUserId ? teamMemberName(tenantId, conversation.assignedUserId) : null;
-}
-
-/**
- * Devolver e já responder a mensagem que ficou pendente. Se a resposta falhar,
- * a conversa volta a pedir alguém da equipe, para não ficar sem ninguém.
- */
-export async function returnToAiAndReply(input: {
-  tenantId: string; conversationId: string; actorUserId: string | null; via?: "panel" | "group" | "auto"; actorPhone?: string | null;
-}) {
-  const result = await returnConversationToAi(input);
-  if (result.status !== "returned") return result;
-  const recovery = await replyPendingAfterReturn(input.tenantId, input.conversationId, result.agentId);
-  return { status: "returned" as const, recovery };
-}
-
-/**
- * Depois de devolver, a IA responde a mensagem do contato que ficou pendente.
- * Se falhar, a conversa volta a pedir alguém da equipe, com uma espera nova.
- */
-export async function replyPendingAfterReturn(tenantId: string, conversationId: string, agentId: string) {
-  const { recoverPendingAgentReply } = await import("@/modules/agent-engine/recover-pending");
-  const recovery = await recoverPendingAgentReply(tenantId, conversationId, agentId);
-  if (recovery.status === "failed") {
-    await prisma.conversation.updateMany({ where: { id: conversationId, tenantId }, data: { needsHuman: true } });
-    // Volta a "precisa de você" com uma espera aberta, como qualquer transbordo.
-    await openHandoffNotice({ tenantId, conversationId, trigger: "agent", reason: "A IA não conseguiu responder depois da devolução" });
-  }
-  return recovery;
 }

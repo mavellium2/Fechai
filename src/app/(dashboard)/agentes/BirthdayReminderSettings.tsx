@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionToast } from "@/components/ui/toast";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
-import { renderBroadcast, type BroadcastTemplate } from "@/modules/broadcasts/template";
+import { renderBroadcast, type BroadcastTemplate } from "@/modules/whatsapp/template";
 import {
   BIRTHDAY_DISCOUNT_TOKEN,
   BIRTHDAY_NAME_TOKEN,

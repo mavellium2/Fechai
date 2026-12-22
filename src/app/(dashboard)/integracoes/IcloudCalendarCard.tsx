@@ -12,13 +12,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { useActionToast, useSaveFeedback } from "@/components/ui/toast/use-save-feedback";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
-import {
-  connectIcloudAction,
-  disconnectIcloudAction,
-  saveIcloudSettingsAction,
-  setIcloudToggle,
-  testIcloudConnectionAction,
-} from "./actions";
+import { connectIcloudAction, disconnectIcloudAction, saveIcloudSettingsAction, setIcloudToggle, testIcloudConnectionAction } from "./icloud-actions";
 import { useVocabulary } from "@/components/vocabulary";
 
 export type IcloudCalendarOption = { url: string; name: string };

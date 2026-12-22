@@ -1,7 +1,6 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { useSaveFeedback } from "@/components/ui/toast/use-save-feedback";
 import { setConversationAgentPaused } from "./actions";
@@ -28,8 +27,7 @@ export function AgentPauseButton({
 
   async function toggle() {
     const nextPaused = !reactivate;
-    const res = await save.run(() => setConversationAgentPaused(conversationId, nextPaused));
-    if (res.ok) posthog.capture("conversation_agent_pause_toggled", { paused: nextPaused });
+    await save.run(() => setConversationAgentPaused(conversationId, nextPaused));
   }
 
   return (

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BitrixIntegration, BitrixSyncJob } from "@prisma/client";
 const mock = vi.hoisted(() => ({ db: {
+  $transaction: vi.fn(), $queryRaw: vi.fn(),
   bitrixSyncJob: { findFirst: vi.fn(), updateMany: vi.fn(), upsert: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
   bitrixIntegration: { updateMany: vi.fn(), findMany: vi.fn() }, lead: { findFirst: vi.fn(), findMany: vi.fn() }, appointment: { findFirst: vi.fn(), findMany: vi.fn() },
 }, client: vi.fn(), mirror: vi.fn(), appointment: vi.fn(), call: vi.fn() }));
@@ -18,6 +19,8 @@ let job: BitrixSyncJob;
 let versionChanged: boolean;
 beforeEach(() => {
   vi.resetAllMocks(); versionChanged = false;
+  mock.db.$transaction.mockImplementation((task) => task(mock.db));
+  mock.db.$queryRaw.mockResolvedValue([{}]);
   job = { id: "job-a", tenantId: "tenant-a", connectionKey: "key-a", kind: "lead", entityId: "lead-a", payload,
     fingerprint: fingerprint({ payload, syncLeads: true, syncAppointments: true, responsibleId: "1" }), state: "queued", attempts: 0,
     nextAttemptAt: now, lockedUntil: null, lockToken: null, lastError: null, contactId: null, contactManaged: false, crmId: null, crmEntityType: null, activityId: null, uncertain: null, createdAt: now, updatedAt: now };
@@ -88,6 +91,11 @@ describe("Bitrix24: fila durável", () => {
     mock.mirror.mockRejectedValue(new Error("https://portal.bitrix24.com/rest/1/secretkey123/"));
     await processBitrixJob("job-a", "tenant-a", now);
     expect(job.lastError).not.toContain("secretkey123"); expect(job.state).toBe("retry");
+  });
+  it("não recria o payload de uma origem eliminada durante a varredura", async () => {
+    mock.db.$queryRaw.mockResolvedValue([]);
+    await enqueueBitrix(row, "lead", "lead-a", payload);
+    expect(mock.db.bitrixSyncJob.upsert).not.toHaveBeenCalled();
   });
   it("re-enfileirar alteração preserva IDs, incerteza e claim", async () => {
     await enqueueBitrix(row, "lead", "lead-a", { ...payload, name: "Outro nome" });

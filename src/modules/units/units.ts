@@ -136,9 +136,14 @@ export async function unitAgentId(tenantId: string, unitId: string | null | unde
  * Unidades em que a pessoa atua (SEG-07). `null` = todas: Dono e Admin, ou
  * quem não tem unidade marcada (o comportamento de antes das unidades).
  */
-export async function unitsOfMember(tenantId: string, userId: string, teamRole: string): Promise<string[] | null> {
+export async function unitsOfMember(
+  tenantId: string,
+  userId: string,
+  teamRole: string,
+  db: Pick<Prisma.TransactionClient, "userUnit"> = prisma,
+): Promise<string[] | null> {
   if (teamRole === "OWNER" || teamRole === "ADMIN") return null;
-  const rows = await prisma.userUnit.findMany({ where: { tenantId, userId }, select: { unitId: true } });
+  const rows = await db.userUnit.findMany({ where: { tenantId, userId }, select: { unitId: true } });
   return rows.length ? rows.map((row) => row.unitId) : null;
 }
 

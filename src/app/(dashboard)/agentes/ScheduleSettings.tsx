@@ -19,7 +19,7 @@ import { MetaReminderTemplatePicker } from "./MetaReminderTemplatePicker";
 import { ClinicorpReminderSettings } from "./ClinicorpReminderSettings";
 import { ReminderAudienceSettings } from "./ReminderAudienceSettings";
 import type { MetaReminderTemplate } from "@/modules/scheduling/meta-reminder";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
 import { InfoHint } from "@/components/ui/info-hint";
@@ -27,7 +27,8 @@ import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { Download } from "lucide-react";
-import { loadClinicorpDurationNamesAction, loadClinicorpReminderTypesAction, saveScheduleConfigAction, type Result } from "./actions";
+import { type Result } from "./agent-guard";
+import { loadClinicorpDurationNamesAction, loadClinicorpReminderTypesAction, saveScheduleConfigAction } from "./schedule-actions";
 import { trackFormSubmission, UnsavedForm } from "@/components/ui/unsaved-changes";
 
 import { WeeklyAvailabilityGrid } from "./WeeklyAvailabilityGrid";

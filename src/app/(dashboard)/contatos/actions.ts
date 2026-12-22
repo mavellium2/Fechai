@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/agent-engine/conversation";
+import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/crm/conversation";
 import { isInstagramPhone, withinInstagramWindow } from "@/modules/instagram/identity";
 import { recordAudit } from "@/modules/audit/log";
 import { addNote, removeNote } from "@/modules/contacts/notes";
@@ -139,8 +139,8 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
     await savePersonalData(tenantId, lead.id, personal.data, ADDRESS_KEYS.some((key) => personal.data[key]));
     await recordAudit({
       event: "lead.created",
-      target: { type: "Lead", id: lead.id, label: lead.name ?? phone },
-      after: { name: lead.name, phone, status: lead.status },
+      target: { type: "Lead", id: lead.id },
+      after: { status: lead.status },
     });
   }
 
@@ -290,7 +290,7 @@ export async function removeContactNote(leadId: string, noteId: string): Promise
   const contact = await removeNote({ tenantId, leadId, noteId, scope });
   if (!contact) return { ok: false, error: "Anotação não encontrada." };
   // O texto não vai para a auditoria: pode ter dado da pessoa atendida.
-  await recordAudit({ event: "lead.note_removed", target: { type: "Lead", id: contact.id, label: contact.name ?? contact.phone } });
+  await recordAudit({ event: "lead.note_removed", target: { type: "Lead", id: contact.id } });
   revalidatePath("/contatos/[id]", "page");
   return { ok: true, info: "Anotação apagada." };
 }

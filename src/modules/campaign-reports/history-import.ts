@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { findWhatsappChannel } from "@/modules/whatsapp/instances";
 import { backfillAdOrigins, type BackfillStats } from "./backfill";
 import { HISTORY_IMPORT_DAYS, canRequestHistoryImport, parseCampaignSettings } from "./settings";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Importação do histórico de anúncios **pela tela**: a aba Campanhas só se
@@ -52,14 +53,14 @@ async function importHistory(tenantId: string, now: Date): Promise<void> {
   try {
     const since = new Date(now.getTime() - HISTORY_IMPORT_DAYS * 86_400_000);
     summary = summarizeHistoryImport(await backfillAdOrigins({ tenantId, since, until: now, apply: true }));
-  } catch (err) {
-    console.error("[campanhas] importação do histórico falhou", tenantId, err);
+  } catch {
+    logProtectedFailure("[campanhas] importação do histórico falhou");
     status = "failed";
     summary = "Não foi possível ler o histórico agora. Tente de novo em alguns minutos.";
   }
   await prisma.campaignReportSettings
     .updateMany({ where: { tenantId }, data: { historyImportStatus: status, historyImportAt: new Date(), historyImportSummary: summary } })
-    .catch((err) => console.error("[campanhas] resultado da importação não gravado", tenantId, err));
+    .catch(() => logProtectedFailure("[campanhas] resultado da importação não gravado"));
 }
 
 /**
@@ -86,8 +87,8 @@ export async function runPendingHistoryImports(now = new Date()): Promise<number
       void importHistory(tenantId, now).finally(() => running.delete(tenantId));
       return 1;
     }
-  } catch (err) {
-    console.error("[campanhas] fila de importação do histórico falhou", err);
+  } catch {
+    logProtectedFailure("[campanhas] fila de importação do histórico falhou");
   }
   return 0;
 }

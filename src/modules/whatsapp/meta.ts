@@ -1,5 +1,5 @@
 import { parseMetaMessages } from "./meta-events";
-import { broadcastMetaFailure } from "@/modules/broadcasts/meta-failure";
+import { broadcastMetaFailure } from "@/modules/whatsapp/meta-failure";
 import type {
   CreateInstanceResult,
   IncomingMessage,
@@ -10,13 +10,13 @@ import {
   supportedTemplate,
   type BroadcastTemplate,
   type MetaTemplateRecord,
-} from "@/modules/broadcasts/template";
+} from "@/modules/whatsapp/template";
 import {
   managedTemplate,
   type ManagedTemplate,
   type MetaManagedTemplateRecord,
   type TemplatePayload,
-} from "@/modules/broadcasts/template-draft";
+} from "@/modules/whatsapp/template-draft";
 
 /**
  * Credenciais de uma conta na WhatsApp Cloud API oficial.
@@ -64,18 +64,10 @@ function graphUrl(path: string): string {
 }
 
 async function metaError(label: string, res: Response): Promise<Error> {
-  const raw = await res.text().catch(() => "");
-  let detail = raw.slice(0, 300);
-  try {
-    const json = JSON.parse(raw) as MetaErrorBody;
-    const code = json.error?.code ? ` (código ${json.error.code})` : "";
-    detail = `${json.error?.message ?? detail}${code}`;
-  } catch {
-    // Corpo não JSON: a amostra limitada acima é mais útil que esconder tudo.
-  }
-  return new Error(
-    `${label} falhou (${res.status})${detail ? `: ${detail}` : ""}`,
-  );
+  const response = (await res.json().catch(() => null)) as MetaErrorBody | null;
+  const code = response?.error?.code;
+  const numericCode = typeof code === "number" && Number.isSafeInteger(code) ? ` (código ${code})` : "";
+  return new Error(`${label} falhou (${res.status})${numericCode}`);
 }
 
 /** Adapter da API oficial da Meta (WhatsApp Business Platform / Cloud API). */

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { deleteFromBunny, isBunnyConfigured, uploadToBunny } from "@/lib/bunny";
+import { logProtectedFailure } from "@/lib/protected-log";
 import type { AvatarMime } from "./avatar-file";
 
 /**
@@ -25,7 +26,7 @@ export async function discardAvatar(url: string | null | undefined): Promise<voi
   try {
     const path = new URL(url).pathname.replace(/^\/+/, "");
     if (path.startsWith("avatars/")) await deleteFromBunny(path);
-  } catch (err) {
-    console.error("[account] falha ao apagar foto antiga", err);
+  } catch {
+    logProtectedFailure("[account] falha ao apagar foto antiga");
   }
 }

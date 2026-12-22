@@ -11,7 +11,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   // Sem campanha: o lead segue a agenda normal (ver modules/campaigns/active.ts).
   campaignLead: { findMany: vi.fn() },
-  campaignOverride: { findMany: async () => [] },
   // Pausa de lembretes da conta (campanha): sem campanha, nada pausado.
   campaign: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
   tenantAction: { findMany: vi.fn() },
@@ -50,7 +49,7 @@ vi.mock("@/modules/whatsapp/meta-config", () => ({
   getWhatsAppProviderForInstance: () => evolution,
 }));
 vi.mock("@/modules/whatsapp/blocklist", () => blocklist);
-vi.mock("@/modules/agent-engine/conversation", () => conversations);
+vi.mock("@/modules/crm/conversation", () => conversations);
 
 vi.mock("@/modules/scheduling/reminder-dispatch", () => ({
   blockReminder: vi.fn(), claimReminder: vi.fn(async () => ({ id: "dispatch", token: "token", tenantId: "tenant-1" })),

@@ -5,9 +5,9 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SelectMenu } from "@/components/ui/select-menu";
 import type { ColumnMapping } from "@/modules/broadcasts/import";
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
 import { downloadBase64 } from "./download";
-import { downloadBroadcastExample, inspectBroadcastImport } from "./actions";
+import { downloadBroadcastExample, inspectBroadcastImport } from "./prepare-actions";
 
 /**
  * Planilha Excel ou JSON. Ler as colunas acontece sozinho ao escolher o

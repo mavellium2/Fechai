@@ -1,3 +1,4 @@
+import { logProtectedFailure } from "@/lib/protected-log";
 import { prisma } from "@/lib/prisma";
 import { serviceSituation } from "@/modules/service-queue/situation";
 import { ATTENDANCE_COLUMNS, isAttendanceColumn, type AttendanceColumn } from "./migration-map";
@@ -29,7 +30,7 @@ export async function ensureAttendanceColumns(tenantId: string): Promise<boolean
     const old = pipeline.stages.find((stage) => stage.systemKey === "talking");
     if (old) {
       await db.pipelineStage.update({
-        where: { id: old.id },
+        where: { id: old.id, tenantId },
         data: { systemKey: "with_ai", ...(old.name === "Em conversa" ? { name: "Atendimento com a IA" } : {}) },
       });
       changed = true;
@@ -92,7 +93,7 @@ export async function scanAttendanceColumns(now = new Date()): Promise<{ tenants
     try {
       await ensureAttendanceColumns(id);
       moved += await alignAttendance(id, now);
-    } catch (error) { console.error("[funis] colunas de atendimento não alinhadas", id, error); }
+    } catch { logProtectedFailure("[funis] colunas de atendimento não alinhadas"); }
   }
   return { tenants: tenants.length, moved };
 }

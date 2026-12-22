@@ -79,6 +79,8 @@ export default async function ContatosPage({
   const { tenantId, member } = await requirePagePermission("conversas:ver");
   // SEG-05: quem só vê (Visualizador) não adiciona, não escreve e não edita contato.
   const canAttend = hasPermission(member, "conversas:atender");
+  const canReviewErasure = !member.impersonating && member.actorUserId === member.userId
+    && hasPermission(member, "pacientes:lgpd") && (member.teamRole === "OWNER" || member.teamRole === "ADMIN");
   const [scope, tenant, query] = await Promise.all([
     memberUnitScope(tenantId, member),
     prisma.tenant.findUnique({ where: { id: tenantId }, select: { status: true, crmEnabled: true, funnelBoardEnabledAt: true, businessSegment: true, profile: { select: { niche: true } } } }),
@@ -126,10 +128,11 @@ export default async function ContatosPage({
         hint={canAdd
           ? "Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
           : "Contatos das unidades que você pode consultar."}
-        actions={canAdd ? (
+        actions={canAdd || canReviewErasure ? (
           <div className="flex flex-wrap items-center gap-2">
-            <ButtonLink size="sm" variant="ghost" href="/contatos/importar"><FileSpreadsheet size={16} aria-hidden />Importar planilha</ButtonLink>
-            <NewContactLink />
+            {canReviewErasure && <ButtonLink size="sm" variant="outline" href="/contatos/eliminacoes">Eliminações</ButtonLink>}
+            {canAdd && <ButtonLink size="sm" variant="ghost" href="/contatos/importar"><FileSpreadsheet size={16} aria-hidden />Importar planilha</ButtonLink>}
+            {canAdd && <NewContactLink />}
           </div>
         ) : undefined}
       />

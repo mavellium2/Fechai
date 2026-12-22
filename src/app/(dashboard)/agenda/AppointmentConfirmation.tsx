@@ -3,7 +3,7 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useActionToast } from "@/components/ui/toast/use-save-feedback";
-import { formatInZone } from "@/modules/scheduling/time";
+import { formatInZone } from "@/lib/time";
 import { reminderStatusText, type ReminderStatus } from "@/modules/scheduling/reminder-status";
 import { appointmentConfirmationAction } from "./confirmation-actions";
 

@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { listClinicorpAgendas } from "@/modules/scheduling/clinicorp";
 import { agendaUnitScope } from "@/modules/scheduling/agenda-pulse";
 import { appointmentUnitWhere } from "@/modules/units/units";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { loadAccountScheduleConfigs, scanAndSendReminders } from "../../../../workers/follow-up-worker/reminders";
 import { sendClinicorpConfirmation } from "../../../../workers/follow-up-worker/clinicorp-reminders";

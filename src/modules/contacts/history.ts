@@ -1,5 +1,5 @@
 import { dateTimeLabel, formatBRL } from "@/lib/format";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { trailEntry, type TrailRow } from "@/modules/crm/trail-text";
 import { attendanceOf, ATTENDANCE_LABELS, KIND_LABELS, parseKind, situationOf } from "@/modules/scheduling/dimensions";
 

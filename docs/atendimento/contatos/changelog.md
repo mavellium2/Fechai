@@ -8,6 +8,14 @@ O contato do Direct (`Lead.phone = "ig:<IGSID>"`) aparece como "@usuario" (se o 
 
 `/contatos/importar` cadastra vários contatos de uma vez por um Excel (.xlsx) com as colunas `nome` e `telefone` (até 500 linhas, 2 MB, primeira aba). A tela mostra uma prévia (prontos, repetidos, linhas com problema) e só grava ao confirmar. Cada linha segue a regra de `addContact`: número existente não é duplicado nem renomeado, o nome nasce travado e a criação gera `lead.created`. A validação fica em `modules/contacts/import.ts` e a leitura do arquivo reaproveita `readBroadcastFile` dos Disparos.
 
+## 2026-12-22 — Privacidade na ficha em abas
+
+A aba **Privacidade** passou para a ficha em abas. A prévia, a exportação e a eliminação incluem os pacientes e o histórico importados do Clinicorp. Registros com nome de outra pessoa do mesmo número ficam para conferência, e o CPF segue fora do arquivo.
+
+## 2026-12-11 — Eliminação e acompanhamento por protocolo
+
+O Dono e o Admin podem executar a decisão aprovada nas clínicas habilitadas e acompanhar a remoção dos áudios e espelhos em **Contatos → Eliminações**. O fechamento mensal conserva os agregados. [Execução e recuperação](../../plataforma/privacidade/eliminacao-titular.md#executar-uma-decisão-aprovada)
+
 ## 2026-12-11 — Importação em ritmo baixo e "Sem histórico"
 
 A importação do Clinicorp faz até 120 chamadas por hora (`clinicorp-pace.ts`) e espera 6 horas se o limite for recusado. O cadastro inteiro saiu da primeira leitura e vem aos poucos, seguido do histórico antigo e de nascimento, e-mail e CPF de cada paciente. Só é paciente quem compareceu ou aprovou orçamento; quem está apenas no cadastro aparece como **Sem histórico** e fica fora da aba Leads.
@@ -52,9 +60,25 @@ A ficha abre com o aviso mais urgente (consulta hoje ou amanhã, orçamento sem 
 
 A lista virou uma tabela de colunas fixas, com a linha inteira clicável, envio em ícone (sem botão de editar na lista), aviso do WhatsApp com botão de conexão e abas de tipo vazias ocultas ([telas](telas.md)).
 
+## 2026-12-09 — Revisão dos pedidos de eliminação
+
+Dono e Admin podem registrar a aprovação ou devolver o pedido para revisão. A ficha mantém o protocolo e mostra a situação atual. A auditoria acompanha cada decisão, e os dados do titular permanecem disponíveis nessa fase. A atualização acrescenta colunas ao protocolo. Aplique `prisma db push` e gere o client usado pelo web e pelo worker. [Registrar a decisão](../../plataforma/privacidade/eliminacao-titular.md#registrar-a-decisão)
+
 ## 2026-12-09 — Vocabulário por nicho no painel
 
 Clínica vê “Pacientes”; imobiliária e outros negócios veem “Clientes”, no menu, na lista, nas abas, na situação do contato e nos textos do painel (`src/lib/vocabulary.ts`, `useVocabulary` e `<Term>`). Conta sem nicho mantém os textos anteriores. Relatório mensal, mensagens do agente e telas do Clinicorp não mudaram.
+
+## 2026-12-08 — Protocolo de solicitação de eliminação
+
+A seção **Privacidade** passou a registrar o pedido para revisão. A ficha mostra protocolo, motivo e data. A prévia agora inclui atribuições, transbordos, origem de anúncio, remarcações e agendamentos com nome ausente ou divergente. [Solicitação de eliminação](../../plataforma/privacidade/eliminacao-titular.md)
+
+## 2026-12-07 — Prévia de eliminação
+
+A seção **Privacidade** ganhou uma consulta de impacto com contagens do cadastro e vínculos detectados com integrações. A prévia apoia a análise de retenção, anonimização e remoção. [Prévia e decisões pendentes](../../plataforma/privacidade/eliminacao-titular.md)
+
+## 2026-12-07 — Exportação individual para revisão
+
+A seção **Privacidade** na ficha baixa os dados locais selecionados do contato em JSON. A clínica confirma a verificação de identidade, revisa o arquivo e faz a entrega por canal seguro. A solicitação fica registrada na trilha. [Fluxo do titular](../../plataforma/privacidade/atendimento-titular.md)
 
 ## 2026-12-05 — Próximo contato e "Sem próximo passo"
 

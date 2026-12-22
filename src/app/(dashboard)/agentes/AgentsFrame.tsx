@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { requirePagePermission } from "@/lib/session";
-import { getAgentUsage, listAgents } from "@/modules/agent-engine/agents";
+import { getAgentUsage, listAgents } from "@/modules/agents/manage";
 
 export const getAgentsNavigation = cache((tenantId: string) =>
   Promise.all([listAgents(tenantId), getAgentUsage(tenantId)]),

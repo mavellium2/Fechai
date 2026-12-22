@@ -2,7 +2,7 @@
  * O que a recepção precisa saber ao abrir um contato: última e próxima consulta,
  * orçamento e os sinais do que pede atenção. Puro: quem lê o banco é `profile.ts`.
  */
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { attendanceOf, situationOf } from "@/modules/scheduling/dimensions";
 import { dateLabel, displayName, formatBRL } from "@/lib/format";
 import { pendingQuotes } from "./value";

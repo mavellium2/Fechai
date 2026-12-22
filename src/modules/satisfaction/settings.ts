@@ -1,4 +1,4 @@
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 
 /**
  * Pesquisa de satisfação por conta (`SatisfactionSurveySettings`). Puro de

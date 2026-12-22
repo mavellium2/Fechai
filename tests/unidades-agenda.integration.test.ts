@@ -27,7 +27,6 @@ vi.mock("@/lib/session", async () => (await import("./helpers/session-mock")).wi
   requireGuest: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: vi.fn(async () => session()) }));
-vi.mock("@/lib/impersonation", () => ({ getImpersonation: vi.fn(async () => null), setImpersonation: vi.fn(), clearImpersonation: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers()),
@@ -110,7 +109,7 @@ describe.skipIf(!testUrl)("unidades: números, agenda, recortes e fila (SEG-07/1
   const phone = () => `55119${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 
   async function receive(externalId: string, fromPhone: string, text: string) {
-    const { processIncomingWhatsapp } = await import("@/modules/whatsapp/process-incoming");
+    const { processIncomingWhatsapp } = await import("@/modules/inbound/process-incoming");
     const provider = { name: "evolution", isConfigured: () => true } as unknown as Parameters<typeof processIncomingWhatsapp>[1];
     return processIncomingWhatsapp({ instanceExternalId: externalId, fromPhone, text, isGroup: false } as Parameters<typeof processIncomingWhatsapp>[0], provider);
   }
@@ -135,7 +134,7 @@ describe.skipIf(!testUrl)("unidades: números, agenda, recortes e fila (SEG-07/1
     // A conversa nova da Filial é do agente da Filial.
     expect(branchConversation?.agentId).toBe(branchAgentId);
 
-    const { sendManualReply } = await import("@/modules/agent-engine/conversation");
+    const { sendManualReply } = await import("@/modules/crm/conversation");
     sends.length = 0;
     expect(await sendManualReply(tenantId, branchConversation!.id, "Resposta da filial", { actorUserId: ownerId })).toMatchObject({ ok: true });
     expect(await sendManualReply(tenantId, primaryConversation!.id, "Resposta da principal", { actorUserId: ownerId })).toMatchObject({ ok: true });
@@ -149,7 +148,7 @@ describe.skipIf(!testUrl)("unidades: números, agenda, recortes e fila (SEG-07/1
     const conversation = await conversationOf(atBranch);
     await prisma.whatsappInstance.updateMany({ where: { tenantId, externalId: qrBranch }, data: { status: "disconnected" } });
     try {
-      const { sendManualReply } = await import("@/modules/agent-engine/conversation");
+      const { sendManualReply } = await import("@/modules/crm/conversation");
       sends.length = 0;
       const result = await sendManualReply(tenantId, conversation!.id, "Não pode sair pela principal", { actorUserId: ownerId });
       expect(result.ok).toBe(false);

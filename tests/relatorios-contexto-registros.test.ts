@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({ message: { findFirst: vi.fn() }, reportEvent: { upsert: vi.fn() }, conversation: { findMany: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-import { recordMessageContext, contextEventMessageId } from "@/modules/reports/contact-context-events";
+import { recordMessageContext, contextEventMessageId } from "@/modules/report-events/message-purpose";
 import { loadConversationStarts } from "@/modules/reports/contact-context-store";
 beforeEach(() => { vi.resetAllMocks(); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => vi.restoreAllMocks());

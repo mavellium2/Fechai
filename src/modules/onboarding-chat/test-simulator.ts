@@ -4,9 +4,9 @@
  * é gravado na agenda, no Clinicorp ou no Google.
  */
 import { prisma } from "@/lib/prisma";
-import { getOrCreateConversation, startFreshTestConversation } from "@/modules/agent-engine/conversation";
+import { getOrCreateConversation, startFreshTestConversation } from "@/modules/crm/conversation";
 import { resolveAgent, runAgentTurn } from "@/modules/agent-engine/orchestrator";
-import { closeHandoffNotices } from "@/modules/agent-engine/handoff-notice";
+import { closeHandoffNotices } from "@/modules/crm/handoff-notice";
 import { applyProfileToAgent } from "./apply";
 
 export const CORRECTION_ORIGIN = "correcao_teste";

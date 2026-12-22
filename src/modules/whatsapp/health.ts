@@ -262,7 +262,7 @@ export async function checkTenantWhatsapp(
         where: { id: instance.id, tenantId, ...(clearSignal && { qrCloseAt: instance.qrCloseAt }) },
         data: { status: live.status, ...(refreshPhone && { qrPhone: phone }), ...(clearSignal && { qrCloseKind: null }) },
       })
-      .catch((err) => console.error(`[whatsapp health] falha ao sincronizar ${tenantId}`, err));
+      .catch(() => logProtectedFailure("[whatsapp health] falha ao sincronizar o estado"));
   }
 
   const health: WhatsappHealth = {
@@ -418,8 +418,8 @@ export async function scanWhatsappHealth(now = new Date(), tenantId?: string): P
           .update({ where: { id: row.tenantId }, data: { whatsappHealthAlertAt: now } })
           .catch(() => {});
       }
-    } catch (err) {
-      console.error(`[whatsapp health] falha ao checar ${row.tenantId}`, err);
+    } catch {
+      logProtectedFailure("[whatsapp health] falha ao checar a conexão");
     }
   }
 

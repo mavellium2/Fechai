@@ -51,7 +51,6 @@ vi.mock("@/lib/prisma", async () => ({
   prisma: {
     ...(await import("./helpers/units-mock")).primaryUnitPrisma(),
     campaignLead: { findMany: async () => [] },
-    campaignOverride: { findMany: async () => [] },
     mcpToken: { findUnique: mocks.tokenFindUnique, update: mocks.tokenUpdate },
     agent: { findFirst: mocks.agentFindFirst },
     lead: { findFirst: mocks.leadFindFirst, create: mocks.leadCreate, update: mocks.leadUpdate },
@@ -78,7 +77,7 @@ vi.mock("@/lib/prisma", async () => ({
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rate, rateLimitReserve: mocks.reserve }));
 // Este arquivo vigia os efeitos da simulação; concorrência/lock real é
 // conferida no smoke PostgreSQL da recuperação de histórico.
-vi.mock("@/modules/agent-engine/conversation-lock", () => ({
+vi.mock("@/modules/crm/conversation-lock", () => ({
   withConversationContactLock: async (...args: [string, string, (db: typeof import("@/lib/prisma").prisma) => Promise<unknown>]) => {
     const { prisma } = await import("@/lib/prisma");
     return args[2](prisma);
@@ -135,8 +134,8 @@ vi.mock("@/modules/whatsapp/meta-config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/whatsapp/meta-config")>()),
   getWhatsAppProviderForInstance: mocks.whatsappProvider,
 }));
-vi.mock("@/modules/agent-engine/handoff", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/agent-engine/handoff")>()),
+vi.mock("@/modules/crm/handoff", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/crm/handoff")>()),
   notifyHandoffGroup: mocks.notifyHandoffGroup,
 }));
 
@@ -709,7 +708,9 @@ describe("a simulação não faz nada fora da simulação (turno real)", () => {
       /whatsapp|webhook|sendMessage|sendAudio|speakReply|sendManualReply|broadcast/i,
     );
     // O envio (voz e texto) mora no webhook e no worker, que a simulação não alcança.
-    expect(code("src/modules/agent-engine/orchestrator.ts")).not.toMatch(/sendMessage|sendAudio|getWhatsAppProvider/);
+    for (const file of ["orchestrator", "tool-loop", "model-chain", "turn-context", "turn-prompt", "knowledge-context", "agent-resolver"]) {
+      expect(code(`src/modules/agent-engine/${file}.ts`), file).not.toMatch(/sendMessage|sendAudio|getWhatsAppProvider/);
+    }
   });
 });
 
@@ -723,13 +724,13 @@ describe("conversa mcp: fora de cota, métrica, lembrete, follow-up e satisfaç�
 
     const filters: [string, RegExp][] = [
       ["src/modules/billing/usage.ts", /isTest:\s*false/],
-      ["src/modules/reports/events.ts", /isTest:\s*false/],
-      ["workers/follow-up-worker/reminders.ts", /isTest:\s*false/],
+      ["src/modules/report-events/conversation.ts", /isTest:\s*false/],
+      ["workers/follow-up-worker/reminder-scan-data.ts", /isTest:\s*false/],
       ["workers/follow-up-worker/scan.ts", /isTest:\s*false/],
       ["workers/follow-up-worker/satisfaction.ts", /isTest:\s*false/],
       ["src/modules/knowledge-gaps/register.ts", /isTest/],
       ["src/modules/lead-insights/record.ts", /isTest/],
-      ["src/modules/agent-engine/handoff.ts", /isTest/],
+      ["src/modules/crm/handoff.ts", /isTest/],
     ];
     for (const [file, pattern] of filters) {
       expect(readFileSync(path.join(ROOT, file), "utf8"), file).toMatch(pattern);

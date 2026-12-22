@@ -1,3 +1,4 @@
+import { chromiumExecutablePath } from "@/lib/chromium";
 import { signPrintToken } from "@/lib/print-token";
 
 /*
@@ -10,17 +11,6 @@ import { signPrintToken } from "@/lib/print-token";
  * aponte `CHROMIUM_PATH` para o Chrome local. Sem navegador a função lança, e
  * a rota de PDF devolve a página de impressão para salvar pelo navegador.
  */
-
-const CANDIDATES = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable"];
-
-async function executablePath(): Promise<string> {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const { access } = await import("node:fs/promises");
-  for (const path of CANDIDATES) {
-    try { await access(path); return path; } catch { /* próximo */ }
-  }
-  throw new Error("Chromium não encontrado. Defina CHROMIUM_PATH.");
-}
 
 /** Caminho da página de impressão, com o token que a abre. */
 export function monthlyPrintPath(grant: { tenantId: string; month: string; draft: boolean }): string {
@@ -42,7 +32,7 @@ export function monthlyPrintRedirect(grant: { tenantId: string; month: string; d
  */
 export async function printMonthlyPdf(grant: { tenantId: string; month: string; draft: boolean }, origin: string): Promise<Uint8Array> {
   const { chromium } = await import("playwright-core");
-  const browser = await chromium.launch({ executablePath: await executablePath(), args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  const browser = await chromium.launch({ executablePath: await chromiumExecutablePath(), args: ["--no-sandbox", "--disable-dev-shm-usage"] });
   try {
     const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
     const response = await page.goto(`${process.env.PDF_BASE_URL ?? origin}${monthlyPrintPath(grant)}`, { waitUntil: "networkidle", timeout: 30_000 });

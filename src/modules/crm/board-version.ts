@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { CRM_TIME_ZONE } from "./board-filters";
 
 /** Versão de leitura, sem dados dos contatos. */

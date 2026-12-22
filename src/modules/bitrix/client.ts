@@ -21,7 +21,8 @@ export const itemResult = z.object({ item: z.object({ id: externalId }).passthro
 export const itemList = z.object({ items: z.array(z.object({ id: externalId }).passthrough()) });
 export type BitrixCall = (method: Method, params?: Record<string, unknown>) => Promise<unknown>;
 export type Method = "crm.settings.mode.get" | "crm.item.list" | "crm.item.get" | "crm.item.add" | "crm.item.update" |
-  "crm.duplicate.findbycomm" | "crm.activity.list" | "crm.activity.add" | "crm.activity.update" | "crm.activity.fields";
+  "crm.duplicate.findbycomm" | "crm.activity.list" | "crm.activity.add" | "crm.activity.update" | "crm.activity.fields" |
+  "crm.item.delete" | "crm.activity.delete";
 const turns = new Map<string, Promise<void>>();
 const nextCalls = new Map<string, number>();
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

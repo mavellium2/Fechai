@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { breathe } from "./clinicorp-pace";
 import type { ClinicorpIntegration } from "@prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { getCalendarFeatures } from "./features";
 import { activeSpecialties, addressOf, hoursFromAppointments, professionalNames as dentistNames, specialtiesOf, type ClinicorpClinic } from "./clinicorp-profile";
-import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, zonedTimeToUtc } from "./time";
+import { dayKeyInZone, formatInZone, parseLocalDateTime, partsInZone, zonedTimeToUtc } from "@/lib/time";
 
 /**
  * Integração opcional com o Clinicorp (sistema de gestão de clínicas).
@@ -743,7 +744,7 @@ export async function pushAppointmentToClinicorp(
     });
 
     if (!res.ok) {
-      console.error("[clinicorp] criar agendamento falhou", res.error);
+      logProtectedFailure("[clinicorp] criar agendamento falhou", res.status);
       const normalized = res.error.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const conflict = /horario[^.\n]*ocupado/i.test(normalized);
       if (input.referenceId) {
@@ -773,31 +774,31 @@ export async function pushAppointmentToClinicorp(
       }
       const status = row?.Status ? ` (status "${String(row.Status)}")` : "";
       const reason = clinicorpReason(res.data);
+      const { emptyBody: empty } = res;
       const detail = reason ? ` Motivo informado: "${reason}".`
-        : res.emptyBody ? ` Resposta HTTP ${res.status} sem conteúdo.`
+        : empty ? ` Resposta HTTP ${res.status} sem conteúdo.`
           : !validId ? " A resposta não contém um identificador de agendamento válido."
             : " O status retornado não confirma a criação.";
       // Nunca registre o corpo, os headers ou os valores dos campos: podem
       // conter credenciais e dados do paciente. A estrutura permite diagnosticar
       // um retorno vazio ou diferente do contrato sem expor essas informações.
       console.error("[clinicorp] criar agendamento sem confirmação", {
-        tenantId, httpStatus: res.status, emptyBody: res.emptyBody,
+        tenantId, httpStatus: res.status, emptyBody: empty,
         responseType: res.data === null ? "null" : Array.isArray(res.data) ? "array" : typeof res.data,
         ...(Array.isArray(res.data) ? { rowCount: res.data.length } : {}),
-        responseFields: row && typeof row === "object" ? Object.keys(row).slice(0, 25) : [],
+        responseFieldCount: row && typeof row === "object" ? Object.keys(row).length : 0,
         hasId: id !== undefined && id !== null, idType: typeof id, idValid: validId,
         statusProvided: Boolean(row?.Status), statusConfirmed: row?.Status === "CREATED",
-        isTest, patientProvided: Boolean(patientId), phoneProvided: Boolean(mobilePhone),
+        isTest, patientProvided: Boolean(patientId),
       });
       return await failed(`O Clinicorp respondeu sem confirmar a criação${status}.${detail} Confira a agenda da clínica antes de marcar de novo, para não duplicar.`);
     }
     await recordOutcome(tenantId, null);
     clearClinicorpAgendaCache(tenantId);
     return { status: "synced", appointmentId: String(id) };
-  } catch (err) {
-    console.error("[clinicorp] criar agendamento falhou", err);
-    const detail = err instanceof Error && err.message ? ` (${err.message.slice(0, 120)})` : "";
-    return failed(`Erro inesperado ao enviar ao Clinicorp${detail}. Confira a agenda da clínica antes de marcar de novo.`);
+  } catch {
+    logProtectedFailure("[clinicorp] criar agendamento falhou");
+    return failed("Erro inesperado ao enviar ao Clinicorp. Confira a agenda da clínica antes de marcar de novo.");
   }
 }
 
@@ -817,14 +818,14 @@ export async function cancelAppointmentInClinicorp(
       body: { subscriber_id: integration.subscriberId, id: clinicorpAppointmentId },
     });
     if (!res.ok) {
-      console.error("[clinicorp] cancelar agendamento falhou", res.error);
+      logProtectedFailure("[clinicorp] cancelar agendamento falhou", res.status);
       await recordOutcome(tenantId, `Cancelamento do agendamento ${clinicorpAppointmentId} no Clinicorp não foi confirmado; ele pode continuar na agenda da clínica. ${res.error}`);
       return false;
     }
     clearClinicorpAgendaCache(tenantId);
     return true;
-  } catch (err) {
-    console.error("[clinicorp] cancelar agendamento falhou", err);
+  } catch {
+    logProtectedFailure("[clinicorp] cancelar agendamento falhou");
     return false;
   }
 }
@@ -1048,8 +1049,8 @@ export async function listClinicorpAgenda(
     // timeout de novo a cada um. O pulso seguinte já tenta outra vez.
     if (result.status !== "ok") entry.ttl = AGENDA_ERROR_CACHE_MS;
     return result;
-  } catch (err) {
-    console.error("[clinicorp] ler agenda do período falhou", err);
+  } catch {
+    logProtectedFailure("[clinicorp] ler agenda do período falhou");
     return { status: "error", error: "Não foi possível ler a agenda do Clinicorp." };
   }
 }
@@ -1281,8 +1282,8 @@ async function fetchAgenda(
     }
     items.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
     return { status: "ok", items, skipped, fetchedAt: Date.now() };
-  } catch (err) {
-    console.error("[clinicorp] ler agenda do período falhou", err);
+  } catch {
+    logProtectedFailure("[clinicorp] ler agenda do período falhou");
     return { status: "error", error: "Não foi possível ler a agenda do Clinicorp." };
   }
 }
@@ -1376,8 +1377,8 @@ export async function listClinicorpBusyBlocks(
     const blocks = await fetchBusyBlocks(forBusiness(integration, businessId), day, timeZone);
     if (!blocks) await recordOutcome(tenantId, `Não foi possível conferir a disponibilidade no Clinicorp em ${day}. Novos horários não serão oferecidos até a consulta funcionar.`);
     return blocks;
-  } catch (err) {
-    console.error("[clinicorp] listar agenda do dia falhou", err);
+  } catch {
+    logProtectedFailure("[clinicorp] listar agenda do dia falhou");
     return null;
   }
 }
@@ -1413,8 +1414,8 @@ export async function hasClinicorpConflict(
     // Mesma regra de sobreposição do `hasConflict` do repository: encostar não
     // é conflito (14:00–15:00 e 15:00–16:00 convivem).
     return blocks.some((b) => startsAt < b.endsAt && endsAt > b.startsAt);
-  } catch (err) {
-    console.error("[clinicorp] consultar agenda falhou", err);
+  } catch {
+    logProtectedFailure("[clinicorp] consultar agenda falhou");
     return null;
   }
 }

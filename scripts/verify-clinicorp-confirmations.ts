@@ -5,7 +5,7 @@ import { prepareConfirmationTest } from "@/modules/scheduling/confirmation-test"
 import { listClinicorpAgenda, listClinicorpCategories } from "@/modules/scheduling/clinicorp";
 import { parseScheduleConfig } from "@/modules/scheduling/config";
 import { createQrRiskAcceptance } from "@/modules/scheduling/qr-risk-terms";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 import { runAgentTurn } from "@/modules/agent-engine/orchestrator";
 import { verifyReminderLedger } from "./lib/reminder-ledger-smoke";
 

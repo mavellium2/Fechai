@@ -23,8 +23,9 @@ vi.mock("@/lib/crypto", () => ({ decryptSecret: (v: string) => v }));
 vi.mock("@/modules/voice/storage", () => ({ storeVoiceMessage: vi.fn(async () => null) }));
 vi.mock("@/modules/whatsapp", () => ({ getWhatsAppProvider: () => wa }));
 vi.mock("@/modules/instagram/send", () => ({ sendInstagramReply: ig.sendInstagramReply }));
+vi.mock("@/modules/whatsapp/contact-suppression", () => ({ isContactSuppressed: vi.fn(async () => false), SuppressedContactError: class SuppressedContactError extends Error {} }));
 
-import { sendManualReply } from "@/modules/agent-engine/conversation";
+import { sendManualReply } from "@/modules/crm/conversation";
 
 const WINDOW_ERROR = "Passaram mais de 24 horas desde a última mensagem do contato — o Instagram não permite responder agora.";
 

@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
 import { PersonalFields } from "@/components/contacts/PersonalFields";
 import { FormFeedback } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,8 +27,7 @@ export function NewContactForm() {
   }, [state, router]);
 
   return (
-    <UnsavedForm label="Novo contato" result={state} action={formAction} className="space-y-4"
-      onSubmit={() => posthog.capture("contact_creation_submitted")}>
+    <UnsavedForm label="Novo contato" result={state} action={formAction} className="space-y-4">
       <PersonalFields idPrefix="novo-contato" initial={EMPTY}>
         <Field label="Telefone" htmlFor="novo-contato-phone" className="md:col-span-6">
           <Input {...fieldProps("novo-contato-phone")} name="phone" inputMode="tel" autoComplete="tel" required placeholder="(11) 99999-9999"

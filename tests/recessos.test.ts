@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeRecessSummary, changeRecess, closedForRecess, recessPolicy, recessStatus, type Recess } from "@/modules/agent-engine/recesses";
-import { dayKeyInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone } from "@/lib/time";
 
 const period: Recess = {
   id: crypto.randomUUID(), name: "Férias", start: "2026-12-31", end: "2027-01-02",

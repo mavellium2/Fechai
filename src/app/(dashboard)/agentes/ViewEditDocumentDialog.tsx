@@ -9,7 +9,7 @@ import { FormFeedback } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { getDocumentContent, updateDocumentAction } from "./actions";
+import { getDocumentContent, updateDocumentAction } from "./knowledge-actions";
 import { UnsavedForm, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
 
 type Result = { ok: boolean; error?: string; info?: string };

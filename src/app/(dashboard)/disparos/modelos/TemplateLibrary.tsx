@@ -19,11 +19,11 @@ import {
   templateRejectionLabel,
   templateStatusLabel,
   type ManagedTemplate,
-} from "@/modules/broadcasts/template-draft";
+} from "@/modules/whatsapp/template-draft";
 import { listMessageTemplates } from "./actions";
 import { HighlightedText } from "./WhatsAppBubble";
 import { ButtonRow } from "../ButtonRow";
-import { MEDIA_RULES } from "@/modules/broadcasts/media";
+import { MEDIA_RULES } from "@/modules/whatsapp/template-media";
 import { DisparosNav } from "../DisparosNav";
 
 type Filter = "all" | "approved" | "pending" | "rejected";

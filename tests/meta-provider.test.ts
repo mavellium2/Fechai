@@ -39,6 +39,15 @@ describe("Meta Cloud API — envio", () => {
     });
   });
 
+  it("preserva status e código numérico sem copiar os dados rejeitados da Meta", async () => {
+    const message = "Paciente Exemplo 5511999990000, confirmar procedimento";
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: 131026, message } }, { status: 400 })));
+
+    await expect(provider().sendMessage("1234567890", "5511999990000", message)).rejects.toThrow(
+      /^Meta sendMessage falhou \(400\) \(código 131026\)$/,
+    );
+  });
+
   it("faz upload do áudio antes de referenciá-lo na mensagem", async () => {
     const fetchMock = vi
       .fn()

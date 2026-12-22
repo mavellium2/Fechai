@@ -23,13 +23,8 @@ import {
   RECIPIENT_FILTERS,
   type RecipientFilter,
 } from "./labels";
-import {
-  cancelBroadcast,
-  exportBroadcast,
-  getBroadcastCampaign,
-  pauseBroadcast,
-  resumeBroadcast,
-} from "./actions";
+import { cancelBroadcast, pauseBroadcast, resumeBroadcast } from "./actions";
+import { exportBroadcast, getBroadcastCampaign } from "./detail-actions";
 
 type Detail = NonNullable<Awaited<ReturnType<typeof getBroadcastCampaign>>>;
 

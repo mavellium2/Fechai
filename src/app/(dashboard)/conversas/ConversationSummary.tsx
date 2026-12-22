@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Sparkles } from "lucide-react";
-import posthog from "posthog-js";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { relativeTime } from "@/lib/format";
@@ -69,10 +68,6 @@ export function ConversationSummary({
       // lista de variáveis é renderizada no servidor — sem isto ela só
       // mudaria na próxima navegação.
       router.refresh();
-      posthog.capture("conversation_summarized", {
-        message_count: state.messageCount,
-        regenerated: Boolean(state.summary),
-      });
     });
   }
 

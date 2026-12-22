@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { isInstagramPhone } from "@/modules/instagram/identity";
-import { appendMessage } from "@/modules/agent-engine/conversation";
+import { appendMessage } from "@/modules/crm/conversation";
 import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import {
@@ -9,6 +9,7 @@ import {
   listWhatsappChannels,
   pickWhatsappChannel,
 } from "@/modules/whatsapp/instances";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * Até quando dá para voltar a quem perguntou. Na Meta é regra dela: fora das
@@ -129,8 +130,8 @@ export async function resumeGapContacts(
     let keyId: string | null;
     try {
       keyId = await getWhatsAppProviderForInstance(instance).sendMessage(instance.externalId, c.lead.phone, text);
-    } catch (err) {
-      console.error("[knowledge-gaps] retomada sem confirmação", occ.id, err);
+    } catch {
+      logProtectedFailure("[knowledge-gaps] retomada sem confirmação");
       await prisma.knowledgeGapOccurrence.update({
         where: { tenantId, id: occ.id },
         data: {
@@ -147,8 +148,8 @@ export async function resumeGapContacts(
     await appendMessage(
       c.id, "assistant", text, "human", keyId ?? undefined, undefined, undefined, undefined,
       author ? { via: author.via, userId: author.userId } : { via: "resume", userId: null },
-    ).catch((err) =>
-      console.error("[knowledge-gaps] retomada enviada, mas não registrada na conversa", occ.id, err),
+    ).catch(() =>
+      logProtectedFailure("[knowledge-gaps] retomada enviada, mas não registrada na conversa"),
     );
     await prisma.knowledgeGapOccurrence.update({
       where: { tenantId, id: occ.id },

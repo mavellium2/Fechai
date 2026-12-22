@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: { $transaction: mocks.transaction, lead: { delete: mocks.deleteLead } },
 }));
-vi.mock("@/modules/agent-engine/conversation-lock", () => ({ withConversationContactLock: mocks.withLock }));
+vi.mock("@/modules/crm/conversation-lock", () => ({ withConversationContactLock: mocks.withLock }));
 vi.mock("@/modules/crm/admission", () => ({ lockCrmAdmission: mocks.lock }));
 
 import {
@@ -21,6 +21,7 @@ import {
 } from "@/modules/crm/manual-leads";
 
 const db = {
+  whatsappBlockedNumber: { findUnique: vi.fn(async () => null) },
   lead: { findFirst: mocks.findLead, create: mocks.createLead, delete: mocks.deleteLead },
   pipelineStage: { findFirst: mocks.stage },
 };

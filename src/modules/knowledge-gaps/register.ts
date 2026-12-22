@@ -3,13 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { embedQuery } from "@/modules/knowledge-base/embeddings";
 import { parseGapSettings, DEFAULT_GAP_SETTINGS, type GapMode, type GapSettings } from "./settings";
 import { cleanQuestion, GROUP_MAX_DISTANCE, normalizeQuestion } from "./text";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /** Regra e avisos da conta; sem linha salva, os padrões. Nunca lança. */
 export async function getGapSettings(tenantId: string): Promise<GapSettings> {
   try {
     return parseGapSettings(await prisma.knowledgeGapSettings.findUnique({ where: { tenantId } }));
-  } catch (err) {
-    console.error("[knowledge-gaps] regra da conta indisponível", err);
+  } catch {
+    logProtectedFailure("[knowledge-gaps] regra da conta indisponível");
     return DEFAULT_GAP_SETTINGS;
   }
 }
@@ -74,8 +75,8 @@ export async function registerKnowledgeGap(input: {
     if (!question) return { status: "failed", mode };
 
     const normalized = normalizeQuestion(question);
-    const embedding = await embedQuery(question).catch((err) => {
-      console.error("[knowledge-gaps] embedding da pergunta falhou", err);
+    const embedding = await embedQuery(question).catch(() => {
+      logProtectedFailure("[knowledge-gaps] embedding da pergunta falhou");
       return null;
     });
 
@@ -148,8 +149,8 @@ export async function registerKnowledgeGap(input: {
         WHERE id = ${gap.id} AND "tenantId" = ${input.tenantId}`;
     }
     return { status: "created", gapId: gap.id, mode };
-  } catch (err) {
-    console.error("[knowledge-gaps] pergunta sem resposta não registrada", err);
+  } catch {
+    logProtectedFailure("[knowledge-gaps] pergunta sem resposta não registrada");
     return { status: "failed", mode };
   }
 }

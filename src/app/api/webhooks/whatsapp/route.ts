@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { systemScope } from "@/lib/tenant-scope";
 import { parseEvolutionReminderReceipts } from "@/modules/whatsapp/reminder-receipts";
 import { recordReminderReceipt } from "@/modules/scheduling/reminder-dispatch";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
-import { processIncomingWhatsapp } from "@/modules/whatsapp/process-incoming";
+import { processIncomingWhatsapp } from "@/modules/inbound/process-incoming";
 import { recordBroadcastResponse } from "@/modules/broadcasts/outcomes";
 import { qrConnectionSignal } from "@/modules/whatsapp/qr-disconnect";
 
@@ -32,6 +33,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   }
 
+  try {
+    return await processAuthorizedWebhook(req);
+  } catch {
+    // O framework registraria a exceção inteira, inclusive dados da consulta ou do provedor.
+    logProtectedFailure("[whatsapp webhook] falha ao processar evento");
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
+}
+
+async function processAuthorizedWebhook(req: Request) {
   const payload = await req.json().catch(() => null);
   const signal = qrConnectionSignal(payload);
   if (signal) {

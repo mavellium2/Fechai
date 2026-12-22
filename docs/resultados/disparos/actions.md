@@ -13,4 +13,4 @@
 
 As chamadas repetem a guarda de acesso e usam a conta da sessão. `discardBroadcastDraft` apaga rascunho quando nenhum teste saiu. Com teste enviado, preserva o histórico como cancelado.
 
-[Ações de disparos](../../../src/app/(dashboard)/disparos/actions.ts) · [Ações de modelos](../../../src/app/(dashboard)/disparos/modelos/actions.ts)
+[Ações de disparos](../../../src/app/(dashboard)/disparos/actions.ts) (envio), [preparo](../../../src/app/(dashboard)/disparos/prepare-actions.ts) e [consulta](../../../src/app/(dashboard)/disparos/detail-actions.ts) · [Ações de modelos](../../../src/app/(dashboard)/disparos/modelos/actions.ts)

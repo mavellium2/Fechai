@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useUnsavedChanges } from "@/components/ui/unsaved-changes";
-import { DEFAULT_VARIABLES, MAX_CUSTOM_VARIABLES, type VariableDefinition } from "@/modules/agent-engine/variable-definitions";
-import { saveAgentVariables, type Result } from "./actions";
+import { DEFAULT_VARIABLES, MAX_CUSTOM_VARIABLES, type VariableDefinition } from "@/modules/crm/variable-definitions";
+import { saveAgentVariables } from "./actions";
+import { type Result } from "./agent-guard";
 import { SaveBar } from "./SaveBar";
 
 export function VariablesSettings({ agentId, initial }: { agentId: string; initial: VariableDefinition[] }) {

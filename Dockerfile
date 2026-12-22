@@ -47,6 +47,10 @@ ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
 ARG NEXT_PUBLIC_BUNNY_PULL_ZONE
 ENV NEXT_PUBLIC_BUNNY_PULL_ZONE=${NEXT_PUBLIC_BUNNY_PULL_ZONE}
+ARG NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+ARG NEXT_PUBLIC_POSTHOG_HOST
+ENV NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=${NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN}
+ENV NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST}
 # Domínio canônico: entra no HTML (canonical/OG) e no sitemap/robots gerados no
 # build — precisa existir aqui, não só em runtime, ou o site é publicado
 # apontando para o domínio de fallback.
@@ -63,6 +67,8 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends chromium fonts-liberation \
   && rm -rf /var/lib/apt/lists/*
 ENV CHROMIUM_PATH=/usr/bin/chromium PDF_BASE_URL=http://127.0.0.1:3000
+# O Chromium precisa gravar a configuração do Crashpad mesmo sem HOME gravável.
+ENV XDG_CONFIG_HOME=/tmp/fechai-config XDG_CACHE_HOME=/tmp/fechai-cache
 
 RUN groupadd --system --gid 1001 nodejs \
   && useradd --system --uid 1001 --gid nodejs app

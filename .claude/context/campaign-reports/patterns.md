@@ -1,6 +1,6 @@
 # campaign-reports — Padrões de Código
 
-## Gancho no webhook — `process-incoming.ts`
+## Gancho no webhook — `inbound/process-incoming.ts`
 ```typescript
 if (incoming.adOrigin && !incoming.isGroup && !lead.isTest) {
   await recordLeadAdOrigin({ tenantId, leadId: lead.id, origin: incoming.adOrigin,

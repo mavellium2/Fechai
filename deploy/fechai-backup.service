@@ -1,5 +1,5 @@
 [Unit]
-Description=fechai Backup Daemon (pg_dump agendado + rotacao)
+Description=Fechai Backup Daemon (Fechai e Evolution com cópia externa cifrada)
 After=network-online.target docker.service
 Wants=network-online.target
 
@@ -8,7 +8,9 @@ Type=simple
 WorkingDirectory=/var/www/Fechai
 Environment=BACKUP_ON_BOOT=false
 Environment=BACKUP_PG_CONTAINER=fechai-postgres-1
+Environment=BACKUP_EVOLUTION_PG_CONTAINER=fechai-evolution-postgres-1
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/etc/fechai/backup.env
 ExecStart=/usr/local/bin/node /var/www/Fechai/node_modules/tsx/dist/cli.mjs scripts/backup-daemon.ts
 Restart=on-failure
 RestartSec=30
@@ -25,6 +27,7 @@ IOWeight=10
 # ---- Hardening basico ----
 NoNewPrivileges=true
 ProtectSystem=full
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

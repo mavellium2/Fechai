@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import {
   MIN_PAYOUT_CENTS,
   nextTierFor,
@@ -91,7 +92,8 @@ export async function getAffiliateOverview(
 ): Promise<AffiliateOverview> {
   const months = opts.months ?? 6;
 
-  const [affiliate, byStatus, referralCounts, activeReferrals, monthlyRows] = await Promise.all([
+  // As indicações do afiliado são de contas diferentes: o recorte é o affiliateId.
+  const [affiliate, byStatus, referralCounts, activeReferrals, monthlyRows] = await systemScope("afiliado: painel", () => Promise.all([
     prisma.affiliate.findUnique({ where: { id: affiliateId }, select: { commissionBps: true } }),
     prisma.affiliateCommission.groupBy({
       by: ["status"],
@@ -122,7 +124,7 @@ export async function getAffiliateOverview(
       _sum: { amountCents: true },
       _count: { _all: true },
     }),
-  ]);
+  ]));
 
   const sumOf = (status: string) =>
     byStatus.find((r) => r.status === status)?._sum.amountCents ?? 0;
@@ -194,7 +196,7 @@ export async function getAffiliateOverview(
 
 /** Indicações recentes para a tabela do painel. */
 export async function listReferrals(affiliateId: string, limit = 50) {
-  return prisma.referral.findMany({
+  return systemScope("afiliado: indicações", () => prisma.referral.findMany({
     where: { affiliateId },
     orderBy: { clickedAt: "desc" },
     take: limit,
@@ -211,7 +213,7 @@ export async function listReferrals(affiliateId: string, limit = 50) {
         select: { amountCents: true },
       },
     },
-  });
+  }));
 }
 
 /** Extrato de comissões, da mais recente para a mais antiga. */

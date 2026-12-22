@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireSuperadmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { systemScope } from "@/lib/tenant-scope";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -42,10 +43,10 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
   await requireSuperadmin();
   const { id } = await params;
 
-  const proposal = await prisma.agentChangeProposal.findUnique({
+  const proposal = await systemScope("admin: proposta do MCP", () => prisma.agentChangeProposal.findUnique({
     where: { id },
     include: { tenant: { select: { name: true } }, agent: { select: { name: true, systemPrompt: true, objective: true, personaDraft: true } } },
-  });
+  }));
   if (!proposal) notFound();
 
   const before = parseStoredSide(proposal.before);

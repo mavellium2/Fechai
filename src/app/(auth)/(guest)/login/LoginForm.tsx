@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { TypingToCheck } from "@/components/ui/TypingToCheck";
 import { EmailField, PasswordField } from "../../_components/fields";
 import { GoogleButton } from "./GoogleButton";
+import { VerificationCodeField } from "./VerificationCodeField";
 import { loginBlockStatus } from "./actions";
 import { loginErrorMessage } from "@/modules/auth/login-errors";
 
@@ -36,17 +37,25 @@ export function LoginForm({
   const [formError, setFormError] = useState<string | null>(initialError);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
   // Aviso do freio de tentativas: vive separado do erro porque acompanha o
   // erro em vez de substituí-lo ("a senha não confere" E "falta pouco para
   // bloquear" são as duas coisas que a pessoa precisa saber).
   const [throttleWarning, setThrottleWarning] = useState<string | null>(null);
+  const submitDisabled = phase !== "idle" || (blocked && !needsVerification);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (emailError) return;
+    if (emailError || submitDisabled) return;
 
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email"));
+    const code = String(form.get("code") ?? "").trim();
+
+    if (needsVerification && !code) {
+      setFormError(loginErrorMessage("totp_required"));
+      return;
+    }
 
     setFormError(null);
     setThrottleWarning(null);
@@ -55,10 +64,28 @@ export function LoginForm({
     const result = await signIn("credentials", {
       email,
       password: String(form.get("password")),
+      ...(code ? { code } : {}),
       redirect: false,
-    });
+    }).catch(() => null);
 
-    if (result?.error) {
+    if (!result) {
+      setFormError(loginErrorMessage("login_unavailable"));
+      setPhase("idle");
+      return;
+    }
+
+    if (result.code === "totp_setup") {
+      router.replace("/configuracoes/seguranca?ativar=1");
+      return;
+    }
+
+    if (result.code === "totp_required") {
+      setNeedsVerification(true);
+      setPhase("idle");
+      return;
+    }
+
+    if (!result.ok || result.error) {
       // Senha certa, acesso desativado pela clínica (SEG-06): o servidor só
       // manda este código para quem acertou a senha.
       if (result.code === "inactive") {
@@ -70,9 +97,13 @@ export function LoginForm({
       // se o e-mail existe). O motivo real — bloqueio por tentativas — só sai
       // desta consulta, senão a pessoa ficaria tentando a senha certa sem
       // entender por que não entra.
-      const status = await loginBlockStatus(email);
+      const factorError = result.code === "totp_invalid" || result.code === "totp_blocked";
+      const status = await loginBlockStatus(email, needsVerification || factorError)
+        .catch(() => ({ blocked: false, message: null }));
       setBlocked(status.blocked);
-      setFormError(status.blocked ? null : CREDENTIALS_ERROR);
+      if (factorError) setNeedsVerification(true);
+      const message = factorError ? loginErrorMessage(result.code) : CREDENTIALS_ERROR;
+      setFormError(status.blocked ? null : message);
       setThrottleWarning(status.message);
       setPhase("idle");
       return;
@@ -84,7 +115,6 @@ export function LoginForm({
     const session = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
     if (session?.user?.id) {
       posthog.identify(session.user.id, {
-        ...(session.user.email ? { email: session.user.email } : {}),
         role: session.user.role,
       });
       posthog.capture("user_logged_in", { role: session.user.role });
@@ -108,7 +138,18 @@ export function LoginForm({
       )}
 
       <form onSubmit={onSubmit} noValidate className="mt-8 space-y-4">
-        <EmailField error={emailError} onValidate={setEmailError} autoFocus />
+        <EmailField
+          error={emailError}
+          onValidate={setEmailError}
+          onValueChange={() => {
+            if (!needsVerification) return;
+            setNeedsVerification(false);
+            setFormError(null);
+            setThrottleWarning(null);
+            setBlocked(false);
+          }}
+          autoFocus
+        />
 
         <div>
           <PasswordField autoComplete="current-password" />
@@ -122,10 +163,12 @@ export function LoginForm({
           </div>
         </div>
 
+        {needsVerification && <VerificationCodeField />}
+
         {formError && (
           <Alert tone="danger">
             {formError}
-            {suggestSignup && (
+            {suggestSignup && formError === initialError && (
               <>
                 {" "}
                 <Link href="/cadastro" className="font-medium underline">
@@ -139,7 +182,7 @@ export function LoginForm({
         {throttleWarning && (
           <Alert tone={blocked ? "danger" : "warn"}>
             {throttleWarning}
-            {blocked && (
+            {blocked && !needsVerification && (
               <>
                 {" "}
                 <Link href="/esqueci-senha" className="font-medium underline">
@@ -154,10 +197,10 @@ export function LoginForm({
           type="submit"
           variant="cta"
           className="w-full"
-          disabled={phase !== "idle" || blocked}
+          disabled={submitDisabled}
         >
           {phase === "idle" ? (
-            "Entrar"
+            needsVerification ? "Verificar e entrar" : "Entrar"
           ) : (
             <TypingToCheck state={phase === "done" ? "done" : "typing"} size={18} doneColor="white" />
           )}

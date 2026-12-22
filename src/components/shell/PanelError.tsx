@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
 import { RotateCcw } from "lucide-react";
-import posthog from "posthog-js";
 import { Button, ButtonLink } from "@/components/ui/button";
 
 /**
@@ -19,11 +17,6 @@ export function PanelError({
   reset: () => void;
   supportHref?: string;
 }) {
-  useEffect(() => {
-    posthog.captureException(error);
-    console.error(error);
-  }, [error]);
-
   return (
     <div className="mx-auto max-w-md py-16 text-center">
       <h1 className="font-display text-xl font-semibold text-white">Algo deu errado</h1>

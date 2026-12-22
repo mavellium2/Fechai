@@ -11,7 +11,7 @@ import { ConversationTransfer } from "./ConversationTransfer";
 import { ConversationToolbar } from "./ConversationsWorkspace";
 import { SurveyThreadCard, type ThreadSurvey } from "./SurveyThreadCard";
 import { humanMessageAuthor } from "./message-author";
-type ThreadMessage = { id: string; role: string; content: string; createdAt: Date; sentBy: string | null; recoveredAt?: Date | null; audioUrl?: string | null; sentVia?: string | null; sentByUserId?: string | null };
+type ThreadMessage = { id: string; role: string; content: string; createdAt: Date; sentBy: string | null; recoveredAt?: Date | null; hasAudio?: boolean; sentVia?: string | null; sentByUserId?: string | null };
 type Member = { id: string; name: string };
 export function ConversationThread({ conversation: c, messages, survey = null, backHref, voiceReady = false, assignee = null, team = [], authors = {}, canAttend = true, canConfigure = true }: {
   conversation: LeadPanelData; messages: ThreadMessage[]; survey?: ThreadSurvey | null; backHref: string; voiceReady?: boolean;
@@ -31,9 +31,9 @@ export function ConversationThread({ conversation: c, messages, survey = null, b
     <ChatLog label={`Histórico da conversa com ${name}`} scrollKey={`${c.id}-${messages.length}`} className="conversation-message-log">
       {!messages.length && <p className="conversation-date">Nenhuma mensagem nesta conversa.</p>}
       {survey && surveyAfter === -1 && <SurveyThreadCard survey={survey} />}
-      {messages.map((m, i) => { const previous = messages[i - 1]; const newDay = !previous || !samePanelDay(previous.createdAt, m.createdAt); const incoming = m.role === "user"; return <div key={m.id}>
+      {messages.map((m, i) => { const previous = messages[i - 1]; const newDay = !previous || !samePanelDay(previous.createdAt, m.createdAt); const incoming = m.role === "user"; const audio = m.hasAudio ? `/api/conversation-audio/message/${encodeURIComponent(m.id)}` : null; return <div key={m.id}>
         {newDay && <p className="conversation-date">{dayLabel(m.createdAt)}</p>}
-        <article className={`conversation-message ${incoming ? "conversation-incoming" : "conversation-outgoing"}`} data-message-content tabIndex={-1} aria-label={`${incoming ? name : m.sentBy === "human" ? humanLabel(m) : agent}, ${timeLabel(m.createdAt)}`}><small>{incoming ? name : m.sentBy === "human" ? humanLabel(m) : m.sentBy === "history" ? "WhatsApp" : `${agent} · agente`}</small>{m.audioUrl && <audio controls preload="none" src={m.audioUrl}><a href={m.audioUrl}>Baixar áudio</a></audio>}<p>{m.content}</p><footer><time dateTime={m.createdAt.toISOString()}>{timeLabel(m.createdAt)}</time>{m.recoveredAt && <span> · recuperada</span>}</footer></article>
+        <article className={`conversation-message ${incoming ? "conversation-incoming" : "conversation-outgoing"}`} data-message-content tabIndex={-1} aria-label={`${incoming ? name : m.sentBy === "human" ? humanLabel(m) : agent}, ${timeLabel(m.createdAt)}`}><small>{incoming ? name : m.sentBy === "human" ? humanLabel(m) : m.sentBy === "history" ? "WhatsApp" : `${agent} · agente`}</small>{audio && <audio controls preload="none" src={audio}><a href={audio}>Baixar áudio</a></audio>}<p>{m.content}</p><footer><time dateTime={m.createdAt.toISOString()}>{timeLabel(m.createdAt)}</time>{m.recoveredAt && <span> · recuperada</span>}</footer></article>
         {survey && surveyAfter === i && <SurveyThreadCard survey={survey} />}
       </div>; })}
     </ChatLog>

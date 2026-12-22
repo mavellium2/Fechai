@@ -9,7 +9,7 @@
 import { formatBRL } from "@/lib/format";
 import { ACTION_BY_KEY, type ActionKey } from "@/modules/agent-engine/actions";
 import type { PersonaAnswers } from "@/modules/agent-engine/persona";
-import { MAX_GROUP_REASON } from "@/modules/agent-engine/handoff-config";
+import { MAX_GROUP_REASON } from "@/modules/crm/handoff-config";
 import { parseScheduleConfig, type ScheduleConfig } from "@/modules/scheduling/config";
 import { emptyWeek } from "@/modules/scheduling/weekly-availability";
 import {

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
-import { recordReportEvent } from "@/modules/reports/events";
+import { recordReportEvent } from "@/modules/report-events/conversation";
 import { AvailabilityUnavailableError } from "@/modules/scheduling/availability-error";
 import type { LlmToolSchema } from "@/modules/ai";
 import { isWithinBusinessHours, parseScheduleConfig, resolveDuration, resolveScheduleServiceType, type ScheduleConfig } from "@/modules/scheduling/config";
@@ -13,24 +13,23 @@ import {
 } from "@/modules/scheduling/repository";
 import type { AgendaUnit } from "@/modules/units/units";
 import { conversationAgendaUnit } from "./agenda-unit";
-import { dayKeyInZone as dayKeyOf, formatInZone, parseLocalDateTime } from "@/modules/scheduling/time";
+import { dayKeyInZone as dayKeyOf, formatInZone, parseLocalDateTime } from "@/lib/time";
 import { parseKind } from "@/modules/scheduling/dimensions";
 import { clinicorpConfirmationPending } from "@/modules/scheduling/clinicorp";
 import { DISQUALIFY_REASONS, parseReason } from "./disqualify";
-import { handoffPausesAgent, notifyHandoffGroup } from "./handoff";
-import { handoffToolDescription, type HandoffConfig } from "./handoff-config";
-import type { HandoffTrigger } from "./handoff-notice";
+import { handoffPausesAgent, notifyHandoffGroup } from "@/modules/crm/handoff";
+import { handoffToolDescription, type HandoffConfig } from "@/modules/crm/handoff-config";
+import type { HandoffTrigger } from "@/modules/crm/handoff-notice";
 import { ACTION_BY_KEY, type ActionKey } from "./actions";
 import { offerAlternativeSlots, runSchedulingTool, SCHEDULING_TOOLS, schedulingToolAllowed } from "./scheduling-tools";
-import { allVariableDefinitions, parseVariableDefinitions, rememberConversationVariables, type VariableDefinition } from "./variables";
+import { allVariableDefinitions, parseVariableDefinitions, rememberConversationVariables, type VariableDefinition } from "@/modules/crm/variables";
 import { registerKnowledgeGap, type RegisterGapResult } from "@/modules/knowledge-gaps/register";
 import { recordLeadInsight } from "@/modules/lead-insights/record";
 import { LEAD_INSIGHT_TOOL, leadInsightToolResult, leadInsightToolSchema } from "@/modules/lead-insights/tool";
 import type { LeadCampaign } from "@/modules/campaigns/active";
 import { checkCampaignSlot, CampaignRuleError } from "@/modules/campaigns/slots";
 import { restrictsSchedule } from "@/modules/campaigns/rules";
-import { CAMPAIGN_HANDOFF, campaignRefusalReply, campaignSlotsForTool, queueCampaignMedia, SEND_CAMPAIGN_MEDIA } from "@/modules/campaigns/agent";
-import { OverrideSlotFullError } from "@/modules/campaign-override/slot-lock";
+import { CAMPAIGN_HANDOFF, campaignOutsideReply, campaignSlotsForTool, queueCampaignMedia, SEND_CAMPAIGN_MEDIA } from "@/modules/agent-engine/campaign-tools";
 import { closedForRecess, isBookingTool, type RecessPolicy } from "./recesses";
 
 export type ToolContext = {
@@ -47,6 +46,8 @@ export type ToolContext = {
   agentId: string | null;
   /** Resposta de segurança: encerra o turno sem deixar a IA confirmar uma falha. */
   replyOverride?: string;
+  /** Só a agenda pode confirmar que a troca foi concluída. */
+  rescheduleConfirmed?: string;
   /**
    * Simulação (chat de teste, futura rota MCP): as ferramentas de agenda fazem
    * toda leitura e validação (expediente, antecedência, conflito, horário
@@ -225,8 +226,8 @@ export async function runToolHandler(
   if (key === SEND_CAMPAIGN_MEDIA) {
     try {
       return await queueCampaignMedia(ctx, args);
-    } catch (err) {
-      console.error("[tools] falha ao enviar arquivo da campanha", err);
+    } catch {
+      console.error("[tools] falha ao enviar arquivo da campanha");
       return "Não foi possível enviar o arquivo agora. Não diga que enviou.";
     }
   }
@@ -242,7 +243,7 @@ export async function runToolHandler(
     const handOff = gap.mode === "handoff";
     if (handOff) {
       await transferToHuman(ctx, `Pergunta que o agente não soube responder: ${str(args.question) ?? "ver conversa"}`, "unanswered")
-        .catch((err) => console.error("[tools] transbordo da pergunta sem resposta falhou", err));
+        .catch(() => console.error("[tools] transbordo da pergunta sem resposta falhou"));
     }
     return unansweredToolResult(gap.status, handOff);
   }
@@ -279,8 +280,8 @@ export async function runToolHandler(
         definitions: parseVariableDefinitions(agent.variableDefinitions),
         values: args.values,
       });
-    } catch (err) {
-      console.error("[tools] falha ao guardar variáveis", err);
+    } catch {
+      console.error("[tools] falha ao guardar variáveis");
       return "Não foi possível guardar os dados desta conversa agora. Não afirme que foram salvos.";
     }
   }
@@ -297,7 +298,7 @@ export async function runToolHandler(
         ctx.replyOverride = "Não consegui conferir a disponibilidade da agenda agora. Ainda não confirmei nenhum novo horário. Podemos tentar novamente em instantes.";
         return err.message;
       }
-      console.error(`[tools] falha em ${key}`, err);
+      console.error("[tools] falha ao executar uma ação de agenda");
       return `Falha ao executar ${key}. Consulte a agenda antes de afirmar que houve alteração.`;
     }
   }
@@ -313,7 +314,7 @@ export async function runToolHandler(
       ctx.replyOverride = "Não consegui conferir a disponibilidade da agenda agora. Ainda não confirmei nenhum novo horário. Podemos tentar novamente em instantes.";
       return err.message;
     }
-    console.error(`[tools] falha em ${key}`, err);
+    console.error("[tools] falha ao executar uma ação do agente");
     return `Falha ao executar ${key}.`;
   }
 }
@@ -360,7 +361,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       await recordReportEvent({ tenantId: ctx.tenantId, conversationId: ctx.conversationId,
         kind: "qualified", procedure: str(args.procedure) });
       // Notificação simples (stub): trocar por e-mail/webhook real depois.
-      console.log(`[notify] lead quente ${ctx.leadId} tenant ${ctx.tenantId}: ${str(args.reason) ?? ""}`);
+      console.log("[notify] lead marcado como quente");
       return "Lead marcado como quente e time notificado.";
     },
   },
@@ -424,7 +425,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
         tenantId: ctx.tenantId, leadId: ctx.leadId, startsAt, timezone: cfg.timezone, campaign: ctx.campaign,
       });
       if (ctx.campaign === undefined) ctx.campaign = slot.campaign;
-      if (slot.problem) return campaignRefusalReply(ctx, cfg, slot.problem, slot.eventSlot, date);
+      if (slot.problem) return campaignOutsideReply(ctx, slot.problem);
 
       // A variação escolhida muda o tamanho do bloco, então entra ANTES da
       // checagem de expediente e de conflito: uma limpeza de 30 min cabe às
@@ -503,7 +504,7 @@ const TOOLS: Record<ActionKey, ToolDef> = {
       } catch (err) {
         // A trava do backend (`createAppointment`) recusou: a vaga lotou entre
         // a checagem e a gravação, ou a regra mudou no meio do turno.
-        if (err instanceof CampaignRuleError) return campaignRefusalReply(ctx, cfg, err.message, err instanceof OverrideSlotFullError, date);
+        if (err instanceof CampaignRuleError) return campaignOutsideReply(ctx, err.message);
         throw err;
       }
 

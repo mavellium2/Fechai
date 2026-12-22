@@ -4,7 +4,7 @@ import {
   zonedTimeToUtc,
   dayKeyInZone,
   timeInZone,
-} from "@/modules/scheduling/time";
+} from "@/lib/time";
 
 export type BroadcastSchedule = {
   scheduledAt: Date | null;

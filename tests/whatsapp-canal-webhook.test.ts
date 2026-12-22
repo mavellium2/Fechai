@@ -44,9 +44,9 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ allowed: true })) }));
-vi.mock("@/modules/reports/events", () => ({ recordReportEvent: vi.fn(async () => {}) }));
+vi.mock("@/modules/report-events/conversation", () => ({ recordReportEvent: vi.fn(async () => {}) }));
 vi.mock("@/modules/whatsapp/blocklist", () => ({ isPhoneBlocked: vi.fn(async () => false) }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   appendMessage: mocks.appendMessage,
   getOrCreateConversation: mocks.getOrCreateConversation,
 }));
@@ -54,16 +54,16 @@ vi.mock("@/modules/agent-engine/orchestrator", () => ({
   resolveAgent: mocks.resolveAgent,
   runAgentTurn: mocks.runAgentTurn,
 }));
-vi.mock("@/modules/agent-engine/handoff", () => ({ notifyHandoffGroup: vi.fn(async () => {}) }));
+vi.mock("@/modules/crm/handoff", () => ({ notifyHandoffGroup: vi.fn(async () => {}) }));
 vi.mock("@/modules/ai/transcribe", () => ({ transcribeAudio: mocks.transcribeAudio }));
-vi.mock("@/modules/whatsapp/button-reply", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/modules/whatsapp/button-reply")>(),
+vi.mock("@/modules/inbound/button-reply", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/modules/inbound/button-reply")>(),
   handleBlockButton: mocks.handleBlockButton,
 }));
 vi.mock("@/modules/voice/reply", () => ({ speakReply: mocks.speakReply }));
 vi.mock("@/modules/voice/storage", () => ({ storeVoiceMessage: vi.fn(async () => null) }));
 
-import { processIncomingWhatsapp } from "@/modules/whatsapp/process-incoming";
+import { processIncomingWhatsapp } from "@/modules/inbound/process-incoming";
 
 const sendMessage = vi.fn<(...args: unknown[]) => Promise<string | null>>(async () => "key-resposta");
 const fakeProvider = (name: string) =>

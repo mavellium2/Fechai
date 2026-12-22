@@ -5,7 +5,7 @@ import { ArrowLeft, ChevronLeft, CalendarDays, CheckCircle2, Clock3, Play, Shiel
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RECESS_MODES, recessRange, type Recess } from "@/modules/agent-engine/recesses";
-import { parseLocalDateTime, timeInZone } from "@/modules/scheduling/time";
+import { parseLocalDateTime, timeInZone } from "@/lib/time";
 import { Sandbox } from "../conversas/Sandbox";
 import styles from "./RecessSimulation.module.css";
 

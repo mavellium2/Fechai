@@ -23,11 +23,12 @@ import { SendMessageDialog } from "../SendMessageDialog";
 import { ContactHeader } from "./ContactHeader";
 import { DataTab } from "./DataTab";
 import { HISTORY_PAGE, HistoryTab } from "./HistoryTab";
+import { EXPORT_ERRORS, PrivacyTab } from "./PrivacyTab";
 import { SummaryTab } from "./SummaryTab";
 
 export const metadata: Metadata = { title: "Contato" };
 
-const TABS = [{ key: "resumo", label: "Resumo" }, { key: "historico", label: "Histórico" }, { key: "dados", label: "Dados" }] as const;
+const TABS = [{ key: "resumo", label: "Resumo" }, { key: "historico", label: "Histórico" }, { key: "dados", label: "Dados" }, { key: "privacidade", label: "Privacidade" }] as const;
 
 /** Endereços das cinco seções anteriores. */
 const OLD_SECTIONS: Record<string, string> = {
@@ -39,7 +40,7 @@ const INTERESTS = NICHES.odontologia.specialties.map(({ value, label }) => ({ va
 
 export default async function ContatoPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Partial<Record<"aba" | "secao" | "tipo" | "paciente" | "ate" | "marcar", string | string[]>>>;
+  searchParams: Promise<Partial<Record<"aba" | "secao" | "tipo" | "paciente" | "ate" | "marcar" | "exportacao" | "impacto", string | string[]>>>;
 }) {
   const { tenantId, member } = await requirePagePermission("conversas:ver");
   const canAttend = hasPermission(member, "conversas:atender");
@@ -66,7 +67,13 @@ export default async function ContatoPage({ params, searchParams }: {
   const { lead, patients, overview } = contact;
   const typed = lead.name?.trim();
   const name = !typed ? "Sem nome" : lead.nameEditedAt ? typed : displayName(typed);
-  const tab = TABS.find((item) => item.key === query.aba)?.key ?? "resumo";
+  const canManagePrivacy = tenant?.status === "active" && !member.impersonating
+    && member.actorUserId === member.userId && hasPermission(member, "pacientes:lgpd");
+  const tabs = TABS.filter((item) => item.key !== "privacidade" || canManagePrivacy);
+  const exportError = EXPORT_ERRORS.find((error) => error === query.exportacao);
+  // Os formulários de privacidade voltam para `?secao=privacidade` ou `?exportacao=`.
+  const askedTab = query.aba ?? (query.secao === "privacidade" || exportError ? "privacidade" : undefined);
+  const tab = tabs.find((item) => item.key === askedTab)?.key ?? "resumo";
   const base = `/contatos/${lead.id}`;
   const askedToStop = lead.conversation?.followUpReason === "stop";
   const connected = channels.some(
@@ -100,7 +107,7 @@ export default async function ContatoPage({ params, searchParams }: {
         </>} />
 
       <nav aria-label="Abas do contato" className="flex gap-1 border-b border-ink/10 panel:border-white/10">
-        {TABS.map((item) => (
+        {tabs.map((item) => (
           <Link key={item.key} href={item.key === "resumo" ? base : `${base}?aba=${item.key}`} aria-current={tab === item.key ? "page" : undefined}
             className={cn("-mb-px flex min-h-11 items-center border-b-2 px-4 text-sm font-medium",
               tab === item.key ? "border-signal-ink text-white panel:border-signal" : "border-transparent text-white/70 hover:text-white")}>
@@ -120,6 +127,11 @@ export default async function ContatoPage({ params, searchParams }: {
           limit={Math.max(HISTORY_PAGE, Math.min(500, Number(query.ate) || HISTORY_PAGE))} />
       )}
       {tab === "dados" && <DataTab contact={contact} tenantId={tenantId} users={users} canAttend={canAttend} canOperate={canOperate} showCrm={showCrm} />}
+      {tab === "privacidade" && (
+        <PrivacyTab tenantId={tenantId} member={member} leadId={lead.id} base={base} showImpact={query.impacto === "1"} exportError={exportError}
+          canReview={canManagePrivacy && (member.teamRole === "OWNER" || member.teamRole === "ADMIN")}
+          canSuppress={/^\+?\d{8,15}$/.test(lead.phone) && !lead.optOutAt && !askedToStop} />
+      )}
     </div>
   );
 }

@@ -10,15 +10,21 @@ Cérebro do produto: recebe uma mensagem, monta o contexto (persona + RAG + hist
 - `persona.ts` — `PERSONA_FIELDS` (wizard) e `composeSystemPrompt(answers)` → `AgentConfig.systemPrompt`.
 - ~~`llm.ts`~~ — removido. A camada de IA mora em `src/modules/ai` (providers Gemini/OpenAI, catálogo, modelo ativo no banco). Use `import { getLLMProvider } from "@/modules/ai"` — é `async`.
 - `tools.ts` — schemas + handlers por ação (`getToolSchemas`, `runToolHandler`). Handlers gravam no banco (lead/conversation).
-- `conversation.ts` — `getOrCreateConversation`, `appendMessage`, `getRecentMessages`, `startFreshTestConversation`, `sendManualReply`.
-- `orchestrator.ts` — `runAgentTurn({tenantId, conversationId, leadId, userMessage})`: loop de tools (máx 3), RAG via `searchSimilarChunks`, persiste mensagens.
+- `crm/conversation.ts` — `getOrCreateConversation`, `appendMessage`, `getRecentMessages`, `startFreshTestConversation`, `sendManualReply`.
+- `orchestrator.ts` — `runAgentTurn({tenantId, conversationId, leadId, userMessage})`: a ordem do turno (registra a mensagem, decide se responde, escolhe o agente, responde ou escala) e a gravação do resultado. É a porta de entrada: importe `runAgentTurn` e `resolveAgent` daqui.
+  - `agent-resolver.ts` — qual agente atende.
+  - `turn-context.ts` — carrega histórico, agenda, variáveis, base e campanha, e monta a lista de ferramentas. Só lê.
+  - `turn-prompt.ts` — monta o prompt. Função pura; a ordem dos blocos decide qual regra vence.
+  - `tool-loop.ts` — conversa com o modelo e executa ferramentas (máx 3 voltas), com a recuperação de comando escrito em texto.
+  - `model-chain.ts` — cadeia de fallback entre provedores. `knowledge-context.ts` — busca na base. `tool-markup.ts` — detecta comando em texto. `turn-types.ts` — entrada e saída do turno.
+  - Contrato em `tests/agente-turno-contrato.test.ts`.
 - `reply-sanitizer.ts` — última barreira antes de persistir/enviar: remove variáveis de template não resolvidas (`[Nome]`, `{{push_name}}` etc.) e recompõe a pontuação.
-- `variables.ts` — definições por agente e valores por conversa. Nome, número e endereço existem por padrão; as demais são opcionais e configuradas em Agentes › Variáveis.
+- `crm/variables.ts` — definições por agente e valores por conversa. Nome, número e endereço existem por padrão; as demais são opcionais e configuradas em Agentes › Variáveis.
 - `summary.ts` — `summarizeConversation(tenantId, conversationId)`: resumo em texto da conversa, sob demanda, com cache no banco. Ver seção abaixo.
 - `disqualify.ts` — motivos da triagem (`DISQUALIFY_REASONS`), rótulos e o custo do atendimento manual que converte triagem em dinheiro. Ver seção abaixo.
-- `handoff-config.ts` — tipos, defaults, leitura da configuração e descrição da ação "Transferir para humano".
-- `handoff.ts` — persistência da configuração e `notifyHandoffGroup`, que registra a espera e avisa a equipe no grupo interno. Ver seção abaixo.
-- `handoff-notice.ts` — `HandoffNotice` (CRM-06): abre ou reaproveita a espera da conversa, guarda a mensagem do grupo e fecha a espera quando alguém assume ou a conversa volta para a IA.
+- `crm/handoff-config.ts` — tipos, defaults, leitura da configuração e descrição da ação "Transferir para humano".
+- `crm/handoff.ts` — persistência da configuração e `notifyHandoffGroup`, que registra a espera e avisa a equipe no grupo interno. Ver seção abaixo.
+- `crm/handoff-notice.ts` — `HandoffNotice` (CRM-06): abre ou reaproveita a espera da conversa, guarda a mensagem do grupo e fecha a espera quando alguém assume ou a conversa volta para a IA.
 - `handoff-form.ts` — schema do formulário da transferência, usado pela action e pelos testes.
 - `unanswered-rule.ts` — `unansweredRule(retrieved)`: a regra "nunca invente" que vai no prompt de todo turno com agente, com aviso extra quando a base não tem trecho próximo. Ver seção abaixo.
 
@@ -52,7 +58,7 @@ handoffToolDescription(config?) -> string              // descrição de handoff
 
 Consumidores: `api/webhooks/whatsapp` (WhatsApp real), `api/sandbox` (chat de teste) e `agent-mcp/simulate.ts` (simulação pelo MCP).
 
-Criação de conversa usa lock transacional por conta/telefone (`conversation-lock.ts`),
+Criação de conversa usa lock transacional por conta/telefone (`crm/conversation-lock.ts`),
 compartilhado com a recuperação de histórico para não duplicar contatos durante
 uma entrada ao vivo. Histórico recuperado não passa por `appendMessage`: conserva
 data original, não altera `lastInboundAt` e nunca inicia um turno.
@@ -400,7 +406,7 @@ pronto, nas linhas e cards de `/contatos` — lá o resumo substitui a prévia d
 o cliente queria. A action é `generateConversationSummary` em
 `conversas/actions.ts`.
 
-### Transferir para humano e o grupo do WhatsApp (`handoff.ts`)
+### Transferir para humano e o grupo do WhatsApp (`crm/handoff.ts`)
 
 **O grupo é interno da clínica. O lead nunca é adicionado.** Ao entrar em
 prioridade, a equipe recebe um aviso no grupo já configurado e depois contata o
@@ -409,7 +415,7 @@ lead pelo número de atendimento.
 | caminho | onde | o que marca |
 | --- | --- | --- |
 | tool `handoff_human` | `tools.ts` (o LLM decide) | `needsHuman` (+ `agentPaused` com a opção "pausa") |
-| fila de perguntas (`report_unanswered` na regra `handoff`) e regra da campanha | `tools.ts`, `campaigns/agent.ts` | o mesmo `transferToHuman` |
+| fila de perguntas (`report_unanswered` na regra `handoff`) e regra da campanha | `tools.ts`, `agent-engine/campaign-tools.ts` | o mesmo `transferToHuman` |
 | reação do atendente pelo número da empresa | webhook do WhatsApp | `needsHuman` + `agentPaused` |
 
 A reação depende de `Agent.stopOnEmoji`, ligado por padrão. Reação do cliente
@@ -465,11 +471,11 @@ chamada de IA nem grava o aviso como resposta ao lead.
 
 O aviso termina com "Responda *assumo* ou reaja 👍 para ficar com este lead.
 *#ia* devolve para a IA." (`HANDOFF_GROUP_COMMANDS = true`). Quem lê esses
-comandos é `crm/handoff-group.ts` (CRM-08), no webhook da Evolution: só vale o
+comandos é `agent-engine/handoff-group.ts` (CRM-08), no webhook da Evolution: só vale o
 que cita o aviso (ou reage nele), o primeiro a assumir vence e o grupo nunca
 recebe resposta do agente. Ver `docs/painel/crm/domain.md`.
 
-**A espera (`HandoffNotice`, `handoff-notice.ts`):** todo transbordo real abre
+**A espera (`HandoffNotice`, `crm/handoff-notice.ts`):** todo transbordo real abre
 uma espera `waiting` para a conversa, mesmo sem grupo (conta só com a Meta,
 aviso desligado ou falha no envio). Com uma espera já aberta, o transbordo só
 conta a repetição (`repeatCount`) e guarda o motivo mais recente; o grupo não
@@ -487,10 +493,10 @@ ao responder, a conversa volta a pedir a equipe com uma espera nova).
 Transferir muda a pessoa da espera assumida. Assumir, responder, transferir,
 resolver e devolver respondem no grupo citando o aviso (`reflectHandoffInGroup`,
 nunca lança), só quando mexem no atendimento em curso: uma espera antiga nunca
-volta ao grupo. A **devolução automática** (CRM-12, `crm/handoff-auto-return.ts`,
+volta ao grupo. A **devolução automática** (CRM-12, `agent-engine/handoff-auto-return.ts`,
 desligada por padrão) usa o mesmo `returnConversationToAi` com `via: "auto"`;
 enquanto a IA não respondeu depois dela, o turno recebe
-`AUTO_RETURN_INSTRUCTION` (`autoReturnTurnInstruction` em `handoff-notice.ts`)
+`AUTO_RETURN_INSTRUCTION` (`autoReturnTurnInstruction` em `crm/handoff-notice.ts`)
 para pedir desculpas pela demora e retomar. A exceção é a espera por pergunta
 sem resposta (`trigger: "unanswered"`). O prazo gera um aviso na ficha e no
 grupo configurado, e a conversa permanece com a equipe.

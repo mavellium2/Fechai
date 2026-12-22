@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BroadcastTemplate } from "@/modules/broadcasts/template";
+import type { BroadcastTemplate } from "@/modules/whatsapp/template";
 import { renderReminder } from "@/modules/scheduling/config";
 
 export const DEFAULT_BIRTHDAY_MESSAGE =

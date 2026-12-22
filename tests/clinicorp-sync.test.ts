@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   // Sem campanha: o lead segue a agenda normal (ver modules/campaigns/active.ts).
   campaignLead: { findMany: async () => [] },
-  campaignOverride: { findMany: async () => [] },
   clinicorpAppointmentSync: { upsert: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
   // SEG-07: consulta sem unidade própria usa a unidade do Clinicorp da integração.
   appointment: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(async () => null) },
@@ -29,6 +28,7 @@ import { processClinicorpSync, scanClinicorpSync, syncAppointmentToClinicorp } f
 import { createAppointment } from "@/modules/scheduling/repository";
 import type { ClinicorpEventInput } from "@/modules/scheduling/clinicorp";
 
+const ENVIO = { id: "envio", tenantId: "conta" };
 const NOW = new Date("2026-10-06T15:00Z");
 const input: ClinicorpEventInput = {
   title: "Paciente", startsAt: new Date("2026-10-08T17:45Z"), endsAt: new Date("2026-10-08T18:00Z"),
@@ -62,7 +62,7 @@ beforeEach(() => {
   });
   db.clinicorpAppointmentSync.findUnique.mockImplementation(async () => job ? { ...job, appointment: { ...appointment } } : null);
   db.clinicorpAppointmentSync.updateMany.mockImplementation(async ({ where, data }) => {
-    if (!job || (where.id && where.id !== job.id) || (where.lockToken && where.lockToken !== job.lockToken)) return { count: 0 };
+    if (!job || (where.tenantId && where.tenantId !== job.tenantId) || (where.id && where.id !== job.id) || (where.lockToken && where.lockToken !== job.lockToken)) return { count: 0 };
     if (where.state?.in && !where.state.in.includes(job.state)) return { count: 0 };
     if (where.nextAttemptAt && (job.nextAttemptAt as Date) > where.nextAttemptAt.lte) return { count: 0 };
     if (where.OR && job.lockedUntil && (job.lockedUntil as Date) > where.OR[1].lockedUntil.lte) return { count: 0 };
@@ -90,10 +90,10 @@ describe("envio automático durável ao Clinicorp", () => {
     api.push.mockResolvedValueOnce({ status: "failed", error: "Tempo esgotado" });
     expect(await syncAppointmentToClinicorp("conta", "consulta", input)).toMatchObject({ status: "failed", automatic: true });
     expect(job).toMatchObject({ state: "retry", attempts: 1, lockedUntil: null });
-    expect(await processClinicorpSync("envio", NOW)).toMatchObject({ automatic: true });
+    expect(await processClinicorpSync(ENVIO, NOW)).toMatchObject({ automatic: true });
     expect(api.push).toHaveBeenCalledOnce();
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    expect(await processClinicorpSync("envio")).toEqual({ status: "synced", appointmentId: "789" });
+    expect(await processClinicorpSync(ENVIO)).toEqual({ status: "synced", appointmentId: "789" });
     for (const call of api.push.mock.calls) expect(call[1]).toMatchObject({ referenceId: "envio", target: { subscriberId: "assinante", businessId: "123" } });
     expect(job?.attempts).toBe(2);
   });
@@ -103,7 +103,7 @@ describe("envio automático durável ao Clinicorp", () => {
     api.push.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     const first = syncAppointmentToClinicorp("conta", "consulta", input);
     await vi.waitFor(() => expect(api.push).toHaveBeenCalledOnce());
-    expect(await processClinicorpSync("envio")).toMatchObject({ automatic: true });
+    expect(await processClinicorpSync(ENVIO)).toMatchObject({ automatic: true });
     finish({ status: "synced", appointmentId: "789" }); await first;
     expect(api.push).toHaveBeenCalledOnce();
   });
@@ -112,7 +112,7 @@ describe("envio automático durável ao Clinicorp", () => {
     await syncAppointmentToClinicorp("conta", "consulta", input);
     Object.assign(job!, { state: "processing", externalId: null, lockedUntil: new Date(NOW.getTime() - 1), lockToken: "processo-morto" });
     appointment.clinicorpAppointmentId = null;
-    expect(await processClinicorpSync("envio")).toMatchObject({ status: "synced" });
+    expect(await processClinicorpSync(ENVIO)).toMatchObject({ status: "synced" });
     expect(job?.lockToken).toBeNull();
   });
 
@@ -121,7 +121,7 @@ describe("envio automático durável ao Clinicorp", () => {
     expect(await syncAppointmentToClinicorp("conta", "consulta", input)).toMatchObject({ automatic: true });
     expect(job?.state).toBe("retry");
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    await processClinicorpSync("envio");
+    await processClinicorpSync(ENVIO);
     expect(api.push.mock.calls.map(([, value]) => value.referenceId)).toEqual(["envio", "envio"]);
     expect(appointment.clinicorpAppointmentId).toBe("789");
   });
@@ -132,7 +132,7 @@ describe("envio automático durável ao Clinicorp", () => {
     appointment.status = "canceled";
     api.lookup.mockResolvedValue({ status: "found", appointmentId: "789" });
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    expect(await processClinicorpSync("envio")).toEqual({ status: "skipped" });
+    expect(await processClinicorpSync(ENVIO)).toEqual({ status: "skipped" });
     expect(api.cancel).toHaveBeenCalledWith("conta", "789", expect.objectContaining({ subscriberId: "assinante" }));
     expect(api.push).toHaveBeenCalledOnce(); expect(job?.state).toBe("canceled");
   });
@@ -143,7 +143,7 @@ describe("envio automático durável ao Clinicorp", () => {
     appointment.startsAt = new Date("2026-10-09T17:45Z");
     api.lookup.mockResolvedValue({ status: "unavailable", error: "Offline" });
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    expect(await processClinicorpSync("envio")).toMatchObject({ automatic: true });
+    expect(await processClinicorpSync(ENVIO)).toMatchObject({ automatic: true });
     expect(api.push).toHaveBeenCalledOnce(); expect(job?.state).toBe("retry");
   });
 
@@ -153,7 +153,7 @@ describe("envio automático durável ao Clinicorp", () => {
     appointment.googleEventId = "google";
     api.push.mockResolvedValue({ status: "failed", reason: "conflict", error: "Horário ocupado" });
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    expect(await processClinicorpSync("envio")).toMatchObject({ reason: "conflict" });
+    expect(await processClinicorpSync(ENVIO)).toMatchObject({ reason: "conflict" });
     expect(appointment.status).toBe("canceled"); expect(job?.state).toBe("conflict");
     expect(api.googleDelete).toHaveBeenCalledWith("conta", "google");
   });
@@ -164,7 +164,7 @@ describe("envio automático durável ao Clinicorp", () => {
     appointment.icloudEventUrl = "https://p1-caldav.icloud.com/c/fechai-consulta.ics";
     api.push.mockResolvedValue({ status: "failed", reason: "conflict", error: "Horário ocupado" });
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    await processClinicorpSync("envio");
+    await processClinicorpSync(ENVIO);
     expect(appointment.status).toBe("canceled");
     expect(icloud.remove).toHaveBeenCalledWith("conta", "https://p1-caldav.icloud.com/c/fechai-consulta.ics", "consulta");
   });
@@ -174,7 +174,7 @@ describe("envio automático durável ao Clinicorp", () => {
     await syncAppointmentToClinicorp("conta", "consulta", input);
     api.push.mockResolvedValue({ status: "failed", reason: "conflict", error: "Horário ocupado" });
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    await processClinicorpSync("envio");
+    await processClinicorpSync(ENVIO);
     expect(icloud.remove).toHaveBeenCalledWith("conta", null, "consulta");
   });
 
@@ -184,7 +184,7 @@ describe("envio automático durável ao Clinicorp", () => {
     api.push.mockResolvedValue({ status: "failed", reason: "conflict", error: "Horário ocupado" });
     db.appointment.updateMany.mockResolvedValueOnce({ count: 0 });
     vi.setSystemTime(new Date(NOW.getTime() + 120_000));
-    await processClinicorpSync("envio");
+    await processClinicorpSync(ENVIO);
     expect(icloud.remove).not.toHaveBeenCalled();
   });
 

@@ -14,7 +14,7 @@ import {
   parseConversationVariables,
   parseVariableDefinitions,
   withContactDefaults,
-} from "./variables";
+} from "@/modules/crm/variables";
 
 /**
  * Resumo de conversa — "o que rolou aqui, em 30 segundos".
@@ -134,8 +134,9 @@ export async function summarizeConversation(
     text = await completeBackgroundText(messages);
   } catch (err) {
     if (!isAiError(err)) throw err;
-    console.error(`[summary] IA indisponível (${err.code}) ao resumir ${conversationId}`, err);
-    return { ok: false, error: err.userMessage };
+    const { code, userMessage } = err;
+    console.error("[summary] IA indisponível ao resumir", code);
+    return { ok: false, error: userMessage };
   }
 
   const { summary, values } = splitSummaryAndVariables(text, missing);
@@ -174,8 +175,8 @@ export async function summarizeConversation(
           data: { name: values.nome },
         });
       }
-    } catch (err) {
-      console.error(`[summary] variáveis extraídas não foram salvas em ${conversationId}`, err);
+    } catch {
+      console.error("[summary] variáveis extraídas não foram salvas");
     }
   }
 

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { STOP_CONFIRMATION } from "./capture";
 import { numberedPrompt } from "./settings";
 import { getSurveySettings } from "./settings-store";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 /**
  * A Evolution devolve como `fromMe` tudo que a própria instância enviou. Uma
@@ -50,8 +51,8 @@ export async function isSurveyOutbound(
     return [numberedPrompt(texts.rating), texts.low, texts.high, texts.thanks, STOP_CONFIRMATION]
       .map(normalize)
       .includes(wanted);
-  } catch (err) {
-    console.error("[satisfaction] não foi possível conferir o eco", err);
+  } catch {
+    logProtectedFailure("[satisfaction] não foi possível conferir o eco");
     return false;
   }
 }

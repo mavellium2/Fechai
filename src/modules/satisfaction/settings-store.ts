@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import {
   DEFAULT_SURVEY_TEXTS,
   SURVEY_DELAY_MAX,

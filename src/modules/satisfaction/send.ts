@@ -5,6 +5,7 @@ import { agentRepliesOn, channelProvider, findWhatsappChannel } from "@/modules/
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
 import { RATING_ROWS, numberedPrompt, type SurveySettings } from "./settings";
 import { isInstagramPhone } from "@/modules/instagram/identity";
+import { logProtectedFailure } from "@/lib/protected-log";
 import { QrSendBlocked } from "@/modules/whatsapp/qr-limit";
 
 /**
@@ -111,10 +112,10 @@ export async function sendSurvey(input: {
       await prisma.satisfactionSurvey.deleteMany({ where: { tenantId, id: survey.id, status: "sending" } });
       return { status: "waiting", reason: error.message };
     }
-    console.error("[satisfaction] envio sem confirmação", error);
+    logProtectedFailure("[satisfaction] envio sem confirmação");
     await prisma.satisfactionSurvey
       .update({ where: { tenantId, id: survey.id }, data: { status: "unknown" } })
-      .catch((e) => console.error("[satisfaction] não foi possível marcar como sem confirmação", survey.id, e));
+      .catch(() => logProtectedFailure("[satisfaction] não foi possível marcar como sem confirmação"));
     return { status: "unknown", surveyId: survey.id };
   }
 
@@ -126,6 +127,6 @@ export async function sendSurvey(input: {
       where: { tenantId, id: survey.id },
       data: { status: "awaiting_rating", ...(keyId ? { ratingMsgId: keyId } : {}) },
     })
-    .catch((e) => console.error("[satisfaction] pesquisa enviada, mas não registrada", survey.id, e));
+    .catch(() => logProtectedFailure("[satisfaction] pesquisa enviada, mas não registrada"));
   return { status: "sent", surveyId: survey.id };
 }

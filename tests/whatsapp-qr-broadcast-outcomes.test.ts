@@ -9,7 +9,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { whatsappInstance: { findFirst: mocks.
 vi.mock("@/modules/whatsapp", () => ({
   getWhatsAppProvider: () => ({ name: "evolution", parseWebhook: () => mocks.incoming }),
 }));
-vi.mock("@/modules/whatsapp/process-incoming", () => ({ processIncomingWhatsapp: mocks.process }));
+vi.mock("@/modules/inbound/process-incoming", () => ({ processIncomingWhatsapp: mocks.process }));
 vi.mock("@/modules/broadcasts/outcomes", () => ({ recordBroadcastResponse: mocks.outcome }));
 vi.mock("@/modules/scheduling/reminder-dispatch", () => ({ recordReminderReceipt: vi.fn() }));
 
@@ -52,6 +52,19 @@ describe("Resultados dos Disparos com atendimento somente pelo QR", () => {
     mocks.process.mockResolvedValue({ body: { error: "falha" }, status: 500 });
     expect((await POST(request())).status).toBe(500);
     expect(mocks.outcome).not.toHaveBeenCalled();
+  });
+
+  it.each(["process", "outcome"] as const)("preserva a falha sem expor o conteúdo de %s ao servidor", async (stage) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mocks[stage].mockRejectedValueOnce(new Error(`Paciente sintético ${mocks.incoming!.fromPhone}: ${mocks.incoming!.text}`));
+      const response = await POST(request());
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ ok: false });
+      expect(log.mock.calls).toEqual([["[whatsapp webhook] falha ao processar evento"]]);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("assinatura inválida não processa nem atribui", async () => {

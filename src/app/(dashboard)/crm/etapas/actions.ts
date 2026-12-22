@@ -9,6 +9,7 @@ import { editCrmStages, stageEditSchema } from "@/modules/crm/stage-settings";
 import { parseCrmLossCatalog, updateCrmLossCatalog } from "@/modules/crm/loss-reasons";
 import { validCrmId } from "@/modules/crm/board-filters";
 import { funnelBoardEnabled } from "@/modules/opportunities/board";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 const success = {
   create: "Etapa criada.", rename: "Etapa renomeada.", move: "Ordem das etapas atualizada.", archive: "Etapa arquivada.",
@@ -47,7 +48,7 @@ export async function saveCrmStage(_previous: ActionResult | null, formData: For
     return { ok: true, info: result === "changed" ? success[parsed.data.intent] : "A etapa já está atualizada." };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso à configuração do CRM." };
-    console.error("[crm] falha ao configurar etapa", error);
+    logProtectedFailure("[crm] falha ao configurar etapa");
     return { ok: false, code: "server", error: "Não foi possível salvar a etapa. Tente novamente." };
   }
 }
@@ -69,7 +70,7 @@ export async function saveCrmLossCatalog(_previous: ActionResult | null, form: F
     return { ok: true, info: "Motivos de perda salvos." };
   } catch (error) {
     if (isFrameworkSignal(error)) return { ok: false, code: "forbidden", error: "Você não tem acesso à configuração do CRM." };
-    console.error("[crm] falha ao configurar motivos de perda", error);
+    logProtectedFailure("[crm] falha ao configurar motivos de perda");
     return { ok: false, code: "server", error: "Não foi possível salvar os motivos de perda." };
   }
 }

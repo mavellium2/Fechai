@@ -15,7 +15,7 @@ import { Alert, FormFeedback } from "@/components/ui/alert";
 import { UnsavedForm, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
 import { cn } from "@/lib/utils";
 import { formatBRL } from "@/lib/format";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import { minuteLabel } from "@/modules/scheduling/weekly-availability";
 import type { MonthlyCaseCandidate, MonthlyMetrics, MonthlyReport } from "@/modules/reports/monthly";
 import { financialEnabled, humanClosedDatesFromText, monthlyAssumptionsSchema, normalizeLabel, type MonthlyAssumptions } from "@/modules/reports/monthly-config";

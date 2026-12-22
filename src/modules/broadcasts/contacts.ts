@@ -6,7 +6,7 @@
  * O resultado passa por `parseBroadcastRows`, a mesma validação do arquivo:
  * telefone com DDI, variáveis em uma linha, duplicados removidos.
  */
-import { normalizeBroadcastPhone } from "./phone";
+import { normalizeBroadcastPhone } from "@/modules/whatsapp/phone";
 
 /** Teto de contatos por disparo, para arquivo e lista. */
 export const MAX_RECIPIENTS = 1000;

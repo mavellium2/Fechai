@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { planOf } from "@/modules/billing/plans";
 import { ACTION_CATALOG } from "@/modules/agent-engine/actions";
 import { composeSystemPrompt } from "@/modules/agent-engine/persona";
-import { parseHandoffConfig } from "@/modules/agent-engine/handoff-config";
+import { parseHandoffConfig } from "@/modules/crm/handoff-config";
 import { missingFields } from "@/modules/agent-profile/fields";
 import { getProfile } from "@/modules/agent-profile/service";
 import {

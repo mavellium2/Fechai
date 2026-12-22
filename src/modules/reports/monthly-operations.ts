@@ -1,4 +1,4 @@
-import { partsInZone } from "@/modules/scheduling/time";
+import { partsInZone } from "@/lib/time";
 import { isHumanClosedDay, type MonthlyAssumptions } from "./monthly-config";
 
 /*
@@ -59,12 +59,6 @@ export function arrivalSlot(at: Date | null, config: Pick<MonthlyAssumptions, "h
   if (day.some((h) => minute >= h.start && minute < h.end)) return "inside";
   if (minute < day[0].start) return "beforeOpen";
   return minute >= day[day.length - 1].end ? "afterClose" : "onBreak";
-}
-
-export function median(values: number[]): number | null {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b), mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 export type UptimeIncident = { provider: string; startedAt: Date; endedAt: Date | null };

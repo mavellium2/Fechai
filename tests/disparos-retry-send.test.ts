@@ -16,7 +16,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
   broadcastRecipient: { findFirst: mocks.original, update: vi.fn(), updateMany: mocks.update },
 } }));
 vi.mock("@/modules/broadcasts/connection", () => ({ getBroadcastConnection: mocks.connection }));
-vi.mock("@/modules/agent-engine/conversation", () => ({
+vi.mock("@/modules/crm/conversation", () => ({
   getOrCreateConversation: vi.fn(async () => ({ lead: { status: "new" }, conversation: { id: "conversation-a" } })),
 }));
 vi.mock("@/modules/whatsapp/instances", () => ({ setConversationChannel: vi.fn() }));

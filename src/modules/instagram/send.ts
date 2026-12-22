@@ -78,7 +78,7 @@ export async function deliverInstagramText(input: {
 async function markConnectionError(tenantId: string, id: string, lastError: string) {
   await prisma.instagramConnection
     .updateMany({ where: { id, tenantId }, data: { status: "error", lastError, lastErrorAt: new Date() } })
-    .catch((error) => console.error("[instagram] não foi possível marcar a conexão em erro", error));
+    .catch(() => console.error("[instagram] não foi possível marcar a conexão em erro"));
 }
 
 /**
@@ -109,8 +109,8 @@ export async function sendInstagramReply(input: {
       ...(input.author ? { sentVia: input.author.support ? "support" : "panel", sentByUserId: input.author.userId } : {}),
     },
     select: { id: true, createdAt: true },
-  }).catch(async (error) => {
-    console.error("[instagram] mensagem enviada, mas não gravada", error);
+  }).catch(async () => {
+    console.error("[instagram] mensagem enviada, mas não gravada");
     return (await prisma.message.findUnique({ where: { whatsappMessageId: key }, select: { id: true, createdAt: true } }))
       ?? { id: "", createdAt: new Date() };
   });

@@ -126,10 +126,10 @@ export async function rejectProposal(
     return { ok: false, error: `O motivo pode ter até ${MAX_REJECT_REASON_CHARS} caracteres.` };
   }
 
-  const proposal = await prisma.agentChangeProposal.findUnique({
+  const proposal = await systemScope("admin: proposta do MCP", () => prisma.agentChangeProposal.findUnique({
     where: { id: proposalId },
     select: { id: true, tenantId: true, agentId: true, tokenId: true, status: true, expiresAt: true },
-  });
+  }));
   if (!proposal) return { ok: false, error: NOT_FOUND };
 
   const status = effectiveStatus(proposal, now);

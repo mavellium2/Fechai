@@ -6,7 +6,7 @@ import { PATIENT_RELATIONS, type PatientCard } from "@/modules/contacts/patients
 import type { ContactProfile } from "@/modules/contacts/profile";
 import type { listFunnels } from "@/modules/opportunities/board";
 import { channelLabel } from "@/modules/contacts/next-contact";
-import { dayKeyInZone, timeInZone } from "@/modules/scheduling/time";
+import { dayKeyInZone, timeInZone } from "@/lib/time";
 import { CRM_TIME_ZONE } from "@/modules/crm/board-filters";
 import { Entries } from "./Entries";
 import { NextContact, type NextContactTask } from "./NextContact";

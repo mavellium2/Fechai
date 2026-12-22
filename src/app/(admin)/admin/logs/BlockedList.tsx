@@ -6,7 +6,7 @@ import { ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
-import { unblockIpAddress } from "../../actions";
+import { unblockIpAddress } from "@/app/(admin)/security-actions";
 
 export type BlockedRow = {
   id: string;

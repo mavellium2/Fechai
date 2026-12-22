@@ -7,7 +7,7 @@ import { encryptSecret } from "@/lib/crypto";
 import { cpfDigits } from "@/lib/cpf";
 import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
-import { withConversationContactLock } from "@/modules/agent-engine/conversation-lock";
+import { withConversationContactLock } from "@/modules/crm/conversation-lock";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { getClinicorpPatient, listClinicorpAgenda, listClinicorpEstimates, type ClinicorpAgendaItem } from "./clinicorp";

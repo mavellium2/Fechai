@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { allVariableDefinitions } from "@/modules/agent-engine/variable-definitions";
-import { parseConversationVariables, parseVariableDefinitions } from "@/modules/agent-engine/variables";
+import { allVariableDefinitions } from "@/modules/crm/variable-definitions";
+import { parseConversationVariables, parseVariableDefinitions } from "@/modules/crm/variables";
 import { leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
 import { lockCrmAdmission } from "./admission";
 import { workspaceLeads } from "./lead-scope";

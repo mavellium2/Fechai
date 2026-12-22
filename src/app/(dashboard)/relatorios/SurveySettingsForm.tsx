@@ -3,7 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { useActionToast } from "@/components/ui/toast";
 import { DEFAULT_SURVEY_TEXTS, SURVEY_TEXT_MAX, type SurveySettings } from "@/modules/satisfaction/settings";
-import { TIMEZONES } from "@/modules/scheduling/time";
+import { TIMEZONES } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { Field, Fieldset } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

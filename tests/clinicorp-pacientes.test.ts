@@ -29,7 +29,7 @@ const db = vi.hoisted(() => {
 });
 vi.mock("@/modules/scheduling/clinicorp-pace", async (real) => ({ ...await real<typeof import("@/modules/scheduling/clinicorp-pace")>(), breathe: async () => {} }));
 vi.mock("@/lib/prisma", () => ({ prisma: db.prisma }));
-vi.mock("@/modules/agent-engine/conversation-lock", () => ({
+vi.mock("@/modules/crm/conversation-lock", () => ({
   withConversationContactLock: (_t: string, _p: string, run: (client: unknown) => unknown) => run(db.prisma),
 }));
 

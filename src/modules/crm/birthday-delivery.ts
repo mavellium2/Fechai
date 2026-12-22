@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
-import { broadcastPhoneVariants, normalizeBroadcastPhone } from "@/modules/broadcasts/phone";
+import { broadcastPhoneVariants, normalizeBroadcastPhone } from "@/modules/whatsapp/phone";
 import { isBroadcastSimulation } from "@/modules/broadcasts/simulation";
-import { renderBroadcast, templatesStillApproved, type BroadcastTemplate } from "@/modules/broadcasts/template";
+import { renderBroadcast, templatesStillApproved, type BroadcastTemplate } from "@/modules/whatsapp/template";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import { parseWhatsappInboundProof } from "@/modules/whatsapp/inbound-proof";
 import { WHATSAPP_PROVIDER_SELECT, getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";

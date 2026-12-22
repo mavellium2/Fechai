@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useSaveFeedback } from "@/components/ui/toast";
-import { assumeQrIncident } from "../../actions";
+import { assumeQrIncident } from "../../tenant-access-actions";
 
 export function AssumeQrIncident({ tenantId, id }: { tenantId: string; id: string }) {
   const save = useSaveFeedback({ entity: "incidente" });

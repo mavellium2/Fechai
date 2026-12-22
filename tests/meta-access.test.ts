@@ -12,7 +12,7 @@ describe("Liberação administrativa da API oficial da Meta", () => {
   });
 
   it("não renderiza o cartão da Meta sem a liberação", () => {
-    const page = read("src/app/(dashboard)/integracoes/page.tsx");
+    const page = read("src/app/(dashboard)/integracoes/whatsapp/page.tsx");
     // Falha fechada: linha Meta residual não aparece nem conta como conectada.
     expect(page).toContain("const metaRow = metaEnabled ?");
     expect(page).toContain("{metaEnabled && (");
@@ -32,7 +32,7 @@ describe("Liberação administrativa da API oficial da Meta", () => {
   });
 
   it("ao desabilitar desconecta só a linha Meta, sem tocar na Evolution nem apagar segredos", () => {
-    const actions = read("src/app/(admin)/actions.ts");
+    const actions = read("src/app/(admin)/tenant-access-actions.ts");
     const start = actions.indexOf("export async function setTenantMetaWhatsappEnabled");
     const end = actions.indexOf("\nexport ", start + 1);
     const body = actions.slice(start, end);

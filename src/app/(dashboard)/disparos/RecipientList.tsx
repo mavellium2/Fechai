@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { broadcastMetaErrorCode, broadcastMetaFailure } from "@/modules/broadcasts/meta-failure";
+import { broadcastMetaErrorCode, broadcastMetaFailure } from "@/modules/whatsapp/meta-failure";
 import { formatPhone, recipientResult, RESULT_HINT } from "./labels";
 
 export type RecipientRow = {

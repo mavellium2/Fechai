@@ -1,5 +1,9 @@
 # Campanhas — Histórico
 
+### 2026-12-22 — Remoção da regra provisória de implantes
+
+- A regra vencida em 19/11/2026 saiu da agenda, do agente e dos lembretes. Os eventos continuam legíveis em `/admin/logs`. A tabela `CampaignOverride` ainda existe e depende de aprovação para sair.
+
 ### 2026-11-23 — Guia por funcionalidade
 
 - Organizados configuração, vínculos, atendimento, resultados e relatório semanal.
@@ -20,4 +24,4 @@
 
 - Captura da origem do anúncio, importação pela tela e PDF semanal para grupo ou número.
 
-[Histórico do relatório por anúncio](../../../.claude/context/campaign-reports/changelog.md) · [Histórico do override temporário](../../../.claude/context/campaign-override/changelog.md)
+[Histórico do relatório por anúncio](../../../.claude/context/campaign-reports/changelog.md)

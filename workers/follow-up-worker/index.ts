@@ -1,8 +1,12 @@
-import { Queue, Worker, type ConnectionOptions } from "bullmq";
+import type { ConnectionOptions } from "bullmq";
+import { createProtectedQueue, createProtectedWorker } from "./protected-queue";
+import { scanAuditIntegrity } from "./audit-integrity";
 import { scanAndSendFollowUps } from "./scan";
 import { scanAndSendReminders } from "./reminders";
 import { scanAndSendClinicorpReminders } from "./clinicorp-reminders";
 import { scanSatisfactionSurveys } from "./satisfaction";
+import { scanRetentionPreviews } from "./retention-preview";
+import { scanRetentionPurges } from "./retention-purge";
 import { scanWhatsappHealth } from "../../src/modules/whatsapp/health";
 import { scanBroadcasts } from "../../src/modules/broadcasts/worker";
 import { touchBroadcastWorker } from "../../src/modules/broadcasts/health";
@@ -17,13 +21,14 @@ import { scanSignalOpportunities } from "../../src/modules/opportunities/signals
 import { scanClinicorpHistory } from "../../src/modules/scheduling/clinicorp-history";
 import { scanIcloudSync } from "../../src/modules/scheduling/icloud-sync";
 import { scanIcloudHealth } from "../../src/modules/scheduling/icloud-health";
-import { scanWhatsappHistoryRecovery } from "../../src/modules/whatsapp/history-recovery-worker";
+import { scanWhatsappHistoryRecovery } from "../../src/modules/inbound/history-recovery-worker";
 import { scanHandoffSla } from "../../src/modules/crm/handoff-sla";
-import { scanAutoReturn } from "../../src/modules/crm/handoff-auto-return";
+import { scanAutoReturn } from "../../src/modules/agent-engine/handoff-auto-return";
 import { scanBirthdayReminders } from "../../src/modules/crm/birthday-worker";
 import { scanNoShows } from "../../src/modules/crm/no-show-worker";
 import { scanSignupFollowUps } from "../../src/modules/signup/follow-up";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
+import { logProtectedFailure } from "../../src/lib/protected-log";
 
 // Worker de mensagens no tempo. Follow-up/lembretes rodam na cadência comercial
 // configurada; a saúde do WhatsApp tem um job próprio, mais rápido:
@@ -85,29 +90,54 @@ async function main() {
   // O worker varre todas as contas por definição: é processo de sistema para o
   // escopo obrigatório por conta (SEG-02, ver src/lib/tenant-scope.ts).
   markSystemProcess("worker");
-  const historyQueue = new Queue("whatsapp-history-recovery", { connection });
+  if (process.env.NODE_ENV === "production" || process.env.AUDIT_ALERT_WEBHOOK_URL) {
+    const auditQueue = createProtectedQueue("audit-integrity", { connection });
+    await auditQueue.setGlobalConcurrency(1);
+    await auditQueue.upsertJobScheduler(
+      "audit-integrity-daily", { pattern: "0 5 * * *", tz: "UTC" },
+      { name: "audit-integrity", opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, removeOnComplete: 7, removeOnFail: 14 } },
+    );
+    const auditWorker = createProtectedWorker("audit-integrity", scanAuditIntegrity, { connection, concurrency: 1 });
+    auditWorker.on("failed", () => logProtectedFailure("[audit] verificação diária falhou"));
+  }
+  const retentionQueue = createProtectedQueue("retention-preview", { connection });
+  await retentionQueue.setGlobalConcurrency(1);
+  await retentionQueue.upsertJobScheduler(
+    "retention-preview-daily", { pattern: "0 6 * * *", tz: "UTC" },
+    { name: "retention-preview", opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, removeOnComplete: 7, removeOnFail: 14 } },
+  );
+  const retentionWorker = createProtectedWorker("retention-preview", async () => {
+    const result = await scanRetentionPreviews();
+    if (result.scanned) console.log(`[retenção] contas=${result.scanned} simuladas=${result.recorded} falhas=${result.failed}`);
+    const purge = await scanRetentionPurges();
+    if (purge.skipped) logProtectedFailure("[retenção] política de execução divergente ou sem simulação diária");
+    if (result.failed || purge.failed) throw new Error("Há verificações de retenção pendentes.");
+    return { ...result, purge };
+  }, { connection, concurrency: 1 });
+  retentionWorker.on("failed", () => logProtectedFailure("[retenção] verificação diária falhou"));
+  const historyQueue = createProtectedQueue("whatsapp-history-recovery", { connection });
   await historyQueue.setGlobalConcurrency(1);
   await historyQueue.upsertJobScheduler("history-recovery-scheduler", { every: 10_000 }, { name: "recover-history" });
-  const historyWorker = new Worker("whatsapp-history-recovery", async () => scanWhatsappHistoryRecovery(), { connection, concurrency: 1 });
-  historyWorker.on("failed", () => console.error("[whatsapp histórico] A recuperação será conferida na próxima varredura."));
-  const followUpQueue = new Queue(FOLLOWUP_QUEUE, { connection });
-  const reminderQueue = new Queue(REMINDER_QUEUE, { connection });
-  const healthQueue = new Queue(HEALTH_QUEUE, { connection });
-  const clinicorpReminderQueue = new Queue(CLINICORP_REMINDER_QUEUE, { connection });
-  const knowledgeGapQueue = new Queue(KNOWLEDGE_GAP_QUEUE, { connection });
-  const satisfactionQueue = new Queue(SATISFACTION_QUEUE, { connection });
+  const historyWorker = createProtectedWorker("whatsapp-history-recovery", scanWhatsappHistoryRecovery, { connection, concurrency: 1 });
+  historyWorker.on("failed", () => logProtectedFailure("[whatsapp histórico] A recuperação será conferida na próxima varredura."));
+  const followUpQueue = createProtectedQueue(FOLLOWUP_QUEUE, { connection });
+  const reminderQueue = createProtectedQueue(REMINDER_QUEUE, { connection });
+  const healthQueue = createProtectedQueue(HEALTH_QUEUE, { connection });
+  const clinicorpReminderQueue = createProtectedQueue(CLINICORP_REMINDER_QUEUE, { connection });
+  const knowledgeGapQueue = createProtectedQueue(KNOWLEDGE_GAP_QUEUE, { connection });
+  const satisfactionQueue = createProtectedQueue(SATISFACTION_QUEUE, { connection });
   // Uma varredura por vez: duas ao mesmo tempo poderiam perguntar a nota duas vezes.
   await satisfactionQueue.setGlobalConcurrency(1);
-  const clinicorpSyncQueue = new Queue("clinicorp-appointment-sync", { connection });
+  const clinicorpSyncQueue = createProtectedQueue("clinicorp-appointment-sync", { connection });
   await clinicorpSyncQueue.setGlobalConcurrency(1);
   await clinicorpSyncQueue.upsertJobScheduler("clinicorp-sync-scheduler", { every: 30_000 }, { name: "clinicorp-sync" });
-  const clinicorpSyncWorker = new Worker("clinicorp-appointment-sync", async () => scanClinicorpSync(), { connection, concurrency: 1 });
-  clinicorpSyncWorker.on("failed", (job, err) => console.error(`[clinicorp envio] job ${job?.id} falhou`, err));
-  const icloudQueue = new Queue(ICLOUD_QUEUE, { connection });
+  const clinicorpSyncWorker = createProtectedWorker("clinicorp-appointment-sync", scanClinicorpSync, { connection, concurrency: 1 });
+  clinicorpSyncWorker.on("failed", () => logProtectedFailure("[clinicorp envio] job falhou"));
+  const icloudQueue = createProtectedQueue(ICLOUD_QUEUE, { connection });
   // Uma varredura por vez: duas ao mesmo tempo enviariam a mesma consulta duas vezes.
   await icloudQueue.setGlobalConcurrency(1);
   await icloudQueue.upsertJobScheduler("icloud-scheduler", { every: ICLOUD_EVERY_MS }, { name: "icloud-calendar" });
-  const icloudWorker = new Worker(
+  const icloudWorker = createProtectedWorker(
     ICLOUD_QUEUE,
     async () => {
       const sync = await scanIcloudSync();
@@ -122,12 +152,12 @@ async function main() {
     },
     { connection, concurrency: 1 },
   );
-  icloudWorker.on("failed", (job, err) => console.error(`[icloud] job ${job?.id} falhou`, err));
-  const handoffSlaQueue = new Queue(HANDOFF_SLA_QUEUE, { connection });
+  icloudWorker.on("failed", () => logProtectedFailure("[icloud] job falhou"));
+  const handoffSlaQueue = createProtectedQueue(HANDOFF_SLA_QUEUE, { connection });
   // Uma volta por vez: a marca do alerta já impede repetir, e assim nada corre em dobro.
   await handoffSlaQueue.setGlobalConcurrency(1);
   await handoffSlaQueue.upsertJobScheduler("handoff-sla-scheduler", { every: HANDOFF_SLA_EVERY_MS }, { name: "handoff-sla" });
-  const handoffSlaWorker = new Worker(
+  const handoffSlaWorker = createProtectedWorker(
     HANDOFF_SLA_QUEUE,
     async () => {
       const r = await scanHandoffSla();
@@ -139,20 +169,20 @@ async function main() {
     },
     { connection, concurrency: 1 },
   );
-  handoffSlaWorker.on("failed", (job, err) => console.error(`[transbordo] job ${job?.id} falhou`, err));
-  const birthdayReminderQueue = new Queue(BIRTHDAY_REMINDER_QUEUE, { connection });
+  handoffSlaWorker.on("failed", () => logProtectedFailure("[transbordo] job falhou"));
+  const birthdayReminderQueue = createProtectedQueue(BIRTHDAY_REMINDER_QUEUE, { connection });
   await birthdayReminderQueue.setGlobalConcurrency(1);
   await birthdayReminderQueue.upsertJobScheduler(
     "birthday-reminders-scheduler",
     { every: BIRTHDAY_REMINDER_EVERY_MS },
     { name: "birthday-reminders" },
   );
-  const birthdayReminderWorker = new Worker(
+  const birthdayReminderWorker = createProtectedWorker(
     BIRTHDAY_REMINDER_QUEUE,
     async () => {
       const [result] = await Promise.all([
         scanBirthdayReminders(),
-        scanNoShows().catch(() => console.error("[faltas] Falha na varredura.")),
+        scanNoShows().catch(() => logProtectedFailure("[faltas] Falha na varredura.")),
       ]);
       if (result.sent || result.unknown) {
         console.log(`[aniversariantes] contas=${result.tenants} contatos=${result.scanned} enviados=${result.sent} incertos=${result.unknown}`);
@@ -161,32 +191,32 @@ async function main() {
     },
     { connection, concurrency: 1 },
   );
-  birthdayReminderWorker.on("failed", () => console.error("[aniversariantes] Falha na varredura de lembretes."));
+  birthdayReminderWorker.on("failed", () => logProtectedFailure("[aniversariantes] Falha na varredura de lembretes."));
   // A cada minuto para a conta recém-conectada aparecer logo; a varredura em si
   // só relê cada conta uma vez por dia.
-  const patientsQueue = new Queue("clinicorp-patients", { connection });
+  const patientsQueue = createProtectedQueue("clinicorp-patients", { connection });
   await patientsQueue.setGlobalConcurrency(1);
   await patientsQueue.upsertJobScheduler("clinicorp-patients-scheduler", { every: 60_000 }, { name: "clinicorp-patients" });
-  const patientsWorker = new Worker("clinicorp-patients", async () => {
+  const patientsWorker = createProtectedWorker("clinicorp-patients", async () => {
     // Na mesma fila, um depois do outro: a leitura do dia e o histórico não se cruzam.
     const patients = await scanClinicorpPatients();
     const history = await scanClinicorpHistory();
     return { ...patients, history, attendance: await scanAttendanceColumns(), signals: await scanSignalOpportunities() };
   }, { connection, concurrency: 1, lockDuration: 600_000 });
-  patientsWorker.on("failed", () => console.error("[clinicorp] importação de pacientes será retomada."));
-  const bitrixQueue = new Queue("bitrix-crm-sync", { connection });
+  patientsWorker.on("failed", () => logProtectedFailure("[clinicorp] importação de pacientes será retomada."));
+  const bitrixQueue = createProtectedQueue("bitrix-crm-sync", { connection });
   await bitrixQueue.setGlobalConcurrency(1);
   await bitrixQueue.upsertJobScheduler("bitrix-sync-scheduler", { every: 30_000 }, { name: "bitrix-sync" });
-  const bitrixWorker = new Worker("bitrix-crm-sync", async () => scanBitrixSync(), { connection, concurrency: 1 });
-  bitrixWorker.on("failed", () => console.error("[bitrix] A fila será retomada na próxima varredura."));
-  const broadcastQueue = new Queue("whatsapp-broadcasts", { connection });
+  const bitrixWorker = createProtectedWorker("bitrix-crm-sync", scanBitrixSync, { connection, concurrency: 1 });
+  bitrixWorker.on("failed", () => logProtectedFailure("[bitrix] A fila será retomada na próxima varredura."));
+  const broadcastQueue = createProtectedQueue("whatsapp-broadcasts", { connection });
   await broadcastQueue.setGlobalConcurrency(1);
   await broadcastQueue.upsertJobScheduler(
     "broadcast-scheduler",
     { every: 10_000 },
     { name: "broadcasts" },
   );
-  const broadcastWorker = new Worker(
+  const broadcastWorker = createProtectedWorker(
     "whatsapp-broadcasts",
     async () => {
       try {
@@ -224,9 +254,7 @@ async function main() {
   };
   await heartbeat();
   setInterval(heartbeat, 15_000).unref();
-  broadcastWorker.on("failed", (job, err) =>
-    console.error(`[disparos] job ${job?.id} falhou`, err),
-  );
+  broadcastWorker.on("failed", () => logProtectedFailure("[disparos] job falhou"));
 
   // Filas separadas: uma varredura de follow-up demorada não pode atrasar o
   // watchdog que precisa reparar o webhook em até um minuto.
@@ -262,14 +290,14 @@ async function main() {
     { name: "scan-satisfaction" },
   );
 
-  const followUpWorker = new Worker(
+  const followUpWorker = createProtectedWorker(
     FOLLOWUP_QUEUE,
     async () => {
       const result = await scanAndSendFollowUps();
       console.log(`[follow-up] scanned=${result.scanned} sent=${result.sent}`);
       // Cadastro abandonado: desligado sem SIGNUP_FOLLOWUP_TENANT_ID.
-      const signups = await scanSignupFollowUps().catch((err) => {
-        console.error("[cadastro] follow-up falhou", err);
+      const signups = await scanSignupFollowUps().catch(() => {
+        logProtectedFailure("[cadastro] follow-up falhou");
         return 0;
       });
       if (signups) console.log(`[cadastro] lembretes de cadastro enviados=${signups}`);
@@ -277,7 +305,7 @@ async function main() {
     },
     { connection },
   );
-  const reminderWorker = new Worker(
+  const reminderWorker = createProtectedWorker(
     REMINDER_QUEUE,
     async () => {
       const result = await scanAndSendReminders();
@@ -286,7 +314,7 @@ async function main() {
     },
     { connection },
   );
-  const clinicorpReminderWorker = new Worker(
+  const clinicorpReminderWorker = createProtectedWorker(
     CLINICORP_REMINDER_QUEUE,
     async () => {
       const r = await scanAndSendClinicorpReminders();
@@ -297,7 +325,7 @@ async function main() {
     },
     { connection },
   );
-  const knowledgeGapWorker = new Worker(
+  const knowledgeGapWorker = createProtectedWorker(
     KNOWLEDGE_GAP_QUEUE,
     async () => {
       const r = await scanKnowledgeGaps();
@@ -306,8 +334,8 @@ async function main() {
       }
       // O relatório semanal de campanhas vai ao mesmo grupo e pega a mesma volta:
       // o dia e a hora são conferidos por conta, então a cadência de 2 min basta.
-      const campaigns = await scanCampaignReports().catch((err) => {
-        console.error("[campanhas] varredura falhou", err);
+      const campaigns = await scanCampaignReports().catch(() => {
+        logProtectedFailure("[campanhas] varredura falhou");
         return { sent: 0, waiting: 0 };
       });
       if (campaigns.sent || campaigns.waiting) {
@@ -321,7 +349,7 @@ async function main() {
     },
     { connection },
   );
-  const satisfactionWorker = new Worker(
+  const satisfactionWorker = createProtectedWorker(
     SATISFACTION_QUEUE,
     async () => {
       const r = await scanSatisfactionSurveys();
@@ -332,7 +360,7 @@ async function main() {
     },
     { connection, concurrency: 1 },
   );
-  const healthWorker = new Worker(
+  const healthWorker = createProtectedWorker(
     HEALTH_QUEUE,
     async () => {
       const health = await scanWhatsappHealth();
@@ -344,24 +372,12 @@ async function main() {
     { connection },
   );
 
-  followUpWorker.on("failed", (job, err) =>
-    console.error(`[follow-up] job ${job?.id} falhou`, err),
-  );
-  reminderWorker.on("failed", (job, err) =>
-    console.error(`[lembrete] job ${job?.id} falhou`, err),
-  );
-  healthWorker.on("failed", (job, err) =>
-    console.error(`[whatsapp health] job ${job?.id} falhou`, err),
-  );
-  clinicorpReminderWorker.on("failed", (job, err) =>
-    console.error(`[lembrete clinicorp] job ${job?.id} falhou`, err),
-  );
-  knowledgeGapWorker.on("failed", (job, err) =>
-    console.error(`[perguntas] job ${job?.id} falhou`, err),
-  );
-  satisfactionWorker.on("failed", (job, err) =>
-    console.error(`[pesquisa] job ${job?.id} falhou`, err),
-  );
+  followUpWorker.on("failed", () => logProtectedFailure("[follow-up] job falhou"));
+  reminderWorker.on("failed", () => logProtectedFailure("[lembrete] job falhou"));
+  healthWorker.on("failed", () => logProtectedFailure("[whatsapp health] job falhou"));
+  clinicorpReminderWorker.on("failed", () => logProtectedFailure("[lembrete clinicorp] job falhou"));
+  knowledgeGapWorker.on("failed", () => logProtectedFailure("[perguntas] job falhou"));
+  satisfactionWorker.on("failed", () => logProtectedFailure("[pesquisa] job falhou"));
   console.log(
     `[worker] online — follow-up a cada ${FOLLOWUP_EVERY_MS / 60000} min; ` +
       `lembretes a cada ${REMINDER_EVERY_MS / 60000} min; ` +
@@ -375,7 +391,7 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error("[follow-up] fatal", err);
+main().catch(() => {
+  logProtectedFailure("[follow-up] fatal");
   process.exit(1);
 });

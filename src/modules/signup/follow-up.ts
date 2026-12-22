@@ -1,8 +1,9 @@
+import { logProtectedFailure } from "@/lib/protected-log";
 import { prisma } from "@/lib/prisma";
 import { onlyDigits } from "@/lib/br-lead";
 import { systemScope } from "@/lib/tenant-scope";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
-import { partsInZone } from "@/modules/scheduling/time";
+import { partsInZone } from "@/lib/time";
 import { DRAFT_TTL_DAYS, draftToken } from "./draft";
 
 /**
@@ -61,8 +62,8 @@ export async function scanSignupFollowUps(now = new Date()): Promise<number> {
       const digits = onlyDigits(draft.phone);
       await getWhatsAppProvider("evolution").sendMessage(instance.externalId, `55${digits}`, followUpMessage(draft.name, `${base}/cadastro?retomar=${draftToken(draft.id)}`));
       sent += 1;
-    } catch (error) {
-      console.error("[cadastro] follow-up não enviado", draft.id, error);
+    } catch {
+      logProtectedFailure("[cadastro] follow-up não enviado");
     }
   }
   return sent;

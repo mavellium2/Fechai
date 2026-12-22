@@ -6,7 +6,7 @@ import { systemScope } from "@/lib/tenant-scope";
 import { generateStrongPassword, BCRYPT_COST } from "@/lib/password";
 import { createTenantWithOwner } from "@/modules/tenants/provision";
 import { forgetSessionState } from "@/modules/auth/session-state";
-import { deleteFromBunny } from "@/lib/bunny";
+import { deleteBunnyTenantAudio, deleteFromBunny } from "@/lib/bunny";
 import { discardAvatar } from "@/modules/account/avatar-store";
 import {
   getWhatsAppProviderForInstance,
@@ -15,6 +15,7 @@ import {
 } from "@/modules/whatsapp/meta-config";
 import { deleteVoice } from "@/modules/voice/fish";
 import { PLANS } from "@/modules/billing/plans";
+import { logProtectedFailure } from "@/lib/protected-log";
 
 // Funções cross-tenant do painel admin. Autorização (SUPERADMIN) é garantida
 // na rota (admin)/ via requireSuperadmin — nunca chamar fora dela.
@@ -166,7 +167,7 @@ export async function listTenants(filters: TenantFilters = {}) {
       : DEFAULT_TENANT_PAGE_SIZE,
     include: {
       whatsappInstances: { select: { status: true } },
-      users: { select: { id: true, email: true, role: true } },
+      users: { select: { id: true, email: true, role: true, active: true } },
       prices: { select: { priceCents: true, startsOn: true } },
       // `isTest: false` aqui pelo mesmo motivo do resto do produto: o sandbox
       // não é negócio. Sem o filtro, o admin mostrava um total de leads maior
@@ -192,7 +193,7 @@ export async function getTenantAccount(tenantId: string) {
       messageLimitOverride: true, userLimitOverride: true, unitLimitOverride: true, whatsappNumberLimitOverride: true,
       priceCentsOverride: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true, crmEnabled: true, funnelsMigratedAt: true, funnelBoardEnabledAt: true,
       whatsappInstances: { select: { status: true } },
-      users: { select: { id: true, email: true, role: true } },
+      users: { select: { id: true, email: true, role: true, active: true } },
       _count: {
         select: { users: true, leads: { where: { isTest: false } }, conversations: { where: { isTest: false } } },
       },
@@ -280,7 +281,7 @@ export async function adminCreateAccount(input: {
 }): Promise<{ ok: true; tempPassword?: string } | { ok: false; error: string }> {
   const email = input.email.trim().toLowerCase();
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await systemScope("admin: e-mail já usado", () => prisma.user.findUnique({ where: { email } }));
   if (existing) return { ok: false, error: "Já existe um usuário com esse e-mail." };
 
   // Sem senha informada: gera uma provisória e devolve para o admin repassar.
@@ -372,8 +373,8 @@ async function releaseExternalResources(tenant: {
       // Logout, não delete: derruba a sessão do WhatsApp para o número não
       // seguir conectado a uma conta que não existe mais.
       await getWhatsAppProviderForInstance(instance).disconnect(instance.externalId);
-    } catch (err) {
-      console.error("[admin] falha ao desconectar WhatsApp da conta excluída", tenant.id, err);
+    } catch {
+      logProtectedFailure("[admin] falha ao desconectar WhatsApp da conta excluída");
     }
   }
 
@@ -383,8 +384,8 @@ async function releaseExternalResources(tenant: {
     if (agent.voiceId && agent.voiceSource !== "catalog") {
       try {
         await deleteVoice(agent.voiceId);
-      } catch (err) {
-        console.error("[admin] falha ao apagar voz da conta excluída", tenant.id, err);
+      } catch {
+        logProtectedFailure("[admin] falha ao apagar voz da conta excluída");
       }
     }
   }
@@ -392,6 +393,7 @@ async function releaseExternalResources(tenant: {
   // Arquivos da CDN. `deleteFromBunny` já é silencioso por dentro.
   for (const user of tenant.users ?? []) await discardAvatar(user.avatarUrl);
   await deleteFromBunny(`widget/${tenant.id}/widget.js`);
+  await deleteBunnyTenantAudio(tenant.id);
   for (const doc of tenant.knowledgeDocs) {
     const path = bunnyPathFromUrl(doc.fileUrl);
     if (path) await deleteFromBunny(path);
@@ -433,10 +435,10 @@ export async function adminSetUserPassword(
   userId: string,
   password: string,
 ): Promise<AdminSetPasswordResult> {
-  const user = await prisma.user.findUnique({
+  const user = await systemScope("admin: senha de uma pessoa pelo id", () => prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, email: true, role: true, tenantId: true },
-  });
+  }));
   if (!user) return { ok: false, error: "Usuário não encontrado." };
   if (user.role === "SUPERADMIN")
     return { ok: false, error: "Não é permitido trocar a senha de uma conta do admin." };
@@ -467,7 +469,7 @@ export async function listPlatformUsers(search?: string) {
       select: {
         id: true, name: true, email: true, role: true, teamRole: true, active: true,
         lastSeenAt: true, deactivatedAt: true, avatarUrl: true, tenantId: true,
-        tenant: { select: { name: true, status: true } },
+        tenant: { select: { name: true, status: true, _count: { select: { users: { where: { role: "SUPERADMIN" } } } } } },
       },
       orderBy: [{ tenant: { name: "asc" } }, { email: "asc" }],
       take: PLATFORM_USERS_LIMIT,

@@ -7,14 +7,14 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
   whatsappHistoryRecoveryItem: { createMany: mocks.register }, whatsappInstance: { findFirst: vi.fn(async () => ({ id: "instance" })) },
   $transaction: mocks.transaction,
 } }));
-vi.mock("@/modules/whatsapp/history-recovery", () => ({ recoveryConnection: mocks.connection }));
-vi.mock("@/modules/whatsapp/history-recovery-import", () => ({ importHistoryMessages: mocks.import }));
+vi.mock("@/modules/inbound/history-recovery", () => ({ recoveryConnection: mocks.connection }));
+vi.mock("@/modules/inbound/history-recovery-import", () => ({ importHistoryMessages: mocks.import }));
 vi.mock("@/modules/whatsapp/evolution-history", () => ({
   readEvolutionHistoryPage: mocks.readPage,
   readHistoryMessage: (raw: { id: string }) => ({ message: { sourceId: raw.id, id: raw.id } }),
 }));
 import { prisma } from "@/lib/prisma";
-import { scanWhatsappHistoryRecovery } from "@/modules/whatsapp/history-recovery-worker";
+import { scanWhatsappHistoryRecovery } from "@/modules/inbound/history-recovery-worker";
 const now = new Date("2026-10-26T12:00:00Z");
 const run = { id: "run-A", tenantId: "tenant-A", externalId: "clinic-A", status: "queued", page: 1,
   sourceTotal: null, stats: {}, since: new Date("2026-09-26T12:00:00Z"), until: now };

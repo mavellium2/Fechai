@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { requirePermission } from "@/lib/session";
-import { sameBroadcastTemplate, type BroadcastTemplate } from "@/modules/broadcasts/template";
+import { sameBroadcastTemplate, type BroadcastTemplate } from "@/modules/whatsapp/template";
 import {
   birthdayReminderConfigSchema,
   isBirthdayMetaTemplate,
@@ -13,7 +13,7 @@ import {
 import { getBirthdayPrimaryMetaConnection } from "@/modules/crm/birthday-delivery";
 import { activeCrm } from "@/modules/crm/lead-scope";
 import { recoverySchema, recoveryConfig } from "@/modules/crm/no-show-config";
-import type { Result } from "./actions";
+import type { Result } from "./agent-guard";
 
 function activeCrmAgent(tenantId: string, agentId: string) {
   return { id: agentId, tenantId, archived: false, tenant: activeCrm };
