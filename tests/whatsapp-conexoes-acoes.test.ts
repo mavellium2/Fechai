@@ -98,8 +98,8 @@ vi.mock("@/lib/crypto", () => ({
 import { reconnectMetaWhatsapp, saveMetaWhatsapp, refreshWhatsappStatus } from "@/app/(dashboard)/integracoes/actions";
 import { disconnectWhatsapp } from "@/app/(dashboard)/integracoes/whatsapp-control-actions";
 
-const META_KEY = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "meta", unitId: "unit-1" } };
-const QR_KEY = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1" } };
+const META_KEY = { tenantId_provider_unitId_slot: { tenantId: "tenant-1", provider: "meta", unitId: "unit-1", slot: 0 } };
+const QR_KEY = { tenantId_provider_unitId_slot: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1", slot: 0 } };
 
 function credenciais() {
   const form = new FormData();

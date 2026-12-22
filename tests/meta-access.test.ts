@@ -56,7 +56,7 @@ describe("Evolution e Meta conectadas ao mesmo tempo", () => {
       schema.indexOf("model Lead {"),
     );
     // SEG-07: uma linha por provedor em cada unidade (a principal guarda as de antes).
-    expect(model).toMatch(/@@unique\(\[tenantId, provider, unitId\]\)/);
+    expect(model).toMatch(/@@unique\(\[tenantId, provider, unitId, slot\]\)/);
     // `tenantId @unique` voltaria a impedir a segunda conexão.
     expect(model).not.toMatch(/tenantId\s+String\s+@unique/);
     expect(schema).toMatch(/whatsappInstances\s+WhatsappInstance\[\]/);

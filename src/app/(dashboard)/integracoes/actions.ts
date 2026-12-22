@@ -237,7 +237,7 @@ async function qrWithRetry(provider: WhatsAppProvider, externalId: string) {
  * "Conectar" com a sessão aberta passou pelo logout e pelo `connect`, o
  * WhatsApp respondeu 401 e a conexão caiu.
  */
-async function startQr(requestedUnit: string | undefined, replace: boolean): Promise<ConnectResult> {
+async function startQr(requestedUnit: string | undefined, replace: boolean, slot = 0): Promise<ConnectResult> {
   const context = await requirePermission("integracoes:gerenciar");
   const { tenantId } = context;
   const unconfirmed = await whatsappEmailBlock(context);
@@ -255,7 +255,7 @@ async function startQr(requestedUnit: string | undefined, replace: boolean): Pro
 
   try {
     const existing = await prisma.whatsappInstance.findUnique({
-      where: instanceKey(tenantId, "evolution", unitId),
+      where: instanceKey(tenantId, "evolution", unitId, slot),
     });
 
     // Estado VIVO, não `existing.status`: aquele campo é a lembrança do dia da
@@ -271,7 +271,7 @@ async function startQr(requestedUnit: string | undefined, replace: boolean): Pro
     if (existing?.externalId && open && !replace) {
       if (!reachable) return { ok: false, error: QR_UNCONFIRMED };
       if (existing.status !== "connected") {
-        await prisma.whatsappInstance.update({ where: instanceKey(tenantId, "evolution", unitId), data: { status: "connected" } });
+        await prisma.whatsappInstance.update({ where: instanceKey(tenantId, "evolution", unitId, slot), data: { status: "connected" } });
         revalidatePath("/integracoes", "layout");
         revalidatePath("/inicio");
       }
@@ -306,7 +306,7 @@ async function startQr(requestedUnit: string | undefined, replace: boolean): Pro
     }
     const res = externalId
       ? { externalId, ...(await qrWithRetry(provider, externalId)) }
-      : await provider.createInstance(tenantId, unitId === primary.id ? {} : { unitKey: unitId });
+      : await provider.createInstance(tenantId, { ...(unitId === primary.id ? {} : { unitKey: unitId }), ...(slot ? { slot } : {}) });
 
     // Reaponta o webhook a cada conexão, não só ao criar: instâncias criadas
     // antes desta correção ficaram penduradas no webhook global (sem o header
@@ -324,8 +324,8 @@ async function startQr(requestedUnit: string | undefined, replace: boolean): Pro
     // antes ainda não dizem por onde falaram (ver `stampLegacyConversations`).
     if (!existing) await stampLegacyConversations(tenantId);
     await prisma.whatsappInstance.upsert({
-      where: instanceKey(tenantId, "evolution", unitId),
-      create: { tenantId, unitId, provider: "evolution", externalId: res.externalId, status: res.status },
+      where: instanceKey(tenantId, "evolution", unitId, slot),
+      create: { tenantId, unitId, slot, provider: "evolution", externalId: res.externalId, status: res.status },
       update: { externalId: res.externalId, status: res.status },
     });
     revalidatePath("/integracoes", "layout");
@@ -338,16 +338,56 @@ async function startQr(requestedUnit: string | undefined, replace: boolean): Pro
   }
 }
 
-export async function connectWhatsapp(requestedUnit?: string): Promise<ConnectResult> {
-  return startQr(requestedUnit, false);
+export async function connectWhatsapp(requestedUnit?: string, slot?: number): Promise<ConnectResult> {
+  return startQr(requestedUnit, false, validSlot(slot));
+}
+
+/** Posição vinda da tela: Server Action é endpoint público, então só inteiro pequeno passa. */
+const MAX_QR_SLOT = 19;
+function validSlot(slot: unknown): number {
+  return typeof slot === "number" && Number.isInteger(slot) && slot >= 0 && slot <= MAX_QR_SLOT ? slot : 0;
+}
+
+/**
+ * "Adicionar número": abre a próxima posição livre da unidade e já devolve o
+ * código. O limite do plano (`maxWhatsappNumbers`) é conferido em `startQr`.
+ */
+export async function addWhatsappNumber(requestedUnit?: string): Promise<ConnectResult & { slot?: number }> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
+  const rows = await prisma.whatsappInstance.findMany({
+    where: { tenantId, unitId, provider: "evolution" },
+    select: { slot: true },
+  });
+  const taken = new Set(rows.map((r) => r.slot));
+  let slot = 0;
+  while (taken.has(slot)) slot += 1;
+  if (slot > MAX_QR_SLOT) return { ok: false, error: "Esta unidade já tem o máximo de números." };
+  const res = await startQr(requestedUnit, false, slot);
+  return { ...res, slot };
+}
+
+/** Nome do número ("Recepção", "Comercial"), só para a pessoa se achar na lista. */
+export async function labelWhatsappNumber(requestedUnit: string | undefined, slot: number, label: string): Promise<ConnectResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
+  const clean = label.trim().slice(0, 40);
+  const res = await prisma.whatsappInstance.updateMany({
+    where: { tenantId, unitId, provider: "evolution", slot: validSlot(slot) },
+    data: { label: clean || null },
+  });
+  if (!res.count) return { ok: false, error: "Número não encontrado." };
+  revalidatePath("/integracoes", "layout");
+  return { ok: true, status: "disconnected" };
 }
 
 /** "Conectar outro número": derruba a sessão atual de propósito. A tela confirma antes. */
-export async function replaceWhatsappNumber(requestedUnit?: string): Promise<ConnectResult> {
-  return startQr(requestedUnit, true);
+export async function replaceWhatsappNumber(requestedUnit?: string, slot?: number): Promise<ConnectResult> {
+  return startQr(requestedUnit, true, validSlot(slot));
 }
 
-export async function refreshWhatsappStatus(requestedUnit?: string): Promise<ConnectResult> {
+export async function refreshWhatsappStatus(requestedUnit?: string, slot?: number): Promise<ConnectResult> {
+  const position = validSlot(slot);
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   // Pedir o QR gasta o `QRCODE_LIMIT` da Evolution: com o QR desligado pelo
@@ -357,7 +397,7 @@ export async function refreshWhatsappStatus(requestedUnit?: string): Promise<Con
   }
   // Só a linha da Evolution: a Meta não usa código QR e tem a sua própria.
   const instance = await prisma.whatsappInstance.findUnique({
-    where: instanceKey(tenantId, "evolution", unitId),
+    where: instanceKey(tenantId, "evolution", unitId, position),
   });
   if (!instance?.externalId) return { ok: false, error: "Ainda não há código gerado para este número. Clique em Gerar código." };
   const provider = getWhatsAppProvider("evolution");
@@ -368,7 +408,7 @@ export async function refreshWhatsappStatus(requestedUnit?: string): Promise<Con
   try {
     const res = await provider.getQrCode(instance.externalId);
     await prisma.whatsappInstance.update({
-      where: instanceKey(tenantId, "evolution", unitId),
+      where: instanceKey(tenantId, "evolution", unitId, position),
       data: { status: res.status },
     });
 

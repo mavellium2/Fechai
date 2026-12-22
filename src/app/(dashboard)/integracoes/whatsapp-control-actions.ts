@@ -24,14 +24,18 @@ import { tenantCanUseMetaWhatsapp, META_WHATSAPP_NOT_ENABLED, EVOLUTION_WHATSAPP
  * O provedor vem da tela e é validado aqui: Server Action é um endpoint
  * público, e "qualquer string" cairia na conexão errada.
  */
-export async function disconnectWhatsapp(requested: string, requestedUnit?: string): Promise<WhatsappControlResult> {
+export async function disconnectWhatsapp(requested: string, requestedUnit?: string, requestedSlot?: number): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   if (!isWhatsappProviderName(requested)) {
     return { ok: false, error: "Conexão de WhatsApp inválida." };
   }
+  const slot =
+    requested === "evolution" && typeof requestedSlot === "number" && Number.isInteger(requestedSlot) && requestedSlot >= 0 && requestedSlot <= 19
+      ? requestedSlot
+      : 0;
   const instance = await prisma.whatsappInstance.findUnique({
-    where: instanceKey(tenantId, requested, unitId),
+    where: instanceKey(tenantId, requested, unitId, slot),
   });
   if (!instance?.externalId) return { ok: false, error: "Nenhum número conectado." };
   const provider = getWhatsAppProviderForInstance(instance);
@@ -62,7 +66,7 @@ export async function disconnectWhatsapp(requested: string, requestedUnit?: stri
   }
 
   await prisma.whatsappInstance.update({
-    where: instanceKey(tenantId, requested, unitId),
+    where: instanceKey(tenantId, requested, unitId, slot),
     data: { status: "disconnected" },
   });
   // Desligado pelo painel é decisão, não falha: uma queda em aberto termina aqui.

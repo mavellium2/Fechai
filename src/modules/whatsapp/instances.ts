@@ -73,7 +73,7 @@ export async function listWhatsappChannels(tenantId: string): Promise<WhatsappCh
   return prisma.whatsappInstance.findMany({
     where: { tenantId, NOT: EVOLUTION_DISABLED_ROW },
     select: WHATSAPP_CHANNEL_SELECT,
-    orderBy: [{ provider: "asc" }, { unit: { isPrimary: "desc" } }, { updatedAt: "asc" }],
+    orderBy: [{ provider: "asc" }, { unit: { isPrimary: "desc" } }, { slot: "asc" }, { updatedAt: "asc" }],
   });
 }
 

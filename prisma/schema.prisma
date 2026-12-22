@@ -40,26 +40,26 @@ enum PlanKey {
 }
 
 model Tenant {
-  id        String   @id @default(cuid())
-  media     ClientMedia[]
-  clientEvents ClientEvent[]
-  prices TenantPrice[]
-  suppliers ClientSupplier[]
-  usageHits UsageHit[]
-  name      String
-  planKey   PlanKey  @default(FREE)
-  status    String   @default("active") // active | suspended
-  createdAt DateTime @default(now())
+  id                                  String                       @id @default(cuid())
+  media                               ClientMedia[]
+  clientEvents                        ClientEvent[]
+  prices                              TenantPrice[]
+  suppliers                           ClientSupplier[]
+  usageHits                           UsageHit[]
+  name                                String
+  planKey                             PlanKey                      @default(FREE)
+  status                              String                       @default("active") // active | suspended
+  createdAt                           DateTime                     @default(now())
   /// O Dono pode exigir TOTP de todos os membros da conta (SEG-12).
-  requireTotp Boolean @default(false)
+  requireTotp                         Boolean                      @default(false)
   /// O acesso de suporte a conversas e áudios exige autorização do Dono (SEG-19).
   /// Desligado por padrão: o suporte consulta durante a sessão (com chamado, motivo,
   /// aviso ao Dono e trilha). O Dono liga a exigência em Configurações → Acesso de suporte.
-  supportConversationApprovalRequired Boolean @default(false)
-  supportConversationRequests SupportConversationRequest[]
-  contactErasureRequests ContactErasureRequest[]
-  contactErasureDeliveries ContactErasureDelivery[]
-  retentionPolicy RetentionPolicy?
+  supportConversationApprovalRequired Boolean                      @default(false)
+  supportConversationRequests         SupportConversationRequest[]
+  contactErasureRequests              ContactErasureRequest[]
+  contactErasureDeliveries            ContactErasureDelivery[]
+  retentionPolicy                     RetentionPolicy?
 
   // Cota de mensagens/mês: null = usa o teto do plano (`messagesPerMonth`).
   // Preenchido pelo superadmin em /admin/contas para dar um teto diferente do
@@ -135,16 +135,16 @@ model Tenant {
   evolutionWhatsappEnabled Boolean @default(true)
 
   /// Liberação do CRM nativo por conta. Provisionar um pipeline não libera o acesso.
-  crmEnabled         Boolean  @default(false)
+  crmEnabled           Boolean   @default(false)
   /// Quando os leads foram levados para os funis de oportunidades. Null = não
   /// migrada (ou migração desfeita). Ver modules/opportunities/migration.ts.
-  funnelsMigratedAt  DateTime?
+  funnelsMigratedAt    DateTime?
   /// O CRM desta conta usa o quadro com funis. Ligado pelo SuperAdmin.
   funnelBoardEnabledAt DateTime?
   /// Identifica a preparação que pode publicar a flag. Outra tentativa ou desligamento invalida a anterior.
-  crmActivationToken String?
+  crmActivationToken   String?
   /// Motivos comerciais da conta. Lista vazia usa os motivos iniciais do CRM.
-  crmLossReasons     String[] @default([])
+  crmLossReasons       String[]  @default([])
 
   // Último alerta de conexão de WhatsApp quebrada enviado para esta conta
   // (ver modules/whatsapp/health.ts). Serve só de cooldown: sem ele, uma conta
@@ -173,9 +173,9 @@ model Tenant {
   /// "Outro" sozinho não qualifica ninguém; é este campo que diz qual.
   businessSegmentOther String?
   /// Respostas do /cadastro sobre o negócio, por chave de `modules/signup/questions.ts`.
-  signupAnswers Json?
+  signupAnswers        Json?
   /// Perguntas progressivas da clínica, separadas das respostas originais do cadastro.
-  clinicSurvey Json?
+  clinicSurvey         Json?
   referralSource       String? // como conheceu o fechai — ver REFERRAL_SOURCES
   /// Texto livre quando `referralSource` é "outro" — mesma regra do segmento.
   referralSourceOther  String?
@@ -199,7 +199,7 @@ model Tenant {
   whatsappBlocked           WhatsappBlockedNumber[]
   messageTemplateLogs       MessageTemplateLog[]
   leads                     Lead[]
-  opportunities Opportunity[]
+  opportunities             Opportunity[]
   pipelines                 Pipeline[]
   crmTags                   Tag[]
   conversations             Conversation[]
@@ -247,7 +247,7 @@ model Tenant {
   profile                   TenantProfile?
   profileHistory            TenantProfileHistory[]
   clientPeople              ClientPerson[]
-  contactLinks ContactLink[]
+  contactLinks              ContactLink[]
   /// Onboarding conversacional (docs/SDD/onboarding-conversacional.md).
   onboardingSession         OnboardingSession?
   agentProfile              AgentProfile?
@@ -255,8 +255,8 @@ model Tenant {
   onboardingSources         OnboardingSource[]
   agentProfileChanges       AgentProfileChange[]
   knowledgeItems            KnowledgeItem[]
-  clinicorpRecords      ClinicorpRecord[]
-  patients              Patient[]
+  clinicorpRecords          ClinicorpRecord[]
+  patients                  Patient[]
 }
 
 /// Pergunta que o agente não soube responder (P-87), agrupada por semelhança.
@@ -948,67 +948,67 @@ model WorkerHeartbeat {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String?
-  passwordHash String?
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  name                  String?
+  passwordHash          String?
   /// Senha temporária, definida por quem criou o usuário na tela Equipe: o
   /// painel só abre depois da troca (`/trocar-senha`).
-  mustChangePassword Boolean @default(false)
-  role         UserRole @default(OWNER)
+  mustChangePassword    Boolean   @default(false)
+  role                  UserRole  @default(OWNER)
   /// Papel na equipe (SEG-03). O padrão Dono faz toda conta anterior virar
   /// Dono sem script; em troca, todo `user.create` informa o papel (teste em
   /// tests/membros.test.ts).
-  teamRole     TeamRole @default(OWNER)
+  teamRole              TeamRole  @default(OWNER)
   /// Permissões dadas a esta pessoa além das do papel (`lib/permissions.ts`).
   /// Só somam, nunca tiram; trocar o papel zera a lista.
-  extraPermissions String[] @default([])
+  extraPermissions      String[]  @default([])
   /// Desativar não apaga: mensagens, trilha e atribuições continuam apontando
   /// para a pessoa. Inativo não entra e perde as sessões abertas (SEG-04).
-  active             Boolean   @default(true)
-  deactivatedAt      DateTime?
-  deactivatedById    String?
-  deactivationReason String?
+  active                Boolean   @default(true)
+  deactivatedAt         DateTime?
+  deactivatedById       String?
+  deactivationReason    String?
   /// Versão das sessões (SEG-04). Vai no JWT no login; subir o número derruba
   /// todas as sessões abertas na próxima requisição (`modules/auth/session-state.ts`).
-  sessionVersion     Int       @default(0)
+  sessionVersion        Int       @default(0)
   /// A chave TOTP só é persistida cifrada após confirmar o primeiro código.
-  totpSecretCiphertext String?
+  totpSecretCiphertext  String?
   /// Último intervalo de 30 segundos aceito, para impedir o reuso de TOTP.
-  totpLastStep Int?
+  totpLastStep          Int?
   /// Hashes dos códigos de recuperação que ainda podem ser usados.
-  totpRecoveryHashes String[] @default([])
+  totpRecoveryHashes    String[]  @default([])
   /// Desafio OAuth pendente, consumido ao concluir o segundo fator.
   totpGoogleChallengeId String?
   /// "Último acesso" da tela Equipe. Gravado no máximo uma vez por hora.
-  lastSeenAt         DateTime?
-  tenantId     String
-  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdAt    DateTime @default(now())
-  ownedLeads   Lead[]   @relation("LeadOwner")
+  lastSeenAt            DateTime?
+  tenantId              String
+  tenant                Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt             DateTime  @default(now())
+  ownedLeads            Lead[]    @relation("LeadOwner")
 
   // Dados de contato de quem preencheu o /cadastro — exigidos no formulário
   // (ver AGENTS.md), mas nulos em contas anteriores (não é retroativo) e em
   // contas criadas pelo admin (/admin/contas), que não passam pelo formulário
   // público. Só dígitos em `document` e nos telefones — a formatação é
   // aplicada na exibição, não no armazenamento.
-  document       String? // CNPJ (14 dígitos), sem máscara — só empresas se cadastram
-  phone          String? // telefone principal, sem máscara
-  phoneSecondary String? // telefone secundário (opcional mesmo no cadastro novo)
+  document                 String? // CNPJ (14 dígitos), sem máscara — só empresas se cadastram
+  phone                    String? // telefone principal, sem máscara
+  phoneSecondary           String? // telefone secundário (opcional mesmo no cadastro novo)
   /// Foto de perfil, trocada em /configuracoes (`modules/account`). null = iniciais.
-  avatarUrl      String?
+  avatarUrl                String?
   /// Função que a pessoa disse exercer no /cadastro (`JOB_FUNCTIONS` em
   /// `lib/br-lead.ts`). Só informa quem é; permissão é `teamRole`.
-  jobFunction      String?
+  jobFunction              String?
   /// Texto livre, só quando `jobFunction` é "outro".
-  jobFunctionOther String?
+  jobFunctionOther         String?
   /// Função declarada no painel, tempo e faixa opcional. Não concede permissões.
-  workProfile Json?
+  workProfile              Json?
   /// Aceite dos Termos e da Privacidade no /cadastro (`lib/legal.ts`).
-  termsAcceptedAt DateTime?
-  termsVersion    String?
+  termsAcceptedAt          DateTime?
+  termsVersion             String?
   /// Autorização para receber mensagens no WhatsApp; null = não autorizou.
-  whatsappOptInAt DateTime?
+  whatsappOptInAt          DateTime?
   /// Confirmação de e-mail, cobrada só antes de conectar o WhatsApp
   /// (`modules/auth/email-verification.ts`). Padrão false: conta antiga ou
   /// criada pela equipe nunca fica pendente.
@@ -1033,7 +1033,7 @@ model User {
   passwordResetTokens   PasswordResetToken[]
   clientPerson          ClientPerson?
   crmTasks              LeadTask[]
-  opportunities Opportunity[]
+  opportunities         Opportunity[]
   assignedConversations Conversation[]
   /// WhatsApp pessoal confirmado para o grupo de transbordo (CRM-05).
   teamWhatsapps         TeamMemberWhatsapp[]
@@ -1129,25 +1129,25 @@ model Feedback {
 /// agentes da mesma conta atendem contextos diferentes e não podem se
 /// contaminar (o de vendas respondendo com documento do suporte).
 model Agent {
-  id                  String     @id @default(cuid())
-  tenantId            String
-  tenant              Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  name                String     @default("Meu agente")
-  systemPrompt        String     @default("")
-  objective           String     @default("")
-  personaDraft        Json? // respostas cruas do wizard, para reeditar
+  id                     String     @id @default(cuid())
+  tenantId               String
+  tenant                 Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name                   String     @default("Meu agente")
+  systemPrompt           String     @default("")
+  objective              String     @default("")
+  personaDraft           Json? // respostas cruas do wizard, para reeditar
   /// Definições opcionais das variáveis que o agente extrai durante a conversa.
-  variableDefinitions Json?
+  variableDefinitions    Json?
   /// Automação de aniversário do CRM. Null mantém o envio desligado.
   birthdayReminderConfig Json?
   noShowConfig           Json?
   /// Agente que atende o número de WhatsApp da conta. Enquanto o WhatsApp for
   /// um por conta (ver CHANGELOG), exatamente um agente é o principal.
-  isPrimary           Boolean    @default(false)
+  isPrimary              Boolean    @default(false)
   /// Campanhas atendidas por este agente (`Campaign.agentId`).
-  campaignsServed     Campaign[] @relation("CampaignAgent")
+  campaignsServed        Campaign[] @relation("CampaignAgent")
   /// Unidades que este agente atende pelos números delas (SEG-07).
-  units               Unit[]
+  units                  Unit[]
   /// Chave geral do agente. `false` = ele para de responder aos CLIENTES
   /// (WhatsApp e widget do site) sem perder persona, base nem ações. Existe
   /// porque a única forma de calar um agente era excluí-lo ou desligar o
@@ -1156,27 +1156,27 @@ model Agent {
   /// O chat de teste ignora a chave (`skipEnabledCheck` em `runAgentTurn`):
   /// desligar é o que se faz para mexer no agente, e um sandbox mudo obrigava
   /// a religar — voltando a atender cliente de verdade — só para conferir.
-  enabled             Boolean    @default(true)
+  enabled                Boolean    @default(true)
   /// Ouve mensagens de voz do WhatsApp: o áudio é transcrito e o agente
   /// responde como se fosse texto. Desligado, áudios são ignorados.
-  listenAudio         Boolean    @default(true)
+  listenAudio            Boolean    @default(true)
   /// Cliente reage com um emoji ou manda só um emoji: a conversa encerra e o
   /// agente para de responder nela (mesmo mecanismo de quando um humano assume
   /// — `agentPaused`). O dono devolve a conversa em /conversas para retomar.
-  stopOnEmoji         Boolean    @default(true)
+  stopOnEmoji            Boolean    @default(true)
   /// Responde em áudio, na voz gravada pelo dono da conta (`voiceId`), quando o
   /// cliente mandou áudio — o espelho de `listenAudio`. Nasce DESLIGADO: falar
   /// exige uma voz clonada, e a conta só tem uma depois de gravar em /agentes.
   /// Ligado sem `voiceId`, ou com a Fish Audio fora do ar, a resposta sai em
   /// texto: voz é forma de entrega, nunca condição para o contato ser atendido.
-  speakReplies        Boolean    @default(false)
+  speakReplies           Boolean    @default(false)
   /// Id do modelo de voz na Fish Audio (`reference_id` do POST /v1/tts), criado
   /// a partir da amostra que o dono gravou. Não é segredo — é um identificador
   /// opaco, inútil sem a chave da plataforma —, por isso fica em claro, ao
   /// contrário das credenciais de terceiros (ver `lib/crypto.ts`).
-  voiceId             String?
+  voiceId                String?
   /// Nome que o dono deu à voz, só para a tela dizer qual voz está no ar.
-  voiceLabel          String?
+  voiceLabel             String?
   /// De onde veio a voz: "recorded" (clonada da gravação do dono) ou "catalog"
   /// (uma das vozes prontas, ver `modules/voice/catalog.ts`). Null nas contas
   /// anteriores a este campo, que só podiam ter voz gravada.
@@ -1185,19 +1185,19 @@ model Agent {
   /// Audio e precisa ser apagada lá junto (senão fica a voz de um cliente
   /// órfã na conta da plataforma); uma voz do catálogo é compartilhada e
   /// apagá-la derrubaria a voz de todas as outras contas que a escolheram.
-  voiceSource         String?
+  voiceSource            String?
   /// Quando a voz foi gravada — a tela usa para mostrar "gravada em ...".
-  voiceCreatedAt      DateTime?
+  voiceCreatedAt         DateTime?
   /// Como a voz se comporta ao falar: "neutra" (padrão), "calorosa" ou
   /// "animada" — ver `modules/voice/style.ts`, que guarda os números da Fish
   /// por trás de cada uma. Nasce neutra: uma voz que improvisa (e por isso ri
   /// sozinha) é surpresa no meio de um atendimento, então quem quer isso
   /// escolhe. Chave desconhecida ou null cai na neutra na leitura.
-  voiceStyle          String     @default("neutra")
+  voiceStyle             String     @default("neutra")
   /// Instruções do dono para a redação das respostas automáticas em áudio.
   /// A Fish não recebe prompts; o agente aplica esta instrução ao compor a
   /// resposta para quem mandou áudio, sem alterar mensagens escritas.
-  voicePrompt         String     @default("") @db.Text
+  voicePrompt            String     @default("") @db.Text
   /// O que o agente NÃO pronuncia quando a resposta vira áudio — um termo por
   /// linha, no mesmo formato das regras da persona (`personaDraft.avoid`).
   ///
@@ -1210,10 +1210,10 @@ model Agent {
   /// Coluna no `Agent`, e não `TenantAction.config`: voz não é uma ação do
   /// catálogo, é comportamento do agente — mesmo lugar de `speakReplies` e
   /// `voiceId`.
-  speechBlocklist     String     @default("")
-  archived            Boolean    @default(false)
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
+  speechBlocklist        String     @default("")
+  archived               Boolean    @default(false)
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @updatedAt
 
   knowledgeDocs       KnowledgeDocument[]
   knowledgeGaps       KnowledgeGap[]
@@ -1290,13 +1290,13 @@ model TenantAction {
 /// seu número. Antes era uma linha só por conta e a troca de provedor
 /// sobrescrevia a anterior.
 model WhatsappInstance {
-  id           String  @id @default(cuid())
+  id           String    @id @default(cuid())
   tenantId     String
-  tenant       Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  status       String  @default("disconnected") // disconnected | pending_qr | connected
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  status       String    @default("disconnected") // disconnected | pending_qr | connected
   /// `evolution` (padrão legado) ou `meta`. String para permitir acrescentar
   /// outro adapter sem migração de enum em produção.
-  provider     String  @default("evolution")
+  provider     String    @default("evolution")
   /// Evolution: nome da instância. Meta: Phone Number ID.
   externalId   String?
   /// Último aparelho do QR e sinal de queda do webhook, sem guardar o payload.
@@ -1306,7 +1306,7 @@ model WhatsappInstance {
   /// O agente responde (e faz follow-up) quem escreve para ESTE número.
   /// Desligado, a Meta só faz Disparos e não importa conversas (exceto pedido
   /// de parar por botão); o QR ainda registra mensagens para a equipe.
-  agentReplies Boolean @default(true)
+  agentReplies Boolean   @default(true)
 
   /// Configuração da WhatsApp Cloud API oficial. Tokens/segredos são cifrados
   /// com AES-256-GCM; nunca guardar credencial reversível em texto claro.
@@ -1319,17 +1319,24 @@ model WhatsappInstance {
   // Coexistência: solicitações únicas de sincronização, sem conteúdo de conversas.
   metaCoexistenceSync      Json?
 
+  /// Posição do número dentro da unidade. O QR code aceita vários números por
+  /// unidade (0, 1, 2…); a API oficial da Meta usa sempre 0.
+  slot  Int     @default(0)
+  /// Nome dado pela conta ao número ("Recepção", "Comercial"). Opcional.
+  label String?
+
   /// Unidade (filial) dona deste número (SEG-07). Linha de antes das unidades
   /// fica sem unidade e vale como a "Unidade principal" (`units.ts`).
-  unitId    String?
-  unit      Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  unitId        String?
+  unit          Unit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
   conversations Conversation[]
 
   updatedAt DateTime @updatedAt
 
-  /// Até uma linha por provedor POR UNIDADE (antes: por conta). O índice nasce
-  /// em prisma/manual/004-unidades.sql, antes do db push.
-  @@unique([tenantId, provider, unitId])
+  /// Uma linha por provedor, unidade e posição. A Meta fica sempre na posição 0;
+  /// o QR code pode ter várias. O índice nasce em prisma/manual/010-whatsapp-numeros.sql,
+  /// antes do db push.
+  @@unique([tenantId, provider, unitId, slot])
   @@index([tenantId, provider])
   @@index([provider, externalId])
 }
@@ -1339,27 +1346,27 @@ model WhatsappInstance {
 /// `ig:<IGSID>` (mesmo padrão do `web:` do widget) e `originChannel: instagram`.
 /// Tokens cifrados com AES-256-GCM (`lib/crypto`); nunca em texto claro.
 model InstagramConnection {
-  id        String @id @default(cuid())
-  tenantId  String
-  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  unitId    String?
-  unit      Unit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  id                   String         @id @default(cuid())
+  tenantId             String
+  tenant               Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  unitId               String?
+  unit                 Unit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
   /// connected | disconnected | error (token expirado ou revogado pela pessoa).
-  status    String @default("disconnected")
+  status               String         @default("disconnected")
   /// ID da conta profissional (IG user id): é o destinatário do webhook (`entry.id`).
-  igUserId  String
-  igUsername String?
+  igUserId             String
+  igUsername           String?
   accessTokenEncrypted String?
   /// Tokens de longa duração valem 60 dias e precisam ser renovados antes.
-  tokenExpiresAt DateTime?
+  tokenExpiresAt       DateTime?
   /// O agente responde as mensagens do Direct. Desligado, só a equipe responde.
-  agentReplies Boolean @default(true)
-  lastError    String?
-  lastErrorAt  DateTime?
-  connectedAt  DateTime?
-  conversations Conversation[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  agentReplies         Boolean        @default(true)
+  lastError            String?
+  lastErrorAt          DateTime?
+  connectedAt          DateTime?
+  conversations        Conversation[]
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 
   @@unique([tenantId, unitId])
   @@unique([igUserId])
@@ -1384,10 +1391,10 @@ model Unit {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  whatsappInstances WhatsappInstance[]
+  whatsappInstances    WhatsappInstance[]
   instagramConnections InstagramConnection[]
-  members           UserUnit[]
-  appointments      Appointment[]
+  members              UserUnit[]
+  appointments         Appointment[]
 
   @@unique([tenantId, id])
   @@index([tenantId])
@@ -1467,48 +1474,48 @@ model WhatsappIncident {
 }
 
 model Lead {
-  id            String             @id @default(cuid())
-  tenantId      String
-  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id              String             @id @default(cuid())
+  tenantId        String
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   /// Nome que vale para o contato (telas, {{nome}}, avisos). Pode vir do
   /// perfil do WhatsApp, do agente ou da equipe; ver `nameEditedAt`.
-  name          String?
+  name            String?
   /// Original do WhatsApp: o nome do perfil exatamente como o webhook mandou
   /// (pushName/profile). Só o webhook grava e ninguém edita — é o registro do
   /// que chegou. Null = conta antiga ou contato que ainda não escreveu.
-  whatsappName  String?
+  whatsappName    String?
   /// A equipe corrigiu o nome pelo CRM ou por Contatos. Enquanto preenchido,
   /// agente, resumo e webhook nunca sobrescrevem `name` (o editado vale).
   /// Limpar o nome na tela volta a null e devolve o nome do WhatsApp.
-  nameEditedAt  DateTime?
+  nameEditedAt    DateTime?
   /// Informações da pessoa do contato, preenchidas pela equipe. `name` segue
   /// sendo o nome completo; `lastName` só separa o sobrenome no formulário.
-  lastName      String?
-  sex           String? // masculino | feminino
-  birthDate     String? // "AAAA-MM-DD"
-  zipCode       String? // 8 dígitos
-  street        String?
-  addressNumber String?
-  complement    String?
-  neighborhood  String?
-  city          String?
-  state         String?
+  lastName        String?
+  sex             String? // masculino | feminino
+  birthDate       String? // "AAAA-MM-DD"
+  zipCode         String? // 8 dígitos
+  street          String?
+  addressNumber   String?
+  complement      String?
+  neighborhood    String?
+  city            String?
+  state           String?
   /// A equipe mexeu no endereço: o que o contato disser na conversa não
   /// sobrescreve mais. Mesma ideia de `nameEditedAt`.
   addressEditedAt DateTime?
   /// O telefone é a identidade do contato no WhatsApp (por onde as mensagens
   /// saem) e nunca é editado pela equipe.
-  phone         String
-  status        String             @default("new") // new | warm | hot | scheduled | lost
+  phone           String
+  status          String             @default("new") // new | warm | hot | scheduled | lost
   /// Canal comprovado ao criar o contato. Legado sem registro fica nulo.
-  originChannel LeadOriginChannel?
+  originChannel   LeadOriginChannel?
   /// Contato criado pelo chat de teste (sandbox), não por um cliente real.
   /// Fica no banco com histórico permanente (aparece em Conversas, na aba
   /// "Testes"), mas contagem de negócio (contatos, relatórios, home) filtra
   /// `isTest: false` — antes o sandbox inflava o número de leads da conta.
-  isTest        Boolean            @default(false)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @default(now()) @updatedAt
+  isTest          Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @default(now()) @updatedAt
 
   /// Quando o agente concluiu que este contato não é cliente em potencial
   /// (tool `disqualify_lead`). Distinto de `status: "lost"`, que é "era
@@ -1530,38 +1537,38 @@ model Lead {
   /// Etapa do CRM, independente do status operacional. Contas e registros
   /// ainda não provisionados podem ficar sem etapa.
   /// Tipos que a equipe marca: influenciador, parceiro, fornecedor.
-  types             String[]  @default([])
+  types            String[]          @default([])
   /// Paciente da clínica desde: compareceu ou aprovou orçamento no Clinicorp,
   /// ou a equipe marcou. Não confundir com `patientSince`, que cala o agente.
-  patientAt         DateTime?
-  lastVisitAt       DateTime?
+  patientAt        DateTime?
+  lastVisitAt      DateTime?
   /// Veio da base do Clinicorp. Enquanto não houver conversa, não conta como
   /// contato novo em relatórios nem entra no CRM.
-  importedAt        DateTime?
-  clinicorpRecords  ClinicorpRecord[]
-  patients          Patient[]
+  importedAt       DateTime?
+  clinicorpRecords ClinicorpRecord[]
+  patients         Patient[]
 
-  stageId     String?
-  stage       PipelineStage?   @relation(fields: [tenantId, stageId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
-  transitions LeadTransition[]
-  leadTags    LeadTag[]
-  tasks       LeadTask[]
-  notes       LeadNote[]
+  stageId       String?
+  stage         PipelineStage?   @relation(fields: [tenantId, stageId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  transitions   LeadTransition[]
+  leadTags      LeadTag[]
+  tasks         LeadTask[]
+  notes         LeadNote[]
   opportunities Opportunity[]
-  linksFrom     ContactLink[] @relation("ContactLinkFrom")
-  linksTo       ContactLink[] @relation("ContactLinkTo")
+  linksFrom     ContactLink[]    @relation("ContactLinkFrom")
+  linksTo       ContactLink[]    @relation("ContactLinkTo")
 
   /// Quem da equipe cuida deste relacionamento.
   ownerUserId String?
-  ownerUser   User?   @relation("LeadOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?     @relation("LeadOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
   /// A equipe registrou que a pessoa não quer disparos, pesquisa nem follow-up.
   optOutAt    DateTime?
   optOutById  String?
 
-  conversation  Conversation?
-  appointments  Appointment[]
-  adOrigin      LeadAdOrigin?
-  campaignLinks CampaignLead[]
+  conversation   Conversation?
+  appointments   Appointment[]
+  adOrigin       LeadAdOrigin?
+  campaignLinks  CampaignLead[]
   erasureRequest ContactErasureRequest?
 
   @@unique([tenantId, id])
@@ -1661,14 +1668,14 @@ model LeadNote {
 }
 
 model LeadTask {
-  id             String    @id @default(cuid())
+  id             String          @id @default(cuid())
   tenantId       String
   leadId         String
-  lead           Lead      @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  lead           Lead            @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
   text           String
   dueAt          DateTime
   assignedUserId String?
-  assignedUser   User?     @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  assignedUser   User?           @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
   /// Quando saiu da lista de pendentes; `result` diz se foi feito ou cancelado.
   completedAt    DateTime?
   /// Vazio num registro encerrado antigo quer dizer feito.
@@ -1676,9 +1683,9 @@ model LeadTask {
   channel        LeadTaskChannel @default(other)
   /// Negócio que gerou o lembrete, como ao parar uma oportunidade.
   opportunityId  String?
-  opportunity    Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @default(now()) @updatedAt
+  opportunity    Opportunity?    @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) @updatedAt
 
   @@index([tenantId, leadId, dueAt])
   @@index([tenantId, completedAt, dueAt, id])
@@ -1710,13 +1717,13 @@ enum CrmStageKind {
 /// Um negócio com o contato (implante, clareamento, retorno). O contato é o
 /// `Lead`; ele pode ter várias, ao longo do tempo. O funil é o da etapa.
 model Opportunity {
-  id                    String           @id @default(cuid())
+  id                    String            @id @default(cuid())
   tenantId              String
-  tenant                Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant                Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   leadId                String
-  lead                  Lead             @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  lead                  Lead              @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
   stageId               String
-  stage                 PipelineStage    @relation(fields: [tenantId, stageId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  stage                 PipelineStage     @relation(fields: [tenantId, stageId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
   title                 String
   /// Especialidade ou interesse, conforme o nicho.
   interest              String?
@@ -1725,22 +1732,22 @@ model Opportunity {
   lossReason            LossReason?
   lossNote              String?
   ownerUserId           String?
-  owner                 User?            @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  owner                 User?             @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
   /// Encadeia os negócios do contato: implante → clareamento.
   previousOpportunityId String?
-  previousOpportunity   Opportunity?     @relation("OpportunityChain", fields: [previousOpportunityId], references: [id], onDelete: SetNull)
-  nextOpportunities     Opportunity[]    @relation("OpportunityChain")
+  previousOpportunity   Opportunity?      @relation("OpportunityChain", fields: [previousOpportunityId], references: [id], onDelete: SetNull)
+  nextOpportunities     Opportunity[]     @relation("OpportunityChain")
   tasks                 LeadTask[]
   source                OpportunitySource @default(manual)
   /// Ponto de entrada do sistema de gestão da clínica (Clinicorp etc.).
   externalProvider      String?
   externalId            String?
-  openedAt              DateTime         @default(now())
+  openedAt              DateTime          @default(now())
   closedAt              DateTime?
   /// Desde quando está na etapa atual.
-  stageChangedAt        DateTime         @default(now())
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
+  stageChangedAt        DateTime          @default(now())
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
 
   @@unique([tenantId, externalProvider, externalId])
   @@index([tenantId, leadId, openedAt])
@@ -1800,26 +1807,26 @@ model Pipeline {
 }
 
 model PipelineStage {
-  id         String        @id @default(cuid())
-  tenantId   String
-  pipelineId String
-  pipeline   Pipeline      @relation(fields: [tenantId, pipelineId], references: [tenantId, id], onDelete: Cascade)
+  id           String        @id @default(cuid())
+  tenantId     String
+  pipelineId   String
+  pipeline     Pipeline      @relation(fields: [tenantId, pipelineId], references: [tenantId, id], onDelete: Cascade)
   /// Identidade semântica das etapas de sistema. Null identifica uma etapa
   /// personalizada e permite mais de uma no pipeline.
-  kind       CrmStageKind?
-  name       String
-  position   Int
-  color      String
+  kind         CrmStageKind?
+  name         String
+  position     Int
+  color        String
   /// Se a oportunidade na etapa está aberta, ganha ou parada. A clínica não vê
   /// estes termos; servem às regras e aos relatórios.
-  outcome      StageOutcome @default(open)
+  outcome      StageOutcome  @default(open)
   /// Identidade da etapa padrão de um funil, mesmo que a conta mude o nome.
   systemKey    String?
   /// Quantos dias uma oportunidade pode ficar na etapa antes de pedir atenção.
   deadlineDays Int?
-  archivedAt DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  archivedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   leads           Lead[]
   opportunities   Opportunity[]
@@ -1874,85 +1881,85 @@ model LeadTransition {
 }
 
 model Conversation {
-  id                String    @id @default(cuid())
-  tenantId          String
-  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id                    String               @id @default(cuid())
+  tenantId              String
+  tenant                Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   // Qual agente atendeu. `SetNull` (e não Cascade): excluir um agente não pode
   // apagar o histórico de conversas nem os leads que ele gerou.
-  agentId           String?
-  agent             Agent?    @relation(fields: [agentId], references: [id], onDelete: SetNull)
-  leadId            String    @unique
-  lead              Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  messages          Message[]
-  needsHuman        Boolean   @default(false)
+  agentId               String?
+  agent                 Agent?               @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  leadId                String               @unique
+  lead                  Lead                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  messages              Message[]
+  needsHuman            Boolean              @default(false)
   /// Verdadeiro depois que um humano responde manualmente pelo painel
   /// (`sendManualMessage`). Enquanto ligado, `runAgentTurn` não gera resposta
   /// automática NESTA conversa — as outras do mesmo agente continuam normais.
   /// `needsHuman` sozinho não bastava: é só sinalizador de fila, nada no motor
   /// olhava pra ele antes de responder.
-  agentPaused       Boolean   @default(false)
+  agentPaused           Boolean              @default(false)
   /// Atendimento encerrado. Volta a null quando o contato escreve de novo.
   /// Quem está atendendo continua saindo de `agentPaused`, `needsHuman` e
   /// `assignedUserId`; ver docs/SDD/contatos-oportunidades-plano.md.
-  closedAt          DateTime?
+  closedAt              DateTime?
   /// Espelha `Lead.isTest` para as consultas de conversa não precisarem de join.
-  isTest            Boolean   @default(false)
-  lastInboundAt     DateTime?
+  isTest                Boolean              @default(false)
+  lastInboundAt         DateTime?
   /// Entrada autenticada do contato. Usada para validar resposta pelo CRM.
-  whatsappInboundAt DateTime?
-  whatsappInbound   Json?
-  assignedUserId    String?
-  assignedUser      User?     @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
-  assignedAt        DateTime?
+  whatsappInboundAt     DateTime?
+  whatsappInbound       Json?
+  assignedUserId        String?
+  assignedUser          User?                @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  assignedAt            DateTime?
   /// Por qual conexão o contato falou por último: `evolution` (QR code) ou
   /// `meta` (API oficial). Com as duas conectadas, é o que decide de qual número
   /// saem a resposta manual, o follow-up e o lembrete — o contato só conhece o
   /// número em que escreveu, e um primeiro contato pelo outro leva ao bloqueio
   /// (QR) ou à recusa da Meta (fora da janela). Null = conversa anterior a esta
   /// coluna, do site ou de teste. Ver `modules/whatsapp/instances.ts`.
-  whatsappProvider  String?
+  whatsappProvider      String?
   /// Conversa do Instagram: por qual conta o contato escreveu. Null = não é do Instagram.
   instagramConnectionId String?
   instagramConnection   InstagramConnection? @relation(fields: [instagramConnectionId], references: [id], onDelete: SetNull)
   /// O número exato em que o contato escreveu por último (SEG-07): com
   /// unidades, a conta pode ter vários números do mesmo provedor. Gravado no
   /// webhook junto com `whatsappProvider`; null = conversa de antes das unidades.
-  whatsappInstanceId String?
-  whatsappInstance   WhatsappInstance? @relation(fields: [whatsappInstanceId], references: [id], onDelete: SetNull)
+  whatsappInstanceId    String?
+  whatsappInstance      WhatsappInstance?    @relation(fields: [whatsappInstanceId], references: [id], onDelete: SetNull)
   /// Última mensagem de follow-up enviada, de qualquer etapa. Relatório e
   /// painel leem como "recebeu follow-up"; o worker usa como ponto de partida
   /// da etapa seguinte.
-  followUpSentAt    DateTime?
+  followUpSentAt        DateTime?
   /// Quantas etapas da esteira atual já saíram. Só vale enquanto o contato não
   /// escreveu depois do último envio (`followUpSentAt >= lastInboundAt`): a
   /// resposta encerra a esteira sem ninguém precisar zerar a coluna, e o
   /// próximo silêncio começa da etapa 1. Ver workers/follow-up-worker/scan.ts.
-  followUpStep      Int       @default(0)
+  followUpStep          Int                  @default(0)
   /// Como o contato deixou a conversa, registrado pelo agente (tool
   /// `follow_up`): null = só parou de responder (esteira "sem resposta"),
   /// "declined" = não quer agendar agora (esteira espaçada), "stop" = sem
   /// interesse / pediu para parar (nenhum follow-up). Persiste entre mensagens
   /// de propósito: o "obrigado" depois de "vou pensar" não pode devolver o
   /// contato à esteira de 30 minutos.
-  followUpReason    String?
+  followUpReason        String?
   /// Resumo em texto do que foi conversado, gerado sob demanda pelo LLM ativo
   /// (`summarizeConversation`). Existe para o dono da conta entender uma
   /// conversa de 60 mensagens sem ler tudo. Null = nunca resumida.
-  summary           String?
+  summary               String?
   /// Quando o resumo foi gerado — mostrado na interface como "resumido há X".
-  summaryAt         DateTime?
+  summaryAt             DateTime?
   /// Quantas mensagens a conversa tinha quando o resumo foi gerado. É o que
   /// permite dizer "desatualizado, N mensagens novas" sem regerar nada: basta
   /// comparar com a contagem atual. Sem isso, o resumo em cache mentiria em
   /// silêncio conforme a conversa continuasse.
-  summaryMsgCount   Int?
+  summaryMsgCount       Int?
   /// Valores por conversa: { chave: valor }. Ausência = não informado.
-  variables         Json?
+  variables             Json?
   /// Chaves de `variables` que a equipe editou (CRM ou Contatos). O valor
   /// editado vale: `remember_variables` e o resumo não as sobrescrevem.
   /// Apagar o valor na tela tira a chave daqui e o agente volta a preencher.
-  editedVariables   String[]  @default([])
-  updatedAt         DateTime  @updatedAt
+  editedVariables       String[]             @default([])
+  updatedAt             DateTime             @updatedAt
 
   appointments            Appointment[]
   reportEvents            ReportEvent[]
@@ -2359,30 +2366,30 @@ model ClinicorpReminder {
 /// Uma pessoa atendida. O contato é um telefone; uma família inteira pode usar o
 /// mesmo, então idade, sexo e histórico são da pessoa, não do número.
 model Patient {
-  id        String   @id @default(cuid())
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  leadId    String
-  lead      Lead     @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  id               String    @id @default(cuid())
+  tenantId         String
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leadId           String
+  lead             Lead      @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
   /// De onde veio o cadastro ("clinicorp") e o código da pessoa lá.
   externalProvider String
   externalId       String
-  name      String
-  birthDate String? // "AAAA-MM-DD"
+  name             String
+  birthDate        String? // "AAAA-MM-DD"
   /// Mesmos valores de `Lead.sex`.
-  sex       String?
-  email     String?
+  sex              String?
+  email            String?
   /// Resposta do Clinicorp na primeira consulta, e quem indicou.
-  howDidMeet String?
-  referredBy String?
+  howDidMeet       String?
+  referredBy       String?
   /// Vínculo com o número (titular, filho…), marcado pela equipe.
-  relation   String?
+  relation         String?
   /// CPF cifrado (`encryptSecret`). Na tela, só mascarado.
-  cpf        String?
+  cpf              String?
   /// Quando o cadastro desta pessoa foi lido no Clinicorp.
-  detailsAt  DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  detailsAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@unique([tenantId, externalProvider, externalId])
   @@index([tenantId, leadId])
@@ -2391,38 +2398,38 @@ model Patient {
 /// Consulta ou orçamento lido do Clinicorp, guardado no contato. Fica mesmo
 /// depois de desconectar a integração.
 model ClinicorpRecord {
-  id          String   @id @default(cuid())
-  tenantId    String
-  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  leadId      String
-  lead        Lead     @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  id                String   @id @default(cuid())
+  tenantId          String
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leadId            String
+  lead              Lead     @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
   /// "consulta" | "orcamento"
-  kind        String
-  externalId  String
-  happenedAt  DateTime
-  title       String
+  kind              String
+  externalId        String
+  happenedAt        DateTime
+  title             String
   /// Quem foi atendido: um número pode ser de uma família.
-  patientName String?
+  patientName       String?
   /// Código da pessoa no Clinicorp (`Patient.externalId`) e o dentista.
   patientExternalId String?
   professional      String?
   /// Procedimentos do orçamento: nome, dente, se foi feito e valor.
   procedures        Json?
   /// consulta: marcada | realizada | faltou | cancelada. orcamento: aberto | aprovado | recusado.
-  status      String
-  valueCents  Int?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status            String
+  valueCents        Int?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   @@unique([tenantId, kind, externalId])
   @@index([tenantId, leadId])
 }
 
 model ClinicorpIntegration {
-  id       String @id @default(cuid())
+  id                  String    @id @default(cuid())
   /// Última leitura de pacientes e a primeira leitura completa da base.
-  patientsSyncedAt DateTime?
-  patientsFullAt   DateTime?
+  patientsSyncedAt    DateTime?
+  patientsFullAt      DateTime?
   /// Histórico antigo, lido aos poucos (`clinicorp-history.ts`): mês de
   /// aniversários já lido, até onde a agenda foi e quando terminou.
   historyBirthMonth   Int       @default(0)
@@ -2430,8 +2437,8 @@ model ClinicorpIntegration {
   historyEmptyWindows Int       @default(0)
   historyDoneAt       DateTime?
   historyRetryAt      DateTime?
-  tenantId String @unique
-  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId            String    @unique
+  tenant              Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   /// "Usuário API" e "Token API" da tela do Clinicorp — viram o par Basic.
   apiUser      String
@@ -2800,11 +2807,11 @@ enum SupportConversationRequestStatus {
 /// A trilha de auditoria preserva as versões anteriores do mesmo escopo.
 model SupportConversationRequest {
   /// Hash determinístico do tenant, ator e chamado para evitar pedidos simultâneos.
-  scopeKey    String @id
+  scopeKey    String                           @id
   /// Identificador de cada pedido, renovado ao abrir novo ciclo após o prazo.
   id          String
   tenantId    String
-  tenant      Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant      Tenant                           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   actorId     String
   ticket      String
   reason      String
@@ -2838,14 +2845,14 @@ enum ContactErasureReturnReason {
 /// Protocolo e decisão da clínica. A aprovação não aciona a eliminação.
 model ContactErasureRequest {
   tenantId        String
-  tenant          Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant          Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   leadId          String
-  lead            Lead @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
+  lead            Lead                        @relation(fields: [tenantId, leadId], references: [tenantId, id], onDelete: Cascade)
   protocol        String
   reason          ContactErasureReason
-  requestedAt     DateTime @default(now())
-  status          ContactErasureReviewStatus @default(PENDING)
-  revision        Int @default(0)
+  requestedAt     DateTime                    @default(now())
+  status          ContactErasureReviewStatus  @default(PENDING)
+  revision        Int                         @default(0)
   reviewedAt      DateTime?
   reviewReference String?
   returnReason    ContactErasureReturnReason?
@@ -2856,27 +2863,27 @@ model ContactErasureRequest {
 /// Fila de remoção após a eliminação local. Só os destinos pendentes mantêm
 /// identificadores externos cifrados. O protocolo sobrevive à exclusão do Lead.
 model ContactErasureDelivery {
-  tenantId     String
-  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  protocol     String
-  encrypted    String?
-  pending      String[]
-  manual       String[]
-  leaseId      String?
-  lockedUntil  DateTime?
-  createdAt    DateTime  @default(now())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  protocol    String
+  encrypted   String?
+  pending     String[]
+  manual      String[]
+  leaseId     String?
+  lockedUntil DateTime?
+  createdAt   DateTime  @default(now())
 
   @@id([tenantId, protocol])
 }
 
 /// Prazos de simulação da clínica. Nulo deixa a categoria fora da contagem.
 model RetentionPolicy {
-  tenantId         String   @id
-  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId         String    @id
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   conversationDays Int?
   audioDays        Int?
   auditDays        Int?
-  revision         Int      @default(0)
+  revision         Int       @default(0)
   lastPreviewAt    DateTime?
 }
 
@@ -3323,12 +3330,12 @@ model TenantProfile {
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   // Identificação
-  tradeName String?
-  legalName String?
+  tradeName   String?
+  legalName   String?
   /// Só dígitos.
-  cnpj      String? @unique
+  cnpj        String? @unique
   /// Data de abertura da empresa, "AAAA-MM-DD" (sem fuso).
-  foundedOn String?
+  foundedOn   String?
   /// [{ code, description }], o primeiro é o principal.
   cnaes       Json?
   /// Porte, natureza jurídica, capital social (centavos) e Simples, pela Receita.
@@ -3378,31 +3385,31 @@ model TenantProfileHistory {
 /// nome e e-mail valem os do `User`; a cópia fica se o login for excluído, e por
 /// isso este vínculo não impede a exclusão (fora de `memberLinks` de propósito).
 model ClientPerson {
-  id         String   @id @default(cuid())
-  tenantId   String
-  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  userId     String?  @unique
-  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  name       String
-  email      String?
-  phone      String? // só dígitos
+  id           String   @id @default(cuid())
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId       String?  @unique
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name         String
+  email        String?
+  phone        String? // só dígitos
   /// Funções da pessoa (`JobRole.id`), na ordem escolhida: a primeira com prefixo vale no nome.
-  jobRoleIds String[] @default([])
+  jobRoleIds   String[] @default([])
   /// masculino | feminino; escolhe a forma do prefixo ("Dr." ou "Dra.").
-  sex        String?
+  sex          String?
   /// Nascimento, "AAAA-MM-DD" (sem fuso).
-  birthDate  String?
-  buyingRole String? // decisor | influenciador | usuario
+  birthDate    String?
+  buyingRole   String? // decisor | influenciador | usuario
   /// Foto de quem não tem login; com login, vale `User.avatarUrl`.
-  avatarUrl  String?
+  avatarUrl    String?
   /// Interno da Mavellium: como abordar, rotina e último contato
   /// (`modules/client-profile/relationship.ts`).
   relationship Json?
   /// Contatos principais do cliente, na ordem de abordagem: 1 = quem conquistar
   /// primeiro. null = não é contato principal. Sequência sem buracos ao salvar.
-  contactRank Int?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  contactRank  Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([tenantId])
 }

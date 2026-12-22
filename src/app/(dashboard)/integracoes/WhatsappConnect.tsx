@@ -70,6 +70,8 @@ type CommonProps = {
   autoStart?: boolean;
   /** SEG-07: a unidade do número; sem ela, a principal. */
   unitId?: string;
+  /** Posição do número na unidade (o QR aceita vários); sem ela, o primeiro. */
+  slot?: number;
 };
 
 /**
@@ -97,7 +99,7 @@ type Props = CommonProps &
  * — e por isso é gerado sozinho, sem exigir um clique antes.
  */
 export function WhatsappConnect(props: Props) {
-  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId } = props;
+  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0 } = props;
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [qr, setQr] = useState<string | null>(null);
@@ -116,7 +118,7 @@ export function WhatsappConnect(props: Props) {
   // `react-hooks/set-state-in-effect` (cascata de renders no efeito).
   const run = useCallback((action: typeof connectWhatsapp) => {
     start(async () => {
-      const res = await action(unitId);
+      const res = await action(unitId, slot);
       if (!res.ok) {
         setError(res.error ?? QR_FAILURE_FALLBACK);
         return;
@@ -127,7 +129,7 @@ export function WhatsappConnect(props: Props) {
       setQr(res.qrCode ?? null);
       if (res.qrCode) setSecondsLeft(QR_TTL_S);
     });
-  }, [unitId]);
+  }, [unitId, slot]);
 
   // Gera o código sozinho ao abrir a tela. Era um clique a mais para fazer a
   // única coisa pela qual a pessoa entrou aqui.
@@ -150,7 +152,7 @@ export function WhatsappConnect(props: Props) {
   useEffect(() => {
     if (!configured || !qr || secondsLeft <= 0 || status === "connected") return;
     const id = setInterval(() => {
-      void refreshWhatsappStatus(unitId).then((res) => {
+      void refreshWhatsappStatus(unitId, slot).then((res) => {
         if (!res.ok) return;
         if (res.status) setStatus(res.status);
         // O código ATUAL vem nesta mesma resposta. Descartá-lo (o que a tela
@@ -162,7 +164,7 @@ export function WhatsappConnect(props: Props) {
       });
     }, POLL_MS);
     return () => clearInterval(id);
-  }, [configured, qr, secondsLeft, status, unitId]);
+  }, [configured, qr, secondsLeft, status, unitId, slot]);
 
   const expired = Boolean(qr) && secondsLeft <= 0;
   const dropped = wasConnected && !replacing && status !== "connected";
@@ -240,7 +242,7 @@ export function WhatsappConnect(props: Props) {
                   tone: "danger",
                 }}
                 onConfirm={async () => {
-                  const res = await disconnectWhatsapp("evolution", unitId);
+                  const res = await disconnectWhatsapp("evolution", unitId, slot);
                   if (!res.ok) setError(res.error ?? "Não foi possível desconectar.");
                   router.refresh();
                 }}

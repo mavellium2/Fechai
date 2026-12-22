@@ -240,6 +240,32 @@ describe("Sessão aberta e limite de códigos (18/12/2026)", () => {
   });
 });
 
+describe("vários números por QR code na mesma unidade", () => {
+  it("o segundo número usa a própria posição e a própria instância na Evolution", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+    mocks.findMany.mockResolvedValue([{ provider: "evolution" }]);
+
+    await connectWhatsapp(undefined, 1);
+
+    const key = { tenantId_provider_unitId_slot: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1", slot: 1 } };
+    expect(mocks.findUnique).toHaveBeenCalledWith({ where: key });
+    expect(mocks.createInstance).toHaveBeenCalledWith("tenant-1", { slot: 1 });
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: key, create: expect.objectContaining({ slot: 1 }) }),
+    );
+  });
+
+  it("posição inválida vinda da tela cai no primeiro número", async () => {
+    instancia("disconnected");
+
+    await connectWhatsapp(undefined, -3);
+
+    expect(mocks.findUnique).toHaveBeenCalledWith({
+      where: { tenantId_provider_unitId_slot: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1", slot: 0 } },
+    });
+  });
+});
+
 describe("QR com a API oficial da Meta também conectada", () => {
   it("olha só a linha da Evolution, e grava só nela", async () => {
     // A conta pode ter uma linha por provedor. Ler "a linha da conta" pegaria a
@@ -248,7 +274,7 @@ describe("QR com a API oficial da Meta também conectada", () => {
 
     await connectWhatsapp();
 
-    const key = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1" } };
+    const key = { tenantId_provider_unitId_slot: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1", slot: 0 } };
     expect(mocks.findUnique).toHaveBeenCalledWith({ where: key });
     expect(mocks.upsert).toHaveBeenCalledWith(
       expect.objectContaining({

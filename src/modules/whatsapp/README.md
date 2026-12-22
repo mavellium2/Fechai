@@ -77,7 +77,7 @@ oficial não aceita a conta. Desabilitar com a Meta conectada **desconecta só a
 linha Meta** (a Evolution é outra linha e segue atendendo) e preserva as
 credenciais cifradas.
 
-`WhatsappInstance` tem **uma linha por provedor e por conta**
+`WhatsappInstance` tem **uma linha por provedor, unidade e posição (`slot`)** — o QR aceita vários números por unidade; a Meta usa só o `slot` 0. (Texto abaixo ainda descreve o desenho anterior, de uma linha por provedor.)
 (`@@unique([tenantId, provider])`). `provider` nasce como `evolution`, e conta
 antiga tem uma linha só — o `db push` não muda nenhuma delas. Para Meta,
 `externalId` é o **Phone Number ID** e os demais dados ficam na linha dela:

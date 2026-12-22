@@ -27,6 +27,8 @@ export async function loadWhatsappPageData(tenantId: string, requestedUnit?: str
   const unit = resolveUnit(units, requestedUnit);
   const instances = instancesOfUnit(allInstances, units, unit?.id);
   const metaEnabled = tenant?.metaWhatsappEnabled ?? false;
+  // O QR aceita vários números por unidade, na ordem em que foram abertos.
+  const evolutionRows = instances.filter((i) => i.provider !== "meta").sort((a, b) => a.slot - b.slot);
   return {
     units,
     unit,
@@ -37,7 +39,8 @@ export async function loadWhatsappPageData(tenantId: string, requestedUnit?: str
     ignoreGroups: tenant?.whatsappIgnoreGroups ?? true,
     agentName: agent?.name ?? "Agente",
     agentEnabled: agent?.enabled ?? false,
-    evolutionRow: instances.find((i) => i.provider !== "meta") ?? null,
+    evolutionRows,
+    evolutionRow: evolutionRows[0] ?? null,
     // Falha fechada para linhas antigas ou alteradas à mão: sem liberação do
     // admin, nem o cartão da Meta nem um status conectado residual ficam expostos.
     metaRow: metaEnabled ? (instances.find((i) => i.provider === "meta") ?? null) : null,

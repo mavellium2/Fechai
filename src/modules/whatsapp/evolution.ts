@@ -145,10 +145,12 @@ export class EvolutionProvider implements WhatsAppProvider {
     return expected.events.every((event) => events.includes(event));
   }
 
-  async createInstance(tenantId: string, options: { unitKey?: string } = {}): Promise<CreateInstanceResult> {
+  async createInstance(tenantId: string, options: { unitKey?: string; slot?: number } = {}): Promise<CreateInstanceResult> {
     // A unidade principal mantém o nome de sempre (`tenant_<conta>`): a linha
     // que já existe não pede QR novo. Outras unidades: `unit_<unidade>`.
-    const instanceName = options.unitKey ? `unit_${options.unitKey}` : this.instanceName(tenantId);
+    // Número extra na mesma unidade (`slot` > 0): sufixo `_n<posição>`.
+    const base = options.unitKey ? `unit_${options.unitKey}` : this.instanceName(tenantId);
+    const instanceName = options.slot ? `${base}_n${options.slot}` : base;
     const webhook = this.webhookConfig();
     const res = await fetch(`${this.baseUrl}/instance/create`, {
       method: "POST",

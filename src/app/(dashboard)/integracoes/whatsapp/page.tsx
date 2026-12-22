@@ -10,6 +10,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { WhatsappConnect } from "../WhatsappConnect";
+import { AddWhatsappNumber } from "../AddWhatsappNumber";
+import { WhatsappNumberLabel } from "../WhatsappNumberLabel";
 import { AttendanceControls } from "../WhatsappControls";
 import { WhatsappHistoryRecovery } from "../WhatsappHistoryRecovery";
 import { IntegrationShell } from "../_components/IntegrationShell";
@@ -29,7 +31,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   const actualSession = await requireSession();
   const { unidade } = await searchParams;
   const data = await loadWhatsappPageData(tenantId, unidade);
-  const { units, unit, unitId, evolutionRow, evolutionEnabled, agentName, agentEnabled } = data;
+  const { units, unit, unitId, evolutionRow, evolutionRows, evolutionEnabled, agentName, agentEnabled } = data;
 
   // QR desligado pelo admin: a linha segue `connected` no banco (a sessão do
   // aparelho não é derrubada), mas para a conta o número está fora. Falha
@@ -37,7 +39,12 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   // aparece, com o aviso, para quem já usou o QR; quem nunca conectou não vê nada.
   const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId);
   const evolutionConfigured = getWhatsAppProvider("evolution").isConfigured();
-  const evolutionStatus = evolutionEnabled ? (evolutionRow?.status ?? "disconnected") : "disconnected";
+  const numbers = evolutionRows;
+  const evolutionStatus = !evolutionEnabled
+    ? "disconnected"
+    : numbers.some((n) => n.status === "connected")
+      ? "connected"
+      : (numbers[0]?.status ?? "disconnected");
   const evolutionConnected = evolutionStatus === "connected";
   const evolutionLabel = STATUS_LABEL[evolutionStatus] ?? { label: evolutionStatus, tone: "neutral" as const };
   // Gerar o QR sozinho ao abrir a tela só vale para quem usa (ou pode usar) o QR.
@@ -80,33 +87,46 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       )}
 
       {evolutionEnabled && evolutionConfigured && (
-        <Card id="whatsapp-qr" aria-label={`Número por QR code${unitSuffix}`} className="scroll-mt-6 p-5 md:p-8">
-          {/* key={status}: quando desconecta, o componente remonta no estado
-              novo (o status é estado local dele e não se atualizaria sozinho). */}
-          <WhatsappConnect
-            unitId={unitId}
-            key={evolutionStatus}
-            layout="channel"
-            initialStatus={evolutionStatus}
-            configured={evolutionConfigured}
-            autoStart={autoStartQr}
-            inboundLast7={data.inboundLast7}
-            phone={evolutionRow?.qrPhone ?? null}
-            connectedSince={evolutionConnected && evolutionRow?.updatedAt ? dateLabel(evolutionRow.updatedAt) : undefined}
-          />
-        </Card>
+        <div id="whatsapp-qr" className="scroll-mt-6 space-y-4">
+          {(numbers.length ? numbers : [null]).map((row) => {
+            const slot = row?.slot ?? 0;
+            const status = row?.status ?? "disconnected";
+            const connected = status === "connected";
+            return (
+              <Card key={slot} aria-label={`Número por QR code${unitSuffix}`} className="space-y-3 p-5 md:p-8">
+                {(numbers.length > 1 || row?.label) && (
+                  <WhatsappNumberLabel unitId={unitId} slot={slot} initial={row?.label ?? null} />
+                )}
+                {/* key={status}: quando desconecta, o componente remonta no estado
+                    novo (o status é estado local dele e não se atualizaria sozinho). */}
+                <WhatsappConnect
+                  unitId={unitId}
+                  slot={slot}
+                  key={`${slot}-${status}`}
+                  layout="channel"
+                  initialStatus={status}
+                  configured={evolutionConfigured}
+                  autoStart={autoStartQr}
+                  inboundLast7={data.inboundLast7}
+                  phone={row?.qrPhone ?? null}
+                  connectedSince={connected && row?.updatedAt ? dateLabel(row.updatedAt) : undefined}
+                />
+              </Card>
+            );
+          })}
+        </div>
       )}
 
-      {evolutionEnabled && evolutionConnected && (
+      {evolutionEnabled && evolutionConfigured && evolutionConnected && (
         <Card className="space-y-3 p-5">
           <h2 className="font-display text-base font-semibold text-white">Atender por mais de um número</h2>
           <p className="text-sm text-white/75">
-            Cada unidade tem o seu número por QR code, e a API oficial da Meta é um segundo número na mesma unidade.
-            O mesmo agente responde por todos, e a conversa sai pelo número em que o cliente escreveu.
+            Conecte quantos números o plano permitir, cada um com o seu código QR. O mesmo agente responde por todos, e
+            a conversa sai pelo número em que o cliente escreveu.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-start gap-2">
+            <AddWhatsappNumber unitId={unitId} />
             {data.metaEnabled && <ButtonLink href="/integracoes/whatsapp-oficial" variant="outline" size="sm">Conectar a API oficial</ButtonLink>}
-            <ButtonLink href="/configuracoes/unidades" variant="outline" size="sm">Ver unidades</ButtonLink>
           </div>
         </Card>
       )}
