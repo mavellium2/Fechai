@@ -20,6 +20,12 @@
 - Conectado, o cartão mostra só o status e "conectado desde"; verificar, trocar de número e desconectar ficam em "Gerenciar" (a confirmação continua a mesma).
 - Desconectado: passos curtos, aviso de que o código muda sozinho, indicação de carregamento ao gerar e botão "Tentar de novo" se falhar. Se o número caiu depois de conectado, o cartão explica e "Reconectar" é a ação principal. Só a apresentação mudou: geração e atualização do código seguem como antes.
 
+### 2026-12-22 — Cartão da API oficial da Meta mais simples
+
+- A conexão guiada pela Meta ganhou destaque como caminho principal. Token, Phone Number ID, WABA ID e App Secret ficam em "Prefiro configurar manualmente", que abre sozinho se a conexão guiada não estiver habilitada ou se já existem credenciais manuais com a conta desconectada.
+- Webhook e verify token foram para "Dados técnicos", recolhido. Conectado, o cartão mostra só o número, desde quando (se informado) e se o agente responde; reconectar, dados técnicos, chave do agente e desconectar ficam em "Gerenciar". Desconectar mantém a confirmação.
+- A regra da API oficial virou nota compacta, com o mesmo conteúdo. Decisões em `src/modules/whatsapp/meta-connect-view.ts`.
+
 ### 2026-12-18 — QR não derruba sessão aberta
 
 - Gerar o código com o número conectado não desloga nem reinicia a sessão. Trocar o número virou ação própria, com confirmação.
