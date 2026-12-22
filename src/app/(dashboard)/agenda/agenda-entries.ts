@@ -72,3 +72,14 @@ export function monthEntries({ agendas, month: { rows: monthRows, byDay }, resch
     : [];
   return { countByDay, entries, movedOnPhone };
 }
+
+/** O que há no nosso banco para o mês, no formato que `agendaVersion` compara. */
+export function localAgendaState(monthRows: MonthAppointments["rows"], reschedules: Reschedules, reminderUpdate: Date | null) {
+  return {
+    historyCount: reschedules.length,
+    historyUpdate: reschedules.reduce<Date | null>((max, row) => !max || row.createdAt > max ? row.createdAt : max, null),
+    reminderUpdate,
+    count: monthRows.length,
+    lastUpdate: monthRows.reduce<Date | null>((max, row) => (!max || row.updatedAt > max ? row.updatedAt : max), null),
+  };
+}

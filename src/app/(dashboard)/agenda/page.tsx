@@ -14,7 +14,7 @@ import { listMonthAppointments, listMonthAppointmentReschedules } from "@/module
 import { loadAppointmentOriginHours } from "@/modules/reports/origin-hours";
 import { clockInZone, todayInZone } from "@/lib/time";
 import { agendaUnitScope, agendaVersion, monthDays, warmNeighborMonths } from "@/modules/scheduling/agenda-pulse";
-import { leadWhereForUnits } from "@/modules/units/units";
+import { leadWhereForUnits, type UnitScope } from "@/modules/units/units";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { AgendaLiveRefresh } from "./AgendaLiveRefresh";
 import { CalendarMonth } from "./CalendarMonth";
@@ -22,7 +22,7 @@ import { DayPanel } from "./DayPanel";
 import { NewAppointmentDialog, type ContactOption } from "./NewAppointmentDialog";
 import { AgendaNotices, ExternalAgendaAlerts } from "./AgendaAlerts";
 import { loadReminderStatuses, sentClinicorpReminders } from "./agenda-data";
-import { groupReschedulesByDay, monthEntries, type ExternalAgendas } from "./agenda-entries";
+import { groupReschedulesByDay, localAgendaState, monthEntries, type ExternalAgendas } from "./agenda-entries";
 import { ALL_UNITS, agendaHint, agendaLinks, dayKeyOf, dayLabel, parseAgendaDate, type AgendaSearch } from "./agenda-params";
 import { AgendaSupport } from "./AgendaSupport";
 import { calendarSyncItems } from "./calendar-sync-items";
@@ -32,6 +32,27 @@ export const metadata: Metadata = { title: "Agenda" };
 /** Espera uma promessa dentro de um `<Suspense>` e desenha com o valor. */
 async function Await<T>({ promise, children }: { promise: Promise<T>; children: (value: T) => ReactNode | Promise<ReactNode> }) {
   return children(await promise);
+}
+
+const contactOption = (c: { id: string; name: string | null; phone: string }): ContactOption => ({
+  id: c.id,
+  label: c.name ? `${c.name} · ${c.phone}` : c.phone,
+});
+
+/** Quem tem uma unidade só não vê esta escolha. */
+function UnitTabs({ scope, href }: { scope: UnitScope; href: (key: string) => string }) {
+  if (scope.units.length <= 1) return null;
+  return (
+    <FilterTabs
+      options={[
+        { key: ALL_UNITS, label: scope.restricted ? "Minhas unidades" : "Todas as unidades" },
+        ...scope.units.map((unit) => ({ key: unit.id, label: unit.name })),
+      ]}
+      active={scope.selected ?? ALL_UNITS}
+      href={href}
+      label="Unidade"
+    />
+  );
 }
 
 /**
@@ -127,18 +148,13 @@ export default async function AgendaPage({
   const { hrefFor, unitHref } = agendaLinks({ year, month, selectedDay, unitParam });
   const syncItems = calendarSyncItems({ features, google: integration, icloud, clinicorp });
 
-  const contactOptions: ContactOption[] = contacts.map((c) => ({
-    id: c.id,
-    label: c.name ? `${c.name} · ${c.phone}` : c.phone,
-  }));
-
   const selectedKey = selectedDay ? dayKeyOf({ year, month, day: selectedDay }) : null;
   // Só do dia aberto: é o único que a tela mostra, e a leitura nunca lança.
   const originByAppointment = await loadAppointmentOriginHours(tenantId, selectedKey ? byDay.get(selectedKey) ?? [] : []);
   const selectedLabel = selectedKey ? dayLabel(selectedKey) : null;
 
   const dialog = {
-    contacts: contactOptions,
+    contacts: contacts.map(contactOption),
     defaultDate: selectedKey ?? dayKeyOf(today),
     defaultDuration: config.durationMinutes,
     durations: config.durations,
@@ -146,13 +162,7 @@ export default async function AgendaPage({
     unitId: unitParam,
   };
 
-  const local = {
-    historyCount: reschedules.length,
-    historyUpdate: reschedules.reduce<Date | null>((max, row) => !max || row.createdAt > max ? row.createdAt : max, null),
-    reminderUpdate: reminders.lastUpdate,
-    count: monthRows.length,
-    lastUpdate: monthRows.reduce<Date | null>((max, row) => (!max || row.updatedAt > max ? row.updatedAt : max), null),
-  };
+  const local = localAgendaState(monthRows, reschedules, reminders.lastUpdate);
   const renderedDate = new Date();
   const renderedAt = renderedDate.getTime();
   const updatedAt = clockInZone(renderedDate, config.timezone);
@@ -241,17 +251,7 @@ export default async function AgendaPage({
         }
       />
 
-      {unitView.scope.units.length > 1 && (
-        <FilterTabs
-          options={[
-            { key: ALL_UNITS, label: unitView.scope.restricted ? "Minhas unidades" : "Todas as unidades" },
-            ...unitView.scope.units.map((unit) => ({ key: unit.id, label: unit.name })),
-          ]}
-          active={unitParam ?? ALL_UNITS}
-          href={unitHref}
-          label="Unidade"
-        />
-      )}
+      <UnitTabs scope={unitView.scope} href={unitHref} />
 
       <AgendaNotices google={search.google} primaryAgent={primaryAgent} actionEnabled={Boolean(scheduleAction?.enabled)} />
 
