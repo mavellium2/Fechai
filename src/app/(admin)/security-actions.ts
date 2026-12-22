@@ -25,7 +25,7 @@ export async function impersonateUser(input: SupportRequestInput): Promise<Imper
 export async function stopImpersonation() {
   const session = await requireSuperadmin({ allowSupport: true });
   const ended = await endSupportAccess({ id: session.user.id, email: session.user.email ?? null });
-  if (!ended) redirect("/admin/suporte?encerramento=pendente");
+  if (!ended) redirect("/inicio");
   revalidatePath("/admin/clientes");
   redirect("/admin/clientes");
 }

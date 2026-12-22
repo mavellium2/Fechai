@@ -2,7 +2,7 @@
 
 Em **Clientes** ou **Usuários**, o superadmin informa a finalidade (o chamado é opcional; sem ele, a sessão recebe um código `sessao-…` gerado) para abrir uma consulta técnica a uma conta ativa. Use o motivo para explicar o diagnóstico e mantenha dados de pacientes no canal autorizado da clínica.
 
-O acesso dura até 30 minutos e abre `/admin/suporte` em modo somente leitura, com indicadores técnicos de plano, equipe, unidades e conexões. A sessão mantém a identidade do superadmin e restringe o painel administrativo à área de suporte até ser encerrada.
+O acesso dura até 30 minutos e abre o painel da clínica (a tela `/admin/suporte` foi removida em 22/12/2026); o texto a seguir sobre modo somente leitura vale só para o histórico, com indicadores técnicos de plano, equipe, unidades e conexões. A sessão mantém a identidade do superadmin e restringe o painel administrativo à área de suporte até ser encerrada.
 
 - A abertura exige registro na trilha e liga o prazo, a conta e o ator ao mesmo acesso. A saída grava um evento separado e limpa o cookie. A consulta confere expiração, conta ativa e encerramento a cada carregamento.
 - O Dono tem o aviso no painel e recebe um aviso transacional por e-mail quando o provedor está disponível. O histórico da conta mostra o início, o encerramento, o chamado e o motivo com o rótulo **Suporte Mavellium**. Falha de envio fica registrada no painel administrativo.
