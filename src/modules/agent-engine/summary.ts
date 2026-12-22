@@ -186,7 +186,7 @@ export async function summarizeConversation(
 /**
  * Mesma cadeia do orquestrador, sem tools e sem loop: um resumo é uma única
  * chamada de texto. Percorre `getUsableChain()` — a ordem e as credenciais que
- * o admin montou em /admin/ia — para o resumo não ficar numa cadeia própria,
+ * o admin montou em /admin/configuracoes/modelos-de-ia — para o resumo não ficar numa cadeia própria,
  * ignorando a configuração do painel.
  *
  * Diferença deliberada do caminho do atendimento: aqui NÃO se marca quarentena

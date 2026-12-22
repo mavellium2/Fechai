@@ -271,7 +271,7 @@ revogado vence vencido), vencimento e último uso. Nunca mostra o hash.
 **Revogar:** pede confirmação e vale na próxima chamada. Não tem desfazer.
 
 **Auditoria:** `mcp.token_issued` e `mcp.token_revoked`, no grupo `admin`, visíveis
-em `/admin/logs`. Os dois são não revertíveis (revogar não se desfaz; o token em
+em `/admin/configuracoes/historico`. Os dois são não revertíveis (revogar não se desfaz; o token em
 claro não existe para ser regravado).
 
 **Feedback:** emitir e revogar usam `useSaveFeedback(...).run(...)` (toast:
@@ -369,7 +369,7 @@ Confira:
 
 - `tools/list` com `read` mostra só `list_agents` e `get_agent_config`; com `simulate`, também `run_simulation` e `get_simulation`; com `propose` sozinho, só `get_proposal`; com `propose` + `read`, também `propose_change`.
 - `propose_change` com `{"agentId":"...","changes":{"persona":{"tone":"direto"}},"reason":"..."}`: `status: "pending"`, o agente **não muda**; abrir o `approveUrl` como superadmin mostra o diff e os botões.
-- Aprovar: o agente muda (veja a persona em `/agentes`), `/admin/logs` mostra `agent.persona_updated` com `via: "mcp"`, e `get_proposal` responde `applied`. Aprovar de novo é recusado.
+- Aprovar: o agente muda (veja a persona em `/agentes`), `/admin/configuracoes/historico` mostra `agent.persona_updated` com `via: "mcp"`, e `get_proposal` responde `applied`. Aprovar de novo é recusado.
 - `run_simulation` com `{"agentId":"...","messages":["Oi","Quero marcar sexta às 14h"]}`: resposta com `dryRun: true`, nada novo em `/agenda`, nenhuma mensagem no WhatsApp, e a conversa na aba de testes de `/conversas`.
 - `run_simulation` com `variant: "proposal"` sem `proposalId`: `isError: true`. Com `proposalId` pendente (token `simulate` + `propose`): `runs[0].variant` é `proposal`.
 - `get_simulation` com o `simulationId` devolvido: as mesmas falas (mascaradas), sem `toolsUsed`.
@@ -467,7 +467,7 @@ dev server e rode de novo.
 - Não propõe mudança em habilidades, base de conhecimento, voz ou comportamento;
   `changes` só tem `persona` (campos de persona e regras).
 - Não tem lista de propostas no admin: a entrada é o `approveUrl` devolvido pela
-  ferramenta (o evento `agent.change_proposed` também aparece em `/admin/logs`).
+  ferramenta (o evento `agent.change_proposed` também aparece em `/admin/configuracoes/historico`).
 - Não tem sessão, SSE nem lote JSON-RPC: GET devolve 405.
 - Não avisa o superadmin: nenhum e-mail, push ou contador no painel. A entrada é o
   `approveUrl` devolvido pela ferramenta ou o evento `agent.change_proposed` no log.

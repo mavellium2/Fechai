@@ -39,5 +39,5 @@ jobs:
           script: |
             cd /var/www/Fechai
             git pull --ff-only origin main
-            chmod +x deploy-test.sh
-            ./deploy-test.sh
+            chmod +x deploy/deploy-test.sh
+            ./deploy/deploy-test.sh

@@ -118,7 +118,7 @@ export async function removeDocument(agentId: string, documentId: string): Promi
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
   // Lido antes de apagar: é este snapshot que permite restaurar o documento
-  // com o mesmo id em /admin/logs. O `content` entra inteiro (é o que faz a
+  // com o mesmo id em /admin/configuracoes/historico. O `content` entra inteiro (é o que faz a
   // restauração valer a pena) e o redator corta se passar do teto — nesse
   // caso o revert recusa em vez de recriar um documento truncado.
   const doc = await getDocument(tenantId, agent.id, documentId);

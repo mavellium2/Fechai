@@ -37,8 +37,8 @@ export async function changeAiModel(modelId: string) {
     tenantId: null,
   });
 
-  revalidatePath("/admin/ia");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/modelos-de-ia");
+  revalidatePath("/admin/configuracoes/historico");
 }
 
 /**
@@ -225,8 +225,8 @@ export async function addAiCredential(
     tenantId: null,
   });
 
-  revalidatePath("/admin/ia");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/modelos-de-ia");
+  revalidatePath("/admin/configuracoes/historico");
   return { ok: true };
 }
 
@@ -251,8 +251,8 @@ export async function removeAiCredential(id: string): Promise<SaveResult> {
   });
 
   invalidateChainCache();
-  revalidatePath("/admin/ia");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/modelos-de-ia");
+  revalidatePath("/admin/configuracoes/historico");
   return { ok: true };
 }
 
@@ -265,7 +265,7 @@ export async function clearAiCooldown(id: string): Promise<SaveResult> {
     return { ok: false, error: "Não foi possível liberar a chave." };
   }
   invalidateChainCache();
-  revalidatePath("/admin/ia");
+  revalidatePath("/admin/configuracoes/modelos-de-ia");
   return { ok: true };
 }
 
@@ -282,7 +282,7 @@ export async function saveAiChain(
       error: err instanceof Error ? err.message : "Não foi possível salvar a sequência.",
     };
   }
-  revalidatePath("/admin/ia");
+  revalidatePath("/admin/configuracoes/modelos-de-ia");
   return { ok: true };
 }
 
@@ -304,6 +304,6 @@ export async function setAiCooldownMinutes(minutes: number): Promise<SaveResult>
     update: { cooldownMinutes: value, updatedBy: session.user.email ?? undefined },
   });
   invalidateChainCache();
-  revalidatePath("/admin/ia");
+  revalidatePath("/admin/configuracoes/modelos-de-ia");
   return { ok: true };
 }

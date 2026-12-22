@@ -6,7 +6,7 @@ SaaS multi-tenant onde qualquer negócio configura um **agente de IA** para aten
 
 ## Stack
 
-Next.js 16 (App Router) · TypeScript · Tailwind v4 · Prisma 6 + PostgreSQL/pgvector · Auth.js v5 · Gemini (trocável em `/admin/ia`) · Stripe · BullMQ/Redis
+Next.js 16 (App Router) · TypeScript · Tailwind v4 · Prisma 6 + PostgreSQL/pgvector · Auth.js v5 · Gemini (trocável em `/admin/configuracoes/modelos-de-ia`) · Stripe · BullMQ/Redis
 
 ## Rodando local
 

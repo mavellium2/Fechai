@@ -2518,7 +2518,7 @@ model IcloudCalendarIntegration {
 }
 
 /// Configuração de IA da PLATAFORMA (não é por tenant) — linha única.
-/// Trocada pelo superadmin em /admin/ia; lida por src/modules/ai/settings.ts.
+/// Trocada pelo superadmin em /admin/configuracoes/modelos-de-ia; lida por src/modules/ai/settings.ts.
 model AiSetting {
   id              String   @id @default("singleton")
   modelId         String // id do modelo no catálogo (src/modules/ai/catalog.ts)
@@ -2611,7 +2611,7 @@ model AiCredential {
 
 /// Uso de tokens por provedor de IA da PLATAFORMA, agregado por dia. Um
 /// contador incrementado a cada resposta bem-sucedida (não uma linha por
-/// chamada) — o que /admin/ia mostra como "% de uso" vem daqui, quando o
+/// chamada) — o que /admin/configuracoes/modelos-de-ia mostra como "% de uso" vem daqui, quando o
 /// provedor expõe um teto (só o Groq hoje, via headers de rate-limit lidos em
 /// tempo real — não guardados aqui). Sem histórico anterior à instrumentação:
 /// mensagens geradas antes disso não têm como ser atribuídas a um provedor
@@ -2629,6 +2629,12 @@ model AiUsageDaily {
   /// Quantas chamadas bem-sucedidas compõem este total — não é o mesmo que
   /// turnos do agente (uma iteração de tool-calling pode chamar o LLM 2+ vezes).
   requests         Int      @default(0)
+  /// Custo em milionésimos de dólar, calculado na chamada. Só provedores com
+  /// preço conhecido (hoje, a DeepSeek: src/modules/ai/deepseek-price.ts).
+  costMicros       Int      @default(0)
+  /// Quantos dos `totalTokens` já têm custo em `costMicros`. O resto é anterior
+  /// a este registro ou de serviço sem preço conhecido.
+  costedTokens     Int      @default(0)
 
   @@unique([provider, day])
 }

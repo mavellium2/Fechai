@@ -12,7 +12,7 @@ const monthDate = (month: string) => new Date(`${month}-01T12:00:00Z`);
 
 const LIMIT = 200;
 
-/** O que da auditoria vira marco do cliente; o resto fica em Logs. */
+/** O que da auditoria vira marco do cliente; o resto fica no Histórico de atividades. */
 const ACCOUNT_EVENTS = [
   "admin.plan_changed", "admin.tenant_suspended", "admin.tenant_reactivated", "admin.trial_changed", "admin.price_override_changed", "admin.price_agreement_changed",
   "whatsapp.connected", "whatsapp.disconnected", "integration.saved", "integration.removed",

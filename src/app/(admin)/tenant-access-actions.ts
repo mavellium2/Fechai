@@ -85,7 +85,7 @@ export async function setTenantMetaWhatsappEnabled(
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   revalidatePath("/integracoes");
   revalidatePath("/inicio");
   return {
@@ -144,7 +144,7 @@ export async function setTenantEvolutionWhatsappEnabled(
   }
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   revalidatePath("/integracoes");
   revalidatePath("/inicio");
   return {
@@ -219,7 +219,7 @@ export async function setTenantCrmEnabled(
       after: { crmEnabled: enabled },
       tenantId,
     });
-    revalidatePath("/admin/logs");
+    revalidatePath("/admin/configuracoes/historico");
     revalidatePath("/crm");
     revalidatePath("/inicio");
   }

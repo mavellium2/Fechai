@@ -34,7 +34,7 @@ banco de produção e não exponha a base local pela internet.
 
 ## Laboratório na VPS
 
-O repositório inclui `docker-compose.test.yml` e `deploy-test.sh`. Eles criam o
+O repositório inclui `deploy/docker-compose.test.yml` e `deploy/deploy-test.sh`. Eles criam o
 projeto Compose `fechai-test`, com três serviços isolados:
 
 - `postgres`: banco fixo `saas_test`, usuário próprio e volume `test_pgdata`;
@@ -71,8 +71,8 @@ variáveis `TEST_*` e ficam indisponíveis enquanto estiverem vazias.
 4. Na primeira instalação com credenciais separadas, prepare o login exclusivo do laboratório. No prompt de senha, use o valor de `TEST_RUNTIME_PASSWORD`. Para uma conta já configurada, mantenha as credenciais do laboratório.
 
    ```bash
-   docker compose --env-file .env.test-vps -f docker-compose.test.yml up -d --wait postgres redis
-   docker compose --env-file .env.test-vps -f docker-compose.test.yml exec postgres psql -X -U fechai_test -d saas_test
+   docker compose --env-file .env.test-vps -f deploy/docker-compose.test.yml up -d --wait postgres redis
+   docker compose --env-file .env.test-vps -f deploy/docker-compose.test.yml exec postgres psql -X -U fechai_test -d saas_test
    ```
 
    ```sql
@@ -85,8 +85,8 @@ variáveis `TEST_*` e ficam indisponíveis enquanto estiverem vazias.
    Laboratório** → **Run workflow**. Também é possível executar na VPS:
 
    ```bash
-   chmod +x deploy-test.sh
-   ./deploy-test.sh
+   chmod +x deploy/deploy-test.sh
+   ./deploy/deploy-test.sh
    ```
 
 O script sobe a infraestrutura, constrói a imagem, aplica o schema somente no
@@ -100,7 +100,7 @@ use a porta local da VPS `5434` (configurável por
 Parar o laboratório preservando dados:
 
 ```bash
-docker compose --project-name fechai-test --env-file .env.test-vps -f docker-compose.test.yml down
+docker compose --project-name fechai-test --env-file .env.test-vps -f deploy/docker-compose.test.yml down
 ```
 
 Não acrescente `-v` a menos que queira apagar definitivamente o banco de teste.
@@ -110,7 +110,7 @@ Não acrescente `-v` a menos que queira apagar definitivamente o banco de teste.
 - O comando recusa `TEST_DATABASE_URL` igual a `DATABASE_URL`.
 - O nome da base precisa indicar explicitamente que é teste/laboratório.
 - O painel mostra uma faixa amarela enquanto usa o banco isolado.
-- Na VPS, use exclusivamente `docker-compose.test.yml`/`deploy-test.sh`; não
+- Na VPS, use exclusivamente `deploy/docker-compose.test.yml`/`deploy/deploy-test.sh`; não
   acrescente o laboratório ao compose de produção.
 
 ## Comandos

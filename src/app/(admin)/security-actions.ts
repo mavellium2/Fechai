@@ -37,7 +37,7 @@ export async function stopImpersonation() {
 export type RevertResultAction = { ok: boolean; error?: string; info?: string };
 
 /**
- * Desfaz um evento da trilha (`/admin/logs`).
+ * Desfaz um evento da trilha (`/admin/configuracoes/historico`).
  *
  * A regra de quem pode e o que aceita undo mora em `modules/admin/audit-revert.ts`,
  * não aqui: esta action só garante o papel e revalida as telas. Reverter é uma
@@ -56,9 +56,9 @@ export async function revertAuditEvent(logId: string): Promise<RevertResultActio
   if (!result.ok) return { ok: false, error: result.error };
 
   // A reversão pode ter mexido em qualquer tela do produto — plano, agente,
-  // documento, contato. Revalidar só /admin/logs deixaria o admin olhando um
+  // documento, contato. Revalidar só /admin/configuracoes/historico deixaria o admin olhando um
   // painel de contas que ainda mostra o valor antigo.
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   revalidatePath("/admin/clientes");
   revalidatePath("/inicio");
   revalidatePath("/agentes");
@@ -145,7 +145,7 @@ export async function blockIpAddress(formData: FormData): Promise<IpBlockResult>
     tenantId: null,
   });
 
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return {
     ok: true,
     info: block.expiresAt
@@ -168,6 +168,6 @@ export async function unblockIpAddress(ip: string): Promise<IpBlockResult> {
     tenantId: null,
   });
 
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return { ok: true, info: "IP desbloqueado — o acesso volta a funcionar." };
 }

@@ -12,6 +12,7 @@ import {
   type LlmToolSchema,
   type ProviderKey,
 } from "../types";
+import { deepSeekCallCost } from "../deepseek-price";
 import { recordRateLimitHeaders } from "../usage";
 
 /**
@@ -35,7 +36,7 @@ export class OpenAICompatProvider implements LLMProvider {
   /**
    * Chave cadastrada no painel, quando o degrau da cadeia aponta para uma.
    * Sem ela vale o `.env`, que continua sendo o padrão de quem nunca mexeu
-   * em /admin/ia — ver `src/modules/ai/credentials.ts`.
+   * em /admin/configuracoes/modelos-de-ia — ver `src/modules/ai/credentials.ts`.
    */
   private readonly apiKeyOverride?: string;
 
@@ -112,6 +113,7 @@ export class OpenAICompatProvider implements LLMProvider {
             promptTokens: res.usage.prompt_tokens,
             completionTokens: res.usage.completion_tokens,
             totalTokens: res.usage.total_tokens,
+            costMicros: deepSeekCallCost(this.config.baseURL, this.model, res.usage, new Date()),
           };
         }
         recordRateLimitHeaders(this.provider, response.headers);

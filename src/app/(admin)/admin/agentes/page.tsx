@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { AdminAgentReplicator } from "./AdminAgentReplicator";
 
+export const metadata = { title: "Copiar agente" };
+
 export default async function AdminAgentsPage() {
   await requireSuperadmin();
   const tenants = await prisma.tenant.findMany({
@@ -28,8 +30,10 @@ export default async function AdminAgentsPage() {
     tenant.agents.map((agent) => ({
       id: agent.id,
       tenantId: tenant.id,
-      label: `${tenant.name} — ${agent.name}`,
-      detail: `${agent.isPrimary ? "principal" : "secundário"} · ${agent.enabled ? "ligado" : "desligado"}`,
+      name: agent.name,
+      tenantName: tenant.name,
+      primary: agent.isPrimary,
+      enabled: agent.enabled,
     })),
   );
   const destinations = tenants.map((tenant) => ({
@@ -43,9 +47,9 @@ export default async function AdminAgentsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        eyebrow="admin"
-        title="Replicar agentes"
-        description="Copie um agente completo entre empresas sem levar conversas, contatos ou agenda. A cópia nasce desligada."
+        eyebrow="agentes"
+        title="Copiar agente entre empresas"
+        description="Aproveite um agente pronto em outra conta, sem refazer a configuração."
         actions={
           <ButtonLink href="/admin/agentes/mcp" variant="outline" size="sm">
             <KeyRound size={14} aria-hidden />
@@ -59,7 +63,7 @@ export default async function AdminAgentsPage() {
           <EmptyState
             icon={Bot}
             title="Nenhum agente disponível"
-            description="Crie uma conta com agente antes de usar a replicação entre empresas."
+            description="Crie uma conta com agente para poder copiá-lo para outra empresa."
           />
         </div>
       ) : (

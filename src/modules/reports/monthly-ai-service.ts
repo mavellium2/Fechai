@@ -113,5 +113,5 @@ async function completeMonthlyAi<T extends object>(messages: LlmMessage[], parse
       }
     }
   }
-  throw new Error(configured ? "A IA não conseguiu gerar uma resposta válida. Tente novamente ou confira os provedores em Admin → IA." : "Nenhum provedor de IA está disponível. Configure a IA em Admin → IA.");
+  throw new Error(configured ? "A IA não conseguiu gerar uma resposta válida. Tente novamente ou confira os provedores em Admin → Configurações → Modelos de IA." : "Nenhum provedor de IA está disponível. Configure a IA em Admin → Configurações → Modelos de IA.");
 }

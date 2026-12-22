@@ -220,7 +220,7 @@ com as pendências, informar valores levantados com a clínica e pedir uma
 redação para o próximo mês. A revisão atual, incluindo edições ainda não
 salvas e a seleção de agentes, é usada como contexto.
 
-O assistente resolve a cadeia e as credenciais de **Admin → IA**, incluindo
+O assistente resolve a cadeia e as credenciais de **Admin → Configurações → Modelos de IA**, incluindo
 provedores personalizados e fallback. A resposta identifica o modelo usado.
 Sem provedor disponível, mostra erro de configuração; não usa demonstração.
 O consumo de tokens entra no uso da plataforma, sem criar mensagens de

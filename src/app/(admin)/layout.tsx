@@ -14,9 +14,7 @@ const NAV: NavItem[] = [
   { href: "/admin/relatorios", label: "Relatórios", icon: "BarChart3" },
   { href: "/admin/perguntas", label: "Perguntas", icon: "CircleHelp" },
   { href: "/admin/agentes", label: "Agentes", icon: "Bot" },
-  { href: "/admin/logs", label: "Logs", icon: "ScrollText" },
-  { href: "/admin/ia", label: "IA", icon: "Cpu" },
-  { href: "/configuracoes/seguranca", label: "Verificação em duas etapas", icon: "Settings" },
+  { href: "/admin/configuracoes", label: "Configurações", icon: "Settings" },
 ];
 
 /** Painel restrito: nunca indexar. */
@@ -47,7 +45,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       accent="signal"
     >
       {process.env.DATABASE_ENVIRONMENT === "test" && (
-        <div role="status" className="mb-5 rounded-control border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn">
+        <div role="status" className="mb-5 rounded-control border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-ink panel:text-warn">
           Ambiente de testes — todas as alterações desta janela usam o banco isolado do laboratório.
         </div>
       )}

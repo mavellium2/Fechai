@@ -5,7 +5,7 @@
 #
 # "evolution" + "evolution-postgres" são o gateway de WhatsApp (Evolution API v2,
 # self-hosted). Roda junto com a stack em produção; localmente use
-# `docker-compose.evolution.yml` para subir só ele sem o resto.
+# `deploy/docker-compose.evolution.yml` para subir só ele sem o resto.
 #
 # HTTPS via Traefik (proxy reverso externo, mesmo padrão do projeto janus):
 # os slots web entram na rede externa `traefik-public` e expõem as rotas por labels —
@@ -17,7 +17,7 @@
 # Uso (deploy completo, servidor):
 #   cp .env.example .env      # preencha os valores reais
 #   docker compose up -d --wait postgres redis evolution-postgres evolution autoheal
-#   ./deploy.sh all           # primeira subida e deploys blue/green
+#   ./deploy/deploy.sh all           # primeira subida e deploys blue/green
 #
 # Uso (dev local — só a infra, app roda via `next dev` fora do Docker):
 #   npm run db:up             # == docker compose up -d postgres redis

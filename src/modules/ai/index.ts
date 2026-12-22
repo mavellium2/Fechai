@@ -17,7 +17,7 @@ export { resolveSecret, markCredentialCooldown, markCredentialOk } from "./crede
  * Ponto único de entrada da IA no sistema.
  *
  * Provedor com API no formato da OpenAI **não precisa de código**: o admin
- * cadastra URL base, modelo e chave em /admin/ia e cai no `CustomProvider`.
+ * cadastra URL base, modelo e chave em /admin/configuracoes/modelos-de-ia e cai no `CustomProvider`.
  * Adapter novo aqui só para API de formato próprio (como o Gemini): escreva em
  * `providers/`, registre o modelo em `catalog.ts` e some um case abaixo.
  */

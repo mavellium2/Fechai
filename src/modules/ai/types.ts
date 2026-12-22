@@ -35,7 +35,13 @@ export type LlmToolSchema = {
  * sem chave configurada, ou falha ao extrair `usage` da resposta. Nunca deixar
  * essa captura derrubar a chamada real (ver `OpenAICompatProvider.complete`).
  */
-export type LlmUsage = { promptTokens: number; completionTokens: number; totalTokens: number };
+export type LlmUsage = {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  /** Milionésimos de dólar. Ausente quando o preço do serviço não é conhecido. */
+  costMicros?: number;
+};
 
 export type LlmResult = { content: string; toolCalls: LlmToolCall[]; usage?: LlmUsage };
 

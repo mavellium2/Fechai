@@ -1,5 +1,15 @@
 # Autenticação — Histórico
 
+## 2026-12-22 — Verificação do superadmin em Configurações
+
+A verificação do superadmin passou a abrir dentro do painel, em [Configurações](../../administracao/configuracoes/_index.md). Os componentes acompanham o tema claro ou escuro.
+
+## 2026-12-22 — Verificação em duas etapas opcional
+
+Qualquer pessoa pode ativar e desativar a verificação, inclusive o superadmin, que antes era obrigado. Sem ela, o superadmin entra no painel administrativo e baixa os dados de clientes só com o primeiro fator. Quem ativou continua precisando do código. A exigência do Dono para a equipe foi mantida.
+
+A tela passou a mostrar a situação, os passos de ativação e os códigos de recuperação restantes. A desativação ganhou um aviso de segurança e aceita código de recuperação, para quem perdeu o celular.
+
 ## 2026-12-09 — Aviso no reenvio do link
 
 Um reenvio recusado em `/esqueci-senha` voltava ao formulário. Agora o aviso aparece na própria tela de confirmação. O guia técnico também deixou de dizer que trocar a senha mantém as sessões abertas.

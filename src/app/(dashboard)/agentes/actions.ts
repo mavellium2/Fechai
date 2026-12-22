@@ -291,7 +291,7 @@ export async function deleteAgent(agentId: string): Promise<Result> {
   }
 
   // Snapshot ANTES do delete: depois não há mais o que ler, e é este JSON que
-  // o admin usa para restaurar o agente com o mesmo id em /admin/logs. O que
+  // o admin usa para restaurar o agente com o mesmo id em /admin/configuracoes/historico. O que
   // não volta junto são os filhos apagados em cascade (documentos, ações) —
   // a tela do log avisa isso antes de confirmar.
   await recordDeletion({

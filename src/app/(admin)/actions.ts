@@ -69,14 +69,14 @@ export async function adminReplicateAgent(input: {
   });
 
   revalidatePath("/admin/agentes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return {
     ok: true,
     agentId: result.agentId,
     warnings: result.warnings,
     info: result.warnings.length
-      ? `Agente replicado desligado. ${result.warnings.join(" ")}`
-      : "Agente replicado e deixado desligado para revisão.",
+      ? `Cópia criada, desligada para revisão. ${result.warnings.join(" ")}`
+      : "Cópia criada, desligada para revisão.",
   };
 }
 
@@ -104,7 +104,7 @@ export async function suspendTenant(tenantId: string, suspend: boolean) {
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
 }
 
 export type DeleteTenantResult = { ok: boolean; error?: string };
@@ -197,7 +197,7 @@ export async function deleteTenantAccount(tenantId: string): Promise<DeleteTenan
 
   await deleteTenant(tenantId);
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   // A exclusão parte da ficha, que deixou de existir.
   redirect("/admin/clientes");
 }
@@ -222,7 +222,7 @@ export async function changePlan(tenantId: string, planKey: PlanKey) {
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
 }
 
 /** Altera a cota de mensagens/mês da conta (null = volta ao padrão do plano). */
@@ -246,7 +246,7 @@ export async function setTenantUsageLimit(tenantId: string, limit: number | null
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
 }
 
 const teamLimitValue = z.number().int().min(1).max(1000).nullable();
@@ -287,7 +287,7 @@ export async function setTenantTeamLimits(tenantId: string, limits: unknown): Pr
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return { ok: true, info: "Limites do cliente atualizados." };
 }
 
@@ -317,7 +317,7 @@ export async function setTenantTrial(tenantId: string, days: number | null) {
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
 }
 
 export type CreateAccountResult = {
@@ -379,7 +379,7 @@ export async function createAccount(
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return { ok: true, email: parsed.data.email, tempPassword: result.tempPassword };
 }
 
@@ -416,6 +416,6 @@ export async function adminChangeUserPassword(
   });
 
   revalidatePath("/admin/clientes");
-  revalidatePath("/admin/logs");
+  revalidatePath("/admin/configuracoes/historico");
   return { ok: true, email: result.email, tempPassword: result.tempPassword };
 }
