@@ -102,7 +102,7 @@ function SupportAccessDialog({ targetLabel, userId, onClose }: {
       title="Acesso de suporte"
       description={`${targetLabel} · Modo consulta, somente leitura.`}
     >
-      <form action={submit} className="space-y-4 text-left" data-surface="dark">
+      <form action={submit} className="space-y-4 text-left">
         <Field label="Motivo do acesso" htmlFor={reasonId} hint="Use de 12 a 300 caracteres. Evite nomes, contatos ou outros dados de pacientes.">
           <Textarea
             {...fieldProps(reasonId, { hint: true })}
