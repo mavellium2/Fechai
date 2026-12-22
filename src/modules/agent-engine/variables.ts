@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { isSyntheticPhone } from "@/lib/format";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { allVariableDefinitions, DEFAULT_VARIABLES, MAX_CUSTOM_VARIABLES, type ConversationVariables, type VariableDefinition } from "./variable-definitions";
 
 export { allVariableDefinitions, DEFAULT_VARIABLES, MAX_CUSTOM_VARIABLES } from "./variable-definitions";
@@ -69,7 +70,7 @@ export function withContactDefaults(values: ConversationVariables, lead: { name:
   // descartada em vez de mantida porque conversas de teste criadas antes desta
   // regra têm "sandbox" gravado em `Conversation.variables`, e um default novo
   // não apaga o que o antigo escreveu.
-  if (!phone || isSyntheticPhone(phone)) {
+  if (!phone || isSyntheticPhone(phone) || isInstagramPhone(phone)) {
     const rest = { ...values };
     delete rest.numero;
     return rest;

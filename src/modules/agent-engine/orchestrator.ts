@@ -1,3 +1,5 @@
+import { isInstagramPhone } from "@/modules/instagram/identity";
+import { INSTAGRAM_CHANNEL_RULE } from "@/modules/instagram/channel-rule";
 import { prisma } from "@/lib/prisma";
 import { reasonTool, recoveryTurn } from "@/modules/crm/no-show-turn";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
@@ -169,7 +171,7 @@ export async function runAgentTurn(input: {
   // montar contexto para um turno que não vai gerar resposta.
   const paused = await prisma.conversation.findUnique({
     where: { tenantId, id: conversationId },
-    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true } } },
+    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true, phone: true } } },
   });
   if (paused?.agentPaused) {
     return { reply: "", toolsUsed: [], status: "human_handling" };
@@ -301,7 +303,9 @@ export async function runAgentTurn(input: {
   const editedVariables = await loadEditedVariableKeys(tenantId, conversationId);
 
   const handoffEnabled = actions.some((a) => a.key === "handoff_human");
-  const pendingAssets = leadCampaign
+  // Direct do Instagram: só texto. Sem arquivo da campanha, áudio, PDF nem telefone.
+  const viaInstagram = isInstagramPhone(paused?.lead?.phone);
+  const pendingAssets = leadCampaign && !viaInstagram
     ? leadCampaign.assets.filter((asset) => !leadCampaign.sentAssetIds.includes(asset.id))
     : [];
   const campaignContext = leadCampaign
@@ -324,6 +328,7 @@ export async function runAgentTurn(input: {
     scheduleContext,
     // Depois da agenda geral: a regra da campanha vence o expediente normal.
     campaignContext,
+    viaInstagram && INSTAGRAM_CHANNEL_RULE,
     input.simulationDate && "Simulação de atendimento. Considere a data e a hora simuladas como o momento atual e responda como responderia ao contato, sem mencionar o teste.",
     recess.prompt,
     appointmentsContext,

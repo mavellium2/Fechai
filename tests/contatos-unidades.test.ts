@@ -53,8 +53,10 @@ describe("Contatos por unidade", () => {
     const conversationScope = {
       OR: [
         { whatsappInstance: { unitId: { in: ["principal"] } } },
-        { whatsappInstanceId: null },
+        { instagramConnection: { unitId: { in: ["principal"] } } },
+        { whatsappInstanceId: null, instagramConnectionId: null },
         { whatsappInstance: { unitId: null } },
+        { instagramConnection: { unitId: null } },
       ],
     };
     expect(db.lead.findMany.mock.calls[0][0].where).toEqual({
@@ -92,7 +94,7 @@ describe("Contatos por unidade", () => {
     await expect(sendMessageToContact("lead-1", "Olá!")).resolves.toEqual({ ok: false, error: "Contato não encontrado." });
     expect(db.lead.findFirst.mock.calls[0][0].where).toEqual({
       tenantId: "tenant-1", id: "lead-1",
-      conversation: { is: { OR: [{ whatsappInstance: { unitId: { in: ["filial"] } } }] } },
+      conversation: { is: { OR: [{ whatsappInstance: { unitId: { in: ["filial"] } } }, { instagramConnection: { unitId: { in: ["filial"] } } }] } },
     });
     expect(db.whatsappInstance.findMany).not.toHaveBeenCalled();
     expect(db.conversation.create).not.toHaveBeenCalled();
