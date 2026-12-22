@@ -426,8 +426,8 @@ export const AUDIT_EVENTS = {
 
   "admin.impersonated": { label: "Entrou como o cliente", kind: "access", group: "admin" },
   "admin.impersonation_ended": { label: "Saiu do modo cliente", kind: "access", group: "admin" },
-  "admin.support_access_started": { label: "Abriu o acesso de suporte", kind: "access", group: "admin" },
-  "admin.support_access_ended": { label: "Encerrou o acesso de suporte", kind: "access", group: "admin" },
+  "admin.support_access_started": { label: "Abriu o painel do cliente (suporte)", kind: "access", group: "admin" },
+  "admin.support_access_ended": { label: "Saiu do painel do cliente (suporte)", kind: "access", group: "admin" },
   "admin.support_notice_failed": { label: "Aviso de acesso de suporte não enviado por e-mail", kind: "access", group: "admin" },
   "admin.support_conversations_requested": { label: "Pediu acesso de suporte às conversas", kind: "access", group: "admin" },
   "admin.support_conversations_approved": { label: "Aprovou acesso de suporte às conversas", kind: "access", group: "admin" },

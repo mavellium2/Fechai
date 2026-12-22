@@ -1,5 +1,9 @@
 # Gestão de contas — Histórico
 
+## 2026-12-22 — Painel do cliente com um clique
+
+O formulário de acesso de suporte (motivo e chamado) e a área `/admin/suporte` saíram. O botão abre o painel do cliente direto, com registro na trilha e aviso ao Dono. Conversas, Contatos e CRM continuam fechados quando a clínica exige aprovação. [Regras](suporte.md)
+
 ## 2026-12-17 — Plantão do WhatsApp
 
 Em **Clientes**, o superadmin vê as quedas de QR das contas ativas e pode assumir o atendimento. A decisão fica registrada no incidente. [Prazos e procedimento](../../CONTINGENCIA-WHATSAPP.md)

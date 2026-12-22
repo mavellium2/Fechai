@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
-import { getSupportAccess } from "@/lib/impersonation";
 import { hasPermission, sessionCan, sessionTeamRole, type Permission } from "@/lib/permissions";
+import { supportPanel } from "@/modules/admin/support-panel";
 
 // Guards de sessão para Server Components / route handlers.
 // Regra de ouro: nunca acessar dados sem passar por um destes helpers,
@@ -27,6 +27,8 @@ export type Member = {
   teamRole: TeamRoleName | "NONE";
   /** Permissões dadas à pessoa além do papel; ausente quando não há nenhuma. */
   extraPermissions?: string[];
+  /** O que a conta não liberou para o suporte. */
+  deniedPermissions?: string[];
   actorUserId: string;
   impersonating: boolean;
 };
@@ -53,8 +55,9 @@ export function memberOf(session: Session): Member {
     tenantId: session.user.tenantId,
     teamRole: teamRoleOf(session),
     ...(session.user.extraPermissions?.length ? { extraPermissions: session.user.extraPermissions } : {}),
-    actorUserId: session.user.id,
-    impersonating: false,
+    ...(session.user.deniedPermissions?.length ? { deniedPermissions: session.user.deniedPermissions } : {}),
+    actorUserId: session.user.actorUserId ?? session.user.id,
+    impersonating: session.user.impersonating === true,
   };
 }
 
@@ -101,15 +104,40 @@ export async function requirePagePermission(permission: Permission) {
 export async function requireSuperadmin({ allowSupport = false } = {}) {
   const session = await requireSession();
   if (session.user.role !== "SUPERADMIN") redirect("/inicio");
-  if (!allowSupport && await getSupportAccess(session.user.id)) redirect("/admin/suporte");
+  // Uma conta por vez: com o painel de um cliente aberto, o admin espera a saída.
+  // Usa a mesma leitura de `requireOwner`, senão as duas se chamariam sem parar.
+  if (!allowSupport && await supportPanel(session.user.id)) redirect("/inicio");
   return session;
 }
 
-// O superadmin usa a área administrativa para prestar suporte ao cliente.
+/**
+ * O superadmin que abriu o painel de um cliente age como o Dono dele, menos no
+ * que a conta não liberou. O autor das ações continua sendo ele (SEG-08).
+ */
+async function supportSession(session: Session): Promise<Session | null> {
+  const panel = await supportPanel(session.user.id);
+  if (!panel) return null;
+  return {
+    ...session,
+    user: {
+      ...session.user,
+      id: panel.owner.id,
+      email: panel.owner.email,
+      role: "OWNER",
+      teamRole: "OWNER",
+      extraPermissions: [],
+      tenantId: panel.tenantId,
+      deniedPermissions: panel.deniedPermissions,
+      impersonating: true,
+      actorUserId: session.user.id,
+    },
+  };
+}
+
 export async function requireOwner() {
   const session = await requireSession();
-  if (session.user.role === "SUPERADMIN") redirect("/admin/clientes");
-  return session;
+  if (session.user.role !== "SUPERADMIN") return session;
+  return await supportSession(session) ?? redirect("/admin/clientes");
 }
 
 // Telas de login/cadastro: quem já está autenticado não deve vê-las de novo.

@@ -121,7 +121,7 @@ export default async function ClientePage({ params, searchParams }: {
         title="Cliente"
         actions={
           <div className="flex flex-wrap items-start justify-end gap-2">
-            <ImpersonateButton tenantName={account.name} userId={supportUserId} isAdminAccount={isAdminAccount} inactive={account.status !== "active"} />
+            <ImpersonateButton targetLabel={account.name} userId={supportUserId} isAdminAccount={isAdminAccount} inactive={account.status !== "active"} />
             {!isAdminAccount && <ButtonLink href={`/admin/relatorios/${tenant.id}`} size="sm" variant="outline">Relatórios</ButtonLink>}
             <ButtonLink href="/admin/clientes" size="sm" variant="outline">
               <ArrowLeft size={14} aria-hidden />

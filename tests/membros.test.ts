@@ -9,15 +9,18 @@ import { describe, expect, it, vi } from "vitest";
  */
 
 const auth = vi.hoisted(() => vi.fn());
-const supportAccess = vi.hoisted(() => vi.fn());
+const panel = vi.hoisted(() => vi.fn());
 const recordVisit = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/auth", () => ({ auth }));
-vi.mock("@/lib/impersonation", () => ({ getSupportAccess: supportAccess }));
+vi.mock("@/modules/admin/support-panel", () => ({ supportPanel: panel }));
 vi.mock("@/modules/product-usage/track", () => ({ recordVisit }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT ${url}`); }) }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT ${url}`); }),
+  notFound: vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }),
+}));
 
 import { POST as trackUsage } from "@/app/api/usage/route";
-import { assertPermission, PermissionDeniedError, requireOwner, requirePagePermission, requirePermission, requireSuperadmin, requireTenant } from "@/lib/session";
+import { assertPermission, PermissionDeniedError, requirePagePermission, requirePermission, requireSuperadmin, requireTenant } from "@/lib/session";
 import { teamMemberWhere } from "@/modules/team/members";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -79,23 +82,36 @@ describe("membro na sessão", () => {
     expect(member).toEqual({ userId: "u-1", tenantId: "t-1", teamRole: "AGENT", actorUserId: "u-1", impersonating: false });
   });
 
-  it("mantém a identidade do superadmin na área admin e bloqueia as guardas da conta durante o suporte", async () => {
-    const admin = { user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER", totpVerified: true }, expires: "" };
+  it("com o painel de um cliente aberto, o superadmin age como o Dono e continua sendo o autor", async () => {
+    const admin = { user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" }, expires: "" };
     auth.mockResolvedValue(admin);
-    supportAccess.mockResolvedValue({ actorId: "admin-1", tenantId: "t-1", accessId: "access-1", expiresAt: new Date(Date.now() + 60_000) });
+    panel.mockResolvedValue({
+      tenantId: "t-1", owner: { id: "dono-1", email: "dono@clinica.test" },
+      deniedPermissions: ["conta:gerenciar", "conversas:ver", "crm:ver"],
+    });
 
-    await expect(requireSuperadmin({ allowSupport: true })).resolves.toBe(admin);
-    await expect(requireTenant()).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
-    await expect(requireOwner()).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
-    await expect(requirePermission("crm:operar")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
-    await expect(requirePagePermission("crm:ver")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
+    const { member, tenantId } = await requireTenant();
+    expect(tenantId).toBe("t-1");
+    expect(member).toMatchObject({ userId: "dono-1", teamRole: "OWNER", actorUserId: "admin-1", impersonating: true });
+    await expect(requirePermission("agentes:configurar")).resolves.toBeTruthy();
+    await expect(requirePermission("conversas:ver")).rejects.toThrow(PermissionDeniedError);
+    await expect(requirePermission("conta:gerenciar")).rejects.toThrow(PermissionDeniedError);
+    await expect(requirePagePermission("crm:ver")).rejects.toThrow("NEXT_NOT_FOUND");
     expect(() => assertPermission(admin, "crm:operar")).toThrow(PermissionDeniedError);
-    await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /admin/suporte");
-    expect(supportAccess).toHaveBeenCalledExactlyOnceWith("admin-1");
+    // A área administrativa só abre de novo depois de sair do painel.
+    await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /inicio");
+    await expect(requireSuperadmin({ allowSupport: true })).resolves.toBe(admin);
+  });
+
+  it("sem painel aberto, o superadmin não entra em conta nenhuma", async () => {
+    panel.mockResolvedValue(null);
+    auth.mockResolvedValue({ user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" }, expires: "" });
+    await expect(requireTenant()).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
+    await expect(requirePermission("crm:operar")).rejects.toThrow("NEXT_REDIRECT /admin/clientes");
   });
 
   it("a guarda de superadmin recusa outros papéis e aceita quem não ativou o segundo fator", async () => {
-    supportAccess.mockResolvedValue(null);
+    panel.mockResolvedValue(null);
     auth.mockResolvedValue({ user: { id: "u-1", tenantId: "t-1", role: "OWNER", teamRole: "OWNER" } });
     await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /inicio");
     const admin = { user: { id: "admin-1", tenantId: "t-admin", role: "SUPERADMIN", teamRole: "OWNER" } };

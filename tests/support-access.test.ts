@@ -11,12 +11,13 @@ vi.mock("@/lib/impersonation", () => ({
   SUPPORT_ACCESS_TTL_MS: 30 * 60_000,
 }));
 vi.mock("@/modules/audit/log", () => ({ tryRecordAudit: mocks.audit }));
-vi.mock("@/modules/audit/support-notice", () => ({ notifySupportOwner: mocks.notify }));
+vi.mock("@/modules/audit/support-notice", () => ({ notifySupportOwner: mocks.notify, PANEL_TICKET: "painel" }));
 
 import { beginSupportAccess, currentSupportAccess, endSupportAccess } from "@/modules/admin/support-access";
 
 const actor = { id: "suporte-admin", email: "suporte@example.test", tenantId: "mavellium" };
-const input = { userId: "dono", reason: "Conferir o status da integração.", ticket: "SUP-264" };
+const input = "dono";
+const detail = { reason: "Acesso aberto pelo painel administrativo.", ticket: "painel" };
 const clinic = "clinica-teste";
 
 beforeEach(() => {
@@ -28,18 +29,14 @@ beforeEach(() => {
 });
 
 describe("acesso técnico de suporte à clínica", () => {
-  it.each([
-    { ...input, reason: "curto" },
-    { ...input, ticket: "" },
-    { ...input, ticket: "chamado\ninválido" },
-  ])("recusa motivo ou chamado inválido antes de buscar a conta", async (badInput) => {
+  it.each([undefined, "", "dono\ninválido", { userId: "dono" }])("recusa alvo inválido antes de buscar a conta", async (badInput) => {
     expect(await beginSupportAccess(actor, badInput)).toMatchObject({ ok: false });
     expect(mocks.findUser).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
     expect(mocks.setCookie).not.toHaveBeenCalled();
   });
 
-  it("restringe o alvo e registra o chamado antes de abrir a sessão e avisar o Dono", async () => {
+  it("restringe o alvo e registra o acesso antes de abrir a sessão e avisar o Dono", async () => {
     expect(await beginSupportAccess(actor, input)).toEqual({ ok: true });
     expect(mocks.findUser).toHaveBeenCalledWith(expect.objectContaining({ where: {
       id: "dono", tenantId: { not: actor.tenantId }, role: "OWNER", active: true,
@@ -49,11 +46,11 @@ describe("acesso técnico de suporte à clínica", () => {
     expect(mocks.setCookie).toHaveBeenCalledExactlyOnceWith({ actorId: actor.id, tenantId: clinic, accessId, expiresAt });
     expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       event: "admin.support_access_started", tenantId: clinic, target: { type: "SupportAccess", id: accessId },
-      meta: { accessId, reason: input.reason, ticket: input.ticket, expiresAt: expiresAt.toISOString() },
+      meta: { accessId, ...detail, expiresAt: expiresAt.toISOString() },
     }));
     expect(mocks.audit.mock.invocationCallOrder[0]).toBeLessThan(mocks.setCookie.mock.invocationCallOrder[0]);
     expect(mocks.notify).toHaveBeenCalledWith({
-      tenantId: clinic, reason: input.reason, ticket: input.ticket, startedAt: expect.any(Date),
+      tenantId: clinic, ...detail, startedAt: expect.any(Date),
     });
   });
 
@@ -70,9 +67,9 @@ describe("acesso técnico de suporte à clínica", () => {
   it("vincula a consulta ao autor e à conta e não reutiliza um acesso encerrado", async () => {
     const cookie = { actorId: actor.id, tenantId: clinic, accessId: "acesso", expiresAt: new Date("2026-12-07T14:30:00Z") };
     mocks.getCookie.mockResolvedValue(cookie);
-    const opening = { event: "admin.support_access_started", meta: { reason: input.reason, ticket: input.ticket } };
+    const opening = { event: "admin.support_access_started", meta: detail };
     mocks.findLogs.mockResolvedValueOnce([opening]);
-    expect(await currentSupportAccess(actor.id)).toEqual({ ...cookie, reason: input.reason, ticket: input.ticket });
+    expect(await currentSupportAccess(actor.id)).toEqual({ ...cookie, ...detail });
     expect(mocks.findLogs).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
       tenantId: clinic, tenant: { status: "active", users: { none: { role: "SUPERADMIN" } } }, actorId: actor.id, targetId: "acesso",
     }) }));
@@ -84,6 +81,18 @@ describe("acesso técnico de suporte à clínica", () => {
     expect(mocks.clearCookie).toHaveBeenCalledOnce();
     mocks.findLogs.mockResolvedValueOnce([opening, { event: "admin.support_access_ended", meta: null }]);
     expect(await currentSupportAccess(actor.id)).toBeNull();
+  });
+
+  it("abrir outro painel registra a saída do anterior e para se não conseguir registrar", async () => {
+    mocks.getCookie.mockResolvedValue({ actorId: actor.id, tenantId: "outra", accessId: "anterior" });
+    expect(await beginSupportAccess(actor, input)).toEqual({ ok: true });
+    expect(mocks.audit.mock.calls.map(([event]) => [event.event, event.tenantId])).toEqual([
+      ["admin.support_access_ended", "outra"], ["admin.support_access_started", clinic],
+    ]);
+    mocks.setCookie.mockClear();
+    mocks.audit.mockResolvedValueOnce(false);
+    expect(await beginSupportAccess(actor, input)).toMatchObject({ ok: false });
+    expect(mocks.setCookie).not.toHaveBeenCalled();
   });
 
   it("permite repetir o encerramento após falha de auditoria e limpa o cookie no logout", async () => {

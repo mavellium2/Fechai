@@ -6,7 +6,8 @@
  *
  * O papel é o da equipe (`User.teamRole`), não o da plataforma (`User.role`).
  * Papel desconhecido ou ausente não tem permissão nenhuma (negar por padrão).
- * O suporte de superadmin usa a área administrativa (SEG-19).
+ * No painel de um cliente, o suporte tem o papel do Dono menos o que a conta não
+ * liberou (`deniedPermissions`, SEG-19).
  */
 export const PERMISSIONS = {
   "perfil:responder": "Responder às perguntas do próprio perfil",
@@ -87,7 +88,7 @@ const REQUIRES: Partial<Record<Permission, Permission>> = {
 };
 
 /** Quem é conferido: o papel sozinho, ou o papel com as permissões extras da pessoa. */
-export type Grantee = { teamRole?: unknown; extraPermissions?: unknown };
+export type Grantee = { teamRole?: unknown; extraPermissions?: unknown; deniedPermissions?: readonly string[] };
 
 /** As extras válidas de uma lista qualquer (banco, token): o que não é concedível some. */
 export function grantedPermissions(extra: unknown): Permission[] {
@@ -107,13 +108,13 @@ export function extrasFor(teamRole: TeamRoleKey, wanted: readonly unknown[]): Pe
 
 /** Atalho para quem tem a sessão: `can(session.user, "crm:ver")`. */
 export function sessionCan(user: Grantee, permission: Permission): boolean {
-  return hasPermission({ teamRole: sessionTeamRole(user.teamRole), extraPermissions: user.extraPermissions }, permission);
+  return hasPermission({ ...user, teamRole: sessionTeamRole(user.teamRole) }, permission);
 }
 
 export function hasPermission(who: string | Grantee | null | undefined, permission: Permission): boolean {
-  const { teamRole, extraPermissions } = typeof who === "object" && who ? who : { teamRole: who, extraPermissions: undefined };
+  const { teamRole, extraPermissions, deniedPermissions }: Grantee = typeof who === "object" && who ? who : { teamRole: who };
   // Papel desconhecido nega tudo, com ou sem extra.
-  if (!isTeamRoleKey(teamRole)) return false;
+  if (!isTeamRoleKey(teamRole) || deniedPermissions?.includes(permission)) return false;
   return MATRIX[teamRole].includes(permission) || grantedPermissions(extraPermissions).includes(permission);
 }
 

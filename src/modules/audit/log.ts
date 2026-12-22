@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
+import { getSupportAccess } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { requestContext } from "@/lib/request-context";
@@ -77,7 +78,7 @@ export async function tryRecordAudit(input: RecordAuditInput, db: AuditWriter = 
         actorId: actor.id,
         actorEmail: actor.email,
         actorRole: actor.role,
-        impersonated: false,
+        impersonated: actor.impersonated ?? false,
         event: input.event,
         kind: def.kind,
         targetType: input.target?.type ?? null,
@@ -163,6 +164,7 @@ type ResolvedActor = {
   email: string | null;
   role: string;
   tenantId: string | null;
+  impersonated?: boolean;
 };
 
 /** Identidade do ator autenticado ou informada por um fluxo de sistema. */
@@ -181,12 +183,15 @@ async function resolveActor(explicit: RecordAuditInput["actor"]): Promise<Resolv
     if (!session?.user) {
       return { id: null, email: null, role: "SYSTEM", tenantId: null };
     }
+    // Superadmin no painel de um cliente: o evento é da conta do cliente.
+    const support = session.user.role === "SUPERADMIN" ? await getSupportAccess(session.user.id) : null;
 
     return {
       id: session.user.id ?? null,
       email: session.user.email ?? null,
       role: session.user.role ?? "OWNER",
-      tenantId: session.user.tenantId ?? null,
+      tenantId: support?.tenantId ?? session.user.tenantId ?? null,
+      impersonated: Boolean(support),
     };
   } catch {
     return { id: null, email: null, role: "SYSTEM", tenantId: null };

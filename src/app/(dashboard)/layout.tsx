@@ -3,12 +3,15 @@ import { redirect } from "next/navigation";
 import { requireOwner, requirePagePermission } from "@/lib/session";
 import { profilePrompt } from "@/modules/signup/profile-prompt";
 import { ProfileQuestions } from "./ProfileQuestions";
-import { hasPermission, sessionCan, sessionTeamRole, type Grantee, type Permission } from "@/lib/permissions";
+import { SuspendedAccount } from "./SuspendedAccount";
+import { sessionCan, type Grantee, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { signOut } from "@/auth";
+import { auth, signOut } from "@/auth";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
-import { Button } from "@/components/ui/button";
+import { endSupportAccess } from "@/modules/admin/support-access";
+import { supportPanel } from "@/modules/admin/support-panel";
+import { SupportBanner } from "@/components/shell/SupportBanner";
 import { PanelShell } from "@/components/shell/PanelShell";
 import { UsageBeacon } from "@/components/shell/UsageBeacon";
 import type { NavItem } from "@/components/shell/ShellNav";
@@ -83,6 +86,8 @@ export const metadata: Metadata = {
 
 async function signOutAction() {
   "use server";
+  const user = (await auth())?.user;
+  if (user?.role === "SUPERADMIN") await endSupportAccess({ id: user.id, email: user.email ?? null }, { signingOut: true });
   await signOut({ redirectTo: "/login" });
 }
 
@@ -94,26 +99,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     select: { status: true, name: true, planKey: true, onboardingCompleted: true, metaWhatsappEnabled: true, crmEnabled: true, businessSegment: true, profile: { select: { niche: true } } },
   });
 
-  // Conta suspensa: bloqueia o app e orienta a contatar o suporte.
-  if (tenant?.status === "suspended") {
-    return (
-      <div data-surface="dark" className="flex min-h-screen items-center justify-center bg-ink px-4">
-        <div className="max-w-md rounded-surface border border-danger/40 bg-white/5 p-8 text-center">
-          <h1 className="font-display text-xl font-semibold text-white">Conta suspensa</h1>
-          <p className="mt-2 text-sm text-white/65">
-            Sua conta está temporariamente suspensa. Fale com o suporte para reativá-la.
-          </p>
-          <form action={signOutAction} className="mt-6">
-            <Button variant="outline" size="sm" type="submit">Sair</Button>
-          </form>
-        </div>
-      </div>
-    );
-  }
+  if (tenant?.status === "suspended") return <SuspendedAccount signOutAction={signOutAction} />;
 
+  const support = session.user.actorUserId ? await supportPanel(session.user.actorUserId) : null;
   const me = await prisma.user.findUnique({ where: { id: session.user.id, tenantId }, select: { avatarUrl: true, mustChangePassword: true } });
   // Usuário criado com senha temporária troca antes de usar o painel.
-  if (me?.mustChangePassword) redirect("/trocar-senha");
+  if (me?.mustChangePassword && !support) redirect("/trocar-senha");
 
   const roles = await getAccountRoles(session.user.id);
   const affiliateOnly = isAffiliateOnly(roles);
@@ -129,8 +120,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   //
   // O wizard é de quem configura a conta (SEG-05): uma pessoa convidada para a
   // equipe antes do fim do onboarding entra direto no painel.
-  const teamRole = sessionTeamRole(session.user.teamRole);
-  if (tenant && !tenant.onboardingCompleted && !affiliateOnly && hasPermission(teamRole, "conta:gerenciar")) {
+  if (tenant && !tenant.onboardingCompleted && !affiliateOnly && sessionCan(session.user, "conta:gerenciar")) {
     // O wizard edita o agente da conta; sem agente ele devolve para /inicio, e
     // mandar para lá faria as duas telas se chamarem sem parar.
     if (await prisma.agent.count({ where: { tenantId, archived: false } })) redirect("/onboarding");
@@ -165,13 +155,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
         // o papel, que é a informação que faz sentido ali.
         footerLabel={affiliateOnly ? "programa de afiliados" : `plano · ${tenant?.planKey ?? "FREE"}`}
         userLabel={session.user.email ?? ""}
-        userId={session.user.id}
+        userId={session.user.actorUserId ?? session.user.id}
         avatarUrl={me?.avatarUrl ?? null}
-        userRole={session.user.role}
+        userRole={support ? "SUPERADMIN" : session.user.role}
         signOutAction={signOutAction}
         usage={usage}
+        banner={support && <SupportBanner tenantName={support.tenantName} conversations={support.conversations} />}
       >
-        <UsageBeacon />
+        {!support && <UsageBeacon />}
         {survey && <ProfileQuestions prompt={survey.prompt} />}
         {children}
       </PanelShell>
