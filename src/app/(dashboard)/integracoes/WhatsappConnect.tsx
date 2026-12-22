@@ -325,31 +325,6 @@ export function WhatsappConnect(props: Props) {
           </div>
         </div>
       ) : (
-        <div className={compact ? "space-y-5" : undefined}>
-        {compact && (
-          // Número ainda sem conexão: a mesma linha da tabela, com o código embaixo.
-          <div className={`${NUMBER_ROW_GRID} items-center gap-x-4 gap-y-1`}>
-            <div className="relative flex min-w-0 flex-wrap items-center justify-center gap-x-2">
-              <p className="text-sm font-semibold text-white">{phone ? phoneLabel(phone) : "Novo número"}</p>
-              <span className="md:absolute md:left-full md:top-1/2 md:ml-1 md:-translate-y-1/2">{heading}</span>
-            </div>
-            <p className="text-center text-sm text-white/70">—</p>
-            <div className="flex justify-center">
-              <StatusDot tone="warn">{view === "waiting" ? "Aguardando leitura" : "Não conectado"}</StatusDot>
-            </div>
-            <div className="flex items-center justify-center gap-1">
-              <Button
-                size="icon"
-                variant="ghost"
-                title="Regras deste número"
-                aria-label="Regras deste número"
-                onClick={() => window.dispatchEvent(new CustomEvent(OPEN_NUMBER_RULES, { detail: slot }))}
-              >
-                <SlidersHorizontal size={16} aria-hidden />
-              </Button>
-            </div>
-          </div>
-        )}
         <div className="grid gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
           <div className="mx-auto w-fit md:mx-0">
             <div className="flex h-[264px] w-[264px] items-center justify-center rounded-surface bg-white p-3">
@@ -432,7 +407,6 @@ export function WhatsappConnect(props: Props) {
               </Button>
             </div>
           </div>
-        </div>
         </div>
       )}
 

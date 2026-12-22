@@ -33,6 +33,8 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
   const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId);
   const evolutionConfigured = getWhatsAppProvider("evolution").isConfigured();
   const numbers = evolutionRows;
+  // Número que ainda precisa ler o código vai primeiro; depois os conectados, na ordem de sempre.
+  const rowsOrdered = [...numbers].sort((a, b) => Number(a.status === "connected") - Number(b.status === "connected") || a.slot - b.slot);
   const isSuperadmin = actualSession.user.role === "SUPERADMIN";
   const evolutionStatus = !evolutionEnabled
     ? "disconnected"
@@ -101,7 +103,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
             <span className="text-center">Ações</span>
           </div>
           <ul className="divide-y divide-white/20 border-t border-white/10">
-            {(numbers.length ? numbers : [null]).map((row) => {
+            {(numbers.length ? rowsOrdered : [null]).map((row) => {
               const slot = row?.slot ?? 0;
               const status = row?.status ?? "disconnected";
               const connected = status === "connected";
