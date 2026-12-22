@@ -85,5 +85,8 @@ export async function getSupportAccess(actorId: string): Promise<SupportAccess |
 }
 
 export async function clearSupportAccess(): Promise<void> {
-  (await cookies()).set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
+  const jar = await cookies();
+  // Cookie de antes de 22/12/2026, que só valia para /admin.
+  jar.set(COOKIE_NAME, "", { ...cookieOptions(), path: "/admin", maxAge: 0 });
+  jar.set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
 }

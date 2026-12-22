@@ -28,7 +28,10 @@ type StartResult = { ok: true } | { ok: false; error: string };
 export async function beginSupportAccess(actor: Actor & { tenantId: string }, input: unknown): Promise<StartResult> {
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Informe um motivo de 12 a 300 caracteres." };
-  if (await getSupportAccess(actor.id)) return { ok: false, error: "Encerre o acesso de suporte atual antes de abrir outro." };
+  // Abrir um acesso novo encerra o anterior (registrando o fim), em vez de travar.
+  if (await getSupportAccess(actor.id) && !(await endSupportAccess(actor))) {
+    return { ok: false, error: "Não foi possível encerrar o acesso anterior. Tente de novo." };
+  }
 
   const { userId, reason } = parsed.data;
   const target = await systemScope("suporte: localizar cliente pelo login escolhido no painel administrativo", () =>
