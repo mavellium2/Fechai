@@ -1,5 +1,10 @@
 # WhatsApp — Histórico
 
+### 2026-12-22 — Regras da conta e interruptor do agente
+
+- O bloco "Atendimento" virou "Regras da conta": cada regra tem título, uma linha com o efeito concreto e interruptor com resposta imediata (volta ao valor anterior se falhar), e o resultado aparece como aviso na tela. Com as duas conexões, diz que vale para todos os números.
+- Novo `AgentStatusToggle` ("Agente respondendo" / "Agente pausado") usa a mesma ação e a mesma permissão de pausar o agente.
+
 ### 2026-12-22 — Integrações vira catálogo
 
 - `/integracoes` passou a ser um catálogo de cartões (Mensagens, Agenda, Sistemas externos) com o estado de cada integração e uma faixa de alerta quando o QR que já conectou caiu ou a Meta está sem conexão. O WhatsApp (QR, Meta e regras da conta) fica em `/integracoes/whatsapp`.

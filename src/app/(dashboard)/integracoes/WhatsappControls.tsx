@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Bot, Power, Unplug, Users } from "lucide-react";
 import { FormFeedback } from "@/components/ui/alert";
@@ -9,10 +9,17 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
   disconnectWhatsapp,
-  setWhatsappAgentEnabled,
   setWhatsappAgentReplies,
   setWhatsappIgnoreGroups,
 } from "./actions";
+import { useAgentEnabled, useOptimisticSwitch } from "./AgentStatusToggle";
+import {
+  agentStatusEffect,
+  agentStatusLabel,
+  agentStatusTitle,
+  ignoreGroupsEffect,
+  ignoreGroupsTitle,
+} from "./agent-status";
 
 type ActionResult = { ok: boolean; error?: string; info?: string };
 
@@ -87,7 +94,7 @@ function useControlAction() {
 }
 
 /**
- * "Atendimento": pausar/retomar o agente e ignorar grupos. Valem para a conta
+ * "Regras da conta": pausar/retomar o agente e ignorar grupos. Valem para a conta
  * inteira — `Agent.enabled` e `Tenant.whatsappIgnoreGroups` não são de um número —,
  * então com as duas conexões este bloco fala de todos eles.
  */
@@ -109,82 +116,99 @@ export function AttendanceControls({
   /** Nível do título, para caber na hierarquia de quem o hospeda. */
   as?: "h2" | "h3";
 }) {
-  const [enabled, setEnabled] = useState(agentEnabled);
-  const [ignore, setIgnore] = useState(ignoreGroups);
-  const { pending, error, info, run } = useControlAction();
-  const where = allNumbers ? "em todos os números conectados" : "neste número";
+  const agent = useAgentEnabled(agentEnabled);
+  const groups = useOptimisticSwitch(ignoreGroups, setWhatsappIgnoreGroups, "regra de grupos");
+  const enabled = agent.value;
+  const ignore = groups.value;
 
   return (
-    <div className="space-y-4">
-      <Heading className="font-display text-base font-semibold text-white">Atendimento</Heading>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <span
-            aria-hidden
-            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-              enabled ? "bg-success/20 text-success" : "bg-danger/20 text-danger"
-            }`}
-          >
-            <Power size={18} />
-          </span>
-          <div className="min-w-0">
-            <p className="font-medium text-white">
-              {enabled ? `${agentName} está respondendo` : `${agentName} está em silêncio`}
-            </p>
-            <p id="whatsapp-pause-desc" className="mt-0.5 max-w-prose text-sm text-white/65">
-              {enabled
-                ? `Pausar faz o agente parar de responder ${where} sem desconectar o WhatsApp. As mensagens continuam chegando em Conversas.`
-                : `Retome para o agente voltar a responder ${where}.`}
-            </p>
-          </div>
-        </div>
-        <Switch
-          checked={enabled}
-          onCheckedChange={(next) =>
-            run(() => setWhatsappAgentEnabled(next), () => setEnabled(next))
-          }
-          loading={pending}
-          disabled={pending}
-          label={`Agente ${enabled ? "ligado" : "desligado"}`}
-          describedBy="whatsapp-pause-desc"
-        />
+    <section className="space-y-4" aria-label="Regras da conta">
+      <div>
+        <Heading className="font-display text-base font-semibold text-white">Regras da conta</Heading>
+        {allNumbers && (
+          <p className="mt-0.5 text-sm text-white/65">Valem para todos os números conectados.</p>
+        )}
       </div>
 
-      {showGroups && (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span
-              aria-hidden
-              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-iris/15 text-iris"
-            >
-              <Users size={18} />
-            </span>
-            <div className="min-w-0">
-              <p className="font-medium text-white">
-                {ignore ? "Ignorar mensagens de grupos" : "Responder em grupos"}
-              </p>
-              <p id="whatsapp-groups-desc" className="mt-0.5 max-w-prose text-sm text-white/65">
-                {ignore
-                  ? "Mensagens de grupos não são respondidas nem entram em Conversas. Desligue para o agente atender também nos grupos."
-                  : "O agente responde também em grupos. Ligue para ele ignorar mensagens de grupo."}
-              </p>
-            </div>
-          </div>
-          <Switch
-            checked={ignore}
-            onCheckedChange={(next) =>
-              run(() => setWhatsappIgnoreGroups(next), () => setIgnore(next))
-            }
-            loading={pending}
-            disabled={pending}
-            label={`Ignorar grupos ${ignore ? "ligado" : "desligado"}`}
-            describedBy="whatsapp-groups-desc"
-          />
-        </div>
-      )}
+      <RuleRow
+        icon={<Power size={18} />}
+        tone={enabled ? "ok" : "off"}
+        title={agentStatusTitle(agentName, enabled)}
+        descId="whatsapp-pause-desc"
+        description={agentStatusEffect(enabled, allNumbers)}
+        checked={enabled}
+        pending={agent.pending}
+        onChange={agent.toggle}
+        label={agentStatusLabel(enabled)}
+      />
 
-      <FormFeedback error={error} info={info} />
+      {showGroups && (
+        <RuleRow
+          icon={<Users size={18} />}
+          tone="neutral"
+          title={ignoreGroupsTitle(ignore)}
+          descId="whatsapp-groups-desc"
+          description={ignoreGroupsEffect(ignore, allNumbers)}
+          checked={ignore}
+          pending={groups.pending}
+          onChange={groups.toggle}
+          label={`Ignorar grupos ${ignore ? "ligado" : "desligado"}`}
+        />
+      )}
+    </section>
+  );
+}
+
+/** Uma regra: ícone, título, uma linha com o efeito concreto e o interruptor. */
+function RuleRow({
+  icon,
+  tone,
+  title,
+  descId,
+  description,
+  checked,
+  pending,
+  onChange,
+  label,
+}: {
+  icon: ReactNode;
+  tone: "ok" | "off" | "neutral";
+  title: string;
+  descId: string;
+  description: string;
+  checked: boolean;
+  pending: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+            tone === "ok" && "bg-success/20 text-success",
+            tone === "off" && "bg-danger/20 text-danger",
+            tone === "neutral" && "bg-iris/15 text-iris",
+          )}
+        >
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <p className="font-medium text-white">{title}</p>
+          <p id={descId} className="mt-0.5 max-w-prose text-sm text-white/65">
+            {description}
+          </p>
+        </div>
+      </div>
+      <Switch
+        checked={checked}
+        onCheckedChange={onChange}
+        disabled={pending}
+        label={label}
+        describedBy={descId}
+      />
     </div>
   );
 }
