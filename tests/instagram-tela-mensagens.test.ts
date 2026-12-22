@@ -6,8 +6,15 @@ describe("instagramErrorMessage", () => {
     expect(instagramErrorMessage(undefined)).toBeNull();
   });
   it("mapeia código conhecido e cai no genérico no desconhecido", () => {
-    expect(instagramErrorMessage("conta_nao_profissional")).toMatch(/profissional/);
+    expect(instagramErrorMessage("autorizacao")).toMatch(/profissional/);
     expect(instagramErrorMessage("qualquer_coisa")).toBe(GENERIC_INSTAGRAM_ERROR);
     expect(instagramErrorMessage("constructor")).toBe(GENERIC_INSTAGRAM_ERROR);
+  });
+
+  it("cada código que o retorno da conexão devolve tem texto próprio", () => {
+    // Os mesmos códigos de /api/integrations/instagram/callback.
+    for (const code of ["indisponivel", "negado", "estado", "permissao", "limite", "autorizacao", "outra_conta", "webhook"]) {
+      expect(instagramErrorMessage(code), code).not.toBe(GENERIC_INSTAGRAM_ERROR);
+    }
   });
 });

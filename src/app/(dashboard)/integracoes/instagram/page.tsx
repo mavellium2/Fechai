@@ -34,7 +34,10 @@ export default async function InstagramIntegrationPage({
   const unitId = unit?.id;
   const isMainUnit = unitId === units[0]?.id;
   const configured = instagramAppConfig() !== null;
-  const status = configured ? await getInstagramStatus(tenantId, unitId) : null;
+  const connection = configured ? (await getInstagramStatus(tenantId, unitId)).connection : null;
+  const status = connection
+    ? { ...connection, connected: connection.status !== "disconnected" }
+    : null;
 
   const connected = status?.connected === true;
   const hasError = status?.status === "error";
@@ -42,7 +45,7 @@ export default async function InstagramIntegrationPage({
   const expiring = connected && daysLeft !== null && daysLeft <= INSTAGRAM_TOKEN_WARN_DAYS;
   const needsReconnect = connected && (hasError || expiring);
   // A unidade vai junto só quando não é a principal (a conexão usa a principal por padrão).
-  const connectHref = !isMainUnit && unitId ? `${CONNECT_URL}?unidade=${encodeURIComponent(unitId)}` : CONNECT_URL;
+  const connectHref = !isMainUnit && unitId ? `${CONNECT_URL}?unitId=${encodeURIComponent(unitId)}` : CONNECT_URL;
 
   const errorText = instagramErrorMessage(erro);
   const justConnected = conectado === "1" && !errorText;

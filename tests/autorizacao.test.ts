@@ -260,6 +260,9 @@ describe("Rotas de API: autenticação", () => {
     ],
     // Callback compartilhado da Meta: handshake por segredo e POST por HMAC;
     // comportamento e isolamento executados em meta-shared-webhook.test.ts.
+    // Instagram: a Meta chama sem sessão; a defesa é a assinatura HMAC do corpo cru,
+    // conferida antes de interpretar o evento. Comportamento em instagram-conexao.test.ts.
+    "src/app/api/webhooks/instagram/route.ts": ["verifyInstagramSignature", "x-hub-signature-256"],
     "src/app/api/webhooks/whatsapp/meta/route.ts": [
       "verifyMetaWebhookSignature",
       "x-hub-signature-256",

@@ -55,7 +55,7 @@ export default async function IntegracoesPage({
     getIcloudStatus(tenantId),
     getBitrixStatus(tenantId),
     // Só o banco, sem rede. Sem unidade = a principal.
-    getInstagramStatus(tenantId),
+    getInstagramStatus(tenantId).then((r) => r.connection),
   ]);
 
   // Publica o widget.js do tenant na CDN na primeira visita — sem comando
@@ -97,7 +97,7 @@ export default async function IntegracoesPage({
     },
     instagram: {
       serverConfigured: instagramAppConfig() !== null,
-      status: igStatus?.status ?? null,
+      status: igStatus?.status === "connected" || igStatus?.status === "error" ? igStatus.status : igStatus ? "disconnected" : null,
       expiresInDays: daysUntil(igStatus?.tokenExpiresAt ?? null),
     },
     bitrix: bitrix

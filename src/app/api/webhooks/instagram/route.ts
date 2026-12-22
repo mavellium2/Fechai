@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { verifyInstagramHandshakeToken, verifyInstagramSignature } from "@/modules/instagram/config";
-import { processIncomingInstagram } from "@/modules/instagram/process-incoming";
+import { parseInstagramMessaging, processIncomingInstagram } from "@/modules/instagram/process-incoming";
 
 export const runtime = "nodejs";
 
@@ -41,15 +41,10 @@ export async function POST(req: Request) {
 
   after(async () => {
     for (const entry of payload.entry as unknown[]) {
-      if (!isObject(entry) || typeof entry.id !== "string" || !Array.isArray(entry.messaging)) continue;
-      for (const event of entry.messaging) {
-        if (!isObject(event)) continue;
-        const message = isObject(event.message) ? event.message : null;
-        // Só mensagens recebidas: eco, leitura, reação e entrega ficam de fora.
-        if (!message || message.is_echo === true) continue;
+      // O motor decide o que importa: mensagem recebida, anexo e eco da equipe.
+      for (const event of parseInstagramMessaging(entry)) {
         try {
-          // Repassa o evento (inclusive anexos, que o motor trata como mídia não suportada).
-          await processIncomingInstagram({ ...payload, entry: [{ ...entry, messaging: [event] }] });
+          await processIncomingInstagram(event);
         } catch {
           // Nunca registrar o conteúdo da mensagem; a Meta reenvia se não houve 200.
           console.error("[instagram] falha ao processar evento do webhook");
