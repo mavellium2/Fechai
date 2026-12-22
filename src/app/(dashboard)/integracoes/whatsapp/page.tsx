@@ -226,6 +226,7 @@ export default async function WhatsappIntegrationPage({
               usesEmbeddedSignup={Boolean(metaRow?.metaCoexistenceSync)}
               key={metaStatus}
               connected={metaConnected}
+              connectedSince={metaConnected && metaRow?.updatedAt ? dateLabel(metaRow.updatedAt) : undefined}
               agentReplies={metaRow?.agentReplies !== false}
               encryptionConfigured={isEncryptionConfigured()}
               hasCredentials={Boolean(
