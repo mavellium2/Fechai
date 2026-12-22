@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 export const SUPPORT_ACCESS_TTL_MS = 30 * 60 * 1000;
 
 const COOKIE_NAME = "fechai_support_access";
-const COOKIE_PATH = "/admin";
+const COOKIE_PATH = "/";
 
 type SupportAccess = {
   actorId: string;

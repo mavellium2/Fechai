@@ -111,17 +111,17 @@ describe("Cookie de acesso de suporte (SEG-19)", () => {
     vi.useRealTimers();
   });
 
-  it("vincula o acesso ao superadmin e restringe o cookie à área administrativa", async () => {
+  it("vincula o acesso ao superadmin e grava o cookie para o painel da clínica e para a área administrativa", async () => {
     const data = { ...access, expiresAt: new Date(Date.now() + SUPPORT_ACCESS_TTL_MS) };
     await setSupportAccess(data);
     await expect(getSupportAccess(access.actorId)).resolves.toEqual(data);
     await expect(getSupportAccess("admin-2")).resolves.toBeNull();
     expect(cookies.set).toHaveBeenLastCalledWith(cookieName, expect.any(String), expect.objectContaining({
-      path: "/admin", httpOnly: true, sameSite: "strict", expires: data.expiresAt, maxAge: 1800,
+      path: "/", httpOnly: true, sameSite: "strict", expires: data.expiresAt, maxAge: 1800,
     }));
 
     await clearSupportAccess();
-    expect(cookies.set).toHaveBeenLastCalledWith(cookieName, "", expect.objectContaining({ path: "/admin", maxAge: 0 }));
+    expect(cookies.set).toHaveBeenLastCalledWith(cookieName, "", expect.objectContaining({ path: "/", maxAge: 0 }));
     await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
   });
 
