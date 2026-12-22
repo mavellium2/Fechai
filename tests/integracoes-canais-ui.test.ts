@@ -103,7 +103,9 @@ describe("Cartão do QR code (conta com as duas conexões)", () => {
   it("é só a conexão: tem 'Desconectar', e não tem atendimento nem bloqueados", () => {
     const html = channel();
     expect(html).toContain("Seu número está atendendo");
-    expect(html).toContain("Desconectar número");
+    expect(html).toContain("Desconectar");
+    expect(html).toContain("Trocar número");
+    expect(html).toContain("Verificar conexão");
     expect(html).not.toContain("está respondendo");
     expect(html).not.toContain("Ignorar mensagens de grupos");
     expect(html).not.toContain("Números bloqueados");
@@ -111,7 +113,8 @@ describe("Cartão do QR code (conta com as duas conexões)", () => {
 
   it("desconectado não oferece desconectar", () => {
     const html = channel({ initialStatus: "disconnected" });
-    expect(html).not.toContain("Desconectar número");
+    expect(html).not.toContain("Trocar número");
+    expect(html).not.toContain("Verificar conexão");
     expect(html).toContain("Gerar código");
   });
 

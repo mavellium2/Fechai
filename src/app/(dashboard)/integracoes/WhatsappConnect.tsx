@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { QrCode } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { LoadingDots } from "@/components/ui/loading-dots";
 import { connectWhatsapp, refreshWhatsappStatus, replaceWhatsappNumber } from "./actions";
-import { DisconnectControl, WhatsappControls } from "./WhatsappControls";
+import { disconnectWhatsapp } from "./whatsapp-control-actions";
+import { phoneLabel } from "@/lib/format";
+import { WhatsappControls } from "./WhatsappControls";
 import {
   QR_FAILURE_FALLBACK,
   connectCopy,
@@ -57,6 +60,8 @@ type CommonProps = {
   connectedSince?: string;
   /** Mensagens recebidas de clientes nos últimos 7 dias. */
   inboundLast7?: number;
+  /** Telefone do número conectado (só dígitos), quando a Evolution informou. */
+  phone?: string | null;
   /**
    * Gera o código sozinho ao abrir a tela. Desligado, espera o clique: numa conta
    * que só usa a API oficial, abrir a tela não pode criar uma instância na
@@ -92,7 +97,8 @@ type Props = CommonProps &
  * — e por isso é gerado sozinho, sem exigir um clique antes.
  */
 export function WhatsappConnect(props: Props) {
-  const { initialStatus, configured, connectedSince, inboundLast7, autoStart = true, unitId } = props;
+  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId } = props;
+  const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [qr, setQr] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -169,17 +175,17 @@ export function WhatsappConnect(props: Props) {
     dropped,
   });
   const copy = connectCopy(view, Boolean(error) && !qr);
-  const focusRing =
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
 
   return (
     <>
       {view === "connected" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="font-display text-xl font-semibold text-white">Seu número está atendendo</p>
+            <p className="font-display text-xl font-semibold text-white">
+              {phone ? phoneLabel(phone) : "Seu número"} está atendendo
+            </p>
             {connectedSince && (
-              <p className="text-sm text-white/55">conectado desde {connectedSince}</p>
+              <p className="text-sm text-white/70">conectado desde {connectedSince}</p>
             )}
           </div>
 
@@ -193,54 +199,56 @@ export function WhatsappConnect(props: Props) {
 
           <div aria-live="polite">{error && <Alert tone="danger">{error}</Alert>}</div>
 
-          {/* Recolhido por padrão: conectado, o cartão é só status. O conteúdo
-              continua no DOM (details nativo), então o teclado e o leitor de tela
-              abrem e fecham sem script. */}
-          <details className="group border-t border-white/10 pt-4">
-            <summary
-              className={`inline-flex cursor-pointer list-none items-center gap-2 rounded-control px-1 text-sm font-medium text-white/80 hover:text-white [&::-webkit-details-marker]:hidden ${focusRing}`}
+          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => run(refreshWhatsappStatus)}
+              loading={pending}
+              loadingLabel="Verificando"
             >
-              Gerenciar
-              <span aria-hidden className="text-xs transition-transform group-open:rotate-180">
-                ▾
-              </span>
-            </summary>
-            <div className="mt-4 space-y-4">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => run(refreshWhatsappStatus)}
-                  loading={pending}
-                  loadingLabel="Verificando"
-                >
-                  Verificar conexão
-                </Button>
-                {/* Troca o número de propósito: derruba a sessão que está atendendo. */}
-                <ConfirmButton
-                  variant="ghost"
-                  disabled={pending}
-                  confirm={{
-                    title: "Conectar outro número?",
-                    description:
-                      "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular.",
-                    confirmLabel: "Desconectar e gerar código",
-                    tone: "danger",
-                  }}
-                  onConfirm={() => {
-                    setReplacing(true);
-                    setStatus("disconnected");
-                    autoRan.current = true;
-                    run(replaceWhatsappNumber);
-                  }}
-                >
-                  Conectar outro número
-                </ConfirmButton>
-              </div>
-              {props.layout === "channel" && (
-                <DisconnectControl provider="evolution" unitId={unitId} />
-              )}
-            </div>
-          </details>
+              Verificar conexão
+            </Button>
+            {/* Troca o número de propósito: derruba a sessão que está atendendo. */}
+            <ConfirmButton
+              variant="ghost"
+              disabled={pending}
+              confirm={{
+                title: "Trocar o número conectado?",
+                description:
+                  "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular. Para atender por mais de um número, use a API oficial ou uma unidade.",
+                confirmLabel: "Desconectar e gerar código",
+                tone: "danger",
+              }}
+              onConfirm={() => {
+                setReplacing(true);
+                setStatus("disconnected");
+                autoRan.current = true;
+                run(replaceWhatsappNumber);
+              }}
+            >
+              Trocar número
+            </ConfirmButton>
+            {props.layout === "channel" && (
+              <ConfirmButton
+                variant="ghost"
+                disabled={pending}
+                confirm={{
+                  title: "Desconectar o número?",
+                  description:
+                    "O WhatsApp sai do ar e para de receber mensagens. O agente volta a atender quando você conectar o número de novo.",
+                  confirmLabel: "Desconectar",
+                  tone: "danger",
+                }}
+                onConfirm={async () => {
+                  const res = await disconnectWhatsapp("evolution", unitId);
+                  if (!res.ok) setError(res.error ?? "Não foi possível desconectar.");
+                  router.refresh();
+                }}
+              >
+                Desconectar
+              </ConfirmButton>
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">

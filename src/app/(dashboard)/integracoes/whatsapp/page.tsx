@@ -6,6 +6,7 @@ import { readHistoryRecovery } from "@/modules/inbound/history-recovery";
 import { loadWhatsappPageData } from "@/modules/integrations/whatsapp-page-data";
 import { Alert } from "@/components/ui/alert";
 import { StatusDot } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { WhatsappConnect } from "../WhatsappConnect";
@@ -90,8 +91,23 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
             configured={evolutionConfigured}
             autoStart={autoStartQr}
             inboundLast7={data.inboundLast7}
+            phone={evolutionRow?.qrPhone ?? null}
             connectedSince={evolutionConnected && evolutionRow?.updatedAt ? dateLabel(evolutionRow.updatedAt) : undefined}
           />
+        </Card>
+      )}
+
+      {evolutionEnabled && evolutionConnected && (
+        <Card className="space-y-3 p-5">
+          <h2 className="font-display text-base font-semibold text-white">Atender por mais de um número</h2>
+          <p className="text-sm text-white/75">
+            Cada unidade tem o seu número por QR code, e a API oficial da Meta é um segundo número na mesma unidade.
+            O mesmo agente responde por todos, e a conversa sai pelo número em que o cliente escreveu.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {data.metaEnabled && <ButtonLink href="/integracoes/whatsapp-oficial" variant="outline" size="sm">Conectar a API oficial</ButtonLink>}
+            <ButtonLink href="/configuracoes/unidades" variant="outline" size="sm">Ver unidades</ButtonLink>
+          </div>
         </Card>
       )}
 
