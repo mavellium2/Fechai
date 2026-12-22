@@ -88,7 +88,7 @@ describe("Cartão único (conta sem a Meta liberada)", () => {
   it("desconectado não oferece desconectar, mas mantém o atendimento", () => {
     const html = single({ initialStatus: "disconnected" });
     expect(html).not.toContain("Desconectar número");
-    expect(html).toContain("Atendimento");
+    expect(html).toContain("Regras da conta");
     expect(html).not.toContain("Números bloqueados");
   });
 
@@ -186,7 +186,9 @@ describe("Atendimento da conta", () => {
     );
     expect(html).toContain("em todos os números conectados");
     expect(html).toContain("<h3");
-    expect(html).toContain("Ignorar mensagens de grupos");
+    expect(html).toContain("Regras da conta");
+    expect(html).toContain("Valem para todos os números conectados.");
+    expect(html).toContain("O agente não responde mensagens de grupos em todos os números conectados");
   });
 
   it("agente em silêncio: oferece retomar em todos os números", () => {
