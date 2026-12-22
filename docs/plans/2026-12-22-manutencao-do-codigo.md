@@ -12,12 +12,14 @@ Comece pela **fase 0**. Ela é pequena e protege todas as outras. Quem executa s
 
 Medido em 22/12/2026 na branch `codex/lgpd-protecao-dados`, commit `f4057dc`:
 
-| Medida | Hoje | Meta |
-| --- | --- | --- |
-| Funções acima do limite | 147 | 110 ou menos, sem nenhuma nos três fluxos da fase 2 |
-| Arquivos acima de 500 linhas | 27 | 20 ou menos |
-| Pares de módulos em ciclo | 29 | 8 ou menos |
-| Consultas ao banco em `src/app` | 335 em 69 arquivos | Cair a cada etapa da fase 4 |
+| Medida | Início | Commit `82be190` | Meta |
+| --- | --- | --- | --- |
+| Funções acima do limite | 147 | 134 | 110 ou menos, sem nenhuma nos três fluxos da fase 2 |
+| Arquivos acima de 500 linhas | 27 | 15 | 20 ou menos |
+| Pares de módulos em ciclo | 29 | 6 | 8 ou menos |
+| Consultas ao banco em `src/app` | 335 em 69 arquivos | 334 em 81 arquivos | Cair a cada etapa da fase 4 |
+
+Faltam duas metas: funções grandes (134 para 110) e consultas em `src/app`, que só mudaram de arquivo.
 
 As metas são uma proposta inicial. Reveja-as ao fim da fase 2, quando o ritmo real for conhecido.
 
