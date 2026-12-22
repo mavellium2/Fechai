@@ -95,7 +95,7 @@ describe("membro na sessão", () => {
     expect(tenantId).toBe("t-1");
     expect(member).toMatchObject({ userId: "dono-1", tenantId: "t-1", actorUserId: "admin-1", impersonating: true });
     await expect(requirePermission("crm:operar")).resolves.toBeTruthy();
-    await expect(requireSuperadmin()).rejects.toThrow("NEXT_REDIRECT /inicio");
+    await expect(requireSuperadmin()).resolves.toBe(admin);
   });
 
   it("sem acesso de suporte aberto, o superadmin não entra no painel da clínica", async () => {

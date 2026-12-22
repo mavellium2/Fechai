@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
-import { getSupportAccess } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { currentSupportAccess } from "@/modules/admin/support-access";
 import { hasPermission, sessionCan, sessionTeamRole, type Permission } from "@/lib/permissions";
@@ -100,11 +99,12 @@ export async function requirePagePermission(permission: Permission) {
   return context;
 }
 
-export async function requireSuperadmin({ allowSupport = false } = {}) {
+/** `allowSupport` ficou só por compatibilidade: o superadmin acessa a área administrativa com ou sem suporte aberto. */
+export async function requireSuperadmin(options: { allowSupport?: boolean } = {}) {
+  void options;
   const session = await requireSession();
   if (session.user.role !== "SUPERADMIN") redirect("/inicio");
   if (session.user.totpVerified !== true) redirect("/login");
-  if (!allowSupport && await getSupportAccess(session.user.id)) redirect("/inicio");
   return session;
 }
 
