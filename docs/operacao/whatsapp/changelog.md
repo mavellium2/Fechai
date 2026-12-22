@@ -5,6 +5,7 @@
 - `WhatsappInstance` ganhou `slot` (posição do número na unidade) e `label` (nome opcional). A unicidade passou a `[tenantId, provider, unitId, slot]`; a Meta fica sempre no `slot` 0. O índice novo nasce em `prisma/manual/010-whatsapp-numeros.sql`, antes do `db push`.
 - A instância na Evolution do `slot` > 0 se chama `<instância da unidade>_n<slot>`; o número de sempre mantém o nome e não pede QR novo.
 - `/integracoes/whatsapp` mostra um cartão por número (QR, estado, Trocar, Desconectar) e o botão "Adicionar número", sujeito ao limite do plano (`maxWhatsappNumbers`). As conversas continuam saindo pelo número em que o cliente escreveu (`whatsappInstanceId`).
+- A ação "Trocar número" saiu (`replaceWhatsappNumber`): era Desconectar + conectar de novo e a única que derrubava uma sessão aberta. A tela ficou com Verificar e Desconectar.
 - Avisos internos da conta (grupo de transbordo, comandos da equipe) seguem usando o primeiro número conectado (`slot` mais baixo).
 
 ## 2026-12-22 — QR code e API oficial em páginas separadas

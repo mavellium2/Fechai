@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { LoadingDots } from "@/components/ui/loading-dots";
-import { connectWhatsapp, refreshWhatsappStatus, replaceWhatsappNumber } from "./actions";
+import { connectWhatsapp, refreshWhatsappStatus } from "./actions";
 import { disconnectWhatsapp } from "./whatsapp-control-actions";
 import { phoneLabel } from "@/lib/format";
 import { NUMBER_ROW_GRID } from "./number-row-grid";
@@ -118,7 +118,6 @@ export function WhatsappConnect(props: Props) {
   // Já esteve conectado nesta tela e o status voltou a "desconectado" sem que a
   // pessoa tenha pedido a troca do número: é queda, não primeira conexão.
   const [wasConnected] = useState(initialStatus === "connected" || Boolean(connectedSince));
-  const [replacing, setReplacing] = useState(false);
 
   // Todo o `setState` fica depois do `await`: chamar `setError(null)` de forma
   // síncrona aqui faria a chamada automática de montagem cair na regra
@@ -174,7 +173,7 @@ export function WhatsappConnect(props: Props) {
   }, [configured, qr, secondsLeft, status, unitId, slot]);
 
   const expired = Boolean(qr) && secondsLeft <= 0;
-  const dropped = wasConnected && !replacing && status !== "connected";
+  const dropped = wasConnected && status !== "connected";
   const view = resolveConnectView({
     status,
     configured,
@@ -204,26 +203,6 @@ export function WhatsappConnect(props: Props) {
             <Button size="sm" variant="ghost" onClick={() => run(refreshWhatsappStatus)} loading={pending} loadingLabel="Verificando">
               Verificar
             </Button>
-            <ConfirmButton
-              size="sm"
-              variant="ghost"
-              disabled={pending}
-              confirm={{
-                title: "Trocar o número conectado?",
-                description:
-                  "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular.",
-                confirmLabel: "Desconectar e gerar código",
-                tone: "danger",
-              }}
-              onConfirm={() => {
-                setReplacing(true);
-                setStatus("disconnected");
-                autoRan.current = true;
-                run(replaceWhatsappNumber);
-              }}
-            >
-              Trocar
-            </ConfirmButton>
             <ConfirmButton
               size="sm"
               variant="ghost"
@@ -277,25 +256,6 @@ export function WhatsappConnect(props: Props) {
               Verificar conexão
             </Button>
             {/* Troca o número de propósito: derruba a sessão que está atendendo. */}
-            <ConfirmButton
-              variant="ghost"
-              disabled={pending}
-              confirm={{
-                title: "Trocar o número conectado?",
-                description:
-                  "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular. Para atender por mais de um número, use a API oficial ou uma unidade.",
-                confirmLabel: "Desconectar e gerar código",
-                tone: "danger",
-              }}
-              onConfirm={() => {
-                setReplacing(true);
-                setStatus("disconnected");
-                autoRan.current = true;
-                run(replaceWhatsappNumber);
-              }}
-            >
-              Trocar número
-            </ConfirmButton>
             {props.layout === "channel" && (
               <ConfirmButton
                 variant="ghost"

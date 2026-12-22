@@ -75,7 +75,7 @@ vi.mock("@/modules/scheduling/features", () => ({}));
 vi.mock("@/modules/scheduling/clinicorp", () => ({}));
 vi.mock("@/lib/crypto", () => ({ isEncryptionConfigured: () => true }));
 
-import { connectWhatsapp, replaceWhatsappNumber } from "@/app/(dashboard)/integracoes/actions";
+import { connectWhatsapp } from "@/app/(dashboard)/integracoes/actions";
 
 /** Instância existente na conta, no estado indicado. */
 function instancia(status: string) {
@@ -203,28 +203,6 @@ describe("Sessão aberta e limite de códigos (18/12/2026)", () => {
     await connectWhatsapp();
 
     expect(mocks.createInstance).toHaveBeenCalledWith("tenant-1", {});
-  });
-
-  it("\"Conectar outro número\" derruba a sessão aberta de propósito", async () => {
-    instancia("connected");
-    mocks.getConnectionState.mockResolvedValue({ status: "connected", exists: true, reachable: true });
-
-    const res = await replaceWhatsappNumber();
-
-    expect(mocks.disconnect).toHaveBeenCalledWith("tenant_tenant-1");
-    expect(mocks.disconnect.mock.invocationCallOrder[0]).toBeLessThan(mocks.getQrCode.mock.invocationCallOrder[0]);
-    expect(res).toMatchObject({ ok: true, qrCode: "data:image/png;base64,AAA" });
-    expect(res.notice).toBeUndefined();
-  });
-
-  it("\"Conectar outro número\" sem resposta do provedor não derruba nada", async () => {
-    instancia("connected");
-    mocks.getConnectionState.mockResolvedValue({ status: "disconnected", exists: false, reachable: false });
-
-    const res = await replaceWhatsappNumber();
-
-    expect(mocks.disconnect).not.toHaveBeenCalled();
-    expect(res.ok).toBe(false);
   });
 
   it("erro do provedor vira frase, não código", async () => {

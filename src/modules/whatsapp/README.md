@@ -357,9 +357,9 @@ código de aparência perfeita:
    vivo (`getConnectionState`); aberta, devolve `connected` sem logout e sem
    `/instance/connect`. Sem resposta do provedor vale o banco, e conectado no
    banco vira "não gerei código novo". Um clique em "Conectar" com a sessão
-   aberta já derrubou um número recém-conectado (401). Trocar de número é
-   `replaceWhatsappNumber()`, que a tela só chama depois de confirmar: é o
-   único caminho que faz logout antes do código.
+   aberta já derrubou um número recém-conectado (401). Não há ação
+   de "trocar": para mudar de número, desconecta-se o atual (`disconnectWhatsapp`)
+   e conecta-se de novo. Nenhum caminho de gerar código faz logout.
 4. **Erros em português.** A tela recebe frases (`QR_UNREACHABLE`,
    `QR_UNCONFIRMED`) e, quando a sessão anterior caiu por logout ou bloqueio,
    um aviso (`notice`). O detalhe técnico vai para o log.

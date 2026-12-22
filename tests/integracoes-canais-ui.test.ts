@@ -104,7 +104,6 @@ describe("Cartão do QR code (conta com as duas conexões)", () => {
     const html = channel();
     expect(html).toContain("Seu número está atendendo");
     expect(html).toContain("Desconectar");
-    expect(html).toContain("Trocar número");
     expect(html).toContain("Verificar conexão");
     expect(html).not.toContain("está respondendo");
     expect(html).not.toContain("Ignorar mensagens de grupos");
