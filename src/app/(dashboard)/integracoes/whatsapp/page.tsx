@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { StatusDot } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { WhatsappConnect } from "../WhatsappConnect";
+import { NUMBER_ROW_GRID, WhatsappConnect } from "../WhatsappConnect";
 import { AddWhatsappNumber } from "../AddWhatsappNumber";
 import { WhatsappNumberLabel } from "../WhatsappNumberLabel";
 import { AttendanceControls } from "../WhatsappControls";
@@ -95,6 +95,15 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
               </span>
             </h2>
             {evolutionConnected && <AddWhatsappNumber unitId={unitId} />}
+          </div>
+          <div
+            aria-hidden
+            className={`${NUMBER_ROW_GRID} max-md:hidden gap-x-4 border-t border-white/10 px-5 py-2 text-xs font-medium uppercase tracking-wide text-white/50`}
+          >
+            <span>Telefone</span>
+            <span>Conectado desde</span>
+            <span>Status</span>
+            <span className="text-right">Ações</span>
           </div>
           <ul className="divide-y divide-white/10 border-t border-white/10">
             {(numbers.length ? numbers : [null]).map((row) => {

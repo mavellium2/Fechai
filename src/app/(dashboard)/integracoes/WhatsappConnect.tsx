@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { QrCode } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { StatusDot } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { LoadingDots } from "@/components/ui/loading-dots";
 import { connectWhatsapp, refreshWhatsappStatus, replaceWhatsappNumber } from "./actions";
@@ -38,6 +39,9 @@ const POLL_MS = 5000;
  * segurança para quando o provedor para de mandar código novo.
  */
 const QR_TTL_S = 25;
+
+/** Colunas da lista de números (a página usa o mesmo grid no cabeçalho). */
+export const NUMBER_ROW_GRID = "grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_8rem_auto]";
 
 const STEPS = [
   <>
@@ -186,15 +190,19 @@ export function WhatsappConnect(props: Props) {
   return (
     <>
       {view === "connected" && compact ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className={`${NUMBER_ROW_GRID} items-center gap-x-4 gap-y-1`}>
           <div className="min-w-0">
+            <p className="text-sm font-semibold text-white">{phone ? phoneLabel(phone) : "Seu número"}</p>
             {heading}
-            <p className="px-2 text-sm text-white/70">
-              <span className="text-white">{phone ? phoneLabel(phone) : "Seu número"}</span>
-              {connectedSince && <> · desde {connectedSince}</>}
-            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1">
+          <p className="text-sm text-white/70">
+            <span className="md:hidden">Conectado em </span>
+            {connectedSince ?? "—"}
+          </p>
+          <div>
+            <StatusDot tone="success">Conectado</StatusDot>
+          </div>
+          <div className="flex flex-wrap items-center gap-1 md:justify-end">
             <Button size="sm" variant="ghost" onClick={() => run(refreshWhatsappStatus)} loading={pending} loadingLabel="Verificando">
               Verificar
             </Button>
@@ -238,7 +246,7 @@ export function WhatsappConnect(props: Props) {
               Desconectar
             </ConfirmButton>
           </div>
-          <div aria-live="polite" className="w-full">{error && <Alert tone="danger">{error}</Alert>}</div>
+          <div aria-live="polite" className="col-span-full">{error && <Alert tone="danger">{error}</Alert>}</div>
         </div>
       ) : view === "connected" ? (
         <div className="space-y-4">
