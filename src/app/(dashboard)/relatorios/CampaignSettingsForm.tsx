@@ -19,7 +19,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { GroupPicker } from "../agentes/HandoffSettings";
-import { loadWhatsAppGroupsAction } from "../agentes/actions";
+import { loadWhatsAppGroupsAction } from "@/app/(dashboard)/agentes/automation-actions";
 import {
   requestCampaignHistoryImportAction,
   saveCampaignSettingsAction,

@@ -22,7 +22,7 @@ vi.mock("@/modules/scheduling/clinicorp", () => ({ listClinicorpCategories: mock
 vi.mock("@/modules/broadcasts/connection", () => ({
   getBroadcastConnection: async () => ({ provider: { listBroadcastTemplates: mocks.templates } }),
 }));
-import { saveScheduleConfigAction } from "@/app/(dashboard)/agentes/actions";
+import { saveScheduleConfigAction } from "@/app/(dashboard)/agentes/schedule-actions";
 import { QR_RISK_TERMS_VERSION, QR_RISK_TERMS_TEXT, createQrRiskAcceptance } from "@/modules/scheduling/qr-risk-terms";
 import { emptyWeek } from "@/modules/scheduling/weekly-availability";
 
@@ -46,6 +46,21 @@ describe("salvamento da grade semanal", () => {
     expect(await saveScheduleConfigAction(null, form())).toMatchObject({ ok: true });
     expect(mocks.save).toHaveBeenCalledWith("conta-logada", "agente", expect.objectContaining({ weeklyAvailability: emptyWeek(), workdays: [] }));
   });
+  it.each([
+    [{ weeklyAvailability: "{", breaks: "{" }, "Grade de horários inválida. Confira os períodos."],
+    [{ breaks: "{", durations: "{" }, "Pausas inválidas. Confira os intervalos."],
+    [{ durations: "{", reminders: "{" }, "Variações de duração inválidas. Confira os tempos."],
+    [{ reminders: "{", blockedDates: "{" }, "Lembretes inválidos. Confira as antecedências."],
+    [{ blockedDates: "{" }, "Datas bloqueadas inválidas. Confira os dias."],
+    [{ startTime: "18:00", endTime: "08:00" }, "O fim do expediente precisa ser depois do início."],
+    [{ durations: '[{"label":"Avaliação","minutes":30},{"label":"avaliação","minutes":40}]' }, expect.any(String)],
+    [{ weeklyAvailability: null, startTime: "18:00", endTime: "08:00" }, "Escolha pelo menos um dia de atendimento."],
+  ])("recusa %j com o primeiro erro da ordem da tela, sem gravar", async (fields, error) => {
+    const data = form();
+    for (const [name, value] of Object.entries(fields)) { if (value === null) data.delete(name); else data.set(name, value); }
+    expect(await saveScheduleConfigAction(null, data)).toEqual({ ok: false, error });
+  });
+
   it("recusa JSON inválido e períodos fora do dia sem gravar", async () => {
     for (const raw of ["{", JSON.stringify([[{ start: 0, end: 1500 }], ...emptyWeek().slice(1)])]) {
       const data = form(); data.set("weeklyAvailability", raw);

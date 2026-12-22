@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { CheckCircle2, PlayCircle, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { testAiModel, type AiTestResult } from "../../actions";
+import { testAiModel, type AiTestResult } from "@/app/(admin)/ai-actions";
 
 const PROVIDER_LABEL: Record<string, string> = {
   gemini: "Gemini",

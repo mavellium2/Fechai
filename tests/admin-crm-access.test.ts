@@ -15,7 +15,7 @@ vi.mock("@/modules/crm/activation", () => ({ setCrmEnabled: mocks.changeAccess }
 vi.mock("@/modules/audit/log", () => ({ recordAudit: vi.fn(), recordChange: mocks.recordChange }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
-import { setTenantCrmEnabled } from "@/app/(admin)/actions";
+import { setTenantCrmEnabled } from "@/app/(admin)/tenant-access-actions";
 
 beforeEach(() => {
   vi.resetAllMocks();

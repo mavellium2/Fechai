@@ -5,7 +5,7 @@ import { Check, Play } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CATALOG_VOICES } from "@/modules/voice/catalog";
-import { previewCatalogVoice, setAgentCatalogVoice } from "./actions";
+import { previewCatalogVoice, setAgentCatalogVoice } from "./voice-actions";
 
 /**
  * Escolher uma voz pronta, sem gravar nada.

@@ -1104,7 +1104,7 @@ Quem já está na Meta continua na Meta; falta de canal não troca de número.
 **O bloqueio do admin vence a exceção:** com `Tenant.evolutionWhatsappEnabled`
 desligado não há canal QR (`listWhatsappChannels` exclui a linha), então nada
 sai por ele mesmo com `clinicorpQrEnabled` ligado, e ativar a opção é recusado
-(`agentes/actions.ts`). Ver `whatsapp/README.md`, "QR desligado pelo admin".
+(`agentes/schedule-actions.ts`). Ver `whatsapp/README.md`, "QR desligado pelo admin".
 
 `ReminderDispatch` identifica tenant + origem + horário + antecedência. Consulta
 espelhada usa `clinicorp:<id>` também na fila local. Claim condicional precede o

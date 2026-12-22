@@ -11,7 +11,7 @@ import {
 } from "@/modules/scheduling/meta-reminder";
 import { Button } from "@/components/ui/button";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { loadReminderTemplatesAction } from "./actions";
+import { loadReminderTemplatesAction } from "./schedule-actions";
 
 /** Valores de exemplo da prévia — a mesma forma que o worker preenche. */
 const SAMPLE = { nome: "Maria Souza", data: "terça-feira, 29 de setembro", hora: "17:45" };

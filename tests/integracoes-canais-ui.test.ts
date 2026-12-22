@@ -17,9 +17,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/(dashboard)/integracoes/actions", () => ({
   connectWhatsapp: vi.fn(),
   refreshWhatsappStatus: vi.fn(),
-  disconnectWhatsapp: vi.fn(),
   reconnectMetaWhatsapp: vi.fn(),
   saveMetaWhatsapp: vi.fn(),
+}));
+vi.mock("@/app/(dashboard)/integracoes/whatsapp-control-actions", () => ({
+  disconnectWhatsapp: vi.fn(),
   setWhatsappAgentEnabled: vi.fn(),
   setWhatsappAgentReplies: vi.fn(),
   setWhatsappIgnoreGroups: vi.fn(),

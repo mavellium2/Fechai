@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { loadWhatsAppGroupsAction, saveHandoffConfigAction } from "./actions";
+import { loadWhatsAppGroupsAction, saveHandoffConfigAction } from "./automation-actions";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
 import { FormSaveBar } from "./SaveBar";
 

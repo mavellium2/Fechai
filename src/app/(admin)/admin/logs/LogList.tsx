@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SidePanel } from "@/components/ui/side-panel";
-import { revertAuditEvent } from "../../actions";
+import { revertAuditEvent } from "@/app/(admin)/security-actions";
 import { LogDetail } from "./LogDetail";
 import { BlockIpDialog, type IpSummary } from "./BlockIpDialog";
 import { ipSummaryFor } from "./actions";

@@ -6,7 +6,8 @@ import { useUnsavedChanges } from "@/components/ui/unsaved-changes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SaveBar } from "./SaveBar";
-import { saveRules, type Result } from "./actions";
+import { saveRules } from "./actions";
+import { type Result } from "./agent-guard";
 type Rule = { id: string; text: string };
 const serialize = (rules: Rule[]) => rules.map(r => r.text.trim().replace(/[\r\n]+/g, " ")).join("\n");
 export function RulesForm({ agentId, initial }: { agentId: string; initial: string }) {

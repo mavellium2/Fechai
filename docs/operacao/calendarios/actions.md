@@ -7,4 +7,4 @@
 | Clinicorp | `connectClinicorpAction` verifica e salva a credencial. `saveClinicorpSettingsAction`, `setClinicorpToggle`, `testClinicorpConnectionAction` e `disconnectClinicorpAction` operam na conta. |
 | iCloud | `connectIcloudAction`, `saveIcloudSettingsAction`, `setIcloudToggle`, `testIcloudConnectionAction` e `disconnectIcloudAction` operam na conexão CalDAV. O worker `icloud-calendar` envia, remove e verifica a saúde. |
 
-O cancelamento de um compromisso já espelhado pode limpar o evento externo mesmo com o envio desativado, usando a conexão que ainda tem credenciais. [Ações de integrações](../../../src/app/(dashboard)/integracoes/actions.ts) · [Worker](../../../workers/follow-up-worker/README.md)
+O cancelamento de um compromisso já espelhado pode limpar o evento externo mesmo com o envio desativado, usando a conexão que ainda tem credenciais. [Ações de integrações](../../../src/app/(dashboard)/integracoes/calendar-actions.ts) · [Worker](../../../workers/follow-up-worker/README.md)

@@ -38,13 +38,8 @@ import { ReviewStep } from "./ReviewStep";
 import { SendEstimate } from "./SendEstimate";
 import { DisparosNav } from "./DisparosNav";
 import { formatPhone } from "./labels";
-import {
-  loadBroadcastTemplates,
-  prepareBroadcast,
-  prepareBroadcastFromList,
-  sendBroadcastTest,
-  startBroadcast,
-} from "./actions";
+import { sendBroadcastTest, startBroadcast } from "./actions";
+import { loadBroadcastTemplates, prepareBroadcast, prepareBroadcastFromList } from "./prepare-actions";
 
 export type Review = {
   id: string;

@@ -1,6 +1,6 @@
 # Agentes — Server Actions
 
-As actions de `src/app/(dashboard)/agentes/actions.ts` derivam o tenant da sessão. Operações sobre um agente verificam a posse com `requireAgent`; criação, duplicação e importação verificam a capacidade do plano.
+As actions de `src/app/(dashboard)/agentes/` (`actions.ts`, `voice-actions.ts`, `schedule-actions.ts`, `automation-actions.ts` e `knowledge-actions.ts`) derivam o tenant da sessão. Operações sobre um agente verificam a posse com `requireAgent`; criação, duplicação e importação verificam a capacidade do plano.
 
 | Função | Efeito e validação |
 |---|---|

@@ -45,15 +45,8 @@ vi.mock("@/lib/prisma", () => {
 import { prisma } from "@/lib/prisma";
 import { requireBroadcastAccess } from "@/modules/broadcasts/access";
 import { loadBroadcastRetry } from "@/modules/broadcasts/retry";
-import {
-  confirmBroadcastRetry,
-  getBroadcastDetails,
-  startBroadcast,
-  pauseBroadcast,
-  resumeBroadcast,
-  sendBroadcastTest,
-  exportBroadcast,
-} from "@/app/(dashboard)/disparos/actions";
+import { confirmBroadcastRetry, startBroadcast, pauseBroadcast, resumeBroadcast, sendBroadcastTest } from "@/app/(dashboard)/disparos/actions";
+import { getBroadcastDetails, exportBroadcast } from "@/app/(dashboard)/disparos/detail-actions";
 const template = {
   id: "t",
   name: "ola",

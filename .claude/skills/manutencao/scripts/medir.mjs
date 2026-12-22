@@ -159,12 +159,19 @@ function totals({ functions, fileLines, databaseCalls, cycles }) {
   };
 }
 
+/** Função que saiu de um arquivo para outro da mesma pasta leva a dívida que já tinha. */
+function movedFrom(before, after, fn) {
+  const folder = path.posix.dirname(fn.file);
+  return [...before.functions].find(([key, old]) =>
+    old.name === fn.name && path.posix.dirname(old.file) === folder && !after.functions.has(key))?.[1];
+}
+
 function regressions(before, after, renames) {
   const found = [];
   const oldName = (file) => (before.fileLines.has(file) ? file : renames.get(file) ?? file);
   for (const [key, fn] of after.functions) {
     if (!isLarge(fn)) continue;
-    const old = before.functions.get(key.replace(fn.file, () => oldName(fn.file)));
+    const old = before.functions.get(key.replace(fn.file, () => oldName(fn.file))) ?? movedFrom(before, after, fn);
     if (!old || !isLarge(old)) found.push(`Função acima do limite: ${describe(fn)}`);
     else if (fn.lines > old.lines + LIMITS.slack.functionLines || fn.complexity > old.complexity)
       found.push(`Função grande que cresceu: ${describe(fn)}; antes ${old.lines} linhas, complexidade ${old.complexity}`);
@@ -176,9 +183,17 @@ function regressions(before, after, renames) {
   for (const [pair, imports] of after.cycles) {
     if (!before.cycles.has(pair)) found.push(`Ciclo novo entre módulos: ${pair}\n    ${imports.join("\n    ")}`);
   }
+  // Dividir um arquivo de actions leva as consultas junto: só acusa se a pasta passou a ter mais.
+  const byFolder = (calls) => {
+    const total = new Map();
+    for (const [file, count] of calls) total.set(path.posix.dirname(file), (total.get(path.posix.dirname(file)) ?? 0) + count);
+    return total;
+  };
+  const [foldersBefore, foldersAfter] = [byFolder(before.databaseCalls), byFolder(after.databaseCalls)];
   for (const [file, count] of after.databaseCalls) {
     const old = before.databaseCalls.get(oldName(file)) ?? 0;
-    if (count > old) found.push(`Consulta nova ao banco em src/app: ${file} (${old} -> ${count})`);
+    const folder = path.posix.dirname(file);
+    if (count > old && foldersAfter.get(folder) > (foldersBefore.get(folder) ?? 0)) found.push(`Consulta nova ao banco em src/app: ${file} (${old} -> ${count})`);
   }
   return found;
 }

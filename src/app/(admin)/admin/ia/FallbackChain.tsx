@@ -9,7 +9,7 @@ import { InfoHint } from "@/components/ui/info-hint";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import type { SafeCredential } from "@/modules/ai/credentials";
-import { saveAiChain } from "../../actions";
+import { saveAiChain } from "@/app/(admin)/ai-actions";
 
 export type ChainRow = {
   modelId: string;

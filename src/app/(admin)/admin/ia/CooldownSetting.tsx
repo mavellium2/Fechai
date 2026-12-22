@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/ui/info-hint";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { setAiCooldownMinutes } from "../../actions";
+import { setAiCooldownMinutes } from "@/app/(admin)/ai-actions";
 
 /**
  * Quanto tempo uma chave fica de molho depois de estourar a cota.

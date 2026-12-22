@@ -7,12 +7,7 @@ import { FormFeedback } from "@/components/ui/alert";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import {
-  disconnectWhatsapp,
-  setWhatsappAgentEnabled,
-  setWhatsappAgentReplies,
-  setWhatsappIgnoreGroups,
-} from "./actions";
+import { disconnectWhatsapp, setWhatsappAgentEnabled, setWhatsappAgentReplies, setWhatsappIgnoreGroups } from "./whatsapp-control-actions";
 
 type ActionResult = { ok: boolean; error?: string; info?: string };
 

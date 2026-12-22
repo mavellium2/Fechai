@@ -93,12 +93,8 @@ vi.mock("@/lib/crypto", () => ({
   decryptSecret: (value: string) => value,
 }));
 
-import {
-  disconnectWhatsapp,
-  reconnectMetaWhatsapp,
-  saveMetaWhatsapp,
-  refreshWhatsappStatus,
-} from "@/app/(dashboard)/integracoes/actions";
+import { reconnectMetaWhatsapp, saveMetaWhatsapp, refreshWhatsappStatus } from "@/app/(dashboard)/integracoes/actions";
+import { disconnectWhatsapp } from "@/app/(dashboard)/integracoes/whatsapp-control-actions";
 
 const META_KEY = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "meta", unitId: "unit-1" } };
 const QR_KEY = { tenantId_provider_unitId: { tenantId: "tenant-1", provider: "evolution", unitId: "unit-1" } };

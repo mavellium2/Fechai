@@ -6,7 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormFeedback } from "@/components/ui/alert";
 import { QR_RISK_TERMS, QR_RISK_TERMS_VERSION, QR_RISK_CHECKBOX_TEXT } from "@/modules/scheduling/qr-risk-terms";
-import type { Result } from "./actions";
+import type { Result } from "./agent-guard";
 
 export function ClinicorpQrTermsDialog({ pending, result, onClose, onAccept }: {
   pending: boolean; result: Result | null; onClose: () => void; onAccept: (data: FormData) => void;

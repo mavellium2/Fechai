@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { errorToResult, isFrameworkSignal } from "@/components/ui/toast/save-service";
 import type { ActionResult } from "@/components/ui/toast/types";
 import { useActionToast } from "@/components/ui/toast/use-save-feedback";
-import { impersonateUser } from "../../actions";
+import { impersonateUser } from "@/app/(admin)/security-actions";
 
 export function ImpersonateButton({ tenantName, userId, isAdminAccount, inactive, iconOnly = false }: {
   tenantName: string;

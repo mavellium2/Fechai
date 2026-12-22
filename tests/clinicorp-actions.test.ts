@@ -30,10 +30,10 @@ vi.mock("@/modules/scheduling/repository", () => ({
   hasConflictAnywhere: mocks.conflict,
 }));
 
-import { saveClinicorpSettingsAction } from "@/app/(dashboard)/integracoes/actions";
+import { saveClinicorpSettingsAction } from "@/app/(dashboard)/integracoes/calendar-actions";
 import { createManualAppointment } from "@/app/(dashboard)/agenda/actions";
 import { AvailabilityUnavailableError } from "@/modules/scheduling/availability-error";
-import { loadClinicorpDurationNamesAction, loadClinicorpReminderTypesAction } from "@/app/(dashboard)/agentes/actions";
+import { loadClinicorpDurationNamesAction, loadClinicorpReminderTypesAction } from "@/app/(dashboard)/agentes/schedule-actions";
 
 function form(values: Record<string, string>) {
   const data = new FormData();

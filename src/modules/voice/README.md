@@ -18,7 +18,7 @@ painel, e depois cada resposta em áudio é sintetizada com esse modelo.
 | `storage.ts` | `storeVoiceMessage()` — guarda áudios enviados e recebidos na origem privada da Bunny. |
 | `received-audio.ts` | `audioDurationSeconds()` (duração do OGG, nunca lança) e `UNTRANSCRIBED_AUDIO` (`[Áudio]`) — base do tempo de áudio no ROI mensal. |
 | `../../app/(dashboard)/agentes/VoiceRecorder.tsx` | Gravação da voz do dono (`MediaRecorder`) + upload de arquivo. |
-| `../../app/(dashboard)/agentes/actions.ts` | `saveAgentVoice`, `deleteAgentVoice` e o toggle em `setAgentBehavior`. |
+| `../../app/(dashboard)/agentes/voice-actions.ts` e `actions.ts` | `saveAgentVoice`, `deleteAgentVoice` e o toggle em `setAgentBehavior`. |
 | `../../app/(dashboard)/conversas/VoiceMessageRecorder.tsx` | Gravar e mandar a SUA voz numa conversa. |
 | `../../app/(dashboard)/conversas/actions.ts` | `sendManualAudioMessage` (texto→voz) e `sendRecordedAudioMessage` (voz gravada). |
 | `tests/voz.test.ts` | Cobre a regra de quando falar e **toda** a degradação para texto. |

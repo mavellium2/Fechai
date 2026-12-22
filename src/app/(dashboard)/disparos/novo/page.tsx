@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { ConnectMetaCard } from "../ConnectMetaCard";
 import { NewBroadcastWizard } from "../NewBroadcastWizard";
 import { formatPhone } from "../labels";
-import { getBroadcastReview } from "../actions";
+import { getBroadcastReview } from "@/app/(dashboard)/disparos/detail-actions";
 
 export const metadata: Metadata = { title: "Novo disparo" };
 

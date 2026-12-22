@@ -11,15 +11,7 @@ import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { UnsavedForm } from "@/components/ui/unsaved-changes";
-import {
-  connectClinicorpAction,
-  disconnectClinicorpAction,
-  loadClinicorpCategoriesAction,
-  loadClinicorpProfessionalsAction,
-  saveClinicorpSettingsAction,
-  setClinicorpToggle,
-  testClinicorpConnectionAction,
-} from "./actions";
+import { connectClinicorpAction, disconnectClinicorpAction, loadClinicorpCategoriesAction, loadClinicorpProfessionalsAction, saveClinicorpSettingsAction, setClinicorpToggle, testClinicorpConnectionAction } from "./calendar-actions";
 
 export type ClinicorpBusinessOption = { id: string; name: string };
 

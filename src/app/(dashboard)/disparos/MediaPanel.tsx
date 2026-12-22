@@ -11,7 +11,7 @@ import {
   type MediaFormat,
   type UploadedMedia,
 } from "@/modules/whatsapp/template-media";
-import { uploadBroadcastMedia } from "./actions";
+import { uploadBroadcastMedia } from "./prepare-actions";
 
 export type MediaMode = "file" | "column";
 

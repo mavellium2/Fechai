@@ -6,7 +6,8 @@ import { AlertTriangle } from "lucide-react";
 import { InfoHint } from "@/components/ui/info-hint";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { VOICE_STYLES, parseVoiceStyle } from "@/modules/voice/style";
-import { setAgentVoiceStyle, type Result } from "./actions";
+import { type Result } from "./agent-guard";
+import { setAgentVoiceStyle } from "./voice-actions";
 
 /**
  * Como a voz se comporta ao falar (`Agent.voiceStyle`).

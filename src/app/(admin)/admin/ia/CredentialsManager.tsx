@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { SelectMenu } from "@/components/ui/select-menu";
 import type { SafeCredential } from "@/modules/ai/credentials";
-import { addAiCredential, clearAiCooldown, removeAiCredential } from "../../actions";
+import { addAiCredential, clearAiCooldown, removeAiCredential } from "@/app/(admin)/ai-actions";
 
 const PROVIDERS = [
   { value: "gemini", label: "Gemini", badge: "Google" },

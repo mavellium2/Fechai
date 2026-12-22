@@ -5,7 +5,8 @@ import { useActionToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Field, fieldProps } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { saveVoicePrompt, type Result } from "./actions";
+import { type Result } from "./agent-guard";
+import { saveVoicePrompt } from "./voice-actions";
 
 const MAX_LENGTH = 1200;
 

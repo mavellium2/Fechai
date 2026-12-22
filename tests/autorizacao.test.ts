@@ -54,6 +54,9 @@ const GUARDS = [
   // Encapsula requireProductAccess + permissão `crm:ver`.
   // Comportamento executado em crm-permissao.test.ts.
   "requireCrmSession",
+  // Encapsula requirePermission + posse do agente (agentes/agent-guard.ts).
+  // Conferida abaixo, em "porteira de /agentes".
+  "requireAgent",
 ];
 
 /**
@@ -85,6 +88,7 @@ const PERMISSION_GUARDS = [
   "requireBroadcastAccess(",
   "requireBroadcastActor(",
   "requireCampaignActor(",
+  "requireAgent(",
 ];
 
 /** Actions da própria pessoa (perfil, senha, sessões, papéis, WhatsApp pessoal, afiliado). */
@@ -140,6 +144,15 @@ describe("Server Actions do painel: permissão do papel (SEG-05)", () => {
       });
     }
   }
+});
+
+describe("porteira de /agentes", () => {
+  it("requireAgent confere a permissão e só devolve agente da conta", () => {
+    const src = readFileSync(path.join(APP, "(dashboard)", "agentes", "agent-guard.ts"), "utf8");
+    const body = src.match(/^export async function requireAgent\([\s\S]*?^\}/m)?.[0] ?? "";
+    expect(body).toContain('requirePermission("agentes:configurar")');
+    expect(body).toContain("getAgentOwned(tenantId, agentId)");
+  });
 });
 
 describe("Server Actions: guard de sessão", () => {
