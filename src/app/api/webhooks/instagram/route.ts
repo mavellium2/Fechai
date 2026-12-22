@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { verifyInstagramHandshakeToken, verifyInstagramSignature } from "@/modules/instagram/config";
-import { parseInstagramMessaging, processIncomingInstagram } from "@/modules/instagram/process-incoming";
+import { parseInstagramMessaging, processIncomingInstagram } from "@/modules/inbound/instagram-incoming";
 
 export const runtime = "nodejs";
 

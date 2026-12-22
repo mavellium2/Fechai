@@ -28,12 +28,12 @@ Atende as mensagens do Direct da conta profissional do Instagram com o mesmo age
 - `config.ts` — `instagramAppConfig(): { appId; appSecret; verifyToken; version } | null`; `verifyInstagramSignature(rawBody: string, header: string | null): boolean`.
 - `graph.ts` — cliente Graph (`graph.instagram.com`): `exchangeCode(code, redirectUri)`, `longLivedToken(shortToken)`, `refreshToken(token)`, `getOwnProfile(token) -> { igUserId, username }`, `getUserProfile(token, igsid) -> { name?, username?, profilePic? }`, `subscribeWebhooks(token, igUserId)`, `sendInstagramText(conn: { igUserId; accessToken }, igsid, text) -> { ok: true; messageId } | { ok: false; error; code?: "window" | "token" | "rate" | "other" }`.
 - `connection.ts` — serviço: `getInstagramStatus(tenantId, unitId?)`, `buildInstagramAuthUrl({ tenantId, userId, unitId? }) -> string` (state assinado), `completeInstagramConnection({ code, state })`, `disconnectInstagram(tenantId, unitId?)`, `setInstagramAgentReplies(tenantId, unitId, enabled)`, `refreshExpiringTokens()` (chamada por worker/health).
-- `process-incoming.ts` — `processIncomingInstagram(payload)`: recebe o evento já autenticado, resolve a conexão, cria/acha o contato e a conversa, roda o agente e responde.
+- `src/modules/inbound/instagram-incoming.ts` (fora do módulo, para o Instagram não importar `crm` e `agent-engine` e fechar ciclo com eles) — `processIncomingInstagram(payload)`: recebe o evento já autenticado, resolve a conexão, cria/acha o contato e a conversa, roda o agente e responde.
 - `send.ts` — `sendInstagramReply({ tenantId, conversationId, text })`: confere a janela de 24 h e a conexão, envia e grava a mensagem.
 
 ## Do webhook à resposta (motor)
 
-- `events.ts` normaliza `entry[]` em `InstagramMessagingEvent`; `process-incoming.ts` processa um evento; `send.ts` entrega e grava (`sendInstagramReply` pelo painel, `deliverInstagramText` para o agente); `channel-rule.ts` é a regra de canal no prompt.
+- `events.ts` normaliza `entry[]` em `InstagramMessagingEvent`; `inbound/instagram-incoming.ts` processa um evento; `send.ts` entrega e grava (`sendInstagramReply` pelo painel, `deliverInstagramText` para o agente); `channel-rule.ts` é a regra de canal no prompt.
 - **Idempotência:** o `mid` fica em `Message.whatsappMessageId` com prefixo `ig:` (campo já único; sem migração). O id da resposta enviada também é gravado ali, o que faz o eco da própria resposta ser reconhecido. Limitação: o nome do campo é do WhatsApp; e o eco que chega antes do id é reconhecido por conteúdo igual nos últimos 15 s.
 - **Eco da conta:** resposta da equipe pelo app do Instagram vira mensagem humana (`sentVia: phone`) e pausa o agente, como o `fromMe` do WhatsApp.
 - **Anexos:** grava `[anexo]` e avisa uma vez que só lê texto. O agente não recebe telefone, áudio nem arquivos da campanha no Direct.

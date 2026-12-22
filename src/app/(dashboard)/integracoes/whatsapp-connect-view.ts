@@ -99,3 +99,10 @@ export function connectCopy(view: ConnectView, hasError: boolean): ConnectCopy {
 /** Texto curto de erro de geração quando a mensagem do servidor vier vazia. */
 export const QR_FAILURE_FALLBACK =
   "Não conseguimos gerar o código agora. Aguarde alguns segundos e tente de novo.";
+
+/** Texto no lugar do QR quando não há código para mostrar. */
+export function placeholderText(view: ConnectView, configured: boolean): string {
+  if (view === "expired") return "O código expirou. Gere um novo para continuar.";
+  if (view === "dropped") return "Reconecte para gerar um código novo.";
+  return configured ? "Gere um código para conectar seu número." : "Conexão indisponível neste ambiente.";
+}

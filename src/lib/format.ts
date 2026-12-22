@@ -145,6 +145,11 @@ export function phoneLabel(phone: string, name?: string | null) {
   return phone;
 }
 
+/** Rótulo do campo que mostra `phoneLabel`: o contato do Instagram não tem telefone. */
+export function phoneFieldLabel(phone: string) {
+  return phone.startsWith(INSTAGRAM_PHONE_PREFIX) ? "Canal" : "Telefone";
+}
+
 /** Link de conversa direta no WhatsApp, ou `null` quando não há número real. */
 export function waLink(phone: string) {
   if (phone.startsWith(INSTAGRAM_PHONE_PREFIX)) return null;

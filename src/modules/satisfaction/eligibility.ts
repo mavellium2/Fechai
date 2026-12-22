@@ -113,6 +113,11 @@ function windowOpensBefore(now: Date, deadline: Date, s: SurveySettings): boolea
  */
 export const isInReactivation = (c: Pick<SurveyCandidate, "inReactivation">) => c.inReactivation;
 
+/** Sem número de WhatsApp para responder: site/widget, conversa antiga ou Instagram. */
+function hasNoChannel(c: SurveyCandidate): boolean {
+  return !c.whatsappProvider || Boolean(c.viaInstagram);
+}
+
 /**
  * Decide o que fazer com a conversa agora. `ignoreTiming` é o envio de teste:
  * ignora espera e faixa de horas (e só ele).
@@ -125,7 +130,7 @@ export function evaluateSurvey(
 ): SurveyVerdict {
   if (!settings.enabled) return skip("disabled");
   if (c.isTest || c.leadIsTest) return skip("test");
-  if (!c.whatsappProvider || c.viaInstagram) return skip("no_channel");
+  if (hasNoChannel(c)) return skip("no_channel");
   if (!c.agentEnabled) return skip("agent_off");
   if (c.needsHuman || c.agentPaused) return skip("needs_human");
   if (c.handoffInEpisode) return skip("handoff");

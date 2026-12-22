@@ -7,13 +7,13 @@ import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { appendMessage, getOrCreateConversation } from "@/modules/crm/conversation";
 import { closeHandoffNoticesTimed, markHandoffFirstReply } from "@/modules/crm/handoff-notice";
 import { resolveAgent, runAgentTurn } from "@/modules/agent-engine/orchestrator";
-import { getUserProfile } from "./graph";
-import { instagramPhone, isInstagramPhone } from "./identity";
-import { deliverInstagramText, instagramMessageKey } from "./send";
-import type { InstagramMessagingEvent } from "./events";
+import { getUserProfile } from "@/modules/instagram/graph";
+import { instagramPhone, isInstagramPhone } from "@/modules/instagram/identity";
+import { deliverInstagramText, instagramMessageKey } from "@/modules/instagram/send";
+import type { InstagramMessagingEvent } from "@/modules/instagram/events";
 
-export { parseInstagramMessaging } from "./events";
-export type { InstagramAttachment, InstagramMessagingEvent } from "./events";
+export { parseInstagramMessaging } from "@/modules/instagram/events";
+export type { InstagramAttachment, InstagramMessagingEvent } from "@/modules/instagram/events";
 
 export type InstagramProcessResult =
   /** O agente respondeu (ou, para anexo, avisou que só lê texto). */

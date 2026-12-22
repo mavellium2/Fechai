@@ -21,6 +21,11 @@ export function isInstagramPhone(phone: string | null | undefined): boolean {
   return typeof phone === "string" && phone.startsWith(INSTAGRAM_PHONE_PREFIX) && IGSID.test(phone.slice(INSTAGRAM_PHONE_PREFIX.length));
 }
 
+/** Há por onde falar com o contato: WhatsApp conectado ou, no Instagram, o próprio Direct. */
+export function hasMessagingChannel(whatsappConnected: boolean, phone: string | null | undefined): boolean {
+  return whatsappConnected || isInstagramPhone(phone);
+}
+
 /** O IGSID de um `ig:<id>`; `null` para qualquer outro valor. */
 export function igsidOf(phone: string | null | undefined): string | null {
   return isInstagramPhone(phone) ? phone!.slice(INSTAGRAM_PHONE_PREFIX.length) : null;

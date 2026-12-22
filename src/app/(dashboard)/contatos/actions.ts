@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/crm/conversation";
 import { isInstagramPhone, withinInstagramWindow } from "@/modules/instagram/identity";
+import { findInstagramConversation } from "@/modules/instagram/conversation";
+import { lockLeadName } from "@/modules/contacts/name-lock";
 import { recordAudit } from "@/modules/audit/log";
 import { addNote, removeNote } from "@/modules/contacts/notes";
 import { ADDRESS_KEYS } from "@/modules/contacts/address";
@@ -76,9 +78,7 @@ export async function sendMessageToContact(leadId: string, text: string): Promis
   // roteamento pelo Direct, com a janela de 24 h, é do `sendManualReply`.
   let conversationId: string;
   if (isInstagramPhone(lead.phone)) {
-    const conversation = await prisma.conversation.findFirst({
-      where: { tenantId, leadId, isTest: false }, select: { id: true, lastInboundAt: true },
-    });
+    const conversation = await findInstagramConversation(tenantId, leadId);
     if (!conversation) return { ok: false, error: "Este contato ainda não escreveu pelo Instagram." };
     if (!withinInstagramWindow(conversation.lastInboundAt)) {
       return { ok: false, error: "Passaram mais de 24 horas desde a última mensagem do contato. O Instagram só permite responder dentro desse prazo." };
@@ -135,7 +135,7 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
   // que não dizem nada.
   if (!existed) {
     // Nome digitado pela equipe fica travado, como na edição.
-    await prisma.lead.update({ where: { id: lead.id, tenantId }, data: { nameEditedAt: new Date() } });
+    await lockLeadName(tenantId, lead.id);
     await savePersonalData(tenantId, lead.id, personal.data, ADDRESS_KEYS.some((key) => personal.data[key]));
     await recordAudit({
       event: "lead.created",
@@ -198,7 +198,7 @@ export async function importContacts(formData: FormData): Promise<{ ok: true; su
       const contact = await getOrCreatePanelContactConversation({ tenantId: access.tenantId, phone, name, scope: access.scope });
       if (!contact) { summary.failed.push({ row, error: "Não foi possível adicionar este contato." }); continue; }
       if (contact.existed) { summary.existing++; continue; }
-      await prisma.lead.update({ where: { id: contact.lead.id, tenantId: access.tenantId }, data: { nameEditedAt: new Date() } });
+      await lockLeadName(access.tenantId, contact.lead.id);
       await recordAudit({
         event: "lead.created",
         target: { type: "Lead", id: contact.lead.id, label: contact.lead.name ?? phone },
