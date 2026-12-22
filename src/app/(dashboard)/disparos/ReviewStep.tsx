@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { MessagePreview } from "./TemplatePicker";
 import { formatPhone } from "./labels";
-import type { Review } from "./NewBroadcastWizard";
+import type { Review } from "./broadcast-draft";
 
 /**
  * Revisar e testar: resumo em números, contatos numa tabela compacta com busca
