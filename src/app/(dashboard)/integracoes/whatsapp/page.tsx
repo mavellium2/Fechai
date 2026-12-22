@@ -88,11 +88,11 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       connected={evolutionConnected}
       hideAbout
       hideDetails={evolutionConnected}
-      aside={evolutionEnabled && numbers.length > 0 ? (
+      aside={evolutionEnabled && connectedRows.length > 0 ? (
         <Card className="p-5">
           <NumberRules
             unitId={unitId}
-            numbers={numbers.map((n) => ({
+            numbers={connectedRows.map((n) => ({
               slot: n.slot,
               name: n.label || (n.qrPhone ? phoneLabel(n.qrPhone) : `Número ${n.slot + 1}`),
               // Vazio herda a regra da conta.
