@@ -1,5 +1,10 @@
 # WhatsApp — Histórico
 
+### 2026-12-22 — Cartão do QR: conectado recolhido e passos claros
+
+- Conectado, o cartão mostra só o status e "conectado desde"; verificar, trocar de número e desconectar ficam em "Gerenciar" (a confirmação continua a mesma).
+- Desconectado: passos curtos, aviso de que o código muda sozinho, indicação de carregamento ao gerar e botão "Tentar de novo" se falhar. Se o número caiu depois de conectado, o cartão explica e "Reconectar" é a ação principal. Só a apresentação mudou: geração e atualização do código seguem como antes.
+
 ### 2026-12-18 — QR não derruba sessão aberta
 
 - Gerar o código com o número conectado não desloga nem reinicia a sessão. Trocar o número virou ação própria, com confirmação.

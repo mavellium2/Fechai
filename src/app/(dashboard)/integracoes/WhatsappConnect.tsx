@@ -7,6 +7,12 @@ import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { LoadingDots } from "@/components/ui/loading-dots";
 import { connectWhatsapp, refreshWhatsappStatus, replaceWhatsappNumber } from "./actions";
 import { DisconnectControl, WhatsappControls } from "./WhatsappControls";
+import {
+  QR_FAILURE_FALLBACK,
+  connectCopy,
+  formatCountdown,
+  resolveConnectView,
+} from "./whatsapp-connect-view";
 
 /**
  * De quanto em quanto tempo perguntamos ao provedor se o QR já foi lido — e,
@@ -29,14 +35,16 @@ const POLL_MS = 5000;
 const QR_TTL_S = 25;
 
 const STEPS = [
-  <>Abra o WhatsApp no seu celular.</>,
   <>
-    Toque em <strong className="font-medium text-white">Aparelhos conectados</strong> (no menu ou
-    nas configurações).
+    Abra o <strong className="font-medium text-white">WhatsApp</strong> no celular.
   </>,
   <>
-    Toque em <strong className="font-medium text-white">Conectar aparelho</strong> e aponte a
-    câmera para o código ao lado.
+    Vá em <strong className="font-medium text-white">Aparelhos conectados</strong> (no menu ou nas
+    configurações).
+  </>,
+  <>
+    Toque em <strong className="font-medium text-white">Conectar aparelho</strong> e{" "}
+    <strong className="font-medium text-white">leia o código</strong> ao lado.
   </>,
 ];
 
@@ -91,6 +99,10 @@ export function WhatsappConnect(props: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const autoRan = useRef(false);
+  // Já esteve conectado nesta tela e o status voltou a "desconectado" sem que a
+  // pessoa tenha pedido a troca do número: é queda, não primeira conexão.
+  const [wasConnected] = useState(initialStatus === "connected" || Boolean(connectedSince));
+  const [replacing, setReplacing] = useState(false);
 
   // Todo o `setState` fica depois do `await`: chamar `setError(null)` de forma
   // síncrona aqui faria a chamada automática de montagem cair na regra
@@ -99,7 +111,7 @@ export function WhatsappConnect(props: Props) {
     start(async () => {
       const res = await action(unitId);
       if (!res.ok) {
-        setError(res.error ?? "Não foi possível falar com o WhatsApp agora. Tente de novo.");
+        setError(res.error ?? QR_FAILURE_FALLBACK);
         return;
       }
       setError(null);
@@ -146,12 +158,22 @@ export function WhatsappConnect(props: Props) {
   }, [configured, qr, secondsLeft, status, unitId]);
 
   const expired = Boolean(qr) && secondsLeft <= 0;
-  const minutes = Math.floor(secondsLeft / 60);
-  const seconds = String(secondsLeft % 60).padStart(2, "0");
+  const dropped = wasConnected && !replacing && status !== "connected";
+  const view = resolveConnectView({
+    status,
+    configured,
+    hasQr: Boolean(qr),
+    expired,
+    pending,
+    dropped,
+  });
+  const copy = connectCopy(view, Boolean(error) && !qr);
+  const focusRing =
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
 
   return (
     <>
-      {status === "connected" ? (
+      {view === "connected" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="font-display text-xl font-semibold text-white">Seu número está atendendo</p>
@@ -168,43 +190,62 @@ export function WhatsappConnect(props: Props) {
             </p>
           )}
 
-          {error && <Alert tone="danger">{error}</Alert>}
+          <div aria-live="polite">{error && <Alert tone="danger">{error}</Alert>}</div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() => run(refreshWhatsappStatus)}
-              loading={pending}
-              loadingLabel="Verificando"
+          {/* Recolhido por padrão: conectado, o cartão é só status. O conteúdo
+              continua no DOM (details nativo), então o teclado e o leitor de tela
+              abrem e fecham sem script. */}
+          <details className="group border-t border-white/10 pt-4">
+            <summary
+              className={`inline-flex cursor-pointer list-none items-center gap-2 rounded-control px-1 text-sm font-medium text-white/80 hover:text-white [&::-webkit-details-marker]:hidden ${focusRing}`}
             >
-              Verificar conexão
-            </Button>
-            {/* Troca o número de propósito: derruba a sessão que está atendendo. */}
-            <ConfirmButton
-              variant="ghost"
-              disabled={pending}
-              confirm={{
-                title: "Conectar outro número?",
-                description:
-                  "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular.",
-                confirmLabel: "Desconectar e gerar código",
-                tone: "danger",
-              }}
-              onConfirm={() => {
-                setStatus("disconnected");
-                autoRan.current = true;
-                run(replaceWhatsappNumber);
-              }}
-            >
-              Conectar outro número
-            </ConfirmButton>
-          </div>
+              Gerenciar
+              <span aria-hidden className="text-xs transition-transform group-open:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => run(refreshWhatsappStatus)}
+                  loading={pending}
+                  loadingLabel="Verificando"
+                >
+                  Verificar conexão
+                </Button>
+                {/* Troca o número de propósito: derruba a sessão que está atendendo. */}
+                <ConfirmButton
+                  variant="ghost"
+                  disabled={pending}
+                  confirm={{
+                    title: "Conectar outro número?",
+                    description:
+                      "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular.",
+                    confirmLabel: "Desconectar e gerar código",
+                    tone: "danger",
+                  }}
+                  onConfirm={() => {
+                    setReplacing(true);
+                    setStatus("disconnected");
+                    autoRan.current = true;
+                    run(replaceWhatsappNumber);
+                  }}
+                >
+                  Conectar outro número
+                </ConfirmButton>
+              </div>
+              {props.layout === "channel" && (
+                <DisconnectControl provider="evolution" unitId={unitId} />
+              )}
+            </div>
+          </details>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
           <div className="mx-auto w-fit md:mx-0">
             <div className="flex h-[264px] w-[264px] items-center justify-center rounded-surface bg-white p-3">
-              {qr && !expired ? (
+              {view === "waiting" && qr ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={qr.startsWith("data:") ? qr : `data:image/png;base64,${qr}`}
@@ -216,38 +257,50 @@ export function WhatsappConnect(props: Props) {
                 // `text-neutral` no container: os pontos usam `bg-current` e ficariam
                 // brancos-no-branco herdando a cor do painel escuro.
                 <div className="px-6 text-center text-neutral">
-                  {pending ? (
+                  {view === "loading" ? (
                     <>
                       <LoadingDots size={6} label={null} />
                       <p className="mt-3 text-sm">Gerando seu código…</p>
+                      <p className="mt-1 text-xs text-neutral/70">Leva alguns segundos.</p>
                     </>
                   ) : (
                     <p className="text-sm">
-                      {expired
+                      {view === "expired"
                         ? "O código expirou. Gere um novo para continuar."
-                        : configured
-                          ? "Gere um código para conectar seu número."
-                          : "Conexão indisponível neste ambiente."}
+                        : view === "dropped"
+                          ? "Reconecte para gerar um código novo."
+                          : configured
+                            ? "Gere um código para conectar seu número."
+                            : "Conexão indisponível neste ambiente."}
                     </p>
                   )}
                 </div>
               )}
             </div>
 
-            <div aria-live="polite" className="mt-3 text-center md:text-left">
-              {qr && !expired ? (
+            <div aria-live="polite" role="status" className="mt-3 text-center md:text-left">
+              {view === "waiting" ? (
                 <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
-                  expira em {minutes}:{seconds} · aguardando leitura
+                  muda em {formatCountdown(secondsLeft)} · aguardando leitura
                 </p>
               ) : (
                 <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/40">
-                  {expired ? "código expirado" : "nenhum código ativo"}
+                  {view === "expired"
+                    ? "código expirado"
+                    : view === "loading"
+                      ? "gerando o código"
+                      : "nenhum código ativo"}
                 </p>
               )}
             </div>
           </div>
 
           <div className="space-y-6">
+            <div aria-live="polite" className="space-y-1">
+              <p className="font-display text-lg font-semibold text-white">{copy.heading}</p>
+              {copy.hint && <p className="max-w-prose text-sm text-white/65">{copy.hint}</p>}
+            </div>
+
             <ol className="space-y-3 text-sm text-white/80">
               {STEPS.map((text, i) => (
                 <li key={i} className="flex gap-3">
@@ -262,8 +315,10 @@ export function WhatsappConnect(props: Props) {
               ))}
             </ol>
 
-            {notice && <Alert tone="warn">{notice}</Alert>}
-            {error && <Alert tone="danger">{error}</Alert>}
+            <div aria-live="polite" className="space-y-3">
+              {notice && <Alert tone="warn">{notice}</Alert>}
+              {error && <Alert tone="danger">{error}</Alert>}
+            </div>
 
             <div className="flex flex-wrap gap-2">
               <Button
@@ -271,9 +326,9 @@ export function WhatsappConnect(props: Props) {
                 loading={pending}
                 loadingLabel="Gerando o código"
                 disabled={!configured}
-                variant={expired || !qr ? "default" : "outline"}
+                variant={copy.primaryIsMain ? "default" : "outline"}
               >
-                {expired || !qr ? "Gerar código" : "Gerar novo código"}
+                {copy.primaryLabel}
               </Button>
               <Button
                 variant="ghost"
@@ -287,20 +342,14 @@ export function WhatsappConnect(props: Props) {
         </div>
       )}
 
-      {props.layout === "channel" ? (
-        status === "connected" && (
-          <DisconnectControl provider="evolution" unitId={unitId} className="mt-6 border-t border-white/10 pt-6" />
-        )
-      ) : (
-        <>
-          <WhatsappControls
-            connected={status === "connected"}
-            agentName={props.agentName}
-            agentEnabled={props.agentEnabled}
-            ignoreGroups={props.ignoreGroups}
-            unitId={unitId}
-          />
-        </>
+      {props.layout !== "channel" && (
+        <WhatsappControls
+          connected={status === "connected"}
+          agentName={props.agentName}
+          agentEnabled={props.agentEnabled}
+          ignoreGroups={props.ignoreGroups}
+          unitId={unitId}
+        />
       )}
     </>
   );
