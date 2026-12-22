@@ -3,14 +3,14 @@
 import type React from "react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { QrCode } from "lucide-react";
+import { Pause, Play, QrCode, RefreshCw, Unplug } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { LoadingDots } from "@/components/ui/loading-dots";
 import { connectWhatsapp, refreshWhatsappStatus } from "./actions";
-import { disconnectWhatsapp } from "./whatsapp-control-actions";
+import { disconnectWhatsapp, setWhatsappAgentReplies } from "./whatsapp-control-actions";
 import { phoneLabel } from "@/lib/format";
 import { NUMBER_ROW_GRID } from "./number-row-grid";
 import { WhatsappControls } from "./WhatsappControls";
@@ -79,6 +79,8 @@ type CommonProps = {
   compact?: boolean;
   /** Nome do número (campo editável), no lugar do telefone, na linha compacta. */
   heading?: React.ReactNode;
+  /** O agente responde por este número? (linha compacta: botão de pausar/retomar). */
+  agentReplies?: boolean;
 };
 
 /**
@@ -106,7 +108,7 @@ type Props = CommonProps &
  * — e por isso é gerado sozinho, sem exigir um clique antes.
  */
 export function WhatsappConnect(props: Props) {
-  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0, compact = false, heading } = props;
+  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0, compact = false, heading, agentReplies = true } = props;
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [qr, setQr] = useState<string | null>(null);
@@ -114,6 +116,7 @@ export function WhatsappConnect(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [agentOn, setAgentOn] = useState(agentReplies);
   const autoRan = useRef(false);
   // Já esteve conectado nesta tela e o status voltou a "desconectado" sem que a
   // pessoa tenha pedido a troca do número: é queda, não primeira conexão.
@@ -197,15 +200,47 @@ export function WhatsappConnect(props: Props) {
             {connectedSince ?? "—"}
           </p>
           <div>
-            <StatusDot tone="success">Conectado</StatusDot>
+            {agentOn ? <StatusDot tone="success">Conectado</StatusDot> : <StatusDot tone="warn">Agente pausado</StatusDot>}
           </div>
-          <div className="flex flex-wrap items-center gap-1 md:justify-end">
-            <Button size="sm" variant="ghost" onClick={() => run(refreshWhatsappStatus)} loading={pending} loadingLabel="Verificando">
-              Verificar
+          <div className="flex items-center gap-1 md:justify-end">
+            <Button
+              size="icon"
+              variant="ghost"
+              title="Verificar conexão"
+              aria-label="Verificar conexão"
+              onClick={() => run(refreshWhatsappStatus)}
+              loading={pending}
+              loadingLabel="Verificando"
+            >
+              <RefreshCw size={16} aria-hidden />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              title={agentOn ? "Pausar o agente neste número" : "Retomar o agente neste número"}
+              aria-label={agentOn ? "Pausar o agente neste número" : "Retomar o agente neste número"}
+              aria-pressed={!agentOn}
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const res = await setWhatsappAgentReplies("evolution", !agentOn, unitId, slot);
+                  if (!res.ok) {
+                    setError(res.error ?? "Não foi possível alterar.");
+                    return;
+                  }
+                  setError(null);
+                  setAgentOn(!agentOn);
+                  router.refresh();
+                })
+              }
+            >
+              {agentOn ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
             </Button>
             <ConfirmButton
-              size="sm"
+              size="icon"
               variant="ghost"
+              title="Desconectar"
+              aria-label="Desconectar"
               disabled={pending}
               confirm={{
                 title: "Desconectar o número?",
@@ -220,7 +255,7 @@ export function WhatsappConnect(props: Props) {
                 router.refresh();
               }}
             >
-              Desconectar
+              <Unplug size={16} aria-hidden />
             </ConfirmButton>
           </div>
           <div aria-live="polite" className="col-span-full">{error && <Alert tone="danger">{error}</Alert>}</div>

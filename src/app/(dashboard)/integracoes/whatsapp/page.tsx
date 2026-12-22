@@ -124,6 +124,7 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
                     configured={evolutionConfigured}
                     autoStart={autoStartQr}
                     phone={row?.qrPhone ?? null}
+                    agentReplies={row?.agentReplies !== false}
                     connectedSince={connected && row?.updatedAt ? dateLabel(row.updatedAt) : undefined}
                   />
                 </li>

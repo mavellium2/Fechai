@@ -14,6 +14,11 @@ import { reopenUnblockedRecipients } from "@/modules/broadcasts/unblock";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { tenantCanUseMetaWhatsapp, META_WHATSAPP_NOT_ENABLED, EVOLUTION_WHATSAPP_NOT_ENABLED, instanceKey, type WhatsappControlResult } from "./whatsapp-access";
 
+/** Posição vinda da tela: Server Action é endpoint público, então só inteiro pequeno passa. */
+function validQrSlot(slot: unknown): number {
+  return typeof slot === "number" && Number.isInteger(slot) && slot >= 0 && slot <= 19 ? slot : 0;
+}
+
 /**
  * Desconecta UMA das conexões da conta e marca como desconectada no banco — a
  * outra segue atendendo. Alternativa ao "desligar" (que só cala o agente): aqui
@@ -30,10 +35,7 @@ export async function disconnectWhatsapp(requested: string, requestedUnit?: stri
   if (!isWhatsappProviderName(requested)) {
     return { ok: false, error: "Conexão de WhatsApp inválida." };
   }
-  const slot =
-    requested === "evolution" && typeof requestedSlot === "number" && Number.isInteger(requestedSlot) && requestedSlot >= 0 && requestedSlot <= 19
-      ? requestedSlot
-      : 0;
+  const slot = requested === "evolution" ? validQrSlot(requestedSlot) : 0;
   const instance = await prisma.whatsappInstance.findUnique({
     where: instanceKey(tenantId, requested, unitId, slot),
   });
@@ -128,6 +130,7 @@ export async function setWhatsappAgentReplies(
   requested: string,
   enabled: boolean,
   requestedUnit?: string,
+  requestedSlot?: number,
 ): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   if (!isWhatsappProviderName(requested) || typeof enabled !== "boolean") {
@@ -142,7 +145,13 @@ export async function setWhatsappAgentReplies(
   // SEG-07: só o número desta unidade; os das outras unidades não mudam.
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   const updated = await prisma.whatsappInstance.updateMany({
-    where: { tenantId, provider: requested, unitId },
+    where: {
+      tenantId,
+      provider: requested,
+      unitId,
+      // Cada número por QR tem o seu interruptor; sem posição, vale o primeiro.
+      ...(requested === "evolution" ? { slot: validQrSlot(requestedSlot) } : {}),
+    },
     data: { agentReplies: enabled },
   });
   if (updated.count === 0) return { ok: false, error: "Esta conexão ainda não foi configurada." };
