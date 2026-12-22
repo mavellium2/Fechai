@@ -12,7 +12,6 @@ import { StatusDot } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { MetaWhatsappConnect } from "../MetaWhatsappConnect";
-import { AttendanceControls } from "../WhatsappControls";
 import { WhatsappSummary } from "../WhatsappSummary";
 import { IntegrationShell } from "../_components/IntegrationShell";
 import { metaUnitHref, showUnitSwitcher } from "../_lib/unit";
@@ -98,19 +97,6 @@ export default async function WhatsappOficialPage({ searchParams }: { searchPara
               verifyToken={metaSecrets?.verifyToken ?? null}
             />
           </Card>
-
-          <section aria-labelledby="whatsapp-regras" className="space-y-3">
-            <h2 id="whatsapp-regras" className="font-display text-lg font-semibold text-white">Regras da conta</h2>
-            <Card className="space-y-6 md:p-8">
-              <AttendanceControls
-                agentName={agentName}
-                agentEnabled={agentEnabled}
-                ignoreGroups={data.ignoreGroups}
-                allNumbers
-                as="h3"
-              />
-            </Card>
-          </section>
         </>
       )}
     </IntegrationShell>

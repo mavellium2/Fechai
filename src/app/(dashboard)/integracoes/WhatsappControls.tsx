@@ -99,6 +99,7 @@ export function AttendanceControls({
   agentEnabled,
   ignoreGroups,
   showGroups = true,
+  showAgent = true,
   allNumbers = false,
   as: Heading = "h2",
 }: {
@@ -107,6 +108,8 @@ export function AttendanceControls({
   ignoreGroups: boolean;
   /** Ignorar grupos só existe no número conectado por QR code. */
   showGroups?: boolean;
+  /** O interruptor do agente já aparece no resumo da tela: a tela pode escondê-lo aqui. */
+  showAgent?: boolean;
   /** A conta tem as duas conexões: o texto fala de "todos os números conectados". */
   allNumbers?: boolean;
   /** Nível do título, para caber na hierarquia de quem o hospeda. */
@@ -126,7 +129,7 @@ export function AttendanceControls({
         )}
       </div>
 
-      <RuleRow
+      {showAgent && <RuleRow
         icon={<Power size={18} />}
         tone={enabled ? "ok" : "off"}
         title={agentStatusTitle(agentName, enabled)}
@@ -136,7 +139,7 @@ export function AttendanceControls({
         pending={agent.pending}
         onChange={agent.toggle}
         label={agentStatusLabel(enabled)}
-      />
+      />}
 
       {showGroups && (
         <RuleRow

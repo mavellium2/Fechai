@@ -37,7 +37,7 @@ describe("buildWhatsappSummary", () => {
   it("nada conectado, nunca usou: convida a conectar", () => {
     const s = buildWhatsappSummary({ ...base, evolutionRow: { status: "disconnected", externalId: null } });
     expect(s.tone).toBe("neutral");
-    expect(s.headline).toBe("Nenhum número conectado — conecte um abaixo para o agente atender");
+    expect(s.headline).toBe("Nenhum número conectado — conecte para o agente atender");
     expect(s.problems).toEqual([]);
   });
 

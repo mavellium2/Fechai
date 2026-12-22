@@ -63,7 +63,7 @@ export async function IntegrationShell({
             </ul>
           </section>
 
-          <section aria-labelledby="como-conectar" className="space-y-4">
+          {guide.steps.length > 0 && <section aria-labelledby="como-conectar" className="space-y-4">
             <h2 id="como-conectar" className="font-display text-lg font-semibold text-white">Como conectar</h2>
             {guide.videoUrl && (
               <a
@@ -92,7 +92,7 @@ export async function IntegrationShell({
                 </li>
               ))}
             </ol>
-          </section>
+          </section>}
         </div>
 
         <aside aria-label="Detalhes" className="space-y-5 text-sm">

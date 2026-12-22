@@ -17,6 +17,7 @@ export type Guide = {
   /** O que a integração faz na prática, em itens curtos. */
   does: string[];
   requirements: string[];
+  /** Vazio quando a própria tela de configuração já traz as instruções. */
   steps: { title: string; text: string }[];
   security: string;
   videoUrl?: string | null;
@@ -44,9 +45,6 @@ export const INTEGRATION_GUIDES: Record<GuideId, Guide> = {
       "O celular precisa continuar com internet para a conexão ficar ativa",
     ],
     steps: [
-      { title: "Abra o código", text: "A tela mostra um código QR assim que você abre a página." },
-      { title: "Leia no celular", text: "No WhatsApp, vá em Aparelhos conectados, toque em Conectar um aparelho e aponte a câmera para o código." },
-      { title: "Teste", text: "Mande uma mensagem de outro celular para o número e veja o agente responder em Conversas." },
     ],
     security: "A conexão é só da sua conta. Você desconecta quando quiser, e as mensagens ficam apenas nas conversas da sua conta.",
     related: ["whatsapp-oficial", "instagram", "widget"],

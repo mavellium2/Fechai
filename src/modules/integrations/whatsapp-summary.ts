@@ -98,7 +98,7 @@ export function buildWhatsappSummary(f: WhatsappSummaryFacts): WhatsappSummary {
   }
   return {
     tone: "neutral",
-    headline: "Nenhum número conectado — conecte um abaixo para o agente atender",
+    headline: "Nenhum número conectado — conecte para o agente atender",
     problems,
     connectedCount,
   };

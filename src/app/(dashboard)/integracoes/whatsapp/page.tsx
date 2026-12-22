@@ -75,13 +75,11 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
         </Alert>
       )}
 
-      {evolutionEnabled ? (
+      {evolutionEnabled && !evolutionConfigured ? null : evolutionEnabled ? (
         <Card id="whatsapp-qr" className={`scroll-mt-6 ${evolutionConnected ? "p-5 md:p-6" : "border-white/20 md:p-8"}`}>
           <CardTitle
             as="h3"
             hintLabel="WhatsApp por QR code"
-            hintInline
-            hint="Rápido: usa o seu número atual do WhatsApp. Atende conversas e grupos."
             action={<StatusDot tone={evolutionLabel.tone}>{evolutionLabel.label}</StatusDot>}
           >
             <span className="inline-flex items-center gap-2">
@@ -123,19 +121,18 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
         </Card>
       ) : null}
 
-      {evolutionEnabled && (
-        <section aria-labelledby="whatsapp-regras" className="space-y-3">
-          <h2 id="whatsapp-regras" className="font-display text-lg font-semibold text-white">Regras da conta</h2>
-          <Card className="space-y-6 md:p-8">
-            <AttendanceControls
-              agentName={agentName}
-              agentEnabled={agentEnabled}
-              ignoreGroups={data.ignoreGroups}
-              allNumbers={data.metaEnabled}
-              as="h3"
-            />
-          </Card>
-        </section>
+      {evolutionEnabled && evolutionConfigured && (
+        // O interruptor do agente já está no resumo; aqui ficam só as regras do número.
+        <Card className="space-y-6 md:p-8">
+          <AttendanceControls
+            agentName={agentName}
+            agentEnabled={agentEnabled}
+            ignoreGroups={data.ignoreGroups}
+            showAgent={false}
+            allNumbers={data.metaEnabled}
+            as="h2"
+          />
+        </Card>
       )}
     </IntegrationShell>
   );
