@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   hasKey: vi.fn(), prepare: vi.fn(), storage: vi.fn(), monitoring: vi.fn(), upload: vi.fn(),
-  finish: vi.fn(), signal: vi.fn(), alert: vi.fn(),
+  finish: vi.fn(), expire: vi.fn(), signal: vi.fn(), alert: vi.fn(),
 }))
 vi.mock('../scripts/backup-crypto', () => ({ isBackupEncryptionConfigured: mocks.hasKey }))
 vi.mock('../scripts/backup-dumps', () => ({ createBackupCycle: mocks.prepare }))
 vi.mock('../scripts/backup-offsite', () => ({
   requireBackupStorageConfiguration: mocks.storage, uploadBackupCycle: mocks.upload,
+  expireExternalBackups: mocks.expire,
 }))
 vi.mock('../scripts/backup-monitor', () => ({
   validateBackupMonitoring: mocks.monitoring, reportBackupSuccess: mocks.signal, notifyBackupFailure: mocks.alert,
@@ -27,7 +28,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   mocks.hasKey.mockReturnValue(true)
   mocks.prepare.mockResolvedValue(cycle)
-  for (const mock of [mocks.upload, mocks.finish, mocks.signal, mocks.alert]) mock.mockResolvedValue(undefined)
+  for (const mock of [mocks.upload, mocks.finish, mocks.expire, mocks.signal, mocks.alert]) mock.mockResolvedValue(undefined)
 })
 
 describe('ciclo de backup', () => {

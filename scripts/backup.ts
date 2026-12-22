@@ -2,7 +2,7 @@ import * as dotenv from 'dotenv'
 import { isBackupEncryptionConfigured } from './backup-crypto'
 import { createBackupCycle, type BackupCycle, type BackupType } from './backup-dumps'
 import { notifyBackupFailure, reportBackupSuccess, validateBackupMonitoring } from './backup-monitor'
-import { requireBackupStorageConfiguration, uploadBackupCycle } from './backup-offsite'
+import { expireExternalBackups, requireBackupStorageConfiguration, uploadBackupCycle } from './backup-offsite'
 import { backupTiers, finishLocalCycle, readLocalBackupRetention } from './backup-retention'
 
 dotenv.config({ quiet: true })
@@ -17,7 +17,7 @@ const stageErrors: Record<Stage, string> = {
   configuration: 'Confira a configuração de destino, retenção e monitoramento do backup.',
   dump: 'Não foi possível gerar o conjunto cifrado dos bancos do Fechai e da Evolution.',
   upload: 'O conjunto cifrado não foi confirmado no storage externo.',
-  retention: 'O conjunto foi enviado, mas a rotação local falhou.',
+  retention: 'O conjunto foi enviado, mas a rotação das cópias antigas falhou.',
   heartbeat: 'O conjunto foi enviado, mas o monitor externo não confirmou o sinal de sucesso.',
 }
 
@@ -48,6 +48,7 @@ export async function runBackup(type: BackupType, options?: { now?: Date; direct
 
     stage = 'retention'
     await finishLocalCycle(cycle, tiers, true, retention)
+    await expireExternalBackups(tiers)
     stage = 'heartbeat'
     await reportBackupSuccess()
     return cycle

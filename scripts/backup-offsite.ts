@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { bunnyBackupConfiguration, expireBunnyBackups, isBunnyBackupSelected, uploadBunnyBackup } from "./backup-bunny";
 import { BACKUP_OBJECTS, verifyEncryptedBackupFiles, type BackupFiles } from "./backup-integrity";
 import { backupStorageConfiguration, backupStorageEnvironment, type BackupStorage } from "./backup-s3";
 
@@ -6,10 +7,26 @@ const PREFIX = "fechai";
 const TIERS = ["manual", "daily", "weekly", "monthly"] as const;
 const UPLOAD_TIMEOUT_MS = 45 * 60_000;
 type Tier = typeof TIERS[number];
+type UploadArguments = [tier: Tier, cycleId: string, filename: string, object: string];
 
 /** Confere somente a configuração. A credencial é usada no envio. */
 export function requireBackupStorageConfiguration(): void {
-  backupStorageConfiguration("BACKUP");
+  if (isBunnyBackupSelected()) bunnyBackupConfiguration();
+  else backupStorageConfiguration("BACKUP");
+}
+
+/** No S3 a expiração é do lifecycle do bucket. */
+export async function expireExternalBackups(tiers: readonly Tier[]): Promise<void> {
+  if (isBunnyBackupSelected()) await expireBunnyBackups(tiers);
+}
+
+function storageUploader() {
+  if (isBunnyBackupSelected()) {
+    const storage = bunnyBackupConfiguration();
+    return (...file: UploadArguments) => uploadBunnyBackup(storage, ...file);
+  }
+  const storage = backupStorageConfiguration("BACKUP");
+  return (...file: UploadArguments) => uploadFile(storage, ...file);
 }
 
 function uploadFile(storage: BackupStorage, tier: Tier, cycleId: string, filename: string, object: string) {
@@ -46,12 +63,12 @@ export async function uploadBackupCycle(
 ): Promise<void> {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,159}$/.test(cycle.id)) throw new Error("Identificador de backup inválido.");
   if (!tiers.length || tiers.some((tier) => !TIERS.includes(tier))) throw new Error("Categoria de backup inválida.");
-  const storage = backupStorageConfiguration("BACKUP");
+  const upload = storageUploader();
   const { files } = await verifyEncryptedBackupFiles(cycle.files, cycle.id);
 
   for (const tier of new Set(tiers)) {
-    await uploadFile(storage, tier, cycle.id, files.app, BACKUP_OBJECTS.app);
-    await uploadFile(storage, tier, cycle.id, files.evolution, BACKUP_OBJECTS.evolution);
-    await uploadFile(storage, tier, cycle.id, files.manifest, BACKUP_OBJECTS.manifest);
+    await upload(tier, cycle.id, files.app, BACKUP_OBJECTS.app);
+    await upload(tier, cycle.id, files.evolution, BACKUP_OBJECTS.evolution);
+    await upload(tier, cycle.id, files.manifest, BACKUP_OBJECTS.manifest);
   }
 }

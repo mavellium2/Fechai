@@ -5,7 +5,7 @@ Permite ao superadmin criar, gerenciar e inspecionar clientes (menu “Clientes�
 | Aspecto | Onde |
 | --- | --- |
 | Entrada | `/admin/clientes` e `GET /api/admin/tenants/[id]/export` |
-| Acesso | Superadmin com TOTP. A consulta de suporte tem escopo e prazo próprios. A regra da clínica limita o conteúdo de conversas no download administrativo. |
+| Acesso | Superadmin, com TOTP se a pessoa o ativou. A consulta de suporte tem escopo e prazo próprios. A regra da clínica limita o conteúdo de conversas no download administrativo. |
 | Código | [Serviço](../../../src/modules/admin/service.ts), [ações](../../../src/app/(admin)/actions.ts) |
 
 ## Arquivos desta pasta

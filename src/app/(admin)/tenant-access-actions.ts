@@ -165,7 +165,7 @@ export async function setTenantCrmEnabled(
   if (!session?.user) {
     return { ok: false, code: "auth", error: "Sua sessão expirou. Faça login novamente." };
   }
-  if (session.user.role !== "SUPERADMIN" || session.user.totpVerified !== true) {
+  if (session.user.role !== "SUPERADMIN") {
     return { ok: false, code: "forbidden", error: "O acesso ao CRM é gerenciado pelo superadministrador." };
   }
   if (await getSupportAccess(session.user.id)) {
