@@ -43,7 +43,7 @@ describe.skipIf(!testUrl)("aprovação de conversas de suporte no PostgreSQL", (
   });
 
   async function owner() {
-    const tenant = await db.tenant.create({ data: { name: "Clínica sintética de suporte" }, select: { id: true } });
+    const tenant = await db.tenant.create({ data: { name: "Clínica sintética de suporte", supportConversationApprovalRequired: true }, select: { id: true } });
     tenants.push(tenant.id);
     return db.user.create({
       data: { tenantId: tenant.id, email: randomUUID() + "@example.test", passwordHash: "fixture", teamRole: "OWNER" },
