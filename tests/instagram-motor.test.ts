@@ -96,7 +96,7 @@ describe("processIncomingInstagram", () => {
 
     expect(m.getOrCreateConversation).toHaveBeenCalledWith("t-1", "ig:99001122", undefined, { originChannel: "instagram" });
     expect(db.conversation.updateMany).toHaveBeenCalledWith({ where: { id: "c-1", tenantId: "t-1" }, data: { instagramConnectionId: "ig-1" } });
-    expect(m.runAgentTurn).toHaveBeenCalledWith(expect.objectContaining({ userMessage: "Oi", incomingMessageKeyId: "ig:mid-1" }));
+    expect(m.runAgentTurn).toHaveBeenCalledWith(expect.objectContaining({ userMessage: "Oi", incomingMessageKeyId: "ig:mid-1", settleMs: 8_000 }));
     expect(m.sendInstagramText).toHaveBeenCalledWith({ igUserId: "1784", accessToken: "dec:tok" }, "99001122", "Olá, Ana!");
     expect(db.message.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { whatsappMessageId: "ig:out-1" } }));
     expect(result).toEqual({ status: "replied", conversationId: "c-1" });
