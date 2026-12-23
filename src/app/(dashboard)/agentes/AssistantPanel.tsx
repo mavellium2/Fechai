@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, Paperclip, X } from "lucide-react";
+import { ArrowUp, MessageCircle, Paperclip, X } from "lucide-react";
 import { useSaveFeedback } from "@/components/ui/toast";
 import type { FlowInput } from "@/modules/agent-brief/types";
 import type { ChatEntry } from "@/modules/agent-assistant/chat/history";
@@ -269,4 +269,15 @@ function ChangeCard({ change, busy, confirmed, onConfirm, onTest, onApply, onUnd
       )}
     </section>
   );
+}
+
+/** Classe da área de trabalho: o painel lateral abre para o teste ou para o assistente. */
+export const workspaceClass = (testOpen: boolean, assistantOpen: boolean) => `agent-workspace agent-v7 ${testOpen || assistantOpen ? "agent-test-open" : ""}`;
+
+/** Botões "Testar conversa" e "Ajustar conversando": abrir um fecha o outro. */
+export function PanelToggles({ testOpen, assistantOpen, onTest, onAssistant }: { testOpen: boolean; assistantOpen: boolean; onTest: (open: boolean) => void; onAssistant: (open: boolean) => void }) {
+  return <>
+    <button className="agent-test-button" onClick={() => { onAssistant(false); onTest(!testOpen); }} aria-expanded={testOpen}><MessageCircle size={15} />Testar conversa</button>
+    <button className="agent-test-button" onClick={() => { onTest(false); onAssistant(!assistantOpen); }} aria-expanded={assistantOpen}>Ajustar conversando</button>
+  </>;
 }

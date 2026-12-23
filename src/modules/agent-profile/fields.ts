@@ -167,39 +167,8 @@ function draft(niche: Niche): readonly Draft[] {
       options: opts(["reclamacao", "Reclamação"], ["urgencia", "Urgência"], ["pedido_humano", "Pedido de falar com alguém"], ["negociacao", "Negociação de valor"]),
     },
   ];
-
-  if (imob) {
-    return [
-      tasks,
-      separations,
-      {
-        key: "operation", label: "Operação", kind: "choice", required: true, niche: true, question: "Vocês trabalham com venda, locação ou os dois?",
-        options: opts(["venda", "Venda"], ["locacao", "Locação"], ["ambos", "Venda e locação"]),
-      },
-      {
-        key: "propertyTypes", label: "Tipos de imóvel", kind: "multi", required: true, niche: true, question: "Com que tipos de imóvel vocês trabalham?",
-        options: opts(["residencial", "Residencial"], ["comercial", "Comercial"], ["alto_padrao", "Alto padrão"], ["popular_mcmv", "Popular/MCMV"], ["rural", "Rural"]),
-      },
-      { key: "regions", label: "Regiões atendidas", kind: "list", required: true, niche: true, question: "Em quais cidades e bairros vocês atuam?" },
-      address,
-      businessHours,
-      services,
-      {
-        key: "leadQualification", label: "O que perguntar ao contato", kind: "multi", required: true, niche: true,
-        question: "O que o agente deve perguntar para entender o que a pessoa procura?",
-        options: opts(["faixa_preco", "Faixa de preço"], ["bairro", "Bairro ou região"], ["quartos", "Número de quartos"], ["financiamento", "Se vai financiar"], ["prazo", "Prazo para mudar"]),
-      },
-      {
-        key: "visits", label: "Visitas", kind: "choice", required: true, niche: true, question: "Quando alguém quer visitar um imóvel, o que o agente faz?",
-        options: opts(["agenda", "O agente agenda a visita"], ["corretor", "Passa para um corretor"]),
-      },
-      {
-        key: "leadDistribution", label: "Distribuição dos contatos", kind: "choice", required: false, niche: true, question: "Como os contatos são divididos entre os corretores?",
-        options: opts(["rodizio", "Rodízio"], ["regiao", "Por região"], ["mesmo", "Sempre o mesmo corretor"]),
-      },
-      ...common,
-    ];
-  }
+  const shared: Shared = { tasks, separations, address, businessHours, services, payment, common };
+  if (imob) return imobiliariaFields(shared);
 
   if (!odonto) {
     return [
@@ -214,6 +183,45 @@ function draft(niche: Niche): readonly Draft[] {
     ];
   }
 
+  return odontologiaFields(shared);
+}
+
+type Shared = { tasks: Draft; separations: Draft; address: Draft; businessHours: Draft; services: Draft; payment: Draft; common: Draft[] };
+
+function imobiliariaFields({ tasks, separations, address, businessHours, services, common }: Shared): readonly Draft[] {
+  return [
+    tasks,
+    separations,
+    {
+      key: "operation", label: "Operação", kind: "choice", required: true, niche: true, question: "Vocês trabalham com venda, locação ou os dois?",
+      options: opts(["venda", "Venda"], ["locacao", "Locação"], ["ambos", "Venda e locação"]),
+    },
+    {
+      key: "propertyTypes", label: "Tipos de imóvel", kind: "multi", required: true, niche: true, question: "Com que tipos de imóvel vocês trabalham?",
+      options: opts(["residencial", "Residencial"], ["comercial", "Comercial"], ["alto_padrao", "Alto padrão"], ["popular_mcmv", "Popular/MCMV"], ["rural", "Rural"]),
+    },
+    { key: "regions", label: "Regiões atendidas", kind: "list", required: true, niche: true, question: "Em quais cidades e bairros vocês atuam?" },
+    address,
+    businessHours,
+    services,
+    {
+      key: "leadQualification", label: "O que perguntar ao contato", kind: "multi", required: true, niche: true,
+      question: "O que o agente deve perguntar para entender o que a pessoa procura?",
+      options: opts(["faixa_preco", "Faixa de preço"], ["bairro", "Bairro ou região"], ["quartos", "Número de quartos"], ["financiamento", "Se vai financiar"], ["prazo", "Prazo para mudar"]),
+    },
+    {
+      key: "visits", label: "Visitas", kind: "choice", required: true, niche: true, question: "Quando alguém quer visitar um imóvel, o que o agente faz?",
+      options: opts(["agenda", "O agente agenda a visita"], ["corretor", "Passa para um corretor"]),
+    },
+    {
+      key: "leadDistribution", label: "Distribuição dos contatos", kind: "choice", required: false, niche: true, question: "Como os contatos são divididos entre os corretores?",
+      options: opts(["rodizio", "Rodízio"], ["regiao", "Por região"], ["mesmo", "Sempre o mesmo corretor"]),
+    },
+    ...common,
+  ];
+}
+
+function odontologiaFields({ tasks, separations, address, businessHours, services, payment, common }: Shared): readonly Draft[] {
   return [
     // A necessidade vem antes da ficha: é dela que sai quantos agentes são (`agent-plan.ts`).
     tasks,
