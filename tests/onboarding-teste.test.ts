@@ -110,11 +110,18 @@ describe("rotas do teste", () => {
     expect(mocks.turn).not.toHaveBeenCalled();
   });
 
-  it("não abre o teste quando a ficha não pôde ser aplicada", async () => {
-    mocks.apply.mockResolvedValue({ ok: false, error: "Falta o endereço." });
+  it("abre o teste sem aplicar ficha nenhuma: o agente é o que o assistente configura", async () => {
     const res = await open();
-    expect(res.status).toBe(422);
-    expect(await res.json()).toEqual({ error: "Falta o endereço." });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ messages: [] });
+    expect(mocks.apply).not.toHaveBeenCalled();
+  });
+
+  it("segue aberto depois de aprovar o teste, até a ativação", async () => {
+    db.state.status = "conectando";
+    expect((await send(body({ text: "oi" }))).status).toBe(200);
+    db.state.status = "ativo";
+    expect((await send(body({ text: "oi" }))).status).toBe(409);
   });
 });
 
@@ -142,12 +149,12 @@ describe("mensagem de teste", () => {
 });
 
 describe("correção", () => {
-  it("vira conhecimento, aplica no agente e substitui a resposta errada no contexto", async () => {
+  it("vira conhecimento, substitui a resposta errada no contexto e não aplica ficha", async () => {
     await send(body({ text: "Quanto custa?" }));
     const res = await correct(body({ messageId: "m1", correction: "Custa R$ 150." }));
-    expect(await res.json()).toMatchObject({ ok: true, applied: true, question: "Quanto custa?" });
+    expect(await res.json()).toMatchObject({ ok: true, applied: false, question: "Quanto custa?" });
     expect(db.state.items).toEqual([{ tenantId: "t1", question: "Quanto custa?", answer: "Custa R$ 150.", origin: "correcao_teste", active: true }]);
-    expect(mocks.apply).toHaveBeenCalledWith("t1");
+    expect(mocks.apply).not.toHaveBeenCalled();
 
     await send(body({ text: "Quanto custa?" }));
     expect(mocks.turn.mock.lastCall![0].historyOverride).toEqual([
@@ -166,32 +173,23 @@ describe("correção", () => {
     expect((await correct(body({ messageId: "de-outra-conta", correction: "algo" }))).status).toBe(404);
     expect(db.state.items).toEqual([]);
   });
-
-  it("guarda a correção mesmo se não der para aplicar agora, e avisa", async () => {
-    await send(body({ text: "oi" }));
-    mocks.apply.mockResolvedValue({ ok: false, error: "Falhou." });
-    const data = await (await correct(body({ messageId: "m1", correction: "Olá!" }))).json();
-    expect(data).toMatchObject({ applied: false, warning: expect.stringContaining("Falhou.") });
-    expect(db.state.items).toHaveLength(1);
-  });
 });
 
 describe("sair do teste", () => {
-  it("aprovar aplica a ficha e vai para a conexão", async () => {
+  it("aprovar vai para a conexão sem mexer na configuração do agente", async () => {
     expect((await PATCH(body({ status: "conectando" }))).status).toBe(200);
-    expect(mocks.apply).toHaveBeenCalledWith("t1");
+    expect(mocks.apply).not.toHaveBeenCalled();
     expect(db.state.status).toBe("conectando");
   });
 
-  it("não aprova se a ficha não pôde ser aplicada, mas deixa voltar para ajustar", async () => {
-    mocks.apply.mockResolvedValue({ ok: false, error: "Falhou." });
-    expect((await PATCH(body({ status: "conectando" }))).status).toBe(422);
+  it("não aceita outro status, nem voltar para a ficha", async () => {
+    expect((await PATCH(body({ status: "ativo" }))).status).toBe(400);
+    expect((await PATCH(body({ status: "coletando" }))).status).toBe(400);
     expect(db.state.status).toBe("testando");
-    expect((await PATCH(body({ status: "coletando" }))).status).toBe(200);
-    expect(db.state.status).toBe("coletando");
   });
 
-  it("não aceita outro status", async () => {
-    expect((await PATCH(body({ status: "ativo" }))).status).toBe(400);
+  it("não aprova duas vezes", async () => {
+    await PATCH(body({ status: "conectando" }));
+    expect((await PATCH(body({ status: "conectando" }))).status).toBe(422);
   });
 });

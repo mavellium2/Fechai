@@ -1,4 +1,4 @@
-import { fieldsFor, type Niche } from "@/modules/agent-profile/fields";
+import { discoveryFields, type Niche } from "@/modules/agent-profile/fields";
 import type { ChatOptions } from "./tools";
 
 /** "(Botões mostrados: A | B)" e variações, em qualquer ponto da mensagem. */
@@ -14,7 +14,7 @@ export function writtenButtons(reply: string, niche: Niche): { content: string; 
   const content = reply.replace(WRITTEN, "").replace(/\n{3,}/g, "\n\n").trim();
   if (items.length < 2) return { content, options: null };
 
-  const field = fieldsFor(niche).find((f) => items.every((item) => f.options?.some((o) => o.label.toLowerCase() === item.toLowerCase())));
+  const field = discoveryFields(niche).find((f) => items.every((item) => f.options?.some((o) => o.label.toLowerCase() === item.toLowerCase())));
   return {
     content,
     options: field

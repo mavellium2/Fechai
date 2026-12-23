@@ -122,10 +122,17 @@ describe("conexão", () => {
     expect(db.tenant.onboardingCompleted).toBe(false);
   });
 
-  it("não mexe no agente de quem já concluiu o onboarding", async () => {
+  it("o agente fica desligado até ativar, mesmo com a descoberta concluída (onboardingCompleted não conta)", async () => {
     db.tenant.onboardingCompleted = true;
     await post("sync");
-    expect(db.agent.enabled).toBe(true);
+    expect(db.agent.enabled).toBe(false);
+    expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ event: "agent.updated", after: { enabled: false } }));
+  });
+
+  it("não olha o agente de outra conta: a busca leva o tenantId", async () => {
+    await post("sync");
+    expect(prisma.agent.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "t1", archived: false } }));
+    expect(prisma.agent.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "a1", tenantId: "t1" } }));
   });
 });
 
@@ -178,11 +185,42 @@ describe("ativação", () => {
 });
 
 describe("depois e ajuda", () => {
-  it("'Conectar depois' conclui com o agente desligado", async () => {
+  it("'Conectar depois' adia com o agente desligado, sem depender de onboardingCompleted", async () => {
+    db.tenant.onboardingCompleted = true;
     expect((await post("later")).status).toBe(200);
-    expect(db.tenant.onboardingCompleted).toBe(true);
     expect(db.agent.enabled).toBe(false);
     expect(db.session.status).toBe("conectando");
+    expect(prisma.onboardingSession.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ tenantId: "t1" }), data: { completedAt: expect.any(Date) } }),
+    );
+  });
+
+  it("'Conectar depois' também vale logo depois do teste", async () => {
+    db.session.status = "testando";
+    expect((await post("later")).status).toBe(200);
+    expect(db.session.status).toBe("testando");
+    expect(prisma.onboardingSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { completedAt: expect.any(Date) } }));
+  });
+
+  it("'Conectar depois' não mexe em quem já ativou, nem em sessão ainda na descoberta", async () => {
+    db.agent.enabled = true;
+    db.session.status = "ativo";
+    expect((await post("later")).status).toBe(200);
+    expect(db.agent.enabled).toBe(true);
+    expect(prisma.onboardingSession.updateMany).not.toHaveBeenCalled();
+    db.session.status = "coletando";
+    expect((await post("later")).status).toBe(409);
+  });
+
+  it("ativar depois de adiar funciona e não exige onboardingCompleted antes", async () => {
+    db.session.status = "conectado";
+    db.channels = [qrChannel];
+    db.agent.enabled = false;
+    db.tenant.onboardingCompleted = true;
+    await post("later");
+    expect((await post("activate")).status).toBe(200);
+    expect(db.agent.enabled).toBe(true);
+    expect(db.session.status).toBe("ativo");
   });
 
   it("pedido de ajuda fica na conversa e avisa a Mavellium", async () => {

@@ -1,5 +1,5 @@
 /**
- * Traduz a ficha na configuração do agente e no resumo que o cliente aprova.
+ * Traduz a ficha na configuração do agente.
  * Só regra, sem banco: `apply.ts` lê, chama aqui e grava.
  *
  * Tudo que o agente precisa saber vai para dentro de `PersonaAnswers` (e não
@@ -7,17 +7,15 @@
  * /agentes e sobrevive a uma edição da persona por lá.
  */
 import { formatBRL } from "@/lib/format";
-import { ACTION_BY_KEY, type ActionKey } from "@/modules/agent-engine/actions";
+import type { ActionKey } from "@/modules/agent-engine/actions";
 import type { PersonaAnswers } from "@/modules/agent-engine/persona";
 import { MAX_GROUP_REASON } from "@/modules/crm/handoff-config";
 import { parseScheduleConfig, type ScheduleConfig } from "@/modules/scheduling/config";
 import { emptyWeek } from "@/modules/scheduling/weekly-availability";
 import {
   WEEKDAYS,
-  audienceOf,
   fieldByKey,
   fixedLimitOf,
-  formatFieldValue,
   formatHours,
   placeOf,
   type BusinessHours,
@@ -28,16 +26,6 @@ import {
 } from "@/modules/agent-profile/fields";
 
 export type Knowledge = { question: string; answer: string };
-
-export type AgentSummary = {
-  agentName: string;
-  /** Obrigatórios que ainda faltam; com algum, não dá para criar. */
-  missing: string[];
-  items: { label: string; value: string }[];
-  abilities: { label: string; description: string }[];
-  leftOut: { label: string; reason: string }[];
-  notices: string[];
-};
 
 /** Perguntas ensinadas que cabem nas instruções (as mais novas primeiro). */
 const MAX_KNOWLEDGE_CHARS = 12_000;
@@ -249,62 +237,3 @@ export function scheduleFromProfile(values: ProfileValues, current: unknown, nic
 
 export const handoffReason = (values: ProfileValues, niche: Niche): string =>
   handoffTriggers(values).map((r) => labelOf("handoffRules", r, niche).toLowerCase()).join(", ").slice(0, MAX_GROUP_REASON);
-
-const SUMMARY_FIELDS: FieldKey[] = ["agentName", "tone", "goal", "canQuotePrice", "businessHours", "handoffRules"];
-
-export function summarize(input: {
-  niche: Niche;
-  values: ProfileValues;
-  unconfirmed: readonly string[];
-  missing: string[];
-  knowledgeCount: number;
-  actionLimit: number;
-  clinicorp: boolean;
-}): AgentSummary {
-  const { niche } = input;
-  const values = confirmedValues(input.values, input.unconfirmed);
-  const wanted = wantedActions(values);
-  const enabled = enabledActions(values, input.actionLimit);
-  const tasks = list(values, "tasks");
-
-  const leftOut: AgentSummary["leftOut"] = wanted
-    .filter((key) => !enabled.includes(key))
-    .map((key) => ({ label: ACTION_BY_KEY[key].label, reason: `Seu plano permite ${input.actionLimit} ações ativas.` }));
-  if (tasks.includes("confirmar_consulta")) {
-    leftOut.push({ label: labelOf("tasks", "confirmar_consulta", niche), reason: "Lembretes e confirmações ficam desligados até você ligar em Agentes." });
-  }
-  for (const task of ["recuperar_orcamento", "pos_atendimento"]) {
-    if (tasks.includes(task)) leftOut.push({ label: labelOf("tasks", task, niche), reason: "Envia mensagem sozinho: ligue o follow-up em Agentes depois de revisar os textos." });
-  }
-  for (const key of input.unconfirmed) {
-    const field = fieldByKey(key, niche);
-    if (field && input.values[field.key] != null) leftOut.push({ label: field.label, reason: "Falta confirmar na ficha." });
-  }
-
-  const items = SUMMARY_FIELDS.flatMap((key) => {
-    const field = fieldByKey(key, niche);
-    const value = field ? formatFieldValue(field, values[key]) : "";
-    return field && value ? [{ label: field.label, value }] : [];
-  });
-  const fixedLimit = fixedLimitOf(niche);
-  if (fixedLimit) items.push({ label: "Limite fixo", value: fixedLimit });
-  if (input.knowledgeCount) {
-    items.push({ label: "Perguntas ensinadas", value: String(input.knowledgeCount) });
-  }
-
-  const notices = [`Nenhuma mensagem é enviada aos ${audienceOf(niche)} por iniciativa do agente. Ele só passa a atender quando você ativar.`];
-  if (input.clinicorp && enabled.includes("schedule_meeting")) {
-    notices.push("Seu Clinicorp está conectado: o que o agente marcar vai para a agenda de lá.");
-  }
-  const separations = list(values, "separations").filter((s) => s !== "nenhuma");
-  if (separations.length) notices.push("Este é o agente principal. Os atendimentos separados você configura depois, em Agentes.");
-
-  return {
-    agentName: String(values.agentName ?? ""),
-    missing: input.missing,
-    items,
-    abilities: enabled.map((key) => ({ label: ACTION_BY_KEY[key].label, description: ACTION_BY_KEY[key].outcome ?? ACTION_BY_KEY[key].description })),
-    leftOut,
-    notices,
-  };
-}

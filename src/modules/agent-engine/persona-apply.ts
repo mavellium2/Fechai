@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { recordChange, type RecordAuditInput } from "@/modules/audit/log";
 import type { AuditEvent } from "@/modules/audit/events";
+import { markNeedsRebuild } from "@/modules/agent-builder/state";
 import { composeSystemPrompt, type PersonaAnswers } from "./persona";
 
 /**
@@ -166,7 +167,10 @@ export async function applyPersonaAnswers(
   ) as Partial<PersonaAnswers>;
   const merged: PersonaAnswers = { ...answersFromDraft(agent.personaDraft), ...given };
   const rulesOnly = Object.keys(given).length > 0 && Object.keys(given).every((key) => key === "avoid");
-  const systemPrompt = composeSystemPrompt(merged);
+  // Agente construído (`modules/agent-builder`): o prompt vem das camadas, não da
+  // persona. Recompor aqui apagaria a construção; marca a versão para remontar.
+  const built = await markNeedsRebuild(db, tenantId, agent.id);
+  const systemPrompt = built ? agent.systemPrompt : composeSystemPrompt(merged);
 
   const next = rulesOnly
     ? { systemPrompt, personaDraft: merged }

@@ -3,7 +3,7 @@
 import { Check, Pencil } from "lucide-react";
 import { agentCountLabel, agentPlan } from "@/modules/agent-profile/agent-plan";
 import {
-  fieldsFor,
+  discoveryFields,
   fixedLimitOf,
   formatFieldValue,
   isRequired,
@@ -32,13 +32,13 @@ export function AgentSheet({
   onSaved: (profile: ProfileView) => void;
   onConfirm: (field: FieldKey) => void;
 }) {
-  const fields = fieldsFor(profile.niche).filter((f) => !f.requiredWhen || isRequired(f, profile.values));
+  const fields = discoveryFields(profile.niche).filter((f) => !f.requiredWhen || isRequired(f, profile.values));
   const fixedLimit = fixedLimitOf(profile.niche);
   const plan = agentPlan(profile.values, agentLimit);
 
   return (
     <div className="space-y-4">
-      <h2 className="font-display text-xl font-semibold text-ink">Seu agente</h2>
+      <h2 className="font-display text-xl font-semibold text-ink">Seu negócio</h2>
       {plan && (
         <section aria-label="Quantos agentes" className="rounded-xl border border-iris/25 bg-iris/10 p-4">
           <p className="text-sm font-medium text-ink">Você precisa de {agentCountLabel(plan)}</p>

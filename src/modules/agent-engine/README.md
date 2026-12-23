@@ -14,6 +14,7 @@ Cérebro do produto: recebe uma mensagem, monta o contexto (persona + RAG + hist
 - `orchestrator.ts` — `runAgentTurn({tenantId, conversationId, leadId, userMessage})`: a ordem do turno (registra a mensagem, decide se responde, escolhe o agente, responde ou escala) e a gravação do resultado. É a porta de entrada: importe `runAgentTurn` e `resolveAgent` daqui.
   - `agent-resolver.ts` — qual agente atende.
   - `turn-context.ts` — carrega histórico, agenda, variáveis, base e campanha, e monta a lista de ferramentas. Só lê.
+  - `company-facts.ts` — camada 4 do prompt (fatos da empresa) e `stripBusinessInfoBlock`. Funções puras.
   - `turn-prompt.ts` — monta o prompt. Função pura; a ordem dos blocos decide qual regra vence.
   - `tool-loop.ts` — conversa com o modelo e executa ferramentas (máx 3 voltas), com a recuperação de comando escrito em texto.
   - `model-chain.ts` — cadeia de fallback entre provedores. `knowledge-context.ts` — busca na base. `tool-markup.ts` — detecta comando em texto. `turn-types.ts` — entrada e saída do turno.
@@ -111,6 +112,15 @@ valores conhecidos e remove tokens ausentes antes de salvar ou enviar; o
 follow-up aplica a mesma barreira. Lembretes aceitam as variáveis da conversa
 como extras, além de data/hora/local da consulta. Exportar ou duplicar o agente
 leva as definições, nunca os valores das conversas.
+
+### Fatos da empresa (camada 4, `company-facts.ts`)
+O sistema, não a persona, insere a cada turno o bloco "Fatos da empresa" lendo o Perfil da conta (`getBusinessFacts`). Mudar o Perfil muda todos os agentes sem recompor prompt.
+
+- **Posição:** logo depois da persona e antes de voz, data, agenda, campanha, recesso e das regras fixas (guarda de injeção, regra de lacunas). Com a ordem de precedência da SPEC (regras fixas de segurança > fatos da empresa > escolhas do agente > conhecimento do ramo), os fatos valem sobre a persona e as regras fixas valem sobre os fatos.
+- **Preço:** `renderCompanyFacts(facts, { canQuotePrice })`. A regra vem da ficha (`canQuotePrice`): `sim` mostra o valor, `a_partir_de` escreve "a partir de", `nao` (ou ficha ilegível) omite os valores. `<` e `>` saem dos textos do dono. Sem nenhum fato, o bloco não aparece.
+- **Falha de leitura** do Perfil nunca derruba o turno: segue sem o bloco e registra com `logProtectedFailure`.
+- **Contas não migradas:** quando o Perfil tem fatos, `stripBusinessInfoBlock` tira da persona (o prompt composto guarda o bloco "Informações do negócio" do assistente dentro de "Você deve oferecer/explicar") o trecho entre os marcadores do assistente, para não duplicar nem divergir. Perfil vazio: o bloco antigo continua valendo. Os marcadores vêm de `business-info-text.ts` (lidos do bloco vazio, sem cópia).
+- `persona-apply.ts` recompõe o prompt só do que está em `persona.offer`; não reintroduz o bloco. Se a persona ainda o tiver, o motor o ignora enquanto o Perfil tiver fatos.
 
 ### Conversa de teste (sandbox)
 

@@ -12,8 +12,6 @@ import {
   handoffReason,
   personaFromProfile,
   scheduleFromProfile,
-  summarize,
-  type AgentSummary,
 } from "./agent-config";
 
 /**
@@ -46,21 +44,6 @@ async function load(tenantId: string) {
     clinicorp: Boolean(clinicorp),
     missing: missingFields(profile.values, profile.unconfirmed, profile.niche).map((field) => field.label),
   };
-}
-
-/** O que o cliente confere antes de criar o agente. */
-export async function getAgentSummary(tenantId: string): Promise<AgentSummary | null> {
-  const { tenant, profile, knowledge, clinicorp, missing } = await load(tenantId);
-  if (!tenant) return null;
-  return summarize({
-    niche: profile.niche,
-    values: profile.values,
-    unconfirmed: profile.unconfirmed,
-    missing,
-    knowledgeCount: knowledge.length,
-    actionLimit: planOf(tenant.planKey).maxActiveActions,
-    clinicorp,
-  });
 }
 
 /**

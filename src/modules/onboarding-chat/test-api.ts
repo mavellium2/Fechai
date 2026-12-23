@@ -1,9 +1,12 @@
 /** A porta de entrada comum das rotas de /api/onboarding/test. */
 import { NextResponse } from "next/server";
+import type { OnboardingStatus } from "@prisma/client";
 import { PermissionDeniedError } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { formatWait, rateLimit } from "@/lib/rate-limit";
 import { chatOnboardingEnabled } from "./session";
+
+const TESTABLE: OnboardingStatus[] = ["testando", "conectando", "conectado"];
 
 export const testFail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -38,7 +41,8 @@ export async function guardTest(
 
   const session = await prisma.onboardingSession.findUnique({ where: { tenantId }, select: { status: true } });
   if (!session) return { response: testFail("Conversa não encontrada.", 404) };
-  if (session.status !== "testando") return { response: testFail("O teste não está aberto. Recarregue a página.", 409) };
+  // Depois de aprovar o teste, a conversa continua aberta até a ativação.
+  if (!TESTABLE.includes(session.status)) return { response: testFail("O teste não está aberto. Recarregue a página.", 409) };
 
   for (const { scope, max, windowSeconds } of limits) {
     const limit = await rateLimit(scope, tenantId, max, windowSeconds);

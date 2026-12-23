@@ -3,8 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { planOf } from "@/modules/billing/plans";
 import { answerLabels, selectedOf, type Answers } from "@/modules/signup/questions";
 import { getProfile, setProfileField } from "@/modules/agent-profile/service";
-import { audienceOf, nicheOf, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
-import { WELCOME_CHOICES } from "./discovery";
+import { audienceOf, missingDiscoveryFields, nicheOf, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
+import { buttons } from "./discovery";
 import type { ChatOptions } from "./tools";
 
 /** Ligado para todos os nichos; `ONBOARDING_CHAT=0` volta ao passo a passo. */
@@ -43,11 +43,16 @@ function typedSegment(segment: string | null, nicheOther: string | null | undefi
   return typed && typed.length >= 2 ? typed : null;
 }
 
-export const welcomeOptions = (pain: string | undefined, niche: Niche = "odontologia"): ChatOptions | null =>
-  pain && niche !== "outro" ? { multiple: false, items: Object.values(WELCOME_CHOICES) } : null;
+/** A primeira pergunta é sobre o negócio, nunca sobre o agente nem sobre a dor. */
+const firstField = (niche: Niche) => missingDiscoveryFields({}, [], niche)[0];
+
+export const welcomeOptions = (_pain: string | undefined, niche: Niche = "odontologia"): ChatOptions | null => {
+  const field = firstField(niche);
+  return field?.options ? buttons(field.key, field.kind === "multi", niche) : null;
+};
 
 /** Primeiro diz o que é isto, depois pergunta. Texto fixo, sem chamar a IA. */
-export function welcome(userName: string, pain: string | undefined, niche: Niche = "odontologia", businessType: string | null = null): string {
+export function welcome(userName: string, _pain: string | undefined, niche: Niche = "odontologia", businessType: string | null = null): string {
   const first = userName.trim().split(/\s+/)[0];
   const who = audienceOf(niche);
   const yours = niche === "odontologia" ? "da sua clínica" : niche === "imobiliaria" ? "da sua imobiliária" : "da sua empresa";
@@ -56,13 +61,11 @@ export function welcome(userName: string, pain: string | undefined, niche: Niche
       ? businessType
         ? `Antes de tudo, quero entender o seu negócio. No cadastro você escreveu “${businessType}”. Me conta com as suas palavras: o que a empresa faz e quem são os seus clientes?`
         : "Antes de tudo, quero entender o seu negócio: o que a sua empresa faz e quem são os seus clientes?"
-      : pain
-        ? `Antes de tudo, quero entender o que você precisa. No cadastro você disse que a maior dor é “${pain.toLowerCase()}”. O agente é para resolver isso, tem mais coisa para ele fazer, ou é para outra coisa?`
-        : "Antes de tudo, quero entender o que você precisa: o que você quer que o agente faça?";
+      : `Antes de tudo, quero entender o seu negócio. ${firstField(niche)?.question ?? ""}`.trim();
   return [
     `Oi${first ? `, ${first}` : ""}! Este é o onboarding do Fechai.`,
-    `O Fechai coloca um agente de IA para atender os ${who} ${yours} no WhatsApp, e é aqui que você ensina como ele deve atender.`,
-    "Funciona como uma conversa: eu pergunto, você responde, e a ficha “Seu agente” vai se preenchendo. Leva uns 10 minutos, dá para parar e voltar depois, e para corrigir é só clicar no campo.",
+    `O Fechai coloca um agente de IA para atender os ${who} ${yours} no WhatsApp. Aqui eu só quero conhecer o seu negócio; logo depois você cria o seu primeiro agente conversando.`,
+    "Funciona como uma conversa: eu pergunto, você responde, e o resumo “Seu negócio” vai se preenchendo. Leva poucos minutos, dá para parar e voltar depois, e para corrigir é só clicar no campo.",
     ask,
   ].join("\n\n");
 }

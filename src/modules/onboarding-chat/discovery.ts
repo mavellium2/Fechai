@@ -4,7 +4,7 @@
  * cliente escreve com as próprias palavras.
  */
 import { agentCountLabel, agentPlan } from "@/modules/agent-profile/agent-plan";
-import { audienceOf, fieldByKey, placeOf, formatFieldValue, missingFields, type FieldDef, type FieldKey, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
+import { audienceOf, fieldByKey, placeOf, formatFieldValue, missingDiscoveryFields, type FieldDef, type FieldKey, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
 import { selectedOf, type Answers } from "@/modules/signup/questions";
 import { CONNECT_OPTIONS, CONNECT_QUESTION, SKIP_CONNECT, type ChatOptions } from "./tools";
 
@@ -67,26 +67,12 @@ export function askConfirm(field: FieldDef, value: unknown, found: Found = false
   };
 }
 
-/** A próxima pergunta da ficha, na ordem do roteiro. */
+/** A próxima pergunta da descoberta, na ordem do roteiro. */
 export function nextQuestion(profile: ProfileView): Say {
-  const next = missingFields(profile.values, profile.unconfirmed, profile.niche)[0];
-  if (!next) return { content: "Sua ficha está completa! Quer ajustar alguma coisa?", options: null };
+  const next = missingDiscoveryFields(profile.values, profile.unconfirmed, profile.niche)[0];
+  if (!next) return { content: "Pronto, já conheço o seu negócio! Confira o resumo ao lado. Quer ajustar alguma coisa?", options: null };
   if (profile.unconfirmed.includes(next.key)) return askConfirm(next, profile.values[next.key], foundIn(profile, next.key));
   return { content: next.question, options: next.options ? buttons(next.key, next.kind === "multi", profile.niche) : null };
-}
-
-/**
- * A pergunta da necessidade (o que o agente vai fazer). Na clínica e na
- * imobiliária abre a conversa; em "outro" vem logo depois de saber o que a
- * empresa faz.
- */
-export function needQuestion(pain: string | undefined): Say {
-  return pain
-    ? {
-        content: `No cadastro você disse que a maior dor é “${pain.toLowerCase()}”. O agente é para resolver isso, tem mais coisa para ele fazer, ou é para outra coisa?`,
-        options: { multiple: false, items: Object.values(WELCOME_CHOICES) },
-      }
-    : { content: "E o que você quer que o agente faça?", options: null };
 }
 
 /** Respostas à conferência do cadastro, sem IA. */
@@ -164,7 +150,7 @@ export function outOfScriptMessage(description: string, niche: Niche): Say {
   };
 }
 
-/** A recomendação e, em seguida, a primeira pergunta da ficha. */
+/** A recomendação e, em seguida, a próxima pergunta. */
 export function planMessage(profile: ProfileView, limit: number, offerClinicorp = false): Say | null {
   const plan = agentPlan(profile.values, limit);
   if (!plan) return null;

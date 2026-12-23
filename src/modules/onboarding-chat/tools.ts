@@ -3,10 +3,9 @@
  * e aqui cada pedido é validado antes de gravar.
  */
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
 import type { LlmToolCall, LlmToolSchema } from "@/modules/ai";
-import { WEEKDAYS, audienceOf, fieldByKey, fieldsFor, placeOf, type BusinessHours, type FieldKey, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
-import { getProfile, setProfileField } from "@/modules/agent-profile/service";
+import { audienceOf, discoveryFields, fieldByKey, placeOf, type FieldKey, type Niche, type ProfileView } from "@/modules/agent-profile/fields";
+import { setProfileField } from "@/modules/agent-profile/service";
 
 export type ChatOptions = {
   multiple: boolean;
@@ -40,13 +39,9 @@ export type ToolOutcome = {
   offer?: { question: string; options: ChatOptions };
 };
 
-const DAY_VALUES = WEEKDAYS.map((d) => d.value);
-/** Campos com função própria ficam fora de `definir_campo`. */
-const OWN_TOOL: FieldKey[] = ["businessHours", "services", "handoffRules"];
-
-/** As funções valem para o roteiro da conta: a IA só vê os campos dele. */
+/** As funções valem para o roteiro da conta: a IA só vê os campos de descoberta dele. */
 export function onboardingTools(niche: Niche): LlmToolSchema[] {
-  const fields = fieldsFor(niche);
+  const fields = discoveryFields(niche);
   const who = audienceOf(niche);
   const tools: LlmToolSchema[] = [
     {
@@ -79,11 +74,11 @@ export function onboardingTools(niche: Niche): LlmToolSchema[] {
     },
     {
       name: "definir_campo",
-      description: "Grava um campo da ficha. Para escolha única, envie o value; para listas, um array; para dinheiro, um inteiro em centavos.",
+      description: "Grava um campo da ficha do negócio. Para escolha única, envie o value; para listas, um array.",
       parameters: {
         type: "object",
         properties: {
-          campo: { type: "string", enum: fields.map((f) => f.key).filter((key) => !OWN_TOOL.includes(key)) },
+          campo: { type: "string", enum: fields.map((f) => f.key) },
           valor: { description: "Texto, número inteiro (centavos) ou array de textos, conforme o campo." },
           confirmed: { type: "boolean", description: "true só se o próprio cliente disse ou confirmou este valor nesta conversa." },
           fora_das_opcoes: { type: "boolean", description: "true quando nenhuma opção do campo diz o mesmo que a pessoa: aí `valor` é a resposta dela, em uma frase curta." },
@@ -91,65 +86,11 @@ export function onboardingTools(niche: Niche): LlmToolSchema[] {
         required: ["campo", "valor", "confirmed"],
       },
     },
-    {
-      name: "salvar_servicos",
-      description: "Substitui a lista de serviços. Envie sempre a lista completa.",
-      parameters: {
-        type: "object",
-        properties: {
-          lista: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: { nome: { type: "string" }, preco_centavos: { type: "integer" } },
-              required: ["nome"],
-            },
-          },
-        },
-        required: ["lista"],
-      },
-    },
-    {
-      name: "definir_horario",
-      description: "Grava o horário de atendimento dos dias informados. Chame uma vez para cada faixa diferente. Use fechado: true para um dia sem atendimento.",
-      parameters: {
-        type: "object",
-        properties: {
-          dias: { type: "array", items: { type: "string", enum: DAY_VALUES } },
-          abre: { type: "string", description: "HH:MM" },
-          fecha: { type: "string", description: "HH:MM" },
-          fechado: { type: "boolean" },
-        },
-        required: ["dias"],
-      },
-    },
-    {
-      name: "definir_regra_humano",
-      description: "Grava quando o agente chama alguém da equipe. Sensível: só com confirmed: true.",
-      parameters: {
-        type: "object",
-        properties: {
-          gatilhos: { type: "array", items: { type: "string" }, description: "reclamacao, urgencia, pedido_humano, negociacao ou um texto curto." },
-          confirmed: { type: "boolean" },
-        },
-        required: ["gatilhos", "confirmed"],
-      },
-    },
-    {
-      name: "adicionar_conhecimento",
-      description: `Guarda uma pergunta frequente dos ${who} com a resposta dada pelo cliente.`,
-      parameters: {
-        type: "object",
-        properties: { pergunta: { type: "string" }, resposta: { type: "string" } },
-        required: ["pergunta", "resposta"],
-      },
-    },
   ];
   // Clinicorp é sistema de clínica odontológica.
   return niche === "odontologia" ? tools : tools.filter((tool) => tool.name !== "oferecer_clinicorp");
 }
 
-const day = z.enum(DAY_VALUES as [string, ...string[]]);
 const schemas = {
   oferecer_opcoes: z.object({
     pergunta: z.string().trim().min(1).max(600),
@@ -160,12 +101,6 @@ const schemas = {
   uso_fora_do_roteiro: z.object({ descricao: z.string().trim().min(8).max(120) }),
   oferecer_clinicorp: z.object({}),
   definir_campo: z.object({ campo: z.string(), valor: z.unknown(), confirmed: z.boolean().default(false), fora_das_opcoes: z.boolean().default(false) }),
-  salvar_servicos: z.object({
-    lista: z.array(z.object({ nome: z.string(), preco_centavos: z.number().int().nullish() })).min(1).max(40),
-  }),
-  definir_horario: z.object({ dias: z.array(day).min(1), abre: z.string().optional(), fecha: z.string().optional(), fechado: z.boolean().optional() }),
-  definir_regra_humano: z.object({ gatilhos: z.array(z.string()).min(1), confirmed: z.boolean().default(false) }),
-  adicionar_conhecimento: z.object({ pergunta: z.string().trim().min(3).max(300), resposta: z.string().trim().min(1).max(1000) }),
 };
 
 const refuse = (erro: string, rejected?: FieldKey): ToolOutcome => ({ result: { ok: false, erro }, rejected });
@@ -210,7 +145,8 @@ export async function runOnboardingTool(tenantId: string, call: LlmToolCall, nic
       return { result: { ok: true }, offer: { question: CONNECT_QUESTION, options: CONNECT_OPTIONS } };
     case "definir_campo": {
       const { campo, valor, confirmed, fora_das_opcoes } = args as z.infer<(typeof schemas)["definir_campo"]>;
-      if (OWN_TOOL.includes(campo as FieldKey)) return refuse(`Use a função própria de "${campo}".`);
+      // Endereço, horário, serviços e o resto da configuração são do primeiro agente.
+      if (!discoveryFields(niche).some((f) => f.key === campo)) return refuse(`"${campo}" não é perguntado agora: vai para a configuração do agente. Siga com o que falta da descoberta.`);
       if (campo === "tasks" && JSON.stringify(valor).match(/"(outr[oa]( coisa)?)"/i)) {
         return refuse(`'Outro' não diz nada. Descreva a tarefa, ou use uso_fora_do_roteiro se não for atender ${audienceOf(niche)}.`, "tasks");
       }
@@ -219,29 +155,6 @@ export async function runOnboardingTool(tenantId: string, call: LlmToolCall, nic
         return refuse("Você ainda não perguntou. Use oferecer_opcoes com campo separations e espere a resposta.", "separations");
       }
       return save(tenantId, niche, campo as FieldKey, valor, confirmed, fora_das_opcoes);
-    }
-    case "salvar_servicos": {
-      const { lista } = args as z.infer<(typeof schemas)["salvar_servicos"]>;
-      return save(tenantId, niche, "services", lista.map((s) => ({ name: s.nome, priceCents: s.preco_centavos ?? undefined })), true);
-    }
-    case "definir_horario": {
-      const { dias, abre, fecha, fechado } = args as z.infer<(typeof schemas)["definir_horario"]>;
-      if (!fechado && (!abre || !fecha)) return refuse("Informe abre e fecha, ou fechado: true.", "businessHours");
-      const hours: Record<string, unknown> = { ...((await getProfile(tenantId)).values.businessHours as BusinessHours | undefined) };
-      for (const d of dias) {
-        if (fechado) delete hours[d];
-        else hours[d] = { open: abre, close: fecha };
-      }
-      return save(tenantId, niche, "businessHours", hours, true);
-    }
-    case "definir_regra_humano": {
-      const { gatilhos, confirmed } = args as z.infer<(typeof schemas)["definir_regra_humano"]>;
-      return save(tenantId, niche, "handoffRules", gatilhos, confirmed);
-    }
-    case "adicionar_conhecimento": {
-      const { pergunta, resposta } = args as z.infer<(typeof schemas)["adicionar_conhecimento"]>;
-      await prisma.knowledgeItem.create({ data: { tenantId, question: pergunta, answer: resposta, origin: "faq_onboarding" } });
-      return { result: { ok: true } };
     }
   }
 }

@@ -1,5 +1,6 @@
 import { campaignRulesPrompt } from "@/modules/campaigns/rules";
 import { leadInsightRule } from "@/modules/lead-insights/tool";
+import { stripBusinessInfoBlock } from "./company-facts";
 import { INJECTION_GUARD } from "./injection-guard";
 import { INSTAGRAM_CHANNEL_RULE } from "@/modules/instagram/channel-rule";
 import type { TurnContext, TurnScope } from "./turn-context";
@@ -19,8 +20,14 @@ export function buildSystemPrompt(scope: TurnScope, turn: TurnContext): string {
   const campaignContext = leadCampaign
     ? campaignRulesPrompt(leadCampaign.campaign, leadCampaign.rules, { handoffAvailable: turn.handoffEnabled, assets: turn.pendingAssets })
     : "";
+  // Com fatos no Perfil, o bloco antigo do assistente (dentro da persona) sai:
+  // não duplica nem diverge. Perfil vazio: o bloco antigo continua valendo.
+  const persona = personaPromptOf(scope);
   return [
-    personaPromptOf(scope),
+    turn.companyFacts ? stripBusinessInfoBlock(persona) : persona,
+    // Camada 4: fatos da empresa, inseridos pelo sistema logo depois da persona e
+    // antes de agenda, campanha e regras fixas (a ordem decide qual regra vence).
+    turn.companyFacts,
     input.incomingWasAudio && agent.speakReplies && agent.voiceId && agent.voicePrompt.trim()
       ? `Ao formular a resposta que será falada, siga estas instruções de estilo de fala do dono da conta. Preserve fatos, horários, valores e o resultado das ferramentas:\n${agent.voicePrompt.trim()}`
       : "",

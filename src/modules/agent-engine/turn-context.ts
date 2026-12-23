@@ -15,6 +15,11 @@ import { RECESSES_KEY, isBookingTool, recessBook, recessPolicy } from "./recesse
 import { conversationTimeContext } from "./time-context";
 import { getToolSchemas } from "./tools";
 import type { AgentTurnInput } from "./turn-types";
+import { logProtectedFailure } from "@/lib/protected-log";
+import { getBusinessFacts } from "@/modules/business-profile/service";
+import { getProfile } from "@/modules/agent-profile/service";
+import { renderCompanyFacts, quotePriceRuleOf, briefPriceRule, type QuotePriceRule } from "./company-facts";
+import { agentBriefService } from "@/modules/agent-brief/service";
 import { loadConversationVariables, loadEditedVariableKeys, parseVariableDefinitions } from "@/modules/crm/variables";
 
 /** Quem atende o turno e em que condições, já decidido por `runAgentTurn`. */
@@ -35,6 +40,35 @@ function turnNow({ simulationDate, simulationTime }: AgentTurnInput, timezone: s
   const now = simulationDate ? parseLocalDateTime(simulationDate, simulationTime ?? "09:00", timezone) : new Date();
   if (!now || (simulationDate && dayKeyInZone(now, timezone) !== simulationDate)) throw new Error("Invalid sandbox date");
   return now;
+}
+
+/**
+ * Regra de preço do turno: a do agente (B5 da ficha) quando existe; senão a da
+ * ficha da conta. Se nenhuma puder ser lida, o valor não vai (lado seguro).
+ * Nunca derruba o turno.
+ */
+async function priceRuleFor(tenantId: string, agentId: string): Promise<QuotePriceRule> {
+  const fromBrief = await agentBriefService.getBrief(tenantId, agentId)
+    .then((brief) => (brief.pricePolicy.state === "vazio" || brief.pricePolicy.state === "pulado" ? null : briefPriceRule(brief.pricePolicy.value)), () => null);
+  if (fromBrief) return fromBrief;
+  return getProfile(tenantId).then((p) => quotePriceRuleOf(p.values.canQuotePrice), () => quotePriceRuleOf(null));
+}
+
+/**
+ * Camada 4 do prompt: os fatos do Perfil da conta, já em texto. Falha de leitura
+ * nunca derruba o turno: segue sem o bloco (e o bloco antigo da persona vale).
+ */
+async function loadCompanyFacts(tenantId: string, agentId: string, timezone: string): Promise<string> {
+  try {
+    const facts = await getBusinessFacts(tenantId);
+    const empty = !facts.address && !facts.services.length && !facts.payment.length && !facts.insurances.length && !Object.keys(facts.businessHours).length;
+    if (empty) return "";
+    const canQuotePrice = await priceRuleFor(tenantId, agentId);
+    return renderCompanyFacts(facts, { canQuotePrice, timezone });
+  } catch {
+    logProtectedFailure("[orchestrator] fatos da empresa indisponíveis");
+    return "";
+  }
 }
 
 /** Carrega o que o prompt e as ferramentas precisam. Só lê. */
@@ -62,6 +96,7 @@ export async function loadTurnContext({ input, agent, isTest, leadCampaign, viaI
   // Um só "agora" por turno: data de hoje, dia relativo das consultas e a
   // fronteira de dias do histórico precisam concordar entre si.
   const now = turnNow(input, calendar.timezone);
+  const companyFacts = await loadCompanyFacts(tenantId, agent.id, calendar.timezone);
   const savedRecesses = settings.find((a) => a.key === RECESSES_KEY);
   const recess = recessPolicy(savedRecesses ? recessBook.parse(savedRecesses.config).items : [],
     dayKeyInZone(now, calendar.timezone));
@@ -99,7 +134,7 @@ export async function loadTurnContext({ input, agent, isTest, leadCampaign, viaI
     await recoveryTurn(tenantId, leadId, conversationId, agent.noShowConfig).catch(() => null);
 
   return {
-    now, timezone: calendar.timezone, recess, recovery, actions, history, retrieved, scheduleConfig, scheduleContext, timeContext, appointmentsContext,
+    now, timezone: calendar.timezone, companyFacts, recess, recovery, actions, history, retrieved, scheduleConfig, scheduleContext, timeContext, appointmentsContext,
     variableDefinitions, variableValues, editedVariables, handoffEnabled, pendingAssets, autoReturnContext,
   };
 }

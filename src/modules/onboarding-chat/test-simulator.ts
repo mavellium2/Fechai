@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import { getOrCreateConversation, startFreshTestConversation } from "@/modules/crm/conversation";
 import { resolveAgent, runAgentTurn } from "@/modules/agent-engine/orchestrator";
 import { closeHandoffNotices } from "@/modules/crm/handoff-notice";
-import { applyProfileToAgent } from "./apply";
 
 export const CORRECTION_ORIGIN = "correcao_teste";
 export const MAX_QUESTION = 500;
@@ -64,11 +63,14 @@ async function readMessages(tenantId: string, conversationId: string): Promise<T
   });
 }
 
-/** Aplica a ficha atual no agente e devolve a conversa de teste como está. */
+/**
+ * Devolve a conversa de teste como está. O agente testado é o que o assistente
+ * configura: a descoberta do onboarding não grava nada nele.
+ */
 export async function openTest(tenantId: string): Promise<{ ok: true; messages: TestMessage[] } | { ok: false; error: string }> {
-  const applied = await applyProfileToAgent(tenantId);
-  if (!applied.ok) return applied;
-  const conversation = await findTestConversation(tenantId, applied.agentId);
+  const agent = await resolveAgent(tenantId);
+  if (!agent) return { ok: false, error: "Seu agente ainda não foi criado. Recarregue a página." };
+  const conversation = await findTestConversation(tenantId, agent.id);
   return { ok: true, messages: conversation ? await readMessages(tenantId, conversation.id) : [] };
 }
 
@@ -142,18 +144,13 @@ export async function correctTestReply(tenantId: string, messageId: string, answ
   });
   if (!updated.count) await prisma.knowledgeItem.create({ data: { tenantId, question, answer, origin: CORRECTION_ORIGIN } });
 
-  const applied = await applyProfileToAgent(tenantId);
-  return applied.ok
-    ? { ok: true, question: asked.content, applied: true }
-    : { ok: true, question: asked.content, applied: false, warning: `A correção foi guardada, mas ainda não chegou ao agente: ${applied.error}` };
+  // Quem levava a correção ao agente era a aplicação da ficha, que não existe mais: o motor não lê
+  // `KnowledgeItem`. A tela nova manda a correção ao assistente; esta rota só guarda o registro.
+  return { ok: true, question: asked.content, applied: false, warning: "A correção foi guardada, mas só vale para o agente quando o assistente aplicar." };
 }
 
-/** Sai do teste: segue para o WhatsApp (com a ficha aplicada) ou volta para a ficha. */
-export async function leaveTest(tenantId: string, to: "conectando" | "coletando"): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (to === "conectando") {
-    const applied = await applyProfileToAgent(tenantId);
-    if (!applied.ok) return applied;
-  }
-  const moved = await prisma.onboardingSession.updateMany({ where: { tenantId, status: "testando" }, data: { status: to } });
+/** Sai do teste: segue para a conexão do WhatsApp. O agente continua desligado até "Ativar". */
+export async function leaveTest(tenantId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const moved = await prisma.onboardingSession.updateMany({ where: { tenantId, status: "testando" }, data: { status: "conectando" } });
   return moved.count ? { ok: true } : { ok: false, error: "O teste já foi encerrado. Recarregue a página." };
 }

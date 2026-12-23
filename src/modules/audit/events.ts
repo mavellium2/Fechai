@@ -174,6 +174,10 @@ export const AUDIT_EVENTS = {
   // isso não são revertíveis.
   "agent.change_proposed": { label: "Recebeu uma proposta de mudança do agente (MCP)", kind: "create", group: "agente" },
   "agent.change_rejected": { label: "Recusou uma proposta de mudança do agente", kind: "update", group: "agente" },
+  // Assistente de configuração do agente (chat). Aplicar e desfazer gravam o estado
+  // da função; nada se reverte pelo log porque o próprio assistente tem "Desfazer".
+  "agent.assistant_applied": { label: "Aplicou uma mudança proposta pelo assistente do agente", kind: "update", group: "agente" },
+  "agent.assistant_undone": { label: "Desfez uma mudança do assistente do agente", kind: "update", group: "agente" },
   "agent.behavior_updated": {
     label: "Mudou um comportamento do agente",
     kind: "update",

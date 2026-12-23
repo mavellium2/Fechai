@@ -16,6 +16,7 @@ import { loadTurnContext, turnToolSchemas, type TurnContext, type TurnScope } fr
 import { buildSystemPrompt, personaPromptOf } from "./turn-prompt";
 import type { AgentTurn, AgentTurnInput, TurnStatus } from "./turn-types";
 import { loadConversationVariables } from "@/modules/crm/variables";
+import { supersededAfterSettling, supersededNow } from "./turn-guards";
 import { isInstagramPhone } from "@/modules/instagram/identity";
 
 export { resolveAgent } from "./agent-resolver";
@@ -164,6 +165,30 @@ async function finishTurn(
 
 // Monta o contexto (persona + RAG + histórico), roda o loop de function calling
 // e persiste as mensagens. Retorna a resposta final do agente.
+type Hold = { silent: AgentTurn } | { isTest: boolean; phone: string | null | undefined };
+
+/**
+ * Humano assumiu a conversa (respondeu pelo painel) ou o contato já é paciente da casa:
+ * a mensagem fica registrada e a IA não responde. Checa antes de montar contexto, porque
+ * não vale montar nada para um turno sem resposta.
+ */
+async function checkConversation(input: AgentTurnInput): Promise<Hold> {
+  const { tenantId, conversationId } = input;
+  const found = await prisma.conversation.findUnique({
+    where: { tenantId, id: conversationId },
+    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true, phone: true } } },
+  });
+  if (found?.agentPaused) return { silent: silent("human_handling") };
+  // Paciente da casa (confirmação de clínico geral): o agente de agendamento não
+  // atende quem já é paciente. A resposta vai para a equipe (Precisa de você),
+  // sem mexer na etapa do CRM, onde ele não aparece.
+  if (found?.lead?.patientSince) {
+    await prisma.conversation.update({ where: { tenantId, id: conversationId }, data: { needsHuman: true, agentPaused: true } }).catch(() => null);
+    return { silent: silent("patient") };
+  }
+  return { isTest: Boolean(found?.isTest), phone: found?.lead?.phone };
+}
+
 export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
   const { tenantId, conversationId, leadId, userMessage } = input;
   await assertSandboxContext(input);
@@ -175,27 +200,9 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
     await attributeByKeyword({ tenantId, leadId, conversationId, message: userMessage });
   }
 
-  // Humano assumiu esta conversa (respondeu manualmente pelo painel): a
-  // mensagem do contato fica registrada, mas a IA não responde por cima —
-  // checa antes de resolver agente/persona porque nem chega a valer a pena
-  // montar contexto para um turno que não vai gerar resposta.
-  const paused = await prisma.conversation.findUnique({
-    where: { tenantId, id: conversationId },
-    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true, phone: true } } },
-  });
-  if (paused?.agentPaused) {
-    return silent("human_handling");
-  }
-  // Paciente da casa (confirmação de clínico geral): o agente de agendamento não
-  // atende quem já é paciente. A resposta vai para a equipe (Precisa de você),
-  // sem mexer na etapa do CRM, onde ele não aparece.
-  if (paused?.lead?.patientSince) {
-    await prisma.conversation.update({ where: { tenantId, id: conversationId }, data: { needsHuman: true, agentPaused: true } })
-      .catch(() => null);
-    return silent("patient");
-  }
-
-  const isTest = Boolean(paused?.isTest);
+  const hold = await checkConversation(input);
+  if ("silent" in hold) return hold.silent;
+  const { isTest, phone } = hold;
   const attention: Attention = { input, isTest, incomingMessageId };
 
   // Cota de mensagens do mês esgotada, ou teste grátis expirado (e não é o
@@ -228,6 +235,9 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
     return silent("agent_off");
   }
 
+  // Mensagens em sequência: espera o contato terminar e deixa a resposta para a mais nova.
+  if (await supersededAfterSettling(input, incomingMessageId)) return silent("superseded");
+
   // Registra quem atendeu — /conversas mostra isso, e sem o vínculo não há
   // como saber depois qual agente respondeu o quê.
   // O agente da campanha não vira o dono da conversa: terminada a campanha, o
@@ -236,7 +246,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
   await assignConversationAgent(input, owner);
 
   // Direct do Instagram: só texto. Sem arquivo da campanha, áudio, PDF nem telefone.
-  const scope: TurnScope = { input, agent, isTest, leadCampaign, viaInstagram: isInstagramPhone(paused?.lead?.phone) };
+  const scope: TurnScope = { input, agent, isTest, leadCampaign, viaInstagram: isInstagramPhone(phone) };
   const turn = await loadTurnContext(scope);
   const systemPrompt = buildSystemPrompt(scope, turn);
   const messages: LlmMessage[] = [
@@ -268,6 +278,8 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
     if (!isAiError(err)) throw err;
     return handleProviderFailure(err, attention, turn, state);
   }
+  // Escreveu de novo durante a geração: esta resposta já nasceu velha.
+  if (await supersededNow(input, incomingMessageId)) return silent("superseded", state.toolsUsed);
   const finished = outcome.kind === "reply" ? await finishTurn(scope, turn, ctx, state, outcome.content) : null;
   return finished ?? handOverInvalidReply(attention, turn, state.toolsUsed);
 }

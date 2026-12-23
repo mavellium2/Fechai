@@ -7,9 +7,9 @@ import { prisma } from "@/lib/prisma";
 import type { LlmMessage } from "@/modules/ai";
 import { planOf } from "@/modules/billing/plans";
 import { answerLabels, type Answers } from "@/modules/signup/questions";
-import { fieldByKey, missingFields, type FieldKey, type ProfileView } from "@/modules/agent-profile/fields";
+import { fieldByKey, missingDiscoveryFields, type FieldKey, type ProfileView } from "@/modules/agent-profile/fields";
 import { getProfile, setProfileField } from "@/modules/agent-profile/service";
-import { askConfirm, askSeparations, buttons, foundIn, needQuestion, nextQuestion, outOfScriptMessage, planMessage, quickAnswer, usesClinicorp, type Say } from "./discovery";
+import { askConfirm, askSeparations, buttons, foundIn, nextQuestion, outOfScriptMessage, planMessage, quickAnswer, usesClinicorp, type Say } from "./discovery";
 import { completeOnboarding } from "./llm";
 import { systemPrompt } from "./prompt";
 import { toChatMessage, type ChatMessage } from "./session";
@@ -64,24 +64,17 @@ export async function runOnboardingTurn(
   const limit = planOf(tenant.planKey).maxAgents;
   const pains = answerLabels(niche, answers, "pains");
   const hadPlan = Boolean(profile.values.separations);
-  const hadBusinessType = Boolean(profile.values.businessType) && !profile.unconfirmed.includes("businessType");
   const hadTasks = JSON.stringify(profile.values.tasks ?? null);
   let changed = false;
   /** Fala do sistema que substitui a da IA enquanto a necessidade não está fechada. */
   let outOfScript: string | undefined;
   const scripted = (): Say | null => {
     if (outOfScript) return outOfScriptMessage(outOfScript, niche);
-    // "Outro": sabendo o que a empresa faz, a conversa passa para a necessidade.
-    const knowsBusiness = Boolean(profile.values.businessType) && !profile.unconfirmed.includes("businessType");
-    if (niche === "outro" && !hadBusinessType && knowsBusiness && !profile.values.tasks) {
-      const need = needQuestion(pains?.split(", ")[0]);
-      return { ...need, content: `Anotado.\n\n${need.content}` };
-    }
     if (!hadPlan && profile.values.separations) return planMessage(profile, limit, usesClinicorp(answers, niche));
     const newTasks = JSON.stringify(profile.values.tasks ?? null) !== hadTasks;
     if (newTasks && !profile.values.separations) return askSeparations(profile);
     // Avançou e o próximo já veio do cadastro: confere em vez de perguntar do zero.
-    const next = changed ? missingFields(profile.values, profile.unconfirmed, niche)[0] : undefined;
+    const next = changed ? missingDiscoveryFields(profile.values, profile.unconfirmed, niche)[0] : undefined;
     if (!next || !profile.unconfirmed.includes(next.key)) return null;
     const confirm = askConfirm(next, profile.values[next.key], foundIn(profile, next.key));
     return { ...confirm, content: `Anotado.\n\n${confirm.content}` };
@@ -196,7 +189,7 @@ export async function runOnboardingTurn(
 
   // A IA perguntou por escrito: os botões vêm do sistema.
   const answeringField = pending ? fieldByKey(pending, niche) : null;
-  const next = changed && profile.values.separations ? missingFields(profile.values, profile.unconfirmed, niche)[0] : undefined;
+  const next = changed && profile.values.separations ? missingDiscoveryFields(profile.values, profile.unconfirmed, niche)[0] : undefined;
   if (!fromAi.options && next?.options) {
     const ack = fromAi.content.replace(/[^.!?\n]*\?\s*$/, "").trim();
     fromAi.content = `${ack || "Anotado."}\n\n${next.question}`;

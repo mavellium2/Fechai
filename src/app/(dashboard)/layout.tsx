@@ -4,11 +4,13 @@ import { requireOwner, requirePagePermission } from "@/lib/session";
 import { profilePrompt } from "@/modules/signup/profile-prompt";
 import { ProfileQuestions } from "./ProfileQuestions";
 import { SuspendedAccount } from "./SuspendedAccount";
-import { sessionCan, type Grantee, type Permission } from "@/lib/permissions";
+import { sessionCan, sessionTeamRole, type Grantee, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { auth, signOut } from "@/auth";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
+import { chatOnboardingEnabled } from "@/modules/onboarding-chat/session";
+import { firstAgentRedirectTarget } from "@/modules/first-agent/state";
 import { endSupportAccess } from "@/modules/admin/support-access";
 import { supportPanel } from "@/modules/admin/support-panel";
 import { SupportBanner } from "@/components/shell/SupportBanner";
@@ -120,11 +122,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
   //
   // O wizard é de quem configura a conta (SEG-05): uma pessoa convidada para a
   // equipe antes do fim do onboarding entra direto no painel.
+  const teamRole = sessionTeamRole(session.user.teamRole);
   if (tenant && !tenant.onboardingCompleted && !affiliateOnly && sessionCan(session.user, "conta:gerenciar")) {
-    // O wizard edita o agente da conta; sem agente ele devolve para /inicio, e
-    // mandar para lá faria as duas telas se chamarem sem parar.
-    if (await prisma.agent.count({ where: { tenantId, archived: false } })) redirect("/onboarding");
+    // O onboarding conversacional só descobre o cliente e não precisa de agente.
+    // O passo a passo (ONBOARDING_CHAT=0) edita o agente da conta; sem agente ele
+    // devolve para /inicio, e mandar para lá faria as duas telas se chamarem sem parar.
+    if (chatOnboardingEnabled() || (await prisma.agent.count({ where: { tenantId, archived: false } }))) redirect("/onboarding");
   }
+
+  // Primeiro agente pendente: leva a /primeiro-agente uma vez por sessão de navegação (regra em modules/first-agent).
+  const toFirstAgent = await firstAgentRedirectTarget(tenantId, { onboardingCompleted: tenant?.onboardingCompleted ?? false, teamRole, affiliateOnly });
+  if (toFirstAgent) redirect(toFirstAgent);
 
   // Uso do mês para o indicador da navegação (mensagens X/Y, link para
   // /configuracoes). Sem sentido para quem só afilia: a cota é de respostas da

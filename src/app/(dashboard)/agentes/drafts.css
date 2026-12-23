@@ -1,0 +1,9 @@
+/* Lista "Rascunhos" de /agentes. Tokens do painel. */
+.directory-drafts{margin:0 0 24px;padding:20px 24px;border:1px dashed var(--tenant-line);border-radius:12px;background:var(--tenant-surface);color:var(--tenant-text)}
+.directory-drafts h2{font-size:16px;font-weight:600;margin:0}
+.directory-drafts>p{margin:4px 0 12px;font-size:13px;color:var(--tenant-muted);max-width:65ch}
+.directory-drafts ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.directory-drafts li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--tenant-line)}
+.directory-drafts li small{display:block;font-size:12px;color:var(--tenant-muted)}
+.directory-drafts :focus-visible{outline:2px solid var(--tenant-accent);outline-offset:2px}
+@media(max-width:640px){.directory-drafts li{flex-direction:column;align-items:flex-start}}

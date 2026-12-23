@@ -1,5 +1,11 @@
 # Cadastro e onboarding — Histórico
 
+## 2026-12-23 — Onboarding só de descoberta
+
+- A conversa de `/onboarding/conversa` pergunta e grava só os campos de descoberta (`discoveryFields`); a ficha lateral, o progresso e os obrigatórios contam só eles. Endereço, horários, serviços, pagamento, convênios, tom, nome, objetivo e transbordo deixaram a conversa, e as funções da IA para eles (`salvar_servicos`, `definir_horario`, `definir_regra_humano`, `adicionar_conhecimento`) foram retiradas. Leitura de site, PDF, foto e Clinicorp ainda preenche esses campos como "a confirmar", para o assistente do primeiro agente.
+- O fim da conversa chama `completeDiscovery` (a tela redireciona a `/primeiro-agente`) no lugar de `applyProfileToAgent`. Sai o resumo do agente (`getAgentSummary`, `summarize`).
+- Com o chat ligado, o painel manda toda conta com onboarding incompleto a `/onboarding`, mesmo sem agente. `ONBOARDING_CHAT=0` mantém a regra antiga.
+
 ## 2026-12-18 — Configuração por conversa para todos os negócios
 
 - A configuração por conversa abre para toda conta, não só para clínica. Cada tipo de negócio tem o próprio roteiro em [fields.ts](../../../src/modules/agent-profile/fields.ts): **Clínica** como antes; **Imobiliária** pergunta operação, tipos de imóvel, regiões, o que perguntar ao contato e quem marca a visita; **Outro** começa descobrindo o que a empresa faz e quem são os clientes, e usa isso como ramo do agente. O Clinicorp e o limite fixo de diagnóstico ficam só na clínica.

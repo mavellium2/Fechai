@@ -2,6 +2,8 @@
 
 ## Configuração por conversa e áudio
 
+O onboarding conversacional só descobre o cliente: ao final, a ficha “Seu negócio” mostra o resumo e **Criar meu primeiro agente** segue para `/primeiro-agente`. Sessão que já saiu de `coletando` abre `/primeiro-agente` direto.
+
 Na configuração conversacional de qualquer tipo de negócio (o roteiro de cada um está em [fields.ts](../../../src/modules/agent-profile/fields.ts)), [OnboardingChat](../../../src/app/onboarding/conversa/OnboardingChat.tsx) permite combinar opções de múltipla escolha com texto. Marcar uma opção ou aceitar uma seleção prévia habilita **Enviar**. A tecla Enter envia a mesma resposta. As escolhas simples continuam com envio imediato.
 
 No chat de configuração e no teste como paciente, use **Gravar áudio** ou **Anexar áudio**. Confira a transcrição no campo de mensagem e envie quando estiver pronta. A gravação para após dois minutos. **Cancelar** interrompe a gravação ou a espera pela transcrição. **Ouvir resposta** usa a síntese de voz do navegador quando disponível. O [controle de áudio](../../../src/app/onboarding/conversa/AudioInput.tsx) encerra o microfone ao sair.

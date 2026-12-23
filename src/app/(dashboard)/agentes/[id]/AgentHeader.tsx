@@ -3,12 +3,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, Copy, Download, Ellipsis, Pencil, Star, Trash2, X } from "lucide-react";
+import { Brain, Check, ChevronLeft, Copy, Download, Ellipsis, Pencil, Star, Trash2, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useSaveFeedback } from "@/components/ui/toast";
+import { thinkPath } from "@/modules/first-agent/entry";
+import { CopyAgentButton } from "../CopyAgentButton";
 import { deleteAgent, duplicateAgent, renameAgent, setAgentEnabled, setPrimaryAgent } from "../actions";
 import { useUnsavedChanges, useUnsavedNavigation } from "@/components/ui/unsaved-changes";
 
@@ -90,6 +92,8 @@ export function AgentHeader({ agent, canDelete, canDuplicate, toolbar }: {
                 return result;
               });
             }}><Copy size={14} aria-hidden />Duplicar agente</Button>
+            <CopyAgentButton agentId={agent.id} canCreate={canDuplicate} onDone={closeMenu} />
+            <Link href={thinkPath(agent.id)} className={buttonVariants({ variant: "ghost", size: "sm" })}><Brain size={14} aria-hidden />Como este agente pensa</Link>
             {!agent.isPrimary && <Button variant="ghost" size="sm" disabled={feedback.saving} onClick={async () => {
               const result = await feedback.run(() => setPrimaryAgent(agent.id));
               if (result.ok) { closeMenu(); router.refresh(); }

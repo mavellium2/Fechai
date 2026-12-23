@@ -1,0 +1,57 @@
+/* Chat "Ajustar conversando": usa o mesmo painel lateral do teste (agents-v7.css) e os tokens do tenant. */
+.agent-assistant-panel>header{padding-bottom:12px}
+.agent-assistant-panel>header p{margin:4px 0 0;font-size:12px;color:var(--tenant-muted)}
+.assistant-log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:20px;padding:24px max(24px,calc((100% - 720px)/2))}
+.assistant-empty{margin:auto 0;color:var(--tenant-muted);font-size:14px;line-height:1.5}
+.assistant-empty ul{margin:8px 0 0;padding-left:18px}
+.assistant-msg{max-width:100%;font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-msg-user{align-self:flex-end;max-width:85%;padding:10px 16px;border-radius:18px;background:var(--tenant-soft);color:var(--tenant-text)}
+.assistant-msg-bot{align-self:flex-start;padding:0 2px;color:var(--tenant-text)}
+.assistant-options{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start}
+.assistant-options button{min-height:33px;padding:0 12px;border:1px solid var(--tenant-line);border-radius:9px;background:var(--tenant-surface);color:var(--tenant-text);font-size:13px;cursor:pointer}
+.assistant-options button:hover:not(:disabled){background:var(--tenant-soft)}
+.assistant-options button:disabled,.assistant-card button:disabled{opacity:.5;cursor:not-allowed}
+.assistant-card{align-self:stretch;border:1px solid var(--tenant-line);border-radius:12px;background:var(--tenant-surface);padding:16px;display:flex;flex-direction:column;gap:12px}
+.assistant-card h3{margin:0;font-size:14px;font-weight:600}
+.assistant-card-status{font-size:12px;color:var(--tenant-muted)}
+.assistant-card-applied .assistant-card-status{color:var(--agent-success)}
+.assistant-card-warn .assistant-card-status,.assistant-card-warn-text{color:var(--agent-warn)}
+.assistant-diff{display:grid;grid-template-columns:1fr;gap:8px;margin:0}
+.assistant-diff div{padding:8px 12px;border-radius:8px;background:var(--tenant-soft);min-width:0}
+.assistant-diff dt{font-size:12px;color:var(--tenant-muted);margin-bottom:4px}
+.assistant-diff dd{margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-card-link{font-size:13px;color:var(--tenant-accent);text-decoration:underline;text-underline-offset:2px}
+.assistant-confirm{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4}
+.assistant-confirm input{margin-top:2px}
+.assistant-actions{display:flex;flex-wrap:wrap;gap:8px}
+.assistant-actions button{min-height:33px;padding:0 14px;border-radius:9px;border:1px solid var(--tenant-line);background:transparent;color:var(--tenant-text);font-size:13px;font-weight:500;cursor:pointer}
+.assistant-actions button.assistant-primary{background:var(--tenant-button);border-color:transparent;color:var(--tenant-button-text);font-weight:600}
+.assistant-actions button:hover:not(:disabled){filter:brightness(.95)}
+.assistant-error{margin:0 max(24px,calc((100% - 720px)/2)) 8px;font-size:13px;color:var(--agent-danger)}
+.assistant-composer{display:flex;flex-direction:column;gap:4px;margin:0 max(24px,calc((100% - 720px)/2)) 24px;padding:12px 12px 8px 16px;border:1px solid var(--tenant-line);border-radius:24px;background:var(--tenant-surface);box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.assistant-composer:focus-within{border-color:var(--tenant-accent)}
+.assistant-tools{display:flex;align-items:center;gap:4px}
+.assistant-spacer{flex:1}
+.assistant-composer textarea{width:100%;min-height:28px;max-height:200px;resize:none;padding:4px 0;border:0;background:transparent;color:var(--tenant-text);font:inherit;font-size:15px;line-height:1.5;outline:none}
+.assistant-composer button{cursor:pointer}
+.assistant-composer button:disabled{opacity:.5;cursor:not-allowed}
+.assistant-log :focus-visible,.assistant-composer :focus-visible,.assistant-card :focus-visible{outline:2px solid var(--tenant-accent);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.assistant-msg,.assistant-card{animation:assistant-in .18s ease-out}}
+@keyframes assistant-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.assistant-composer .assistant-icon{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:transparent;color:var(--tenant-muted,#4d586d);border:0}
+.assistant-composer .assistant-send{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:0;background:var(--tenant-button);color:var(--tenant-button-text)}
+.assistant-composer .assistant-icon:hover:not(:disabled){background:var(--tenant-soft,rgba(0,0,0,.05))}
+.assistant-file{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;opacity:.85}
+.assistant-attached{display:flex;align-items:center;gap:6px;margin:0 max(24px,calc((100% - 720px)/2)) 8px;padding:6px 10px;border:1px solid var(--tenant-line);border-radius:8px;font-size:13px}
+.assistant-attached span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.assistant-attached button{padding:2px;background:transparent;border:0;cursor:pointer;color:inherit}
+.assistant-typing{display:flex;gap:5px;padding:8px 2px}
+.assistant-typing span{width:7px;height:7px;border-radius:50%;background:var(--tenant-muted,#4d586d);opacity:.5}
+@media(prefers-reduced-motion:no-preference){.assistant-typing span{animation:assistant-dot 1.2s infinite ease-in-out}.assistant-typing span:nth-child(2){animation-delay:.15s}.assistant-typing span:nth-child(3){animation-delay:.3s}}
+@keyframes assistant-dot{0%,80%,100%{opacity:.25}40%{opacity:.9}}
+.assistant-options button{display:inline-flex;align-items:center;gap:8px}
+.assistant-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1.5px solid var(--tenant-line);border-radius:4px;font-size:11px;line-height:1}
+.assistant-options button.assistant-option-on{border-color:var(--tenant-accent);background:var(--tenant-soft)}
+.assistant-option-on .assistant-check{background:var(--tenant-button);border-color:transparent;color:var(--tenant-button-text)}
+.assistant-options button.assistant-options-send{background:var(--tenant-button);border-color:transparent;color:var(--tenant-button-text);font-weight:600}
