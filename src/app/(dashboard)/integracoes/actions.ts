@@ -3,6 +3,7 @@
 import { whatsappEmailBlock } from "@/modules/auth/email-verification";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { nextFreeQrSlot, removePendingQrNumber, setQrNumberLabel } from "@/modules/whatsapp/numbers";
 import { requirePermission } from "@/lib/session";
 import { ensurePrimaryUnit, resolveUnitId } from "@/modules/units/units";
 import { teamLimitProblem } from "@/modules/billing/team-limits";
@@ -348,13 +349,7 @@ function validSlot(slot: unknown): number {
 export async function addWhatsappNumber(requestedUnit?: string): Promise<ConnectResult & { slot?: number }> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const unitId = await resolveUnitId(tenantId, requestedUnit);
-  const rows = await prisma.whatsappInstance.findMany({
-    where: { tenantId, unitId, provider: "evolution" },
-    select: { slot: true },
-  });
-  const taken = new Set(rows.map((r) => r.slot));
-  let slot = 0;
-  while (taken.has(slot)) slot += 1;
+  const slot = await nextFreeQrSlot(tenantId, unitId);
   if (slot > MAX_QR_SLOT) return { ok: false, error: "Esta unidade já tem o máximo de números." };
   const res = await startQr(requestedUnit, slot);
   return { ...res, slot };
@@ -370,12 +365,8 @@ export async function addWhatsappNumber(requestedUnit?: string): Promise<Connect
 export async function cancelWhatsappNumber(requestedUnit: string | undefined, slot: number): Promise<ConnectResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const unitId = await resolveUnitId(tenantId, requestedUnit);
-  const row = await prisma.whatsappInstance.findUnique({ where: instanceKey(tenantId, "evolution", unitId, validSlot(slot)) });
-  if (!row) return { ok: true, status: "disconnected" };
-  if (row.status === "connected") return { ok: false, error: "Este número está conectado. Use Desconectar." };
-  const conversations = await prisma.conversation.count({ where: { tenantId, whatsappInstanceId: row.id } });
-  if (conversations > 0) return { ok: false, error: "Este número já teve conversas e não pode ser removido." };
-  await prisma.whatsappInstance.delete({ where: { id: row.id } });
+  const removed = await removePendingQrNumber(tenantId, unitId, validSlot(slot));
+  if (!removed.ok) return { ok: false, error: removed.error };
   revalidatePath("/integracoes", "layout");
   return { ok: true, status: "disconnected" };
 }
@@ -384,12 +375,8 @@ export async function cancelWhatsappNumber(requestedUnit: string | undefined, sl
 export async function labelWhatsappNumber(requestedUnit: string | undefined, slot: number, label: string): Promise<ConnectResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const unitId = await resolveUnitId(tenantId, requestedUnit);
-  const clean = label.trim().slice(0, 40);
-  const res = await prisma.whatsappInstance.updateMany({
-    where: { tenantId, unitId, provider: "evolution", slot: validSlot(slot) },
-    data: { label: clean || null },
-  });
-  if (!res.count) return { ok: false, error: "Número não encontrado." };
+  const changed = await setQrNumberLabel(tenantId, unitId, validSlot(slot), label);
+  if (!changed) return { ok: false, error: "Número não encontrado." };
   revalidatePath("/integracoes", "layout");
   return { ok: true, status: "disconnected" };
 }
