@@ -29,7 +29,7 @@ export function SupportPolicyForm({ required }: { required: boolean }) {
           <p id={descriptionId} className="mt-1 text-sm text-neutral panel:text-white/60">
             {checked
               ? "O Dono decide cada pedido. O prazo para aprovar e o acesso concedido terminam 24 horas após a solicitação."
-              : "Durante uma sessão de suporte ativa, o Suporte Mavellium pode consultar conversas e áudios sem um pedido aprovado."}
+              : "Enquanto estiver no painel da sua conta, o Suporte Mavellium pode ver e responder conversas sem um pedido aprovado."}
           </p>
         </div>
       </div>
@@ -46,7 +46,7 @@ export function SupportDecisionForm({ requestId, ticket, approved }: { requestId
   useActionToast(result, pending, { entity: "pedido de acesso", action: "update" });
 
   return (
-    <form action={formAction} aria-label={`Revisar chamado ${ticket}`} className="flex flex-wrap gap-2">
+    <form action={formAction} aria-label={`Revisar pedido ${ticket}`} className="flex flex-wrap gap-2">
       <input type="hidden" name="requestId" value={requestId} />
       {approved ? (
         <Button type="submit" name="decision" value="REVOKED" variant="destructive" size="sm" loading={pending}>

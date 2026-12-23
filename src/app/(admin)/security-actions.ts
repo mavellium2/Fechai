@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { requireSuperadmin } from "@/lib/session";
-import { beginSupportAccess, endSupportAccess, type SupportRequestInput } from "@/modules/admin/support-access";
+import type { ActionResult } from "@/components/ui/toast/types";
+import { beginSupportAccess, currentSupportAccess, endSupportAccess } from "@/modules/admin/support-access";
+import { requestSupportConversationAccess } from "@/modules/admin/support-conversation-access";
 import { recordAudit } from "@/modules/audit/log";
 import { revertAuditLog } from "@/modules/admin/audit-revert";
 import { requestContext } from "@/lib/request-context";
@@ -13,15 +15,26 @@ import { blockIp, unblockIp, ipActivity } from "@/modules/auth/ip-block";
 
 export type ImpersonateResult = { ok: boolean; error?: string };
 
-/** Abre a consulta técnica separada com o chamado e o motivo registrados. */
-export async function impersonateUser(input: SupportRequestInput): Promise<ImpersonateResult> {
+/** Entra no painel do cliente. O acesso fica na trilha e o Dono é avisado. */
+export async function impersonateUser(userId: string): Promise<ImpersonateResult> {
   const session = await requireSuperadmin({ allowSupport: true });
-  const result = await beginSupportAccess({ id: session.user.id, email: session.user.email ?? null, tenantId: session.user.tenantId }, input);
+  const result = await beginSupportAccess({ id: session.user.id, email: session.user.email ?? null, tenantId: session.user.tenantId }, userId);
   if (!result.ok) return result;
   redirect("/inicio");
 }
 
-/** Encerra a consulta técnica e volta à lista de clientes. */
+/** Pede ao Dono a liberação das conversas, quando a clínica exige aprovação. */
+export async function requestConversationApproval(): Promise<ActionResult> {
+  const { user } = await requireSuperadmin({ allowSupport: true });
+  const access = await currentSupportAccess(user.id);
+  if (!access) return { ok: false, error: "O acesso a este painel venceu. Abra de novo pelo admin." };
+  const result = await requestSupportConversationAccess({ id: user.id, email: user.email ?? null }, access);
+  if (!result.ok) return result;
+  revalidatePath("/", "layout");
+  return { ok: true, info: result.created ? "Pedido enviado ao painel do Dono." : "Já existe um pedido em andamento." };
+}
+
+/** Sai do painel do cliente e volta à lista. */
 export async function stopImpersonation() {
   const session = await requireSuperadmin({ allowSupport: true });
   const ended = await endSupportAccess({ id: session.user.id, email: session.user.email ?? null });

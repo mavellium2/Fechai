@@ -1,4 +1,4 @@
 # Gestão de contas — Domínio
 
 - `Tenant.status` controla suspensão e `planKey` e overrides controlam plano, cota e preço. Os toggles de CRM e WhatsApp são por conta.
-- O acesso de suporte abre uma consulta técnica da conta, com a identidade do superadmin preservada. Motivo, chamado, validade e encerramento são registrados na auditoria. [Acesso de suporte](suporte.md)
+- O superadmin abre o painel do cliente com um clique, por até 30 minutos, e continua sendo o autor na auditoria. As conversas seguem a regra de aprovação do Dono. [Painel do cliente para o suporte](suporte.md)

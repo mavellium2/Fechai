@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { setQrNumberIgnoreGroups } from "@/modules/whatsapp/numbers";
 import { requirePermission } from "@/lib/session";
 import { resolveUnitId } from "@/modules/units/units";
 import { prisma } from "@/lib/prisma";
@@ -175,11 +176,8 @@ export async function setWhatsappNumberIgnoreGroups(
   if (typeof ignore !== "boolean") return { ok: false, error: "Valor inválido." };
   if (!(await isEvolutionEnabled(tenantId))) return { ok: false, error: EVOLUTION_WHATSAPP_NOT_ENABLED };
   const unitId = await resolveUnitId(tenantId, requestedUnit);
-  const updated = await prisma.whatsappInstance.updateMany({
-    where: { tenantId, provider: "evolution", unitId, slot: validQrSlot(requestedSlot) },
-    data: { ignoreGroups: ignore },
-  });
-  if (updated.count === 0) return { ok: false, error: "Este número ainda não foi configurado." };
+  const changed = await setQrNumberIgnoreGroups(tenantId, unitId, validQrSlot(requestedSlot), ignore);
+  if (changed === 0) return { ok: false, error: "Este número ainda não foi configurado." };
   revalidatePath("/integracoes", "layout");
   return {
     ok: true,

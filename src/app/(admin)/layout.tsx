@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireSuperadmin } from "@/lib/session";
 import { signOut } from "@/auth";
-import { endSupportAccess } from "@/modules/admin/support-access";
 import { PanelShell } from "@/components/shell/PanelShell";
 import type { NavItem } from "@/components/shell/ShellNav";
 
@@ -24,8 +23,6 @@ export const metadata: Metadata = {
 
 async function signOutAction() {
   "use server";
-  const { user } = await requireSuperadmin({ allowSupport: true });
-  await endSupportAccess({ id: user.id, email: user.email ?? null }, { signingOut: true });
   await signOut({ redirectTo: "/login" });
 }
 

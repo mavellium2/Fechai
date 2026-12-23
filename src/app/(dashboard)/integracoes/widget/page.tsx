@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requirePagePermission } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
+import { readWidgetSettings } from "@/modules/integrations/widget-settings";
 import { ensureTenantWidgetDeployed } from "@/lib/widget/deploy";
 import { SnippetBox } from "../SnippetBox";
 import { IntegrationShell } from "../_components/IntegrationShell";
@@ -9,19 +9,7 @@ export const metadata: Metadata = { title: "Botão no seu site · Integrações"
 
 export default async function WidgetPage() {
   const { tenantId, member } = await requirePagePermission("integracoes:gerenciar");
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: {
-      widgetColor: true,
-      widgetGreeting: true,
-      widgetIconType: true,
-      widgetIconEmoji: true,
-      widgetIconUrl: true,
-      widgetShape: true,
-      widgetBorderColor: true,
-      widgetEnabled: true,
-    },
-  });
+  const tenant = await readWidgetSettings(tenantId);
 
   // Publica o widget.js do tenant na CDN na primeira visita — sem comando
   // manual. No-op se já foi publicado (ver ensureTenantWidgetDeployed).

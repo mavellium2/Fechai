@@ -16,10 +16,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Stat } from "@/components/ui/stat";
-import { dateLabel, shortAge, timeLabel } from "@/lib/format";
+import { shortAge } from "@/lib/format";
 import { hasPermission } from "@/lib/permissions";
 import { hasPendingSupportConversationRequest } from "@/modules/admin/support-conversation-access";
-import { latestSupportNotice, SUPPORT_HISTORY_PATH } from "@/modules/audit/support-notice";
+import { latestSupportNotice } from "@/modules/audit/support-notice";
+import { SupportNotice } from "./SupportNotice";
 import { countLowRatingsToReview, listLowRatingsToReview } from "@/modules/satisfaction/queries";
 import { leadStatusLabel } from "../conversas/leadStatus";
 import { HealthStrip } from "./HealthStrip";
@@ -100,6 +101,16 @@ const SHORTCUTS = [
   { href: "/relatorios", icon: ArrowUpRight, label: "Ver o relatório completo" },
 ];
 
+/** O suporte sem a liberação da clínica não vê as listas que mostram conversas. */
+function conversationLists(tenantId: string, canRead: boolean) {
+  if (!canRead) return { where: { id: { in: [] } }, lowRatings: [], lowRatingCount: 0 };
+  return {
+    where: {},
+    lowRatings: listLowRatingsToReview(tenantId, 4).catch(() => []),
+    lowRatingCount: countLowRatingsToReview(tenantId).catch(() => 0),
+  };
+}
+
 export default async function InicioPage({
   searchParams,
 }: {
@@ -131,18 +142,7 @@ export default async function InicioPage({
       <Link href="/configuracoes/acesso-suporte" className="underline underline-offset-4">Revisar pedidos</Link>
     </Alert>
   );
-  const supportAlert = supportNotice && (
-    <Alert title="Último acesso do Suporte Mavellium">
-      <p>
-        <time dateTime={supportNotice.createdAt.toISOString()}>
-          {dateLabel(supportNotice.createdAt)} às {timeLabel(supportNotice.createdAt)}
-        </time>
-        {" · Chamado "}{supportNotice.ticket}
-      </p>
-      <p className="break-words">{supportNotice.reason}</p>
-      <Link href={SUPPORT_HISTORY_PATH} className="underline underline-offset-4">Ver histórico de acessos</Link>
-    </Alert>
-  );
+  const supportAlert = supportNotice && <SupportNotice notice={supportNotice} />;
 
   // ── Fase 1: a conta ainda está sendo configurada ────────────────────────────
   // Enquanto falta passo, a home é sobre terminar o setup. Mostrar números que
@@ -170,19 +170,20 @@ export default async function InicioPage({
   }
 
   // ── Fase 2: a conta está no ar ──────────────────────────────────────────────
+  const lists = conversationLists(tenantId, hasPermission(member, "conversas:ver"));
   const [summary, needsHuman, recent, whatsappStatus, agentReady, usage, lowRatings, lowRatingCount] =
     await Promise.all([
       computeHomeSummary(tenantId, days),
       // `isTest: false` em toda a home: o chat de teste não é atendimento e
       // não pode ocupar as listas de "precisa de você" e "conversas recentes".
       prisma.conversation.findMany({
-        where: { tenantId, isTest: false, needsHuman: true },
+        where: { tenantId, isTest: false, needsHuman: true, ...lists.where },
         orderBy: { updatedAt: "desc" },
         take: 4,
         include: { lead: true, messages: { orderBy: { createdAt: "desc" }, take: 1 } },
       }),
       prisma.conversation.findMany({
-        where: { tenantId, isTest: false },
+        where: { tenantId, isTest: false, ...lists.where },
         orderBy: { updatedAt: "desc" },
         take: 5,
         include: { lead: true, messages: { orderBy: { createdAt: "desc" }, take: 1 } },
@@ -198,8 +199,8 @@ export default async function InicioPage({
       getUsageSummary(tenantId),
       // Notas 1 e 2 da pesquisa de satisfação que ninguém revisou. Falha aqui
       // não derruba a home: o alerta some e o resto continua.
-      listLowRatingsToReview(tenantId, 4).catch(() => []),
-      countLowRatingsToReview(tenantId).catch(() => 0),
+      lists.lowRatings,
+      lists.lowRatingCount,
     ]);
 
   const plan = planOf(tenant?.planKey);

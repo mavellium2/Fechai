@@ -23,7 +23,7 @@ import { systemScope } from "@/lib/tenant-scope";
 import { qrIncidentLabel } from "@/modules/whatsapp/qr-alerts";
 import { AssumeQrIncident } from "./AssumeQrIncident";
 
-// A coluna de ação abre o acesso de suporte. A edição fica na ficha do cliente.
+// A coluna de ação abre o painel do cliente. A edição fica na ficha do cliente.
 const COLUMNS = [
   { key: "tenant", label: "Tenant" },
   { key: "plano", label: "Plano" },

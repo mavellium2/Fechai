@@ -46,8 +46,8 @@ describe("Configurações do admin", () => {
   });
 
   it("não aceita a sessão de suporte na área", async () => {
-    mocks.requireSuperadmin.mockRejectedValue(new Error("REDIRECT /admin/suporte"));
-    await expect(AdminSettingsPage()).rejects.toThrow("REDIRECT /admin/suporte");
+    mocks.requireSuperadmin.mockRejectedValue(new Error("REDIRECT /inicio"));
+    await expect(AdminSettingsPage()).rejects.toThrow("REDIRECT /inicio");
     expect(readFileSync(path.join(ADMIN, "admin/configuracoes/layout.tsx"), "utf8")).not.toContain("allowSupport");
   });
 

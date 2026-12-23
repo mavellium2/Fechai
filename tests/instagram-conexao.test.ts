@@ -11,7 +11,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/modules/units/units", () => ({ resolveUnitId: vi.fn(async (_t: string, u?: string | null) => u ?? "unit1") }));
 vi.mock("@/modules/audit/log", () => ({ recordAudit: vi.fn() }));
 const processIncoming = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/modules/instagram/process-incoming", () => ({ processIncomingInstagram: processIncoming }));
+vi.mock("@/modules/inbound/instagram-incoming", () => ({ processIncomingInstagram: processIncoming }));
 
 beforeEach(() => {
   vi.stubEnv("INSTAGRAM_APP_ID", "1234567890");

@@ -7,6 +7,12 @@ import { listTeamMembers } from "@/modules/team/members";
 
 export const SUPPORT_HISTORY_PATH = "/configuracoes/historico?evento=admin.support_access_started";
 
+/**
+ * Acesso aberto com um clique, sem número de chamado. É fixo para a aprovação do
+ * Dono valer pelas 24 horas dela, mesmo que o suporte saia e entre de novo.
+ */
+export const PANEL_TICKET = "painel";
+
 type SupportNoticeInput = {
   tenantId: string;
   reason: string;
@@ -41,16 +47,16 @@ export async function notifySupportOwner({ tenantId, reason, ticket, startedAt }
     const url = historyUrl();
     const instruction = "Consulte Configurações → Histórico na sua conta.";
     const text = [
-      `Suporte Mavellium abriu um acesso de consulta à sua conta em ${when}.`,
+      `Suporte Mavellium abriu o painel da sua conta em ${when}.`,
       `Motivo: ${reason}`,
-      `Chamado: ${ticket}`,
+      ...(ticket === PANEL_TICKET ? [] : [`Chamado: ${ticket}`]),
       "",
       url ?? instruction,
     ].join("\n");
     const history = url ? `<a href="${escapeHtml(url)}">Abrir o histórico da clínica</a>` : escapeHtml(instruction);
     const html = [
-      `<p>Suporte Mavellium abriu um acesso de consulta à sua conta em ${escapeHtml(when)}.</p>`,
-      `<p><strong>Motivo</strong> ${escapeHtml(reason)}<br><strong>Chamado</strong> ${escapeHtml(ticket)}</p>`,
+      `<p>Suporte Mavellium abriu o painel da sua conta em ${escapeHtml(when)}.</p>`,
+      `<p><strong>Motivo</strong> ${escapeHtml(reason)}${ticket === PANEL_TICKET ? "" : `<br><strong>Chamado</strong> ${escapeHtml(ticket)}`}</p>`,
       `<p>${history}</p>`,
     ].join("");
     const results = await Promise.allSettled(owners.map(({ email }) => sendMail({

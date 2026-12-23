@@ -4,7 +4,7 @@ import { useState } from "react";
 import { KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { SupportAccessButton } from "../clientes/ImpersonateButton";
+import { ImpersonateButton } from "../clientes/ImpersonateButton";
 import { UserPasswords, type TenantUser } from "../clientes/UserPasswords";
 
 export function UserActions({ user, name, canImpersonate }: { user: TenantUser; name: string; canImpersonate: boolean }) {
@@ -13,7 +13,7 @@ export function UserActions({ user, name, canImpersonate }: { user: TenantUser; 
   return (
     <>
       <div className="flex justify-end gap-2">
-        {canImpersonate && <SupportAccessButton targetLabel={name} userId={user.id} />}
+        {canImpersonate && <ImpersonateButton targetLabel={name} userId={user.id} />}
         <Button size="sm" variant="ghost" onClick={() => setPasswordOpen(true)} aria-haspopup="dialog" aria-label={`Senha de ${name}`}>
           <KeyRound size={14} aria-hidden />
           Senha

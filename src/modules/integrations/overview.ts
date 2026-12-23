@@ -73,6 +73,64 @@ function calendarCard(c: {
   return { state: "connected", actionable: true };
 }
 
+type CardWithAlert = { card: CardStatus; alert?: OverviewAlert };
+
+function bitrixCard(b: OverviewFacts["bitrix"]): CardWithAlert {
+  if (!b || !b.connected) return { card: { state: "disconnected", actionable: true } };
+  if (b.errors.length > 0 || b.uncertain.length > 0) {
+    return {
+      card: { state: "attention", detail: "Há envios com erro ou a confirmar", actionable: true },
+      alert: {
+        id: "bitrix24",
+        message:
+          b.uncertain.length > 0
+            ? "O Bitrix24 tem envios que precisam da sua confirmação."
+            : "O Bitrix24 tem envios com erro aguardando nova tentativa.",
+        href: INTEGRATION_ROUTES.bitrix24,
+      },
+    };
+  }
+  if (!b.enabled) return { card: { state: "disconnected", detail: "Pausado", actionable: true } };
+  return { card: { state: "connected", actionable: true } };
+}
+
+function instagramCard(ig: OverviewFacts["instagram"]): CardWithAlert {
+  if (!ig.serverConfigured) {
+    return { card: { state: "disabled", detail: "Indisponível nesta instalação", actionable: false } };
+  }
+  if (ig.status !== "connected" && ig.status !== "error") return { card: { state: "disconnected", actionable: true } };
+  if (ig.status === "error") {
+    return {
+      card: { state: "attention", detail: "Acesso recusado — reconecte", actionable: true },
+      alert: {
+        id: "instagram",
+        message: "O Instagram Direct perdeu o acesso e o agente não está respondendo por ele.",
+        href: INTEGRATION_ROUTES.instagram,
+      },
+    };
+  }
+  if (ig.expiresInDays !== null && ig.expiresInDays <= INSTAGRAM_TOKEN_WARN_DAYS) {
+    const expired = ig.expiresInDays <= 0;
+    return {
+      card: {
+        state: "attention",
+        detail: expired
+          ? "O acesso venceu — reconecte"
+          : `O acesso vence em ${ig.expiresInDays} ${ig.expiresInDays === 1 ? "dia" : "dias"}`,
+        actionable: true,
+      },
+      alert: {
+        id: "instagram",
+        message: expired
+          ? "O acesso ao Instagram Direct venceu. Reconecte para o agente voltar a responder."
+          : "O acesso ao Instagram Direct vai vencer em breve. Reconecte para não interromper o atendimento.",
+        href: INTEGRATION_ROUTES.instagram,
+      },
+    };
+  }
+  return { card: { state: "connected", actionable: true } };
+}
+
 export function buildOverview(f: OverviewFacts): Overview {
   const alerts: OverviewAlert[] = [];
 
@@ -136,59 +194,14 @@ export function buildOverview(f: OverviewFacts): Overview {
     });
   }
 
-  let bitrix24: CardStatus;
-  const b = f.bitrix;
-  if (!b || !b.connected) {
-    bitrix24 = { state: "disconnected", actionable: true };
-  } else if (b.errors.length > 0 || b.uncertain.length > 0) {
-    bitrix24 = { state: "attention", detail: "Há envios com erro ou a confirmar", actionable: true };
-    alerts.push({
-      id: "bitrix24",
-      message:
-        b.uncertain.length > 0
-          ? "O Bitrix24 tem envios que precisam da sua confirmação."
-          : "O Bitrix24 tem envios com erro aguardando nova tentativa.",
-      href: INTEGRATION_ROUTES.bitrix24,
-    });
-  } else if (!b.enabled) {
-    bitrix24 = { state: "disconnected", detail: "Pausado", actionable: true };
-  } else {
-    bitrix24 = { state: "connected", actionable: true };
-  }
+  const bitrix24 = bitrixCard(f.bitrix);
+  if (bitrix24.alert) alerts.push(bitrix24.alert);
 
-  let instagram: CardStatus;
-  const ig = f.instagram;
-  const igConnected = ig.status === "connected" || ig.status === "error";
-  if (!ig.serverConfigured) {
-    instagram = { state: "disabled", detail: "Indisponível nesta instalação", actionable: false };
-  } else if (!igConnected) {
-    instagram = { state: "disconnected", actionable: true };
-  } else if (ig.status === "error") {
-    instagram = { state: "attention", detail: "Acesso recusado — reconecte", actionable: true };
-    alerts.push({
-      id: "instagram",
-      message: "O Instagram Direct perdeu o acesso e o agente não está respondendo por ele.",
-      href: INTEGRATION_ROUTES.instagram,
-    });
-  } else if (ig.expiresInDays !== null && ig.expiresInDays <= INSTAGRAM_TOKEN_WARN_DAYS) {
-    const expired = ig.expiresInDays <= 0;
-    instagram = {
-      state: "attention",
-      detail: expired
-        ? "O acesso venceu — reconecte"
-        : `O acesso vence em ${ig.expiresInDays} ${ig.expiresInDays === 1 ? "dia" : "dias"}`,
-      actionable: true,
-    };
-    alerts.push({
-      id: "instagram",
-      message: expired
-        ? "O acesso ao Instagram Direct venceu. Reconecte para o agente voltar a responder."
-        : "O acesso ao Instagram Direct vai vencer em breve. Reconecte para não interromper o atendimento.",
-      href: INTEGRATION_ROUTES.instagram,
-    });
-  } else {
-    instagram = { state: "connected", actionable: true };
-  }
+  const instagram = instagramCard(f.instagram);
+  if (instagram.alert) alerts.push(instagram.alert);
 
-  return { cards: { qr, meta, widget, instagram, google, apple, clinicorp, bitrix24 }, alerts };
+  return {
+    cards: { qr, meta, widget, instagram: instagram.card, google, apple, clinicorp, bitrix24: bitrix24.card },
+    alerts,
+  };
 }

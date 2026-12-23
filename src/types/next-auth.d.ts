@@ -20,6 +20,8 @@ declare module "next-auth" {
       teamRole: string;
       /** Permissões da pessoa além das do papel. */
       extraPermissions?: string[];
+      /** O que a conta não liberou para o suporte (SEG-19). */
+      deniedPermissions?: string[];
       sessionVersion?: number;
       totpVerified?: boolean;
       /** true quando o superadmin está vendo o painel de outro usuário. */

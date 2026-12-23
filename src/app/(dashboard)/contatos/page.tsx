@@ -1,5 +1,5 @@
 import { CONTACT_TYPES } from "@/modules/contacts/types";
-import { isInstagramPhone } from "@/modules/instagram/identity";
+import { hasMessagingChannel } from "@/modules/instagram/identity";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, UsersRound, UserPlus, MessageSquare, Plus, FileSpreadsheet } from "lucide-react";
@@ -131,8 +131,10 @@ export default async function ContatosPage({
         actions={canAdd || canReviewErasure ? (
           <div className="flex flex-wrap items-center gap-2">
             {canReviewErasure && <ButtonLink size="sm" variant="outline" href="/contatos/eliminacoes">Eliminações</ButtonLink>}
-            {canAdd && <ButtonLink size="sm" variant="ghost" href="/contatos/importar"><FileSpreadsheet size={16} aria-hidden />Importar planilha</ButtonLink>}
-            {canAdd && <NewContactLink />}
+            {canAdd && <>
+              <ButtonLink size="sm" variant="ghost" href="/contatos/importar"><FileSpreadsheet size={16} aria-hidden />Importar planilha</ButtonLink>
+              <NewContactLink />
+            </>}
           </div>
         ) : undefined}
       />
@@ -269,7 +271,7 @@ export default async function ContatosPage({
 
                       {/* Acima do link da linha, para o clique não abrir o perfil. */}
                       <div className="relative z-10 ml-auto flex justify-end gap-2">
-                        {canAttend && (connected || isInstagramPhone(lead.phone)) && !lead.isTest && <SendMessageDialog contact={contact} canSend iconOnly />}
+                        {canAttend && hasMessagingChannel(connected, lead.phone) && !lead.isTest && <SendMessageDialog contact={contact} canSend iconOnly />}
                       </div>
                     </li>
                   );

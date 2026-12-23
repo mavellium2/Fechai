@@ -2,11 +2,10 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
 import { isEncryptionConfigured } from "@/lib/crypto";
 import { relativeTime } from "@/lib/format";
 import { getCalendarFeatures, type CalendarFeatureKey } from "@/modules/scheduling/features";
-import { isGoogleCalendarConfigured } from "@/modules/scheduling/google";
+import { getCalendarIntegration, isGoogleCalendarConfigured } from "@/modules/scheduling/google";
 import { getClinicorpStatus, listClinicorpBusinesses } from "@/modules/scheduling/clinicorp";
 import { getIcloudStatus, listIcloudCalendars } from "@/modules/scheduling/icloud";
 import { clinicorpImportStatus } from "@/modules/scheduling/clinicorp-import-status";
@@ -66,7 +65,7 @@ export async function CalendarIntegrationScreen({ feature }: { feature: Calendar
   const needsEncryption = "Falta a chave de criptografia no servidor desta instalação.";
 
   if (feature === "google") {
-    const row = await prisma.calendarIntegration.findUnique({ where: { tenantId } });
+    const row = await getCalendarIntegration(tenantId);
     connected = Boolean(row);
     unavailable = isGoogleCalendarConfigured() ? undefined : "Faltam as credenciais do Google no servidor desta instalação.";
     if (enabled) {

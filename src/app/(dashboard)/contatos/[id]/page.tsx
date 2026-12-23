@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { isInstagramPhone } from "@/modules/instagram/identity";
+import { hasMessagingChannel } from "@/modules/instagram/identity";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, CalendarPlus, MessageSquare } from "lucide-react";
@@ -96,7 +96,7 @@ export default async function ContatoPage({ params, searchParams }: {
           {patients.length > 1 && <Badge tone="iris">{patients.length} pacientes neste número</Badge>}
         </>}
         actions={<>
-          {!connected && canAttend && !isInstagramPhone(lead.phone)
+          {canAttend && !hasMessagingChannel(connected, lead.phone)
             ? <ButtonLink variant="cta" className="min-h-11 text-ink" href="/whatsapp"><MessageSquare size={16} aria-hidden />Conectar WhatsApp</ButtonLink>
             : lead.conversation
               ? <ButtonLink variant="cta" className="min-h-11 text-ink" href={`/conversas?id=${lead.conversation.id}`}><MessageSquare size={16} aria-hidden />Conversar</ButtonLink>

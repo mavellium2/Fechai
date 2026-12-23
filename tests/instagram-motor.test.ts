@@ -34,7 +34,7 @@ vi.mock("@/modules/crm/handoff-notice", () => ({
 vi.mock("@/modules/crm/automatic-stage", () => ({ moveLeadToStage: vi.fn(async () => {}) }));
 vi.mock("@/modules/units/units", () => ({ unitAgentId: vi.fn(async () => null) }));
 
-import { INSTAGRAM_TEXT_ONLY_NOTICE, parseInstagramMessaging, processIncomingInstagram } from "@/modules/instagram/process-incoming";
+import { INSTAGRAM_TEXT_ONLY_NOTICE, parseInstagramMessaging, processIncomingInstagram } from "@/modules/inbound/instagram-incoming";
 import { sendInstagramReply } from "@/modules/instagram/send";
 
 const CONN = { id: "ig-1", tenantId: "t-1", unitId: null, agentReplies: true, accessTokenEncrypted: "tok" };

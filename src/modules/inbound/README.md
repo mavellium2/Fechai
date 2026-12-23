@@ -5,6 +5,7 @@ Recebe as mensagens do WhatsApp depois que o webhook foi autenticado e decide qu
 ## Arquivos
 
 - `process-incoming.ts`: porta de entrada (`processIncomingWhatsapp`). Chama as três etapas em ordem.
+- `instagram-incoming.ts`: porta de entrada do Direct do Instagram (`processIncomingInstagram`). Fica aqui, e não em `instagram/`, para o módulo do canal não depender de `crm` nem de `agent-engine`.
 - `incoming-gate.ts`: bloqueio, comandos da equipe, grupos, repetidas e limite de taxa, **nesta ordem**.
 - `incoming-team-message.ts`: mensagem enviada pela equipe pelo celular.
 - `incoming-contact-message.ts`: mensagem do contato, até a resposta do agente.
