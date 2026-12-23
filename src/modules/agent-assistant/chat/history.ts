@@ -31,10 +31,25 @@ const toEntry = (row: { id: string; role: string; content: string; changeId: str
   role: row.role === "assistant" ? "assistant" : "user",
 });
 
+const TITLE_MAX = 60;
+
+/** Título da conversa: a primeira fala do cliente, numa linha só. */
+export function titleFrom(text: string): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1).trimEnd()}…` : line;
+}
+
+/** Marca a conversa como mexida agora e, na primeira fala do cliente, dá o título. */
+async function touchConversation(actor: Actor, firstUserText: string | null): Promise<void> {
+  const where = { id: actor.conversationId, tenantId: actor.tenantId, agentId: actor.agentId };
+  if (firstUserText) await prisma.assistantConversation.updateMany({ where: { ...where, title: "" }, data: { title: titleFrom(firstUserText) } });
+  await prisma.assistantConversation.updateMany({ where, data: { updatedAt: new Date() } });
+}
+
 export const prismaHistory: HistoryStore = {
   async load(actor, limit = HISTORY_LIMIT) {
     const rows = await prisma.assistantMessage.findMany({
-      where: { tenantId: actor.tenantId, agentId: actor.agentId },
+      where: { tenantId: actor.tenantId, agentId: actor.agentId, ...(actor.conversationId ? { conversationId: actor.conversationId } : {}) },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit,
       select,
@@ -43,9 +58,13 @@ export const prismaHistory: HistoryStore = {
   },
   async save(actor, role, content, changeId) {
     const row = await prisma.assistantMessage.create({
-      data: { tenantId: actor.tenantId, agentId: actor.agentId, userId: actor.userId, role, content, changeId: changeId ?? null },
+      data: {
+        tenantId: actor.tenantId, agentId: actor.agentId, userId: actor.userId, role, content,
+        changeId: changeId ?? null, conversationId: actor.conversationId ?? null,
+      },
       select,
     });
+    if (actor.conversationId) await touchConversation(actor, role === "user" ? content : null);
     return toEntry(row);
   },
   countUserMessagesToday(actor) {

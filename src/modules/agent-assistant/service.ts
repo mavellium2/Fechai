@@ -50,9 +50,15 @@ async function affectedAgents(row: Row, cap: Capability): Promise<string[]> {
   }
 }
 
+function handEditedPromptOf(before: Json): string | undefined {
+  const value = before && typeof before === "object" && !Array.isArray(before) ? before.handEditedPrompt : undefined;
+  return typeof value === "string" ? value : undefined;
+}
+
 async function toView(row: Row, cap: Capability): Promise<ChangeView> {
   const before = row.before as Json;
   const after = row.after as Json;
+  const overwrite = cap.overwritesHandEdit?.(before, after) ?? null;
   return {
     id: row.id,
     agentId: row.agentId,
@@ -62,7 +68,8 @@ async function toView(row: Row, cap: Capability): Promise<ChangeView> {
     before,
     after,
     screen: cap.screen(row.agentId),
-    needsConfirmation: cap.sendsToContacts?.(before, after) === true,
+    needsConfirmation: cap.sendsToContacts?.(before, after) === true || overwrite !== null,
+    ...(overwrite ? { confirmationText: overwrite, handEditedPrompt: handEditedPromptOf(before) } : {}),
     scope: cap.scope ?? "agent",
     affectedAgents: await affectedAgents(row, cap),
     createdAt: row.createdAt,
@@ -133,6 +140,10 @@ export async function applyChange(actor: Actor, changeId: string, opts?: { confi
   const after = row.after as Json;
   if (cap.sendsToContacts?.(before, after) && !opts?.confirmed) {
     return fail("Esta mudança liga um envio automático aos contatos. Confirme para aplicar.");
+  }
+  const overwrite = cap.overwritesHandEdit?.(before, after);
+  if (overwrite && !opts?.confirmed) {
+    return fail("Esta mudança refaz um prompt editado à mão. Confira o texto atual e confirme para aplicar.");
   }
   const current = await cap.read(actor.tenantId, actor.agentId);
   if (stateHash(current) !== row.baseHash) {

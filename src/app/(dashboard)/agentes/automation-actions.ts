@@ -28,6 +28,9 @@ const followUpConfigSchema = z.object({
   window: z.object({
     startHour: z.number().int().min(0).max(23),
     endHour: z.number().int().min(1).max(24),
+    startMinute: z.number().int().min(1).max(59).optional(),
+    endMinute: z.number().int().min(1).max(59).optional(),
+    weekdays: z.array(z.number().int().min(0).max(6)).min(1, "Escolha ao menos um dia da semana.").max(7).optional(),
   }),
 });
 

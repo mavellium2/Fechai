@@ -41,7 +41,8 @@ import {
 import { DEFAULT_FOLLOWUP_CONFIG, type FollowUpConfig } from "@/modules/follow-up/config";
 
 // 09:00 em São Paulo — dentro da janela padrão (6h às 22h).
-const NOW = new Date("2026-09-20T12:00:00.000Z");
+// Segunda-feira, 9h em São Paulo: dentro do horário comercial padrão.
+const NOW = new Date("2026-09-21T12:00:00.000Z");
 const MIN = 60_000;
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * MIN);
 
@@ -274,9 +275,38 @@ describe("esteira (regra pura)", () => {
 
   it("respeita a janela de envio no fuso da agenda", () => {
     const window = DEFAULT_FOLLOWUP_CONFIG.window;
-    expect(isWithinFollowUpWindow(new Date("2026-09-20T12:00:00.000Z"), window, "America/Sao_Paulo")).toBe(true);
+    expect(isWithinFollowUpWindow(new Date("2026-09-21T12:00:00.000Z"), window, "America/Sao_Paulo")).toBe(true);
     // 03:00 em São Paulo.
-    expect(isWithinFollowUpWindow(new Date("2026-09-20T06:00:00.000Z"), window, "America/Sao_Paulo")).toBe(false);
+    expect(isWithinFollowUpWindow(new Date("2026-09-21T06:00:00.000Z"), window, "America/Sao_Paulo")).toBe(false);
+    // 19h em São Paulo: depois do expediente.
+    expect(isWithinFollowUpWindow(new Date("2026-09-21T22:00:00.000Z"), window, "America/Sao_Paulo")).toBe(false);
+  });
+
+  it("o padrão é horário comercial: sábado e domingo esperam a segunda", () => {
+    const window = DEFAULT_FOLLOWUP_CONFIG.window;
+    expect(window).toEqual({ startHour: 8, endHour: 18, weekdays: [1, 2, 3, 4, 5] });
+    // Sexta 10h, sábado 10h, domingo 10h, em São Paulo.
+    expect(isWithinFollowUpWindow(new Date("2026-09-25T13:00:00.000Z"), window, "America/Sao_Paulo")).toBe(true);
+    expect(isWithinFollowUpWindow(new Date("2026-09-26T13:00:00.000Z"), window, "America/Sao_Paulo")).toBe(false);
+    expect(isWithinFollowUpWindow(new Date("2026-09-27T13:00:00.000Z"), window, "America/Sao_Paulo")).toBe(false);
+  });
+
+  it("fim às 19h30: 19h29 envia e 19h30 espera (fim exclusivo)", () => {
+    const window = { startHour: 7, endHour: 19, endMinute: 30 };
+    // São Paulo é UTC-3.
+    expect(isWithinFollowUpWindow(new Date("2026-09-21T22:29:00.000Z"), window, "America/Sao_Paulo")).toBe(true);
+    expect(isWithinFollowUpWindow(new Date("2026-09-21T22:30:00.000Z"), window, "America/Sao_Paulo")).toBe(false);
+  });
+
+  it("início às 7h30: 7h29 espera e 7h30 envia", () => {
+    const window = { startHour: 7, startMinute: 30, endHour: 19 };
+    expect(isWithinFollowUpWindow(new Date("2026-09-21T10:29:00.000Z"), window, "America/Sao_Paulo")).toBe(false);
+    expect(isWithinFollowUpWindow(new Date("2026-09-21T10:30:00.000Z"), window, "America/Sao_Paulo")).toBe(true);
+  });
+
+  it("janela salva sem dias continua valendo todo dia", () => {
+    const saved = { startHour: 6, endHour: 22 };
+    expect(isWithinFollowUpWindow(new Date("2026-09-27T13:00:00.000Z"), saved, "America/Sao_Paulo")).toBe(true);
   });
 
   it("etapa vencida há mais de 26h não sai mais", () => {
@@ -286,6 +316,13 @@ describe("esteira (regra pura)", () => {
 });
 
 describe("esteira (varredura)", () => {
+  it("no domingo a etapa espera, sem consumir", async () => {
+    acao({ ...ESTEIRA, window: { startHour: 6, endHour: 22, weekdays: [1, 2, 3, 4, 5] } });
+    db.conversation.findMany.mockResolvedValue([conversation()]);
+    await expect(scanAndSendFollowUps(new Date("2026-09-27T12:00:00.000Z"))).resolves.toEqual({ scanned: 1, sent: 0 });
+    expect(db.conversation.update).not.toHaveBeenCalled();
+  });
+
   it("fora da janela a etapa espera, sem consumir", async () => {
     acao({ ...ESTEIRA, window: { startHour: 10, endHour: 22 } });
     db.conversation.findMany.mockResolvedValue([conversation()]);

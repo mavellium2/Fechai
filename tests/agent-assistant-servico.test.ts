@@ -4,7 +4,7 @@ import { z } from "zod";
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const db = vi.hoisted(() => ({ changes: [] as Row[], requests: [] as Row[], agents: [{ id: "ag1", tenantId: "t1" }] as Row[], seq: 0 }));
-const cap = vi.hoisted(() => ({ state: { value: 1 } as Row, write: vi.fn(), sends: false, scope: undefined as string | undefined, impact: vi.fn() }));
+const cap = vi.hoisted(() => ({ state: { value: 1 } as Row, write: vi.fn(), sends: false, overwrite: null as string | null, scope: undefined as string | undefined, impact: vi.fn() }));
 const audit = vi.hoisted(() => vi.fn());
 const calls = vi.hoisted(() => ({ wheres: [] as Row[] }));
 
@@ -49,6 +49,7 @@ vi.mock("@/modules/agent-assistant/catalog", () => ({
           },
           summarize: (b: Row, a: Row) => `de ${b.value} para ${a.value}`,
           sendsToContacts: () => cap.sends,
+          overwritesHandEdit: () => cap.overwrite,
           scope: cap.scope,
           impact: cap.impact,
         }
@@ -66,6 +67,7 @@ beforeEach(() => {
   calls.wheres = [];
   cap.state = { value: 1 };
   cap.sends = false;
+  cap.overwrite = null;
   cap.scope = undefined;
   cap.impact.mockReset();
   cap.write.mockClear();
@@ -143,6 +145,17 @@ describe("assistente: serviço", () => {
     expect((await applyChange(actor, v.id)).ok).toBe(false);
     expect(cap.write).not.toHaveBeenCalled();
     expect((await applyChange(actor, v.id, { confirmed: true })).ok).toBe(true);
+  });
+
+  it("prompt editado à mão: só aplica com confirmação e o cartão traz o aviso", async () => {
+    cap.overwrite = "Entendo que o prompt será refeito.";
+    const v = await propose();
+    expect(v.needsConfirmation).toBe(true);
+    expect(v.confirmationText).toBe("Entendo que o prompt será refeito.");
+    expect((await applyChange(actor, v.id)).ok).toBe(false);
+    expect(cap.write).not.toHaveBeenCalled();
+    expect((await applyChange(actor, v.id, { confirmed: true })).ok).toBe(true);
+    expect(cap.write).toHaveBeenCalledTimes(1);
   });
 
   it("duplo clique grava uma vez", async () => {

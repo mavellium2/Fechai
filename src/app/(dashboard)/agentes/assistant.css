@@ -55,3 +55,24 @@
 .assistant-options button.assistant-option-on{border-color:var(--tenant-accent);background:var(--tenant-soft)}
 .assistant-option-on .assistant-check{background:var(--tenant-button);border-color:transparent;color:var(--tenant-button-text)}
 .assistant-options button.assistant-options-send{background:var(--tenant-button);border-color:transparent;color:var(--tenant-button-text);font-weight:600}
+
+.assistant-prompt-diff{font-size:12px}
+.assistant-prompt-diff pre{max-height:220px;overflow:auto;white-space:pre-wrap;margin:6px 0 0;padding:8px;border-radius:8px;background:rgba(255,255,255,.06)}
+.assistant-msg-bot{white-space:normal}
+.assistant-text-p{margin:0 0 8px}
+.assistant-text-h{margin:14px 0 4px;font-size:15px;font-weight:600}
+.assistant-text-h:first-child{margin-top:0}
+.assistant-text-list{margin:0 0 8px;padding-left:20px}
+.assistant-text-list li{margin:2px 0}
+.assistant-text-list li::marker{color:var(--tenant-text);opacity:.5}
+ul.assistant-text-list{list-style:disc}ol.assistant-text-list{list-style:decimal}
+.assistant-msg-bot>:last-child{margin-bottom:0}
+.assistant-conversation-tools{display:flex;gap:2px;margin-left:auto}
+.assistant-conversations{border-bottom:1px solid var(--tenant-line);max-height:260px;overflow:auto;padding:8px 12px;background:var(--tenant-surface)}
+.assistant-conversations p{margin:6px 8px;font-size:13px;color:var(--tenant-muted)}
+.assistant-conversations ul{list-style:none;margin:0;padding:0}
+.assistant-conversations li{display:flex;align-items:center;border-radius:8px}
+.assistant-conversations li:hover,.assistant-conversation-current{background:var(--tenant-soft)}
+.assistant-conversation-open{flex:1;min-width:0;text-align:left;padding:8px;border:0;background:none;color:var(--tenant-text);font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.assistant-conversation-delete{border:0;background:none;color:var(--tenant-muted);padding:6px;cursor:pointer;border-radius:6px}
+.assistant-conversation-delete:hover:not(:disabled){color:var(--agent-warn)}

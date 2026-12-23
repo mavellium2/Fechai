@@ -192,6 +192,7 @@ model Tenant {
   agents                    Agent[]
   assistantChanges          AssistantChange[]
   assistantMessages         AssistantMessage[]
+  assistantConversations    AssistantConversation[]
   assistantRequests         AssistantRequest[]
   agentPromptVersions       AgentPromptVersion[]
   agentFlowEvents           AgentFlowEvent[]
@@ -1139,6 +1140,7 @@ model Agent {
   tenant                 Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   assistantChanges       AssistantChange[]
   assistantMessages      AssistantMessage[]
+  assistantConversations AssistantConversation[]
   assistantRequests      AssistantRequest[]
   promptVersions         AgentPromptVersion[]
   flowEvents             AgentFlowEvent[]
@@ -3743,10 +3745,32 @@ model AssistantMessage {
   content   String
   /// Proposta mostrada junto desta mensagem, quando houver.
   changeId  String?
+  /// Conversa do chat "Ajustar conversando". Nulo: mensagem anterior às várias conversas ou do fluxo de criar agente.
+  conversationId String?
+  conversation   AssistantConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
   @@index([tenantId])
   @@index([agentId, createdAt])
+  @@index([conversationId, createdAt])
+}
+
+/// Uma conversa do chat "Ajustar conversando" (vários por agente, como no Claude).
+model AssistantConversation {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId    String
+  /// Primeira fala do cliente, cortada; vazio até a primeira mensagem.
+  title     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages  AssistantMessage[]
+
+  @@index([tenantId])
+  @@index([agentId, updatedAt])
 }
 
 /// Pedido que o catálogo do assistente não atende; entrada para o roadmap.

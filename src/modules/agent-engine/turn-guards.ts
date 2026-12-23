@@ -22,7 +22,12 @@ export async function contactSpokeAgain(tenantId: string, conversationId: string
   });
   if (!own) return false;
   const newer = await prisma.message.findFirst({
-    where: { conversationId, conversation: { tenantId }, role: "user", id: { not: messageId }, createdAt: { gt: own.createdAt } },
+    // Mensagens entregues em lote podem ter o mesmo instante: o desempate pelo id
+    // garante que exatamente uma (a última) responda, em vez de todas ou nenhuma.
+    where: {
+      conversationId, conversation: { tenantId }, role: "user",
+      OR: [{ createdAt: { gt: own.createdAt } }, { createdAt: own.createdAt, id: { gt: messageId } }],
+    },
     select: { id: true },
   });
   return newer !== null;

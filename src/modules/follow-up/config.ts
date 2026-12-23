@@ -54,8 +54,63 @@ export type FollowUpConfig = {
    * de `startHour` inclusive até `endHour` exclusive. Fora disso a mensagem
    * espera a janela abrir — ninguém quer "oi, sumiu?" às 3h.
    */
-  window: { startHour: number; endHour: number };
+  window: FollowUpWindow;
 };
+
+/**
+ * Janela de envio: de `startHour:startMinute` inclusive até `endHour:endMinute`
+ * exclusive (19h30 = última mensagem às 19h29). Os minutos são opcionais e
+ * valem 0 sem eles, que é o que as janelas salvas só com hora cheia têm.
+ * `weekdays` (0 = domingo … 6 = sábado) também é opcional: sem ele vale todo dia.
+ * O fim pode ser 24h (meia-noite) só com minuto 0.
+ */
+export type FollowUpWindow = { startHour: number; endHour: number; startMinute?: number; endMinute?: number; weekdays?: number[] };
+
+/** Início e fim da janela em minutos desde a meia-noite (o fim 24:00 = 1440). */
+export function windowMinutes(w: FollowUpWindow): { start: number; end: number } {
+  return { start: w.startHour * 60 + (w.startMinute ?? 0), end: w.endHour * 60 + (w.endMinute ?? 0) };
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** "08:00" e "18:30" para os campos de hora da tela; meia-noite do fim (24h) aparece como "00:00". */
+export function windowClock(w: FollowUpWindow): { start: string; end: string } {
+  return {
+    start: `${pad2(w.startHour)}:${pad2(w.startMinute ?? 0)}`,
+    end: `${pad2(w.endHour % 24)}:${pad2(w.endMinute ?? 0)}`,
+  };
+}
+
+/** Inverso de `windowClock`: "HH:MM" → campos da janela (fim "00:00" = 24h). Texto inválido devolve `null`. */
+export function windowFromClock(start: string, end: string): Pick<FollowUpWindow, "startHour" | "endHour" | "startMinute" | "endMinute"> | null {
+  const parse = (v: string) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(v);
+    return m && Number(m[1]) <= 23 && Number(m[2]) <= 59 ? { h: Number(m[1]), m: Number(m[2]) } : null;
+  };
+  const s = parse(start);
+  const e = parse(end);
+  if (!s || !e) return null;
+  const endIsMidnight = e.h === 0 && e.m === 0;
+  return {
+    startHour: s.h,
+    endHour: endIsMidnight ? 24 : e.h,
+    ...(s.m ? { startMinute: s.m } : {}),
+    ...(e.m ? { endMinute: e.m } : {}),
+  };
+}
+
+/** Janela válida? (horas no intervalo, minutos 0 a 59, fim depois do início, 24h só sem minutos). */
+export function windowTimesValid(w: FollowUpWindow): boolean {
+  const okMinute = (m: number | undefined) => m === undefined || (Number.isInteger(m) && m >= 0 && m <= 59);
+  if (!(Number.isInteger(w.startHour) && w.startHour >= 0 && w.startHour <= 23)) return false;
+  if (!(Number.isInteger(w.endHour) && w.endHour >= 1 && w.endHour <= 24)) return false;
+  if (!okMinute(w.startMinute) || !okMinute(w.endMinute)) return false;
+  if (w.endHour === 24 && (w.endMinute ?? 0) !== 0) return false;
+  const { start, end } = windowMinutes(w);
+  return start < end;
+}
+
+export const BUSINESS_WEEKDAYS = [1, 2, 3, 4, 5];
 
 /**
  * Motivo registrado pelo agente (`Conversation.followUpReason`):
@@ -108,27 +163,27 @@ export const DEFAULT_NO_REPLY_STEPS: FollowUpStep[] = [
   {
     delayMinutes: 30,
     ai: true,
-    message: "Oi, {{nome}}! Ficou alguma dúvida sobre o que conversamos? Posso te ajudar a encontrar um horário 😊",
+    message: "Oi, {{nome}}! Ficou alguma dúvida sobre o que conversamos? Posso te ajudar 😊",
   },
   {
     delayMinutes: 3 * HOUR,
     ai: false,
-    message: "{{nome}}, conseguiu ver minha última mensagem? Se quiser, já vejo um horário que encaixe na sua rotina.",
+    message: "{{nome}}, conseguiu ver minha última mensagem? Se quiser, continuo te ajudando por aqui.",
   },
   {
     delayMinutes: DAY,
     ai: false,
-    message: "Oi, {{nome}}! Passando para saber se ainda tem interesse. Tenho horários nos próximos dias.",
+    message: "Oi, {{nome}}! Passando para saber se ainda tem interesse no que conversamos.",
   },
   {
     delayMinutes: 9 * HOUR,
     ai: false,
-    message: "Quer que eu reserve um horário para você? É rapidinho, por aqui mesmo.",
+    message: "Quer que eu te explique melhor ou tire alguma dúvida? É rapidinho, por aqui mesmo.",
   },
   {
     delayMinutes: DAY,
     ai: false,
-    message: "{{nome}}, qual período fica melhor para você: manhã ou tarde? Assim já te passo as opções.",
+    message: "{{nome}}, qual período fica melhor para você falar: manhã ou tarde? Assim a gente combina.",
   },
   {
     delayMinutes: 9 * HOUR,
@@ -143,7 +198,7 @@ export const DEFAULT_NO_REPLY_STEPS: FollowUpStep[] = [
   {
     delayMinutes: 5 * DAY,
     ai: false,
-    message: "Passando para lembrar que continuo à disposição para agendar seu horário.",
+    message: "Passando para lembrar que continuo à disposição para te ajudar.",
   },
   {
     delayMinutes: 10 * DAY,
@@ -153,7 +208,7 @@ export const DEFAULT_NO_REPLY_STEPS: FollowUpStep[] = [
   {
     delayMinutes: 10 * DAY,
     ai: false,
-    message: "Vou encerrar nosso contato por aqui para não te incomodar. Quando quiser agendar, é só mandar uma mensagem 😊",
+    message: "Vou encerrar nosso contato por aqui para não te incomodar. Quando quiser retomar, é só mandar uma mensagem 😊",
   },
 ];
 
@@ -167,12 +222,12 @@ export const DEFAULT_DECLINED_STEPS: FollowUpStep[] = [
   {
     delayMinutes: 3 * DAY,
     ai: false,
-    message: "{{nome}}, se fizer sentido para você agora, posso ver um horário que encaixe na sua rotina.",
+    message: "{{nome}}, se fizer sentido para você agora, é só me avisar que a gente continua de onde parou.",
   },
   {
     delayMinutes: 7 * DAY,
     ai: false,
-    message: "Oi, {{nome}}! Passando só para lembrar que continuo à disposição quando quiser agendar.",
+    message: "Oi, {{nome}}! Passando só para lembrar que continuo à disposição quando quiser retomar.",
   },
   {
     delayMinutes: 15 * DAY,
@@ -181,7 +236,8 @@ export const DEFAULT_DECLINED_STEPS: FollowUpStep[] = [
   },
 ];
 
-export const DEFAULT_FOLLOWUP_WINDOW = { startHour: 6, endHour: 22 };
+/** Horário comercial: 8h às 18h, de segunda a sexta. */
+export const DEFAULT_FOLLOWUP_WINDOW: FollowUpWindow = { startHour: 8, endHour: 18, weekdays: BUSINESS_WEEKDAYS };
 
 export const DEFAULT_FOLLOWUP_CONFIG: FollowUpConfig = {
   noReply: { enabled: true, steps: DEFAULT_NO_REPLY_STEPS },
@@ -242,18 +298,33 @@ function parseSequence(raw: unknown, fallback: FollowUpSequence): FollowUpSequen
   };
 }
 
-function parseWindow(raw: unknown): FollowUpConfig["window"] {
+/** Dias válidos (0 a 6), sem repetição e em ordem; `undefined` quando não há nenhum (= todo dia). */
+export function parseWeekdays(raw: unknown): number[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const days = [...new Set(raw.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+  return days.length ? days : undefined;
+}
+
+function parseWindow(raw: unknown): FollowUpWindow {
   const w = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const start = w.startHour;
-  const end = w.endHour;
-  if (
-    typeof start === "number" && Number.isInteger(start) && start >= 0 && start <= 23 &&
-    typeof end === "number" && Number.isInteger(end) && end >= 1 && end <= 24 &&
-    start < end
-  ) {
-    return { startHour: start, endHour: end };
+  const minute = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 0 && v <= 59 ? v : undefined);
+  const candidate: FollowUpWindow = {
+    startHour: w.startHour as number,
+    endHour: w.endHour as number,
+    startMinute: minute(w.startMinute),
+    endMinute: minute(w.endMinute),
+  };
+  if (typeof candidate.startHour !== "number" || typeof candidate.endHour !== "number" || !windowTimesValid(candidate)) {
+    return DEFAULT_FOLLOWUP_WINDOW;
   }
-  return DEFAULT_FOLLOWUP_WINDOW;
+  const weekdays = parseWeekdays(w.weekdays);
+  return {
+    startHour: candidate.startHour,
+    endHour: candidate.endHour,
+    ...(candidate.startMinute ? { startMinute: candidate.startMinute } : {}),
+    ...(candidate.endMinute ? { endMinute: candidate.endMinute } : {}),
+    ...(weekdays ? { weekdays } : {}),
+  };
 }
 
 /**
@@ -320,8 +391,11 @@ export function validateFollowUpConfig(cfg: FollowUpConfig): string | null {
       if (!step.message.trim()) return `Toda mensagem da esteira de ${who} precisa de texto.`;
     }
   }
-  const { startHour, endHour } = cfg.window;
-  if (!(startHour >= 0 && startHour <= 23 && endHour >= 1 && endHour <= 24 && startHour < endHour)) {
+  const { weekdays } = cfg.window;
+  if (weekdays && (weekdays.length === 0 || weekdays.some((d) => !Number.isInteger(d) || d < 0 || d > 6))) {
+    return "Escolha ao menos um dia da semana para o envio.";
+  }
+  if (!windowTimesValid(cfg.window)) {
     return "O horário de envio precisa terminar depois de começar.";
   }
   return null;
@@ -367,7 +441,18 @@ export function formatDelay(minutes: number): string {
   return rest ? `${dayLabel} e ${formatDelay(rest)}` : dayLabel;
 }
 
-/** "6h às 22h". */
-export function describeWindow(window: FollowUpConfig["window"]): string {
-  return `${window.startHour}h às ${window.endHour}h`;
+const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+/** "19h" ou "19h30". */
+function clockLabel(hour: number, minute?: number): string {
+  return minute ? `${hour}h${pad2(minute)}` : `${hour}h`;
+}
+
+/** "8h às 18h" (todo dia) ou "8h às 18h, de segunda a sexta". */
+export function describeWindow(window: FollowUpWindow): string {
+  const hours = `${clockLabel(window.startHour, window.startMinute)} às ${clockLabel(window.endHour, window.endMinute)}`;
+  const days = window.weekdays;
+  if (!days || days.length === 7) return hours;
+  if (days.join() === BUSINESS_WEEKDAYS.join()) return `${hours}, de segunda a sexta`;
+  return `${hours}, ${days.map((d) => WEEKDAY_NAMES[d]).join(", ")}`;
 }

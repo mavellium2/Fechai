@@ -1,6 +1,6 @@
 # SDD — Assistente de configuração do agente
 
-23 de dez. de 2026 · @Mavellium · Status: proposta
+23 de dez. de 2026 · @Mavellium · Status: implementado na branch `feat/painel-melhorias`; follow-up em dias úteis e confirmação para prompt editado à mão entregues em 23/12/2026
 
 ## Visão geral
 
@@ -142,4 +142,4 @@ Mais o histórico do chat por agente e a lista de pedidos não atendidos.
 | Quem usa o chat? | Quem já pode editar o agente |
 | Consome cota do plano? | Não na fase 1, com limite diário |
 | "Áudio personalizado" é responder na voz do dono ou também mandar áudio sem o cliente ter mandado? | Fase 1: só responder, como hoje |
-| Horário comercial padrão | 8h às 18h, dias úteis (hoje só há hora, não há dia da semana) |
+| Horário comercial padrão | **Decidido:** 8h às 18h, segunda a sexta. Janela já salva sem dias continua valendo todo dia. |

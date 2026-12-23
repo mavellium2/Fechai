@@ -18,6 +18,13 @@ describe("mensagens seguidas e mensagem antiga", () => {
     expect(await contactSpokeAgain("t1", "c1", "m1")).toBe(false);
   });
 
+  it("mensagens no mesmo instante: o desempate é pelo id", async () => {
+    const at = new Date();
+    db.message.findFirst.mockResolvedValueOnce({ createdAt: at }).mockResolvedValueOnce(null);
+    await contactSpokeAgain("t1", "c1", "m1");
+    expect(db.message.findFirst.mock.calls[1][0].where.OR).toEqual([{ createdAt: { gt: at } }, { createdAt: at, id: { gt: "m1" } }]);
+  });
+
   it("filtra pela conta", async () => {
     db.message.findFirst.mockResolvedValue(null);
     await contactSpokeAgain("t1", "c1", "m1");

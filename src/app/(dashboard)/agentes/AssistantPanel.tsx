@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, MessageCircle, Paperclip, X } from "lucide-react";
+import { AssistantText } from "./AssistantText";
+import { ArrowUp, MessageCircle, Paperclip, Sparkles, X } from "lucide-react";
 import { useSaveFeedback } from "@/components/ui/toast";
 import type { FlowInput } from "@/modules/agent-brief/types";
 import type { ChatEntry } from "@/modules/agent-assistant/chat/history";
 import type { ChangeView } from "@/modules/agent-assistant/types";
-import { applyAssistantChange, loadAssistantHistory, rejectAssistantChange, sendAssistantMessage, undoAssistantChange } from "./assistant-actions";
+import { applyAssistantChange, loadAssistantHistory, rejectAssistantChange, removeAssistantConversation, sendAssistantMessage, undoAssistantChange } from "./assistant-actions";
+import { useComposerExtras } from "./AssistantComposer";
+import { ConversationList, ConversationTools, useAssistantConversations } from "./AssistantConversations";
 import { AudioInput } from "@/app/onboarding/conversa/AudioInput";
-import { splitAttachment, type Attachment } from "@/modules/agent-assistant/chat/attachment";
+import { splitAttachment } from "@/modules/agent-assistant/chat/attachment";
 import { CLOSED_LABEL, cardMode, describeState, splitOptions } from "./assistant-view";
 import "./assistant.css";
 
@@ -36,18 +39,21 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
   const [sending, setSending] = useState(false);
   /** O que o dono acabou de enviar: aparece na hora, antes de o servidor responder. */
   const [pending, setPending] = useState<{ text: string; file: string | null } | null>(null);
-  const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [reading, setReading] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const { attachment, setAttachment, reading, voiceBusy, setVoiceBusy, picker, attach } = useComposerExtras(input, setError);
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
   const feedback = useSaveFeedback({ entity: "mudança", gender: "f" });
   const log = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
   const busy = useRef(false);
   const started = useRef(false);
+  const conversationState = useAssistantConversations({ isBusy: () => busy.current, setBusy: (value) => { busy.current = value; } }, (result) => {
+    setMessages(result.messages ?? []);
+    remember(result.changes ?? []);
+    input.current?.focus();
+  }, setError);
+  const { conversationId } = conversationState;
   const titleId = useId();
 
   const remember = useCallback((list: ChangeView[]) => setChanges((current) => ({ ...current, ...Object.fromEntries(list.map((c) => [c.id, c])) })), []);
@@ -61,7 +67,10 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
       if (!result.ok) return setError(result.error);
       setMessages(result.messages ?? []);
       remember(result.changes ?? []);
+      conversationState.show(result);
     });
+    // `conversationState.show` só grava estado; a leitura acontece uma vez, na primeira abertura.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, agentId, flow, remember]);
 
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
@@ -85,7 +94,7 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
     if (input.current) { input.current.value = ""; input.current.style.height = "auto"; }
     setAttachment(null);
     try {
-      const result = await sendAssistantMessage(agentId, content, flow, sentAttachment);
+      const result = await sendAssistantMessage(agentId, content, flow, sentAttachment, conversationId);
       if (!result.ok) {
         // Falhou: o texto volta para o campo, para a pessoa não perder o que escreveu.
         if (input.current) input.current.value = content;
@@ -93,6 +102,7 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
         return setError(result.error);
       }
       setMessages((current) => [...current, ...(result.messages ?? [])]);
+      conversationState.show(result);
       if (result.change) remember([result.change]);
       onTurn?.();
     } catch {
@@ -102,23 +112,6 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
     } finally {
       setPending(null);
       busy.current = false; setSending(false); input.current?.focus();
-    }
-  }
-
-  async function attach(file: File) {
-    setError(""); setReading(true);
-    try {
-      const form = new FormData();
-      form.set("file", file);
-      const res = await fetch("/api/assistente/arquivo", { method: "POST", body: form });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) return setError(data.error ?? "Não consegui ler o arquivo.");
-      setAttachment({ name: data.name, text: data.text });
-      input.current?.focus();
-    } catch {
-      setError("Não consegui enviar o arquivo. Confira a conexão.");
-    } finally {
-      setReading(false);
     }
   }
 
@@ -132,7 +125,7 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
     const result = await feedback.run(run);
     if (result.ok && "change" in result) { remember([result.change as ChangeView]); onTurn?.(); }
     // Estado mudou por fora (ex.: mudança desatualizada): a lista do servidor é a verdade.
-    else void loadAssistantHistory(agentId, flow).then((fresh) => fresh.ok && remember(fresh.changes ?? []));
+    else void loadAssistantHistory(agentId, flow, conversationId).then((fresh) => fresh.ok && remember(fresh.changes ?? []));
   }
 
   const lastBot = messages.findLast((m) => m.role === "assistant");
@@ -141,8 +134,10 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
     <aside className={`agent-sandbox-panel agent-assistant-panel${inline ? " agent-assistant-inline" : ""}`} aria-labelledby={titleId} hidden={!open}>
       <header>
         <div><h2 id={titleId}>{flow ? "Criar seu agente" : "Ajustar conversando"}</h2></div>
+        {!flow && <ConversationTools agentId={agentId} state={conversationState} disabled={sending} />}
         {!inline && <button className="tenant-icon-button" aria-label="Fechar o ajuste por conversa" onClick={onClose}><X size={18} /></button>}
       </header>
+      {!flow && conversationState.listOpen && <ConversationList state={conversationState} disabled={sending} onPick={(id) => loadAssistantHistory(agentId, undefined, id)} onRemove={(id) => removeAssistantConversation(agentId, id)} />}
       <div className="assistant-log" ref={log} role="log" aria-live="polite" aria-busy={sending}>
         {loaded && !messages.length && (flow ? (
           <div className="assistant-empty">Estou preparando a primeira pergunta. Se demorar, escreva abaixo o que você quer que o agente faça.</div>
@@ -160,7 +155,7 @@ export function AssistantPanel({ agentId, isNew = false, open, onClose, onTest, 
           return (
             <div key={message.id} style={{ display: "contents" }}>
               <div className={`assistant-msg ${message.role === "user" ? "assistant-msg-user" : "assistant-msg-bot"}`}>
-                {message.role === "user" ? (() => { const parts = splitAttachment(text); return <>{parts.text}{parts.file && <span className="assistant-file"><Paperclip size={12} aria-hidden /> {parts.file}</span>}</>; })() : text}
+                {message.role === "user" ? (() => { const parts = splitAttachment(text); return <>{parts.text}{parts.file && <span className="assistant-file"><Paperclip size={12} aria-hidden /> {parts.file}</span>}</>; })() : <AssistantText text={text} />}
               </div>
               {options.length > 0 && message === lastBot && !change && (
                 <div className="assistant-options" role="group" aria-label={multiple ? "Marque quantas quiser" : "Opções de resposta"}>
@@ -251,8 +246,14 @@ function ChangeCard({ change, busy, confirmed, onConfirm, onTest, onApply, onUnd
       {mode === "pending" && change.needsConfirmation && (
         <label className="assistant-confirm">
           <input type="checkbox" checked={confirmed} onChange={(event) => onConfirm(event.target.checked)} />
-          <span>Entendo que isto liga um envio automático de mensagens aos contatos.</span>
+          <span>{change.confirmationText ?? "Entendo que isto liga um envio automático de mensagens aos contatos."}</span>
         </label>
+      )}
+      {mode === "pending" && change.handEditedPrompt && (
+        <details className="assistant-prompt-diff">
+          <summary>Ver o prompt atual, que será refeito</summary>
+          <pre>{change.handEditedPrompt}</pre>
+        </details>
       )}
       {mode === "pending" && (
         <div className="assistant-actions">
@@ -278,6 +279,6 @@ export const workspaceClass = (testOpen: boolean, assistantOpen: boolean) => `ag
 export function PanelToggles({ testOpen, assistantOpen, onTest, onAssistant }: { testOpen: boolean; assistantOpen: boolean; onTest: (open: boolean) => void; onAssistant: (open: boolean) => void }) {
   return <>
     <button className="agent-test-button" onClick={() => { onAssistant(false); onTest(!testOpen); }} aria-expanded={testOpen}><MessageCircle size={15} />Testar conversa</button>
-    <button className="agent-test-button" onClick={() => { onTest(false); onAssistant(!assistantOpen); }} aria-expanded={assistantOpen}>Ajustar conversando</button>
+    <button className="agent-test-button" onClick={() => { onTest(false); onAssistant(!assistantOpen); }} aria-expanded={assistantOpen} title="Peça mudanças em linguagem comum: tom, follow-up, chamar a equipe, áudio, ligar e desligar"><Sparkles size={15} />Ajustar conversando</button>
   </>;
 }
