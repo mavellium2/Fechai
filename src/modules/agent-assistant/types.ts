@@ -25,7 +25,8 @@ export type CapabilityKey =
   | "business_info"
   | "reminder";
 
-export type Actor = { tenantId: string; userId: string; agentId: string };
+/** `conversationId`: conversa do chat "Ajustar conversando"; ausente no fluxo de criar agente (histórico único). */
+export type Actor = { tenantId: string; userId: string; agentId: string; conversationId?: string };
 
 export type Capability<P = unknown> = {
   key: CapabilityKey;
@@ -52,6 +53,8 @@ export type Capability<P = unknown> = {
   summarize: (before: Json, after: Json) => string;
   /** Ligar envio automático ao contato exige confirmação explícita. */
   sendsToContacts?: (before: Json, after: Json) => boolean;
+  /** Texto de aviso quando aplicar apagaria um ajuste feito à mão (exige confirmação); `null` quando não apaga. */
+  overwritesHandEdit?: (before: Json, after: Json) => string | null;
   /** Onde a mudança vale: "account" = Perfil da conta (todos os agentes leem); omitido = "agent". */
   scope?: "account" | "agent";
   /** Agentes da conta afetados por esta mudança (só com `scope: "account"`). Vazio = não afeta ninguém além do próprio. */
@@ -71,6 +74,10 @@ export type ChangeView = {
   screen: string;
   /** Aplicar liga envio automático ao contato: a tela pede confirmação explícita. */
   needsConfirmation: boolean;
+  /** Texto da caixa de confirmação quando não é o envio automático (ex.: prompt editado à mão). */
+  confirmationText?: string;
+  /** Prompt atual, editado à mão, que a mudança vai refazer (para o cartão mostrar). */
+  handEditedPrompt?: string;
   /** "account": a mudança vale para a conta toda. Ausente = "agent". */
   scope?: "account" | "agent";
   /** Nomes dos agentes da conta que mudam junto (só com scope "account"). A tela avisa se houver mais de um. */

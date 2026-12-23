@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/session";
 import { getAgentOwned } from "@/modules/agents/manage";
 import * as service from "@/modules/agent-assistant/service";
 import { getCapability, listCapabilities } from "@/modules/agent-assistant/catalog";
+import { createConversation, deleteConversation, listConversations, ownsConversation, type ConversationSummary } from "@/modules/agent-assistant/chat/conversations";
 import { prismaHistory, type ChatEntry } from "@/modules/agent-assistant/chat/history";
 import { completeAssistant } from "@/modules/agent-assistant/chat/llm";
 import { runAssistantTurn, MAX_TEXT } from "@/modules/agent-assistant/chat/turn";
@@ -16,7 +17,9 @@ import { logProtectedFailure } from "@/lib/protected-log";
 import { revalidateAgent } from "./agent-guard";
 
 export type AssistantState = { messages: ChatEntry[]; changes: ChangeView[] };
-export type AssistantResult = { ok: true; info?: string; messages?: ChatEntry[]; change?: ChangeView | null; changes?: ChangeView[] } | { ok: false; error: string };
+export type AssistantResult =
+  | { ok: true; info?: string; messages?: ChatEntry[]; change?: ChangeView | null; changes?: ChangeView[]; conversations?: ConversationSummary[]; conversationId?: string | null }
+  | { ok: false; error: string };
 export type ChangeResult = { ok: true; info: string; change: ChangeView } | { ok: false; error: string };
 
 /**
@@ -54,9 +57,27 @@ async function parseFlow(tenantId: string, flow: unknown): Promise<FlowInput | n
   return source ? { mode: "agent_flow", entry: "copia", copyFromAgentId: source.id } : { mode: "agent_flow", entry: "novo" };
 }
 
-export async function loadAssistantHistory(agentId: string, flow?: FlowInput | "first_agent"): Promise<AssistantResult> {
+/**
+ * No "Ajustar conversando" cada conversa é uma lista própria de mensagens. Sem
+ * `conversationId` (ou com um que não é deste agente) vale a mais recente.
+ */
+async function pickConversation(actor: Actor, conversationId: unknown): Promise<{ conversations: ConversationSummary[]; id: string | null }> {
+  const conversations = await listConversations(actor);
+  const wanted = typeof conversationId === "string" && conversations.some((c) => c.id === conversationId) ? conversationId : null;
+  return { conversations, id: wanted ?? conversations[0]?.id ?? null };
+}
+
+export async function loadAssistantHistory(agentId: string, flow?: FlowInput | "first_agent", conversationId?: string | null): Promise<AssistantResult> {
   const ctx = await actorFor(agentId);
   if (!ctx) return NOT_FOUND;
+  if (!flow) {
+    const picked = await pickConversation(ctx.actor, conversationId);
+    const [messages, changes] = await Promise.all([
+      picked.id ? prismaHistory.load({ ...ctx.actor, conversationId: picked.id }) : Promise.resolve([] as ChatEntry[]),
+      service.listChanges(ctx.actor, 30),
+    ]);
+    return { ok: true, messages, changes, conversations: picked.conversations, conversationId: picked.id };
+  }
   // Criação de agente: o assistente abre a conversa (só grava se o histórico está vazio).
   const parsed = await parseFlow(ctx.actor.tenantId, flow);
   if (parsed) await ensureFlowGreeting(ctx.actor, parsed.entry, parsed.copyFromAgentId);
@@ -64,9 +85,12 @@ export async function loadAssistantHistory(agentId: string, flow?: FlowInput | "
   return { ok: true, messages, changes };
 }
 
-export async function sendAssistantMessage(agentId: string, text: string, flow?: FlowInput | "first_agent", attachment?: Attachment | null): Promise<AssistantResult> {
-  const ctx = await actorFor(agentId);
-  if (!ctx) return NOT_FOUND;
+export async function sendAssistantMessage(agentId: string, text: string, flow?: FlowInput | "first_agent", attachment?: Attachment | null, conversationId?: string | null): Promise<AssistantResult> {
+  const found = await actorFor(agentId);
+  if (!found) return NOT_FOUND;
+  // Ajuste conversando: a mensagem vai para a conversa aberta (ou abre uma, se não houver nenhuma).
+  const open = flow ? null : (typeof conversationId === "string" && (await ownsConversation(found.actor, conversationId)) ? conversationId : (await createConversation(found.actor)).id);
+  const ctx = open ? { ...found, actor: { ...found.actor, conversationId: open } } : found;
   const typed = String(text ?? "");
   if (typed.length > MAX_TEXT) return { ok: false, error: `Use até ${MAX_TEXT} caracteres por mensagem.` };
   const parsed = await parseFlow(ctx.actor.tenantId, flow);
@@ -78,7 +102,8 @@ export async function sendAssistantMessage(agentId: string, text: string, flow?:
     history: prismaHistory,
     agentName: ctx.agentName,
   }, { ...(parsed ? { mode: "agent_flow" as const, entry: parsed.entry } : {}), ...(attachment?.text ? { maxText: MAX_TEXT + MAX_ATTACHMENT_CHARS + 400 } : {}) });
-  return turn.ok ? { ok: true, messages: turn.messages, change: turn.change } : turn;
+  if (!turn.ok) return turn;
+  return { ok: true, messages: turn.messages, change: turn.change, ...(open ? { conversationId: open, conversations: await listConversations(found.actor) } : {}) };
 }
 
 export async function applyAssistantChange(agentId: string, changeId: string, confirmed = false): Promise<ChangeResult> {
@@ -100,4 +125,22 @@ export async function rejectAssistantChange(agentId: string, changeId: string): 
   const ctx = await actorFor(agentId);
   if (!ctx) return NOT_FOUND;
   return changeResult(agentId, await service.rejectChange(ctx.actor, String(changeId)), "Mudança cancelada.");
+}
+
+/** Abre uma conversa em branco. Se a mais recente ainda está vazia, é ela que abre. */
+export async function newAssistantConversation(agentId: string): Promise<AssistantResult> {
+  const ctx = await actorFor(agentId);
+  if (!ctx) return NOT_FOUND;
+  const [latest] = await listConversations(ctx.actor);
+  const empty = latest && latest.title === "" ? latest : await createConversation(ctx.actor);
+  return { ok: true, messages: [], conversationId: empty.id, conversations: await listConversations(ctx.actor) };
+}
+
+export async function removeAssistantConversation(agentId: string, conversationId: string): Promise<AssistantResult> {
+  const ctx = await actorFor(agentId);
+  if (!ctx) return NOT_FOUND;
+  if (!(await deleteConversation(ctx.actor, String(conversationId)))) return { ok: false, error: "Conversa não encontrada." };
+  const picked = await pickConversation(ctx.actor, null);
+  const messages = picked.id ? await prismaHistory.load({ ...ctx.actor, conversationId: picked.id }) : [];
+  return { ok: true, messages, conversationId: picked.id, conversations: picked.conversations };
 }

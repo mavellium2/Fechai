@@ -18,6 +18,7 @@ import {
 } from "@/modules/follow-up/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FollowUpDays, FollowUpTimes, followUpWindowError } from "./FollowUpDays";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,8 +44,6 @@ type StepDraft = { amount: number; unit: FollowUpUnit; message: string; ai: bool
 type SequenceDraft = { enabled: boolean; steps: StepDraft[] };
 
 const UNIT_OPTIONS = FOLLOWUP_UNITS.map((u) => ({ value: u.value, label: u.label }));
-const START_HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${h}h` }));
-const END_HOURS = Array.from({ length: 24 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}h` }));
 
 const SEQUENCES: Array<{ key: FollowUpSequenceKey; title: string; hint: string }> = [
   {
@@ -136,7 +135,8 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
     updateSequence(key, { steps: sequences[key].steps.filter((_, i) => i !== index) });
   }
 
-  const windowInvalid = sendWindow.startHour >= sendWindow.endHour;
+  const windowError = followUpWindowError(sendWindow);
+  const windowInvalid = windowError !== null;
 
   return (
     <UnsavedForm action={formAction} result={state} label="Follow-up" className="space-y-6 border-t border-white/10 pt-5">
@@ -146,28 +146,10 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
 
       <fieldset className="min-w-0">
         <legend className="text-sm font-medium text-ink panel:text-white/85">Horário de envio</legend>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral panel:text-white/60">
-          <span>Das</span>
-          <SelectMenu
-            label="Início do horário de envio"
-            value={String(sendWindow.startHour)}
-            onChange={(v) => setSendWindow((w) => ({ ...w, startHour: Number(v) }))}
-            options={START_HOURS}
-            className="w-24"
-          />
-          <span>às</span>
-          <SelectMenu
-            label="Fim do horário de envio"
-            value={String(sendWindow.endHour)}
-            onChange={(v) => setSendWindow((w) => ({ ...w, endHour: Number(v) }))}
-            options={END_HOURS}
-            className="w-24"
-          />
-        </div>
+        <FollowUpTimes window={sendWindow} onChange={(times) => setSendWindow((w) => ({ weekdays: w.weekdays, ...times }))} />
+        <FollowUpDays weekdays={sendWindow.weekdays} onChange={(weekdays) => setSendWindow((w) => ({ ...w, weekdays }))} />
         <p className={`mt-1.5 text-sm ${windowInvalid ? "text-danger" : "text-neutral panel:text-white/45"}`}>
-          {windowInvalid
-            ? "O horário de envio precisa terminar depois de começar."
-            : "No fuso da agenda do agente. Fora desse horário, a mensagem espera a janela abrir."}
+          {windowError ?? "No fuso da agenda do agente. Fora desses dias e horários, a mensagem espera a janela abrir."}
         </p>
       </fieldset>
 

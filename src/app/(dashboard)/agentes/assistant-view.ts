@@ -18,12 +18,15 @@ export function splitOptions(content: string): { text: string; options: string[]
 }
 
 /** Texto curto de um estado (Json) para o antes/depois do cartão. */
+/** Campos que só servem à conferência (aviso de prompt editado); o cartão os mostra à parte. */
+const HIDDEN_KEYS = ["promptEditedByHand", "handEditedPrompt"];
+
 export function describeState(value: Json): string {
   if (value === null) return "Nada definido";
   if (typeof value === "boolean") return value ? "Ligado" : "Desligado";
   if (typeof value === "string" || typeof value === "number") return String(value);
   if (Array.isArray(value)) return value.map(describeState).join(", ") || "Vazio";
-  return Object.entries(value).map(([key, item]) => `${key}: ${describeState(item)}`).join("\n");
+  return Object.entries(value).filter(([key]) => !HIDDEN_KEYS.includes(key)).map(([key, item]) => `${key}: ${describeState(item)}`).join("\n");
 }
 
 export type CardMode = "pending" | "applied" | "closed" | "outdated";

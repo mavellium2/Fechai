@@ -13,7 +13,7 @@ import type { PersonaAnswers } from "@/modules/agent-engine/persona";
 import type { ScheduleConfig } from "@/modules/scheduling/config";
 import { splitReminderLead } from "@/modules/scheduling/config";
 import { describeRanges, getWeeklyAvailability } from "@/modules/scheduling/weekly-availability";
-import type { FollowUpConfig } from "@/modules/follow-up/config";
+import { describeWindow, type FollowUpConfig } from "@/modules/follow-up/config";
 import type { HandoffConfig } from "@/modules/crm/handoff-config";
 import type { VariableDefinition } from "@/modules/crm/variables";
 import { DEFAULT_VARIABLES } from "@/modules/crm/variable-definitions";
@@ -171,7 +171,7 @@ export function AgentWizard({
     const facts: [string, string][] = key === "schedule_meeting"
       ? [["Dias", dayLabel], ["Horário", uniformHours ? scheduleHours[0] : "Varia por dia"], ["Duração", `${scheduleConfig.durationMinutes} min`], ["Lembretes", reminderLabel], ["Agenda", clinicorpConnected ? "fechai + Clinicorp" : "fechai"]]
       : key === "follow_up"
-        ? [["Sem resposta", followUpConfig.noReply.enabled ? `${followUpConfig.noReply.steps.length} mensagens` : "Desligado"], ["Não quer agora", followUpConfig.declined.enabled ? `${followUpConfig.declined.steps.length} mensagens` : "Desligado"], ["Envio", `${followUpConfig.window.startHour}h às ${followUpConfig.window.endHour}h`]]
+        ? [["Sem resposta", followUpConfig.noReply.enabled ? `${followUpConfig.noReply.steps.length} mensagens` : "Desligado"], ["Não quer agora", followUpConfig.declined.enabled ? `${followUpConfig.declined.steps.length} mensagens` : "Desligado"], ["Envio", describeWindow(followUpConfig.window)]]
         : key === "handoff_human"
           ? [["Destino", "Fila da recepção"], ["Aviso em grupo", handoffConfig.notifyGroup ? handoffConfig.groupName || "Configurado" : "Desligado"]]
           : unavailable ? [["Disponibilidade", "Em breve"], ["Configuração", "Indisponível"]] : [["Status", on ? "Ligado" : "Desligado"], ["Registro", "Motivo explícito"], ["Resultado", "Relatório de triagem"]];

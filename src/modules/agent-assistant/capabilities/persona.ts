@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getAgentOwned } from "@/modules/agents/manage";
+import { latestVersion } from "@/modules/agent-builder/store";
 import {
   PERSONA_ANSWER_KEYS,
   answersFromDraft,
@@ -7,7 +8,7 @@ import {
   personaChangesSchema,
 } from "@/modules/agent-engine/persona-apply";
 import { PERSONA_FIELDS, composeSystemPrompt, type PersonaAnswers } from "@/modules/agent-engine/persona";
-import type { Capability } from "../types";
+import type { Capability, Json } from "../types";
 import { asObject, assistantMeta } from "./shared";
 
 const paramsSchema = personaChangesSchema.refine((p) => Object.keys(p).length > 0, {
@@ -24,6 +25,15 @@ const LABELS = Object.fromEntries(PERSONA_FIELDS.map((f) => [f.name, f.label])) 
  * campo. `promptEditedByHand` compara o prompt salvo com o que a persona
  * geraria: se diferem, a mudança vai sobrescrever esse ajuste.
  */
+function handEditWarning(before: Json, after: Json): string | null {
+  const b = asObject(before);
+  const a = asObject(after);
+  const changes = PERSONA_ANSWER_KEYS.some((key) => b[key] !== a[key]);
+  return changes && b.promptEditedByHand === true
+    ? "Entendo que o prompt foi editado à mão e será refeito a partir da persona, perdendo esse ajuste."
+    : null;
+}
+
 export const personaCapability: Capability<Params> = {
   key: "persona",
   label: "Tom e regras de conversa",
@@ -44,9 +54,15 @@ export const personaCapability: Capability<Params> = {
     const agent = await getAgentOwned(tenantId, agentId);
     if (!agent) throw new Error("Agente não encontrado.");
     const answers = answersFromDraft(agent.personaDraft);
+    // Agente construído em camadas: o prompt de referência é o da versão vigente,
+    // não o composto pela persona (que nunca bateria e avisaria sempre).
+    const built = await latestVersion(tenantId, agentId);
+    const reference = built ? built.prompt : composeSystemPrompt(answers);
+    const edited = agent.systemPrompt !== reference;
     return {
       ...answers,
-      promptEditedByHand: agent.systemPrompt !== composeSystemPrompt(answers),
+      promptEditedByHand: edited,
+      ...(edited ? { handEditedPrompt: agent.systemPrompt } : {}),
     };
   },
   preview: (current, params) => ({ ...asObject(current), ...params }),
@@ -74,10 +90,8 @@ export const personaCapability: Capability<Params> = {
     const a = asObject(after);
     const changed = PERSONA_ANSWER_KEYS.filter((key) => b[key] !== a[key]).map((key) => LABELS[key].toLowerCase());
     const base = changed.length ? `Muda ${changed.join(", ")} da persona` : "Persona sem mudança";
-    const warning = b.promptEditedByHand === true
-      ? ". Atenção: o prompt foi editado à mão e será refeito a partir da persona, perdendo esse ajuste"
-      : "";
-    return base + warning;
+    return base + (handEditWarning(before, after) ? ". Atenção: o prompt foi editado à mão" : "");
   },
+  overwritesHandEdit: handEditWarning,
 };
 

@@ -55,6 +55,7 @@ export function systemPrompt(input: { agentName: string; entries: CatalogEntry[]
     "- Proponha uma mudança por vez. Depois de propor, diga em uma ou duas frases o que muda (de quê para quê). O cartão com antes e depois aparece sozinho; não repita todos os detalhes.",
     "- Se o pedido for ambíguo, faça UMA pergunta por vez, com 2 a 4 opções, cada uma em uma linha começando com \"- \". Não proponha antes de entender.",
     "- Se a função cobre só parte do pedido, diga o que ela faz hoje e pergunte se pode seguir assim.",
+    "- Se o cliente descreve algo que o agente JÁ faz de errado (mensagens repetidas, várias mensagens de uma vez, resposta duplicada), isso é um defeito e não um recurso que falta: chame `registrar_pedido`, mas diga que registrou como problema para a equipe da Mavellium investigar, sem dizer que o Fechai \"não faz isso\" e sem prometer prazo.",
     "- Se o pedido não cabe no catálogo, chame `registrar_pedido`. Não prometa prazo nem diga que vai existir.",
     "- Função INDISPONÍVEL: explique o motivo e não proponha.",
     "- Nunca informe conta, agente ou usuário nos parâmetros: o servidor já sabe. Nunca invente função ou campo.",

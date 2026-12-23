@@ -9,6 +9,7 @@ import {
   describeWindow,
   parseFollowUpConfig,
   validateFollowUpConfig,
+  windowTimesValid,
   type FollowUpConfig,
 } from "@/modules/follow-up/config";
 import { recordChange } from "@/modules/audit/log";
@@ -32,10 +33,16 @@ const paramsSchema = z
   .object({
     enabled: z.boolean().describe("Liga ou desliga o follow-up inteiro."),
     window: z
-      .object({ startHour: z.number().int().min(0).max(23), endHour: z.number().int().min(1).max(24) })
+      .object({
+        startHour: z.number().int().min(0).max(23),
+        endHour: z.number().int().min(1).max(24),
+        startMinute: z.number().int().min(1).max(59).optional().describe("Minuto do início (omitido = hora cheia). 19h30 = endHour 19 e endMinute 30."),
+        endMinute: z.number().int().min(1).max(59).optional().describe("Minuto do fim (omitido = hora cheia). O fim é exclusivo: 19h30 = última mensagem às 19h29."),
+        weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional().describe("Dias da semana (0 = domingo … 6 = sábado). Dias úteis: [1,2,3,4,5]. Omitido = todo dia."),
+      })
       .strict()
-      .refine((w) => w.startHour < w.endHour, { message: "O horário de envio precisa terminar depois de começar." })
-      .describe("Horas do dia em que o follow-up pode sair (início inclusive, fim exclusive)."),
+      .refine((w) => windowTimesValid(w), { message: "O horário de envio precisa terminar depois de começar." })
+      .describe("Horas do dia (início inclusive, fim exclusive) e dias da semana em que o follow-up pode sair. \"Horário comercial\" = 8 a 18, dias úteis."),
     noReply: sequenceSchema.describe("Esteira de quem parou de responder."),
     declined: sequenceSchema.describe("Esteira de quem disse que não quer agendar agora."),
   })
@@ -62,7 +69,7 @@ const fullConfigSchema = z
   .object({
     noReply: fullSequenceSchema,
     declined: fullSequenceSchema,
-    window: z.object({ startHour: z.number().int(), endHour: z.number().int() }).strict(),
+    window: z.object({ startHour: z.number().int(), endHour: z.number().int(), startMinute: z.number().int().optional(), endMinute: z.number().int().optional(), weekdays: z.array(z.number().int()).optional() }).strict(),
   })
   .passthrough();
 
@@ -90,7 +97,7 @@ export const followUpCapability: Capability<Params> = {
   description:
     "Define se o agente volta a falar com quem parou de responder ou disse que ia pensar, em que horário do dia ele pode enviar e quais mensagens e esperas cada esteira usa.",
   limits: [
-    "Define só as horas do dia em que pode enviar. Ainda não existe escolha de dias da semana.",
+    "Define o horário (qualquer hora e minuto, como 8h30 às 19h30) e os dias da semana em que pode enviar (horário comercial: 8h às 18h, segunda a sexta).",
     "Para de enviar quando o contato responde ou marca horário.",
     "Cada esteira tem no máximo 15 mensagens, com espera de 1 minuto a 30 dias.",
   ],
@@ -149,7 +156,7 @@ export const followUpCapability: Capability<Params> = {
     if (b.enabled !== a.enabled) parts.push(a.enabled ? "liga o follow-up" : "desliga o follow-up");
     const bw = configOf(b).window;
     const aw = configOf(a).window;
-    if (bw.startHour !== aw.startHour || bw.endHour !== aw.endHour) {
+    if (describeWindow(bw) !== describeWindow(aw)) {
       parts.push(`envia das ${describeWindow(aw)} (hoje: das ${describeWindow(bw)})`);
     }
     if (JSON.stringify(b.noReply) !== JSON.stringify(a.noReply)) parts.push("muda a esteira de quem parou de responder");

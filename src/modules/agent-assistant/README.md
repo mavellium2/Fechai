@@ -13,7 +13,8 @@ Chat por agente em que o dono descreve o que quer e o assistente propõe uma mud
 | `hash.ts` | Impressão digital do estado, para detectar edição à mão entre proposta e aplicação. |
 | `chat/turn.ts` | Um turno: grava a fala, chama o modelo, executa as funções e grava a resposta. |
 | `chat/prompt.ts`, `chat/tools.ts`, `chat/llm.ts` | Prompt, funções do modelo (`consultar`, `propor`, `registrar_pedido`) e a cadeia de modelos. |
-| `chat/history.ts` | Histórico por agente (`AssistantMessage`) e limite diário. |
+| `chat/history.ts` | Histórico (`AssistantMessage`) e limite diário por agente. Com `actor.conversationId`, lê e grava só aquela conversa. |
+| `chat/conversations.ts` | Várias conversas por agente no "Ajustar conversando" (`AssistantConversation`): listar, criar, apagar. Mensagens antigas sem conversa viram "Conversa anterior" na primeira leitura. O fluxo de criar agente não usa conversas (histórico único). |
 | `chat/first-agent.ts`, `chat/first-agent-data.ts` | Descoberta do cliente (Perfil) como dado do prompt; `AssistantMode`. |
 | `flow/*` | Modo `agent_flow` (Fluxo B). Ver abaixo. |
 | `capabilities/reminder.ts` | `reminder`: lembrete de um dia antes (mesmo núcleo do lembrete da agenda). |
@@ -24,7 +25,7 @@ Cada uma tem `read`, `preview` (puro), `write`, `summarize`, `schema` estrito (Z
 
 | Chave | Mexe em | Núcleo usado |
 | --- | --- | --- |
-| `persona` | `Agent.personaDraft` e `systemPrompt` | `applyPersonaAnswers` |
+| `persona` | `Agent.personaDraft` e `systemPrompt` | `applyPersonaAnswers`. Prompt editado à mão (diferente da versão vigente do construtor, ou do composto pela persona) exige confirmação no cartão, que mostra o prompt atual (`overwritesHandEdit`). |
 | `follow_up` | `TenantAction` `follow_up` | `saveFollowUpConfig`, `setActionEnabledCore` |
 | `handoff_human` | `TenantAction` `handoff_human` (inclui `groupReason`, o motivo; o grupo de aviso é escolhido pelo dono) | `saveHandoffConfig`, `setActionEnabledCore` |
 | `reminder` | `reminders`/`reminderEnabled` da config de `schedule_meeting` (lembrete de um dia antes) | `getScheduleConfig`/`saveScheduleConfig` |

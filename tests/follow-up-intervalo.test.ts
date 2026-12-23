@@ -25,6 +25,9 @@ import {
   parseFollowUpConfig,
   splitFollowUpDelay,
   validateFollowUpConfig,
+  windowClock,
+  windowFromClock,
+  describeWindow,
   type FollowUpConfig,
 } from "@/modules/follow-up/config";
 
@@ -141,5 +144,54 @@ describe("Unidades e resumo", () => {
     );
     expect(describeFollowUp({ ...DEFAULT_FOLLOWUP_CONFIG, declined: { enabled: false, steps: DEFAULT_DECLINED_STEPS } }))
       .toContain("não quer agendar: desligado");
+  });
+});
+
+describe("janela de envio e esteira padrão", () => {
+  it("o padrão é 8h às 18h, de segunda a sexta", () => {
+    expect(DEFAULT_FOLLOWUP_WINDOW).toEqual({ startHour: 8, endHour: 18, weekdays: [1, 2, 3, 4, 5] });
+    expect(parseFollowUpConfig(null).window).toEqual(DEFAULT_FOLLOWUP_WINDOW);
+  });
+
+  it("janela já salva sem dias não ganha dias: continua todo dia", () => {
+    expect(parseFollowUpConfig({ window: { startHour: 6, endHour: 22 }, noReply: { enabled: true } }).window).toEqual({ startHour: 6, endHour: 22 });
+  });
+
+  it("dias inválidos são descartados e a lista fica ordenada e sem repetição", () => {
+    const w = parseFollowUpConfig({ window: { startHour: 8, endHour: 18, weekdays: [5, 1, 1, 9, -1] } }).window;
+    expect(w.weekdays).toEqual([1, 5]);
+  });
+
+  it("recusa janela sem nenhum dia", () => {
+    const cfg: FollowUpConfig = { ...DEFAULT_FOLLOWUP_CONFIG, window: { startHour: 8, endHour: 18, weekdays: [] } };
+    expect(validateFollowUpConfig(cfg)).toMatch(/ao menos um dia/);
+  });
+
+  it("as mensagens padrão não pressupõem agenda", () => {
+    const all = [...DEFAULT_NO_REPLY_STEPS, ...DEFAULT_DECLINED_STEPS].map((s) => s.message.toLowerCase()).join("\n");
+    expect(all).not.toMatch(/agendar|horário|reserve/);
+  });
+});
+
+describe("janela com minutos", () => {
+  it("aceita 7h às 19h30 e descreve do jeito que se fala", () => {
+    const w = parseFollowUpConfig({ window: { startHour: 7, endHour: 19, endMinute: 30 } }).window;
+    expect(w).toEqual({ startHour: 7, endHour: 19, endMinute: 30 });
+    expect(describeWindow(w)).toBe("7h às 19h30");
+    expect(validateFollowUpConfig({ ...DEFAULT_FOLLOWUP_CONFIG, window: w })).toBeNull();
+  });
+
+  it("recusa fim antes do início, minuto inválido e 24h com minutos", () => {
+    const invalid = (window: FollowUpConfig["window"]) => validateFollowUpConfig({ ...DEFAULT_FOLLOWUP_CONFIG, window });
+    expect(invalid({ startHour: 9, startMinute: 30, endHour: 9, endMinute: 15 })).toMatch(/terminar depois/);
+    expect(invalid({ startHour: 8, endHour: 18, endMinute: 75 })).toMatch(/terminar depois/);
+    expect(invalid({ startHour: 8, endHour: 24, endMinute: 30 })).toMatch(/terminar depois/);
+  });
+
+  it("campos de hora da tela ida e volta, com meia-noite no fim", () => {
+    expect(windowFromClock("08:30", "19:45")).toEqual({ startHour: 8, startMinute: 30, endHour: 19, endMinute: 45 });
+    expect(windowFromClock("08:00", "00:00")).toEqual({ startHour: 8, endHour: 24 });
+    expect(windowClock({ startHour: 8, endHour: 24 })).toEqual({ start: "08:00", end: "00:00" });
+    expect(windowFromClock("", "18:00")).toBeNull();
   });
 });

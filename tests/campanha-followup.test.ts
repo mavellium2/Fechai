@@ -31,7 +31,7 @@ vi.mock("../src/modules/whatsapp/meta-config", () => ({
 import { scanAndSendFollowUps } from "../workers/follow-up-worker/scan";
 
 const CFG = { noReply: { enabled: true, steps: [{ delayMinutes: 30, message: "Oi, sumiu?" }] } };
-const NOW = new Date("2026-11-14T15:00:00Z");
+const NOW = new Date("2026-11-13T15:00:00Z");
 
 function convo(leadId: string, tenantId = "conta-1") {
   return {
@@ -41,7 +41,7 @@ function convo(leadId: string, tenantId = "conta-1") {
     leadId,
     needsHuman: false,
     agentPaused: false,
-    lastInboundAt: new Date("2026-11-14T14:00:00Z"),
+    lastInboundAt: new Date("2026-11-13T14:00:00Z"),
     followUpSentAt: null,
     followUpStep: 0,
     followUpReason: null,
@@ -49,7 +49,7 @@ function convo(leadId: string, tenantId = "conta-1") {
     variables: null,
     agent: { systemPrompt: null, enabled: true },
     lead: { phone: "5511999999999", name: "Paciente", appointments: [] },
-    messages: [{ role: "assistant", createdAt: new Date("2026-11-14T14:01:00Z"), sentBy: "agent" }],
+    messages: [{ role: "assistant", createdAt: new Date("2026-11-13T14:01:00Z"), sentBy: "agent" }],
     satisfactionSurveys: [],
   };
 }
@@ -93,7 +93,7 @@ describe("follow-up por campanha", () => {
   });
 
   it("depois do fim da campanha o lead volta a receber", async () => {
-    db.campaignLead.findMany.mockResolvedValue([campaignLink("lead-campanha", { endsAt: new Date("2026-11-14T10:00:00Z") })]);
+    db.campaignLead.findMany.mockResolvedValue([campaignLink("lead-campanha", { endsAt: new Date("2026-11-13T10:00:00Z") })]);
     const result = await scanAndSendFollowUps(NOW);
     expect(result.sent).toBe(2);
   });

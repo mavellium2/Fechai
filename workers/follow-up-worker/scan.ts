@@ -10,6 +10,8 @@ import {
   parseFollowUpConfig,
   parseFollowUpReason,
   type FollowUpConfig,
+  type FollowUpWindow,
+  windowMinutes,
   type FollowUpSequence,
   type FollowUpStep,
 } from "../../src/modules/follow-up/config";
@@ -117,10 +119,13 @@ export function nextFollowUp(conv: FollowUpCandidate, cfg: FollowUpConfig): Next
   return { index, step, dueAt: new Date(base.getTime() + step.delayMinutes * 60_000) };
 }
 
-/** Dentro das horas em que o follow-up pode sair, no fuso da agenda. */
-export function isWithinFollowUpWindow(now: Date, window: FollowUpConfig["window"], timezone: string): boolean {
-  const { hour } = partsInZone(now, timezone);
-  return hour >= window.startHour && hour < window.endHour;
+/** Dentro das horas e dos dias em que o follow-up pode sair, no fuso da agenda. */
+export function isWithinFollowUpWindow(now: Date, window: FollowUpWindow, timezone: string): boolean {
+  const { hour, minute, weekday } = partsInZone(now, timezone);
+  if (window.weekdays && !window.weekdays.includes(weekday)) return false;
+  const { start, end } = windowMinutes(window);
+  const at = hour * 60 + minute;
+  return at >= start && at < end;
 }
 
 /**

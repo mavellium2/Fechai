@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
+  latestVersion: vi.fn(),
   agent: null as Record<string, unknown> | null,
   getAgentOwned: vi.fn(),
   getFollowUpConfig: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock("@/modules/agent-engine/persona-apply", async (orig) => ({
   ...(await orig<typeof import("@/modules/agent-engine/persona-apply")>()),
   applyPersonaAnswers: m.applyPersonaAnswers,
 }));
+vi.mock("@/modules/agent-builder/store", () => ({ latestVersion: m.latestVersion }));
 vi.mock("@/modules/audit/log", () => ({ recordChange: m.recordChange }));
 
 import { CATALOG, getCapability, listCapabilities } from "@/modules/agent-assistant/catalog";
@@ -41,6 +43,7 @@ const actor = { tenantId: "t1", userId: "u1", agentId: "a1" };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.latestVersion.mockResolvedValue(null);
   m.agent = {
     id: "a1", name: "Aurora", enabled: true, listenAudio: true, speakReplies: false, voiceId: null,
     systemPrompt: "", personaDraft: null,
@@ -78,7 +81,7 @@ describe("catálogo", () => {
 
 describe("follow-up", () => {
   const cap = CATALOG.follow_up;
-  const current = { enabled: true, ...DEFAULT_FOLLOWUP_CONFIG } as never;
+  const current = { enabled: true, ...DEFAULT_FOLLOWUP_CONFIG, window: { startHour: 6, endHour: 22 } } as never;
 
   it("preview muda só a janela e não toca no resto", () => {
     const params = cap.schema.parse({ window: { startHour: 8, endHour: 18 } });
@@ -89,13 +92,36 @@ describe("follow-up", () => {
     expect(cap.summarize(current, after as never)).toContain("das 8h às 18h (hoje: das 6h às 22h)");
   });
 
+  it("\"só cobra em horário comercial\" muda horas e dias, sem tocar no prompt", async () => {
+    const params = cap.schema.parse({ window: { startHour: 8, endHour: 18, weekdays: [1, 2, 3, 4, 5] } });
+    const after = cap.preview(current, params) as Record<string, unknown>;
+    expect(after.window).toEqual({ startHour: 8, endHour: 18, weekdays: [1, 2, 3, 4, 5] });
+    expect(cap.summarize(current, after as never)).toContain("das 8h às 18h, de segunda a sexta (hoje: das 6h às 22h)");
+    expect(cap.schema.safeParse({ window: { startHour: 8, endHour: 18, weekdays: [] } }).success).toBe(false);
+    expect(cap.schema.safeParse({ window: { startHour: 8, endHour: 18, weekdays: [7] } }).success).toBe(false);
+    m.getFollowUpConfig.mockResolvedValue({ ...DEFAULT_FOLLOWUP_CONFIG, window: { startHour: 6, endHour: 22 } });
+    m.tenantActionFindUnique.mockResolvedValue({ enabled: true });
+    await cap.write(actor, after as never);
+    expect(m.saveFollowUpConfig).toHaveBeenCalledWith("t1", "a1", expect.objectContaining({ window: { startHour: 8, endHour: 18, weekdays: [1, 2, 3, 4, 5] } }));
+    expect(m.applyPersonaAnswers).not.toHaveBeenCalled();
+  });
+
+  it("19h30 existe: o chat grava hora e minuto", () => {
+    const params = cap.schema.parse({ window: { startHour: 7, endHour: 19, endMinute: 30 } });
+    const after = cap.preview(current, params) as Record<string, unknown>;
+    expect(after.window).toEqual({ startHour: 7, endHour: 19, endMinute: 30 });
+    expect(cap.summarize(current, after as never)).toContain("das 7h às 19h30");
+    expect(cap.schema.safeParse({ window: { startHour: 9, startMinute: 30, endHour: 9, endMinute: 10 } }).success).toBe(false);
+    expect(cap.schema.safeParse({ window: { startHour: 8, endHour: 24, endMinute: 30 } }).success).toBe(false);
+  });
+
   it("valida janela invertida e espera fora do limite", () => {
     expect(cap.schema.safeParse({ window: { startHour: 18, endHour: 8 } }).success).toBe(false);
     expect(cap.schema.safeParse({ noReply: { steps: [{ delayMinutes: 0, message: "oi", ai: false }] } }).success).toBe(false);
   });
 
   it("write grava pela função da tela, com tenantId, e audita", async () => {
-    m.getFollowUpConfig.mockResolvedValue(DEFAULT_FOLLOWUP_CONFIG);
+    m.getFollowUpConfig.mockResolvedValue({ ...DEFAULT_FOLLOWUP_CONFIG, window: { startHour: 6, endHour: 22 } });
     m.tenantActionFindUnique.mockResolvedValue({ enabled: true });
     const after = cap.preview(current, cap.schema.parse({ window: { startHour: 8, endHour: 18 } }));
     await cap.write(actor, after);
@@ -108,13 +134,13 @@ describe("follow-up", () => {
 
   it("write recusa esteira ligada sem mensagem (mesma regra da tela)", async () => {
     const bad = { ...(current as object), noReply: { enabled: true, steps: [] } } as never;
-    m.getFollowUpConfig.mockResolvedValue(DEFAULT_FOLLOWUP_CONFIG);
+    m.getFollowUpConfig.mockResolvedValue({ ...DEFAULT_FOLLOWUP_CONFIG, window: { startHour: 6, endHour: 22 } });
     await expect(cap.write(actor, bad)).rejects.toThrow(/sem nenhuma mensagem/);
     expect(m.saveFollowUpConfig).not.toHaveBeenCalled();
   });
 
   it("ligar pelo estado usa o núcleo de ações e sinaliza envio ao contato", async () => {
-    m.getFollowUpConfig.mockResolvedValue(DEFAULT_FOLLOWUP_CONFIG);
+    m.getFollowUpConfig.mockResolvedValue({ ...DEFAULT_FOLLOWUP_CONFIG, window: { startHour: 6, endHour: 22 } });
     m.tenantActionFindUnique.mockResolvedValue({ enabled: false });
     const off = { ...(current as object), enabled: false } as never;
     await cap.write(actor, current);
@@ -125,7 +151,7 @@ describe("follow-up", () => {
   });
 
   it("propaga o erro do núcleo (limite do plano)", async () => {
-    m.getFollowUpConfig.mockResolvedValue(DEFAULT_FOLLOWUP_CONFIG);
+    m.getFollowUpConfig.mockResolvedValue({ ...DEFAULT_FOLLOWUP_CONFIG, window: { startHour: 6, endHour: 22 } });
     m.tenantActionFindUnique.mockResolvedValue({ enabled: false });
     m.setActionEnabledCore.mockResolvedValue({ ok: false, error: "Seu plano permite 3 ações por agente." });
     await expect(cap.write(actor, current)).rejects.toThrow("Seu plano permite 3 ações");
@@ -156,6 +182,24 @@ describe("persona", () => {
 
     m.agent = { ...m.agent, systemPrompt: composeSystemPrompt(answers) };
     expect(((await cap.read("t1", "a1")) as Record<string, unknown>).promptEditedByHand).toBe(false);
+  });
+
+  it("agente construído em camadas: o prompt da versão vigente é a referência, sem falso aviso", async () => {
+    m.agent = { ...m.agent, personaDraft: answers, systemPrompt: "Prompt em camadas" };
+    m.latestVersion.mockResolvedValue({ prompt: "Prompt em camadas" });
+    expect(((await cap.read("t1", "a1")) as Record<string, unknown>).promptEditedByHand).toBe(false);
+    m.agent = { ...m.agent, systemPrompt: "Prompt em camadas, ajustado à mão" };
+    const state = (await cap.read("t1", "a1")) as Record<string, unknown>;
+    expect(state.promptEditedByHand).toBe(true);
+    expect(state.handEditedPrompt).toBe("Prompt em camadas, ajustado à mão");
+  });
+
+  it("prompt editado à mão exige confirmação para refazer; sem mudança de persona não exige", () => {
+    const before = { ...answers, promptEditedByHand: true, handEditedPrompt: "x" } as never;
+    const after = cap.preview(before, { tone: "informal" });
+    expect(cap.overwritesHandEdit?.(before, after)).toMatch(/editado à mão/);
+    expect(cap.overwritesHandEdit?.(before, before)).toBeNull();
+    expect(cap.overwritesHandEdit?.({ ...answers, promptEditedByHand: false } as never, { ...answers, tone: "x", promptEditedByHand: false } as never)).toBeNull();
   });
 
   it("write manda ao núcleo só o que mudou, com tenantId", async () => {
