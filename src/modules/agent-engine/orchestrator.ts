@@ -16,6 +16,7 @@ import { loadTurnContext, turnToolSchemas, type TurnContext, type TurnScope } fr
 import { buildSystemPrompt, personaPromptOf } from "./turn-prompt";
 import type { AgentTurn, AgentTurnInput, TurnStatus } from "./turn-types";
 import { loadConversationVariables } from "@/modules/crm/variables";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 
 export { resolveAgent } from "./agent-resolver";
 export type { AgentTurn, TurnStatus } from "./turn-types";
@@ -180,7 +181,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
   // montar contexto para um turno que não vai gerar resposta.
   const paused = await prisma.conversation.findUnique({
     where: { tenantId, id: conversationId },
-    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true } } },
+    select: { agentPaused: true, isTest: true, lead: { select: { patientSince: true, phone: true } } },
   });
   if (paused?.agentPaused) {
     return silent("human_handling");
@@ -234,7 +235,8 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
   const owner = campaignAgentId ? leadCampaign?.campaign.baseAgentId ?? null : agent.id;
   await assignConversationAgent(input, owner);
 
-  const scope: TurnScope = { input, agent, isTest, leadCampaign };
+  // Direct do Instagram: só texto. Sem arquivo da campanha, áudio, PDF nem telefone.
+  const scope: TurnScope = { input, agent, isTest, leadCampaign, viaInstagram: isInstagramPhone(paused?.lead?.phone) };
   const turn = await loadTurnContext(scope);
   const systemPrompt = buildSystemPrompt(scope, turn);
   const messages: LlmMessage[] = [

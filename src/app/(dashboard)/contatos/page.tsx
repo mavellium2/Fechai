@@ -1,7 +1,8 @@
 import { CONTACT_TYPES } from "@/modules/contacts/types";
+import { hasMessagingChannel } from "@/modules/instagram/identity";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, UsersRound, UserPlus, MessageSquare, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, UsersRound, UserPlus, MessageSquare, Plus, FileSpreadsheet } from "lucide-react";
 import { requirePagePermission } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -128,9 +129,12 @@ export default async function ContatosPage({
           ? "Quem já falou com seu agente — e qualquer número que você quiser adicionar para mandar uma mensagem."
           : "Contatos das unidades que você pode consultar."}
         actions={canAdd || canReviewErasure ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {canReviewErasure && <ButtonLink size="sm" variant="outline" href="/contatos/eliminacoes">Eliminações</ButtonLink>}
-            {canAdd && <NewContactLink />}
+            {canAdd && <>
+              <ButtonLink size="sm" variant="ghost" href="/contatos/importar"><FileSpreadsheet size={16} aria-hidden />Importar planilha</ButtonLink>
+              <NewContactLink />
+            </>}
           </div>
         ) : undefined}
       />
@@ -224,6 +228,7 @@ export default async function ContatosPage({
                     name: lead.name ?? "",
                     phone: lead.phone,
                     isSandbox: lead.isTest,
+                    lastInboundAt: lead.conversation?.lastInboundAt?.toISOString() ?? null,
                   };
                   return (
                     <li
@@ -239,7 +244,7 @@ export default async function ContatosPage({
                           {CONTACT_TYPES.filter(({ value }) => lead.types.includes(value)).map(({ value, label }) => <Badge key={value} tone="neutral">{label}</Badge>)}
                         </div>
                         <p className="mt-0.5 text-xs tabular-nums text-neutral panel:text-white/60">
-                          {phoneLabel(lead.phone)}
+                          {phoneLabel(lead.phone, lead.name)}
                           {lead.whatsappName && lead.whatsappName !== lead.name && ` · no WhatsApp: ${lead.whatsappName}`}
                         </p>
                         {preview && <p className="mt-1 truncate text-xs text-neutral panel:text-white/50">{preview}</p>}
@@ -266,7 +271,7 @@ export default async function ContatosPage({
 
                       {/* Acima do link da linha, para o clique não abrir o perfil. */}
                       <div className="relative z-10 ml-auto flex justify-end gap-2">
-                        {canAttend && connected && !lead.isTest && <SendMessageDialog contact={contact} canSend iconOnly />}
+                        {canAttend && hasMessagingChannel(connected, lead.phone) && !lead.isTest && <SendMessageDialog contact={contact} canSend iconOnly />}
                       </div>
                     </li>
                   );

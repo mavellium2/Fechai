@@ -86,7 +86,7 @@ export interface WhatsAppProvider {
    * `unitKey` (SEG-07): unidade que não é a principal ganha instância própria
    * (`unit_<id>` na Evolution). Sem ele, o nome de sempre, derivado da conta.
    */
-  createInstance(tenantId: string, options?: { unitKey?: string }): Promise<CreateInstanceResult>;
+  createInstance(tenantId: string, options?: { unitKey?: string; slot?: number }): Promise<CreateInstanceResult>;
   getQrCode(
     externalId: string,
   ): Promise<{ status: WhatsAppStatus; qrCode?: string }>;

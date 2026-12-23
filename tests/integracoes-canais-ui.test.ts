@@ -90,7 +90,7 @@ describe("Cartão único (conta sem a Meta liberada)", () => {
   it("desconectado não oferece desconectar, mas mantém o atendimento", () => {
     const html = single({ initialStatus: "disconnected" });
     expect(html).not.toContain("Desconectar número");
-    expect(html).toContain("Atendimento");
+    expect(html).toContain("Regras da conta");
     expect(html).not.toContain("Números bloqueados");
   });
 
@@ -103,7 +103,8 @@ describe("Cartão do QR code (conta com as duas conexões)", () => {
   it("é só a conexão: tem 'Desconectar', e não tem atendimento nem bloqueados", () => {
     const html = channel();
     expect(html).toContain("Seu número está atendendo");
-    expect(html).toContain("Desconectar número");
+    expect(html).toContain("Desconectar");
+    expect(html).toContain("Verificar conexão");
     expect(html).not.toContain("está respondendo");
     expect(html).not.toContain("Ignorar mensagens de grupos");
     expect(html).not.toContain("Números bloqueados");
@@ -111,7 +112,8 @@ describe("Cartão do QR code (conta com as duas conexões)", () => {
 
   it("desconectado não oferece desconectar", () => {
     const html = channel({ initialStatus: "disconnected" });
-    expect(html).not.toContain("Desconectar número");
+    expect(html).not.toContain("Trocar número");
+    expect(html).not.toContain("Verificar conexão");
     expect(html).toContain("Gerar código");
   });
 
@@ -188,7 +190,9 @@ describe("Atendimento da conta", () => {
     );
     expect(html).toContain("em todos os números conectados");
     expect(html).toContain("<h3");
-    expect(html).toContain("Ignorar mensagens de grupos");
+    expect(html).toContain("Regras da conta");
+    expect(html).toContain("Valem para todos os números conectados.");
+    expect(html).toContain("Mensagens de grupos são descartadas em todos os números conectados");
   });
 
   it("agente em silêncio: oferece retomar em todos os números", () => {

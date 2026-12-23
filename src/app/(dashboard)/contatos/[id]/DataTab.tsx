@@ -1,5 +1,5 @@
 import { maskCep } from "@/lib/br-lead";
-import { dateLabel, dateTimeLabel, displayName, formatBRLWhole, phoneLabel } from "@/lib/format";
+import { dateLabel, dateTimeLabel, displayName, formatBRLWhole, phoneFieldLabel, phoneLabel } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { reasonLabel } from "@/modules/agent-engine/disqualify";
 import { personalValues } from "@/modules/contacts/personal";
@@ -55,7 +55,7 @@ export async function DataTab({ contact, tenantId, users, canAttend, canOperate,
           <div className="space-y-4">
             <Facts rows={[
               ["Nome", data.name || "Sem nome"],
-              ["Telefone", phoneLabel(lead.phone)],
+              [phoneFieldLabel(lead.phone), phoneLabel(lead.phone, data.name)],
               ["Nome no WhatsApp", data.whatsappName ?? "Não informado"],
               ["Responsável", lead.ownerName ?? "Sem responsável"],
               ["Como conheceu", [origin, ad].filter(Boolean).join(" · ")],

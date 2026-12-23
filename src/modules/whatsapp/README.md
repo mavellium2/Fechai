@@ -77,7 +77,7 @@ oficial não aceita a conta. Desabilitar com a Meta conectada **desconecta só a
 linha Meta** (a Evolution é outra linha e segue atendendo) e preserva as
 credenciais cifradas.
 
-`WhatsappInstance` tem **uma linha por provedor e por conta**
+`WhatsappInstance` tem **uma linha por provedor, unidade e posição (`slot`)** — o QR aceita vários números por unidade; a Meta usa só o `slot` 0. (Texto abaixo ainda descreve o desenho anterior, de uma linha por provedor.)
 (`@@unique([tenantId, provider])`). `provider` nasce como `evolution`, e conta
 antiga tem uma linha só — o `db push` não muda nenhuma delas. Para Meta,
 `externalId` é o **Phone Number ID** e os demais dados ficam na linha dela:
@@ -357,9 +357,9 @@ código de aparência perfeita:
    vivo (`getConnectionState`); aberta, devolve `connected` sem logout e sem
    `/instance/connect`. Sem resposta do provedor vale o banco, e conectado no
    banco vira "não gerei código novo". Um clique em "Conectar" com a sessão
-   aberta já derrubou um número recém-conectado (401). Trocar de número é
-   `replaceWhatsappNumber()`, que a tela só chama depois de confirmar: é o
-   único caminho que faz logout antes do código.
+   aberta já derrubou um número recém-conectado (401). Não há ação
+   de "trocar": para mudar de número, desconecta-se o atual (`disconnectWhatsapp`)
+   e conecta-se de novo. Nenhum caminho de gerar código faz logout.
 4. **Erros em português.** A tela recebe frases (`QR_UNREACHABLE`,
    `QR_UNCONFIRMED`) e, quando a sessão anterior caiu por logout ou bloqueio,
    um aviso (`notice`). O detalhe técnico vai para o log.

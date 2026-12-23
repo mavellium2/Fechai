@@ -118,7 +118,7 @@ export async function updateWidgetConfig(
       widgetDeployedAt: new Date(),
     },
   });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return { ok: true, info: "Personalização salva e publicada." };
 }
 
@@ -156,6 +156,6 @@ export async function setWidgetEnabled(enabled: boolean): Promise<WidgetConfigRe
     where: { id: tenantId },
     data: { widgetEnabled: enabled, widgetDeployedAt: new Date() },
   });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return { ok: true, info: enabled ? "O botão agora aparece no seu site." : "O botão foi desativado no seu site." };
 }

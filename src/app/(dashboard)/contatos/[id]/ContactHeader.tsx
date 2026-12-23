@@ -40,8 +40,8 @@ export function ContactHeader({ name, phone, owner, origin, warnings, tracked, b
           </div>
           <ul className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-white/70">
             <li className="flex items-center gap-2">
-              <Phone size={14} aria-hidden /><span className="tabular-nums">{phoneLabel(phone)}</span>
-              <CopyButton value={phone} label="Copiar" variant="ghost" />
+              <Phone size={14} aria-hidden /><span className="tabular-nums">{phoneLabel(phone, name)}</span>
+              {!phone.startsWith("ig:") && <CopyButton value={phone} label="Copiar" variant="ghost" />}
             </li>
             <li className="flex items-center gap-2"><UserRound size={14} aria-hidden />{owner ? `Responsável: ${owner}` : "Sem responsável"}</li>
             <li className="flex items-center gap-2"><Megaphone size={14} aria-hidden />Como conheceu: {origin}</li>

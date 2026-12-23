@@ -65,7 +65,7 @@ export async function loadBirthdayContact(tenantId: string, lead: { id: string; 
   const known = established[0];
   const hasWhatsappHistory = Boolean(known || contacts.some(({ originChannel, conversation }) =>
     originChannel === "whatsapp_qr" || originChannel === "whatsapp_meta" ||
-    (originChannel !== "widget" && conversation?.lastInboundAt),
+    (originChannel !== "widget" && originChannel !== "instagram" && conversation?.lastInboundAt),
   ));
   return {
     leadId: known?.id ?? current.id,

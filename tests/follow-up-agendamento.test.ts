@@ -116,6 +116,7 @@ describe("follow-up com consulta marcada", () => {
     expect(db.conversation.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
         lead: {
+          phone: { not: { startsWith: "ig:" } },
           optOutAt: null,
           patientSince: null,
           appointments: {

@@ -6,11 +6,17 @@ import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
 import { getOrCreatePanelContactConversation, messageAuthorOf, sendManualReply } from "@/modules/crm/conversation";
+import { isInstagramPhone, withinInstagramWindow } from "@/modules/instagram/identity";
+import { findInstagramConversation } from "@/modules/instagram/conversation";
+import { lockLeadName } from "@/modules/contacts/name-lock";
 import { recordAudit } from "@/modules/audit/log";
 import { addNote, removeNote } from "@/modules/contacts/notes";
 import { ADDRESS_KEYS } from "@/modules/contacts/address";
 import { readPersonalForm } from "@/modules/contacts/personal";
 import { saveContactInfo, savePersonalData } from "@/modules/contacts/personal-service";
+import ExcelJS from "exceljs";
+import { MAX_IMPORT_BYTES, readBroadcastFile } from "@/modules/broadcasts/import";
+import { parseContactRows, type ContactImportPreview } from "@/modules/contacts/import";
 import { editContactProfile, readContactProfileForm } from "@/modules/crm/contact-profile";
 import { leadWhereForUnits, memberUnitScope } from "@/modules/units/units";
 
@@ -67,10 +73,24 @@ export async function sendMessageToContact(leadId: string, text: string): Promis
     return { ok: false, error: "Este contato é do chat de teste — envie para um WhatsApp real." };
   }
 
-  const contact = await getOrCreatePanelContactConversation({ tenantId, phone: lead.phone, scope, leadId });
-  if (!contact) return { ok: false, error: "Contato não encontrado." };
+  // Instagram: `ig:<IGSID>` não é telefone, então não passa pela resolução de
+  // número do WhatsApp. A conversa já existe (o contato escreveu primeiro) e o
+  // roteamento pelo Direct, com a janela de 24 h, é do `sendManualReply`.
+  let conversationId: string;
+  if (isInstagramPhone(lead.phone)) {
+    const conversation = await findInstagramConversation(tenantId, leadId);
+    if (!conversation) return { ok: false, error: "Este contato ainda não escreveu pelo Instagram." };
+    if (!withinInstagramWindow(conversation.lastInboundAt)) {
+      return { ok: false, error: "Passaram mais de 24 horas desde a última mensagem do contato. O Instagram só permite responder dentro desse prazo." };
+    }
+    conversationId = conversation.id;
+  } else {
+    const contact = await getOrCreatePanelContactConversation({ tenantId, phone: lead.phone, scope, leadId });
+    if (!contact) return { ok: false, error: "Contato não encontrado." };
+    conversationId = contact.conversation.id;
+  }
 
-  const res = await sendManualReply(tenantId, contact.conversation.id, parsed.data, {
+  const res = await sendManualReply(tenantId, conversationId, parsed.data, {
     actorUserId: session?.user.id,
     author: messageAuthorOf(member),
     contactScope: scope ?? undefined,
@@ -115,7 +135,7 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
   // que não dizem nada.
   if (!existed) {
     // Nome digitado pela equipe fica travado, como na edição.
-    await prisma.lead.update({ where: { id: lead.id, tenantId }, data: { nameEditedAt: new Date() } });
+    await lockLeadName(tenantId, lead.id);
     await savePersonalData(tenantId, lead.id, personal.data, ADDRESS_KEYS.some((key) => personal.data[key]));
     await recordAudit({
       event: "lead.created",
@@ -126,6 +146,85 @@ export async function addContact(_prev: Result | null, formData: FormData): Prom
 
   revalidateContatos();
   return { ok: true, id: lead.id, info: existed ? "Este número já está na sua lista." : `Contato ${lead.name ?? ""} adicionado.` };
+}
+
+type ImportAccess = { tenantId: string; scope: Awaited<ReturnType<typeof memberUnitScope>> };
+
+/** Mesma regra do cadastro manual: planilha entra na unidade principal. */
+async function requireImportAccess(): Promise<ImportAccess | { error: string }> {
+  const { tenantId, member } = await requirePermission("conversas:atender");
+  const scope = await memberUnitScope(tenantId, member);
+  if (scope?.ids && !scope.ids.includes(scope.primaryId)) {
+    return { error: "A importação de contatos está disponível para a unidade principal." };
+  }
+  return { tenantId, scope };
+}
+
+async function readContactFile(formData: FormData): Promise<{ preview: ContactImportPreview } | { error: string }> {
+  const tooLarge = payloadTooLarge(formData, MAX_IMPORT_BYTES + 4096);
+  if (tooLarge) return { error: tooLarge };
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { error: "Selecione um arquivo." };
+  try {
+    return { preview: parseContactRows(await readBroadcastFile(file)) };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Arquivo inválido." };
+  }
+}
+
+/** Lê a planilha e mostra o que seria importado, sem gravar nada. */
+export async function previewContactImport(formData: FormData): Promise<{ ok: true; preview: ContactImportPreview } | { ok: false; error: string }> {
+  const access = await requireImportAccess();
+  if ("error" in access) return { ok: false, error: access.error };
+  const read = await readContactFile(formData);
+  return "error" in read ? { ok: false, error: read.error } : { ok: true, preview: read.preview };
+}
+
+export type ContactImportSummary = { created: number; existing: number; failed: { row: number; error: string }[] };
+
+/**
+ * Cadastra os contatos da planilha. Cada linha segue a regra de `addContact`:
+ * número que já existe na conta não é duplicado nem tem o nome alterado.
+ */
+export async function importContacts(formData: FormData): Promise<{ ok: true; summary: ContactImportSummary; invalid: number } | { ok: false; error: string }> {
+  const access = await requireImportAccess();
+  if ("error" in access) return { ok: false, error: access.error };
+  const read = await readContactFile(formData);
+  if ("error" in read) return { ok: false, error: read.error };
+
+  const summary: ContactImportSummary = { created: 0, existing: 0, failed: [] };
+  for (const { row, name, phone } of read.preview.contacts) {
+    try {
+      const contact = await getOrCreatePanelContactConversation({ tenantId: access.tenantId, phone, name, scope: access.scope });
+      if (!contact) { summary.failed.push({ row, error: "Não foi possível adicionar este contato." }); continue; }
+      if (contact.existed) { summary.existing++; continue; }
+      await lockLeadName(access.tenantId, contact.lead.id);
+      await recordAudit({
+        event: "lead.created",
+        target: { type: "Lead", id: contact.lead.id, label: contact.lead.name ?? phone },
+        after: { name: contact.lead.name, phone, status: contact.lead.status, via: "planilha" },
+      });
+      summary.created++;
+    } catch {
+      summary.failed.push({ row, error: "Falha ao gravar este contato." });
+    }
+  }
+  revalidateContatos();
+  revalidatePath("/crm");
+  return { ok: true, summary, invalid: read.preview.issues.length };
+}
+
+/** Modelo .xlsx com as colunas certas, em base64 para baixar no navegador. */
+export async function downloadContactExample(): Promise<string> {
+  await requirePermission("conversas:atender");
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Contatos");
+  sheet.addRow(["nome", "telefone"]);
+  sheet.addRow(["Ana Souza", "(11) 98765-4321"]);
+  sheet.getColumn(2).numFmt = "@";
+  sheet.getColumn(1).width = 30;
+  sheet.getColumn(2).width = 20;
+  return Buffer.from(await workbook.xlsx.writeBuffer()).toString("base64");
 }
 
 /** O formulário "Informações" da página do contato: nome, sobrenome, nascimento, sexo, endereço e variáveis. */

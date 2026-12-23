@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hasMessagingChannel } from "@/modules/instagram/identity";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, CalendarPlus, MessageSquare } from "lucide-react";
@@ -95,11 +96,11 @@ export default async function ContatoPage({ params, searchParams }: {
           {patients.length > 1 && <Badge tone="iris">{patients.length} pacientes neste número</Badge>}
         </>}
         actions={<>
-          {!connected && canAttend
+          {canAttend && !hasMessagingChannel(connected, lead.phone)
             ? <ButtonLink variant="cta" className="min-h-11 text-ink" href="/whatsapp"><MessageSquare size={16} aria-hidden />Conectar WhatsApp</ButtonLink>
             : lead.conversation
               ? <ButtonLink variant="cta" className="min-h-11 text-ink" href={`/conversas?id=${lead.conversation.id}`}><MessageSquare size={16} aria-hidden />Conversar</ButtonLink>
-              : canAttend && <SendMessageDialog contact={{ id: lead.id, name: lead.name ?? "", phone: lead.phone, isSandbox: false }} canSend primaryLabel="Conversar" />}
+              : canAttend && <SendMessageDialog contact={{ id: lead.id, name: lead.name ?? "", phone: lead.phone, isSandbox: false, lastInboundAt: null }} canSend primaryLabel="Conversar" />}
           {canOperate && !lead.optOutAt && !askedToStop && (
             <ButtonLink variant="action" className="min-h-11" href={`${base}?marcar=1#proximo-contato`}><CalendarPlus size={16} aria-hidden />Marcar retorno</ButtonLink>
           )}

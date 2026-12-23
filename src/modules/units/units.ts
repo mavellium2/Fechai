@@ -204,7 +204,13 @@ export function conversationWhereForUnits(scope: UnitScopeIds): Prisma.Conversat
   return {
     OR: [
       { whatsappInstance: { unitId: { in: scope.ids } } },
-      ...(primary ? [{ whatsappInstanceId: null }, { whatsappInstance: { unitId: null } }] : []),
+      // Conversa do Instagram é da unidade da conta conectada.
+      { instagramConnection: { unitId: { in: scope.ids } } },
+      ...(primary ? [
+        { whatsappInstanceId: null, instagramConnectionId: null },
+        { whatsappInstance: { unitId: null } },
+        { instagramConnection: { unitId: null } },
+      ] : []),
     ],
   };
 }

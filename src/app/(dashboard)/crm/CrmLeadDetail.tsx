@@ -106,7 +106,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
       {stageLabel ? <Badge tone="iris">{stageLabel}</Badge>
         : <Badge tone={lead.stage?.kind === "lost" ? "danger" : lead.stage?.kind === "won" ? "success" : "iris"}>{lead.stage?.name ?? "Etapa indisponível"}</Badge>}
       {handoff?.status === "waiting" && <Badge tone="warn">Aguardando a equipe</Badge>}
-      <span>{phoneLabel(lead.phone)}</span>
+      <span>{phoneLabel(lead.phone, lead.name)}</span>
       <span aria-hidden>·</span>
       <span>{origin === "Anúncio" && adName ? `${origin} · ${adName}` : origin}</span>
       <span aria-hidden>·</span>

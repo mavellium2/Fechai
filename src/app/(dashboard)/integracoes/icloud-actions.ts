@@ -74,7 +74,7 @@ export async function connectIcloudAction(
     after: { calendarios: check.data.calendars.length, calendarioEscolhido: Boolean(only) },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: only ? "Calendário da Apple conectado." : "Conectado. Escolha o calendário que recebe os horários." };
 }
@@ -121,7 +121,7 @@ export async function saveIcloudSettingsAction(
   // Os horários futuros já enviados saem do calendário antigo e vão para o novo.
   if (current.calendarUrl && current.calendarUrl !== chosen.url) await moveIcloudEvents(tenantId);
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Preferências salvas." };
 }
@@ -139,7 +139,7 @@ export async function setIcloudToggle(
   });
   if (count === 0) return { ok: false, error: "Calendário da Apple não está conectado." };
   clearIcloudAgendaCache(tenantId);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true };
 }
@@ -147,7 +147,7 @@ export async function setIcloudToggle(
 export async function testIcloudConnectionAction(): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const result = await testIcloudConnection(tenantId);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return result.ok ? { ok: true, info: result.data } : { ok: false, error: result.error };
 }
@@ -161,7 +161,7 @@ export async function disconnectIcloudAction(): Promise<WhatsappControlResult> {
     target: { type: "IcloudCalendarIntegration", id: tenantId, label: "Calendário da Apple" },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Calendário da Apple desconectado." };
 }

@@ -1,12 +1,22 @@
 "use client";
 
+import type React from "react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-dialog";
-import { LoadingDots } from "@/components/ui/loading-dots";
-import { connectWhatsapp, refreshWhatsappStatus, replaceWhatsappNumber } from "./actions";
-import { DisconnectControl, WhatsappControls } from "./WhatsappControls";
+import { cancelWhatsappNumber, connectWhatsapp, refreshWhatsappStatus } from "./actions";
+import { disconnectWhatsapp } from "./whatsapp-control-actions";
+import { phoneLabel } from "@/lib/format";
+import { WhatsappNumberRow } from "./WhatsappNumberRow";
+import { WhatsappQrImage, WhatsappQrSteps } from "./WhatsappQrPanel";
+import { WhatsappControls } from "./WhatsappControls";
+import {
+  QR_FAILURE_FALLBACK,
+  connectCopy,
+  resolveConnectView,
+} from "./whatsapp-connect-view";
 
 /**
  * De quanto em quanto tempo perguntamos ao provedor se o QR já foi lido — e,
@@ -28,17 +38,6 @@ const POLL_MS = 5000;
  */
 const QR_TTL_S = 25;
 
-const STEPS = [
-  <>Abra o WhatsApp no seu celular.</>,
-  <>
-    Toque em <strong className="font-medium text-white">Aparelhos conectados</strong> (no menu ou
-    nas configurações).
-  </>,
-  <>
-    Toque em <strong className="font-medium text-white">Conectar aparelho</strong> e aponte a
-    câmera para o código ao lado.
-  </>,
-];
 
 type CommonProps = {
   initialStatus: string;
@@ -48,6 +47,8 @@ type CommonProps = {
   connectedSince?: string;
   /** Mensagens recebidas de clientes nos últimos 7 dias. */
   inboundLast7?: number;
+  /** Telefone do número conectado (só dígitos), quando a Evolution informou. */
+  phone?: string | null;
   /**
    * Gera o código sozinho ao abrir a tela. Desligado, espera o clique: numa conta
    * que só usa a API oficial, abrir a tela não pode criar uma instância na
@@ -56,6 +57,16 @@ type CommonProps = {
   autoStart?: boolean;
   /** SEG-07: a unidade do número; sem ela, a principal. */
   unitId?: string;
+  /** Posição do número na unidade (o QR aceita vários); sem ela, o primeiro. */
+  slot?: number;
+  /** Lista de vários números: o número conectado vira uma linha só, com ações pequenas. */
+  compact?: boolean;
+  /** Nome do número (campo editável), no lugar do telefone, na linha compacta. */
+  heading?: React.ReactNode;
+  /** O agente responde por este número? (linha compacta: botão de pausar/retomar). */
+  agentReplies?: boolean;
+  /** Mostra "Cancelar" no código: desiste de um número que ainda não foi conectado. */
+  cancellable?: boolean;
 };
 
 /**
@@ -83,7 +94,8 @@ type Props = CommonProps &
  * — e por isso é gerado sozinho, sem exigir um clique antes.
  */
 export function WhatsappConnect(props: Props) {
-  const { initialStatus, configured, connectedSince, inboundLast7, autoStart = true, unitId } = props;
+  const { initialStatus, configured, connectedSince, inboundLast7, phone, autoStart = true, unitId, slot = 0, compact = false, heading, agentReplies = true, cancellable = false } = props;
+  const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [qr, setQr] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -91,15 +103,18 @@ export function WhatsappConnect(props: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const autoRan = useRef(false);
+  // Já esteve conectado nesta tela e o status voltou a "desconectado" sem que a
+  // pessoa tenha pedido a troca do número: é queda, não primeira conexão.
+  const [wasConnected] = useState(initialStatus === "connected" || Boolean(connectedSince));
 
   // Todo o `setState` fica depois do `await`: chamar `setError(null)` de forma
   // síncrona aqui faria a chamada automática de montagem cair na regra
   // `react-hooks/set-state-in-effect` (cascata de renders no efeito).
   const run = useCallback((action: typeof connectWhatsapp) => {
     start(async () => {
-      const res = await action(unitId);
+      const res = await action(unitId, slot);
       if (!res.ok) {
-        setError(res.error ?? "Não foi possível falar com o WhatsApp agora. Tente de novo.");
+        setError(res.error ?? QR_FAILURE_FALLBACK);
         return;
       }
       setError(null);
@@ -108,7 +123,7 @@ export function WhatsappConnect(props: Props) {
       setQr(res.qrCode ?? null);
       if (res.qrCode) setSecondsLeft(QR_TTL_S);
     });
-  }, [unitId]);
+  }, [unitId, slot]);
 
   // Gera o código sozinho ao abrir a tela. Era um clique a mais para fazer a
   // única coisa pela qual a pessoa entrou aqui.
@@ -131,7 +146,7 @@ export function WhatsappConnect(props: Props) {
   useEffect(() => {
     if (!configured || !qr || secondsLeft <= 0 || status === "connected") return;
     const id = setInterval(() => {
-      void refreshWhatsappStatus(unitId).then((res) => {
+      void refreshWhatsappStatus(unitId, slot).then((res) => {
         if (!res.ok) return;
         if (res.status) setStatus(res.status);
         // O código ATUAL vem nesta mesma resposta. Descartá-lo (o que a tela
@@ -143,20 +158,42 @@ export function WhatsappConnect(props: Props) {
       });
     }, POLL_MS);
     return () => clearInterval(id);
-  }, [configured, qr, secondsLeft, status, unitId]);
+  }, [configured, qr, secondsLeft, status, unitId, slot]);
 
   const expired = Boolean(qr) && secondsLeft <= 0;
-  const minutes = Math.floor(secondsLeft / 60);
-  const seconds = String(secondsLeft % 60).padStart(2, "0");
+  const dropped = wasConnected && status !== "connected";
+  const view = resolveConnectView({
+    status,
+    configured,
+    hasQr: Boolean(qr),
+    expired,
+    pending,
+    dropped,
+  });
+  const copy = connectCopy(view, Boolean(error) && !qr);
 
   return (
     <>
-      {status === "connected" ? (
+      {view === "connected" && compact ? (
+        <WhatsappNumberRow
+          phone={phone}
+          heading={heading}
+          connectedSince={connectedSince}
+          agentReplies={agentReplies}
+          unitId={unitId}
+          slot={slot}
+          verifying={pending}
+          onVerify={() => run(refreshWhatsappStatus)}
+          error={error}
+        />
+      ) : view === "connected" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="font-display text-xl font-semibold text-white">Seu número está atendendo</p>
+            <p className="font-display text-xl font-semibold text-white">
+              {phone ? phoneLabel(phone) : "Seu número"} está atendendo
+            </p>
             {connectedSince && (
-              <p className="text-sm text-white/55">conectado desde {connectedSince}</p>
+              <p className="text-sm text-white/70">conectado desde {connectedSince}</p>
             )}
           </div>
 
@@ -168,9 +205,9 @@ export function WhatsappConnect(props: Props) {
             </p>
           )}
 
-          {error && <Alert tone="danger">{error}</Alert>}
+          <div aria-live="polite">{error && <Alert tone="danger">{error}</Alert>}</div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
             <Button
               variant="outline"
               onClick={() => run(refreshWhatsappStatus)}
@@ -180,90 +217,44 @@ export function WhatsappConnect(props: Props) {
               Verificar conexão
             </Button>
             {/* Troca o número de propósito: derruba a sessão que está atendendo. */}
-            <ConfirmButton
-              variant="ghost"
-              disabled={pending}
-              confirm={{
-                title: "Conectar outro número?",
-                description:
-                  "O número atual sai do Fechai agora e o agente para de responder por ele até você ler o código novo no celular.",
-                confirmLabel: "Desconectar e gerar código",
-                tone: "danger",
-              }}
-              onConfirm={() => {
-                setStatus("disconnected");
-                autoRan.current = true;
-                run(replaceWhatsappNumber);
-              }}
-            >
-              Conectar outro número
-            </ConfirmButton>
+            {props.layout === "channel" && (
+              <ConfirmButton
+                variant="ghost"
+                disabled={pending}
+                confirm={{
+                  title: "Desconectar o número?",
+                  description:
+                    "O WhatsApp sai do ar e para de receber mensagens. O agente volta a atender quando você conectar o número de novo.",
+                  confirmLabel: "Desconectar",
+                  tone: "danger",
+                }}
+                onConfirm={async () => {
+                  const res = await disconnectWhatsapp("evolution", unitId, slot);
+                  if (!res.ok) setError(res.error ?? "Não foi possível desconectar.");
+                  router.refresh();
+                }}
+              >
+                Desconectar
+              </ConfirmButton>
+            )}
           </div>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
-          <div className="mx-auto w-fit md:mx-0">
-            <div className="flex h-[264px] w-[264px] items-center justify-center rounded-surface bg-white p-3">
-              {qr && !expired ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={qr.startsWith("data:") ? qr : `data:image/png;base64,${qr}`}
-                  alt="Código para conectar o WhatsApp"
-                  width={240}
-                  height={240}
-                />
-              ) : (
-                // `text-neutral` no container: os pontos usam `bg-current` e ficariam
-                // brancos-no-branco herdando a cor do painel escuro.
-                <div className="px-6 text-center text-neutral">
-                  {pending ? (
-                    <>
-                      <LoadingDots size={6} label={null} />
-                      <p className="mt-3 text-sm">Gerando seu código…</p>
-                    </>
-                  ) : (
-                    <p className="text-sm">
-                      {expired
-                        ? "O código expirou. Gere um novo para continuar."
-                        : configured
-                          ? "Gere um código para conectar seu número."
-                          : "Conexão indisponível neste ambiente."}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div aria-live="polite" className="mt-3 text-center md:text-left">
-              {qr && !expired ? (
-                <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
-                  expira em {minutes}:{seconds} · aguardando leitura
-                </p>
-              ) : (
-                <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/40">
-                  {expired ? "código expirado" : "nenhum código ativo"}
-                </p>
-              )}
-            </div>
-          </div>
+          <WhatsappQrImage view={view} qr={qr} secondsLeft={secondsLeft} />
 
           <div className="space-y-6">
-            <ol className="space-y-3 text-sm text-white/80">
-              {STEPS.map((text, i) => (
-                <li key={i} className="flex gap-3">
-                  <span
-                    aria-hidden
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-iris font-mono text-xs font-semibold text-white"
-                  >
-                    {i + 1}
-                  </span>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ol>
+            <div aria-live="polite" className="space-y-1">
+              <p className="font-display text-lg font-semibold text-white">{copy.heading}</p>
+              {copy.hint && <p className="max-w-prose text-sm text-white/65">{copy.hint}</p>}
+            </div>
 
-            {notice && <Alert tone="warn">{notice}</Alert>}
-            {error && <Alert tone="danger">{error}</Alert>}
+            <WhatsappQrSteps />
+
+            <div aria-live="polite" className="space-y-3">
+              {notice && <Alert tone="warn">{notice}</Alert>}
+              {error && <Alert tone="danger">{error}</Alert>}
+            </div>
 
             <div className="flex flex-wrap gap-2">
               <Button
@@ -271,9 +262,9 @@ export function WhatsappConnect(props: Props) {
                 loading={pending}
                 loadingLabel="Gerando o código"
                 disabled={!configured}
-                variant={expired || !qr ? "default" : "outline"}
+                variant={copy.primaryIsMain ? "default" : "outline"}
               >
-                {expired || !qr ? "Gerar código" : "Gerar novo código"}
+                {copy.primaryLabel}
               </Button>
               <Button
                 variant="ghost"
@@ -282,25 +273,37 @@ export function WhatsappConnect(props: Props) {
               >
                 Já escaneei, verificar
               </Button>
+              {cancellable && (
+                <Button
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      const res = await cancelWhatsappNumber(unitId, slot);
+                      if (!res.ok) {
+                        setError(res.error ?? "Não foi possível cancelar.");
+                        return;
+                      }
+                      router.refresh();
+                    })
+                  }
+                >
+                  Cancelar
+                </Button>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {props.layout === "channel" ? (
-        status === "connected" && (
-          <DisconnectControl provider="evolution" unitId={unitId} className="mt-6 border-t border-white/10 pt-6" />
-        )
-      ) : (
-        <>
-          <WhatsappControls
-            connected={status === "connected"}
-            agentName={props.agentName}
-            agentEnabled={props.agentEnabled}
-            ignoreGroups={props.ignoreGroups}
-            unitId={unitId}
-          />
-        </>
+      {props.layout !== "channel" && (
+        <WhatsappControls
+          connected={status === "connected"}
+          agentName={props.agentName}
+          agentEnabled={props.agentEnabled}
+          ignoreGroups={props.ignoreGroups}
+          unitId={unitId}
+        />
       )}
     </>
   );

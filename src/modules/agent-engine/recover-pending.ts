@@ -1,3 +1,4 @@
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
 import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
@@ -11,6 +12,11 @@ export type PendingRecovery =
   | { status: "sent" }
   | { status: "in_progress" }
   | { status: "failed"; error: string };
+
+/** Contato que não responde por número de WhatsApp: widget, sandbox ou Instagram. */
+function isNonWhatsappPhone(phone: string): boolean {
+  return phone.startsWith("web:") || phone.startsWith("sandbox:") || isInstagramPhone(phone);
+}
 
 /**
  * A reativação recupera apenas a última fala real que segue sem resposta.
@@ -44,7 +50,7 @@ export async function recoverPendingAgentReply(
   const pending = conversation.messages[0];
   if (!pending || pending.role !== "user") return { status: "none" };
   const phone = conversation.lead.phone;
-  if (phone.startsWith("web:") || phone.startsWith("sandbox:")) return { status: "none" };
+  if (isNonWhatsappPhone(phone)) return { status: "none" };
   if (await isPhoneBlocked(tenantId, phone)) {
     return { status: "failed", error: "Este contato está bloqueado. A mensagem não foi enviada." };
   }

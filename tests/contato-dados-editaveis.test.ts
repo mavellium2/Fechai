@@ -93,7 +93,10 @@ describe("dados do contato editados pela equipe", () => {
     expect(result).toEqual({ status: "unavailable" });
     expect(tx.lead.findFirst.mock.calls[0][0].where).toEqual({
       tenantId: "tenant-1", id: "lead-1", isTest: false,
-      conversation: { is: { OR: [{ whatsappInstance: { unitId: { in: ["filial"] } } }] } },
+      conversation: { is: { OR: [
+        { whatsappInstance: { unitId: { in: ["filial"] } } },
+        { instagramConnection: { unitId: { in: ["filial"] } } },
+      ] } },
     });
     expect(tx.lead.update).not.toHaveBeenCalled();
     expect(tx.$executeRaw).not.toHaveBeenCalled();

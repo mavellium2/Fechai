@@ -9,25 +9,15 @@ import { closeHandoffNoticesTimed, markHandoffFirstReply } from "./handoff-notic
 import { auditUnitForChannel, leadOfConversation, recordCrmTrail, secondsBetween } from "./trail";
 import { eventDef } from "@/modules/audit/events";
 import { crmReplyPaused, crmWhatsappReplyTarget } from "./whatsapp-reply";
-import { outsideMetaWindow } from "@/modules/scheduling/meta-reminder";
-import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
-import { QrSendBlocked } from "@/modules/whatsapp/qr-limit";
-import {
-  channelProvider,
-  isEvolutionEnabled,
-  isReadyChannel,
-  isWhatsappProviderName,
-  listWhatsappChannels,
-  pickWhatsappChannel,
-  setConversationChannel,
-  type WhatsappChannel,
-} from "@/modules/whatsapp/instances";
 import { storeVoiceMessage } from "@/modules/voice/storage";
 import { withConversationContactLock } from "./conversation-lock";
 import { contactPhoneAliases } from "@/modules/whatsapp/contact-phone";
 import { isContactSuppressed, SuppressedContactError } from "@/modules/whatsapp/contact-suppression";
-import { parseWhatsappInboundProof, recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
+import { recordWhatsappInbound, type WhatsappContactInbound } from "@/modules/whatsapp/inbound-proof";
 import { conversationWhereForUnits, leadWhereForUnits, type UnitScopeIds } from "@/modules/units/units";
+import { deliverManualWhatsapp } from "./manual-whatsapp-send";
+import { isInstagramPhone } from "@/modules/instagram/identity";
+import { sendInstagramReply } from "@/modules/instagram/send";
 
 /**
  * Encontra (ou cria) o lead + conversa de um telefone, dentro do tenant.
@@ -255,21 +245,6 @@ type ManualReplyOptions = {
 };
 
 /**
- * Por que não há por onde responder. Com as duas conexões, "o WhatsApp não está
- * conectado" seria mentira quando só a do contato caiu — e a pessoa precisa
- * saber QUAL reconectar, porque responder pelo outro número seria primeiro
- * contato para o paciente.
- */
-function noChannelMessage(channels: readonly WhatsappChannel[], preferred: string | null): string {
-  if (isWhatsappProviderName(preferred) && channels.some(isReadyChannel)) {
-    return preferred === "meta"
-      ? "Este contato fala pela API oficial da Meta, que está desconectada agora. Reconecte em Integrações para responder."
-      : "Este contato fala pelo número do QR code, que está desconectado agora. Reconecte em Integrações para responder.";
-  }
-  return "O WhatsApp não está conectado. Conecte na tela WhatsApp antes de enviar.";
-}
-
-/**
  * Núcleo de "um humano respondeu pelo painel" — compartilhado por
  * `conversas/actions.ts` (`sendManualMessage`, a partir de uma conversa já
  * aberta) e `contatos/actions.ts` (`sendMessageToContact`, a partir de um
@@ -298,15 +273,24 @@ export async function sendManualReply(
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, error: "Escreva algo antes de enviar." };
 
-  let target = crm ? await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId) : null;
+  // Contato do Direct (`ig:<IGSID>`) responde pelo Instagram, nunca pelo WhatsApp.
+  const viaInstagram = isInstagramPhone((await prisma.conversation.findFirst({
+    where: { id: conversationId, tenantId, isTest: false, ...(contactScope && conversationWhereForUnits(contactScope)) },
+    select: { lead: { select: { phone: true } } },
+  }))?.lead.phone);
+  if (viaInstagram && audio) return { ok: false, error: "O Instagram só aceita texto por aqui. Envie sem áudio." };
+
+  let target = crm && !viaInstagram ? await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId) : null;
   if (target && target.status !== "ready") return { ok: false, error: crmReplyPaused[target.status] };
   if (crm) {
     const claim = await claimCrmConversation({ tenantId, conversationId, ...crm });
     if (claim === "unavailable") return { ok: false, error: "Esta conversa está indisponível no CRM." };
     if (claim === "assigned_elsewhere") return { ok: false, error: "Outra pessoa já está atendendo esta conversa." };
-    // Repete a leitura depois de assumir: a conexão e a janela podem mudar entre as duas etapas.
-    target = await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId);
-    if (target.status !== "ready") return { ok: false, error: crmReplyPaused[target.status] };
+    if (!viaInstagram) {
+      // Repete a leitura depois de assumir: a conexão e a janela podem mudar entre as duas etapas.
+      target = await crmWhatsappReplyTarget(tenantId, crm.leadId, conversationId);
+      if (target.status !== "ready") return { ok: false, error: crmReplyPaused[target.status] };
+    }
   }
 
   const conversation = target?.conversation ?? await prisma.conversation.findFirst({
@@ -315,77 +299,24 @@ export async function sendManualReply(
   });
   if (!conversation) return { ok: false, error: "Conversa não encontrada." };
 
+  // SEG-08: toda mensagem humana nova tem autor e por onde saiu.
+  const writer = author ?? (crm?.userId ?? actorUserId ? { userId: (crm?.userId ?? actorUserId)!, support: false } : null);
+
   let externalId: string | null = null;
   let sentThroughUnitId: string | null | undefined;
-  if (!conversation.isTest) {
-    // Sai pelo número em que o contato escreveu (ver `pickWhatsappChannel`).
-    let channels = target ? [] : await listWhatsappChannels(tenantId);
-    if (contactScope?.ids) {
-      const { ids, primaryId } = contactScope;
-      channels = channels.filter((channel) => {
-        const unitId = channel.unitId ?? primaryId;
-        if (!ids.includes(unitId)) return false;
-        return conversation.whatsappInstanceId ? channel.id === conversation.whatsappInstanceId : unitId === primaryId;
-      });
-    }
-    const instance = target?.channel ?? pickWhatsappChannel(channels, conversation.whatsappProvider, conversation.whatsappInstanceId);
-    if (!instance?.externalId) {
-      // "Reconecte em Integrações" seria enganoso: o QR foi desligado pelo admin
-      // e a conta não consegue religá-lo sozinha.
-      if (conversation.whatsappProvider !== "meta" && !(await isEvolutionEnabled(tenantId))) {
-        return {
-          ok: false,
-          error: "O WhatsApp por QR code foi desativado pelo administrador para esta conta. Fale com o suporte.",
-        };
-      }
-      return { ok: false, error: noChannelMessage(channels, conversation.whatsappProvider) };
-    }
-    const toPhone = target?.proof.sender ?? ("lead" in conversation ? conversation.lead.phone : null);
-    if (!toPhone) return { ok: false, error: "Telefone do contato indisponível." };
-    try {
-      if (await isContactSuppressed(prisma, tenantId, toPhone)) {
-        return { ok: false, error: "O contato pediu para não receber mensagens." };
-      }
-      // Grava o key.id da mensagem que acabamos de enviar: o webhook reentrega
-      // tudo que a instância manda como fromMe, e sem esse id a resposta
-      // manual apareceria duas vezes no histórico.
-      const provider = getWhatsAppProviderForInstance(instance);
-      if (target?.proof.provider === "evolution" && await provider.getConnectedPhone?.(instance.externalId) !== target.proof.receiver) {
-        return { ok: false, error: "Aguarde o contato escrever para o número de WhatsApp conectado." };
-      }
-      if (target?.proof.provider === "meta" && outsideMetaWindow(target.at, new Date())) {
-        return { ok: false, error: crmReplyPaused.window_closed };
-      }
-      const proof = target?.proof ?? (crm ? null : await prisma.conversation.findFirst({ where: { id: conversationId, tenantId, isTest: false }, select: { whatsappInbound: true } }).then(row => parseWhatsappInboundProof(row?.whatsappInbound ?? null)));
-      const replying = proof?.externalId === instance.externalId && proof.sender === toPhone && proof.provider === provider.name;
-      const sender = replying && provider.reply ? provider.reply : provider;
-      externalId = audio
-        ? await sender.sendAudio(instance.externalId, toPhone, {
-            base64: audio.buffer.toString("base64"),
-            mime: audio.mime,
-          })
-        : await sender.sendMessage(instance.externalId, toPhone, trimmed);
-      sentThroughUnitId = instance.unitId;
-    } catch (error) {
-      if (error instanceof QrSendBlocked) return { ok: false, error: error.message };
-      if (crm) {
-        console.error("[crm] não foi possível confirmar a resposta pelo WhatsApp");
-        return { ok: false, error: "Não foi possível confirmar o envio. Confira a conversa antes de tentar novamente." };
-      }
-      console.error("[agent-engine] falha ao enviar mensagem manual");
-      return {
-        ok: false,
-        error: audio
-          ? "Não foi possível enviar o áudio pelo WhatsApp. Tente de novo."
-          : "Não foi possível enviar pelo WhatsApp. Tente de novo.",
-      };
-    }
-    // Contato sem canal registrado (cadastrado à mão): o número por onde a
-    // primeira mensagem saiu passa a ser o dele, e o follow-up segue por ali.
-    await setConversationChannel(tenantId, conversation, channelProvider(instance), {
-      onlyIfUnset: true,
-      ...(contactScope && { instanceId: instance.id }),
+  let instagramSent: { id: string; createdAt: Date } | null = null;
+  if (viaInstagram) {
+    // Fora da janela de 24 h o Instagram não deixa enviar: o erro volta para a tela.
+    const sent = await sendInstagramReply({ tenantId, conversationId, text: trimmed, author: writer });
+    if (!sent.ok) return { ok: false, error: sent.error };
+    instagramSent = sent.message;
+  } else if (!conversation.isTest) {
+    const delivery = await deliverManualWhatsapp({
+      tenantId, conversationId, text: trimmed, audio, crm, contactScope, target, conversation,
     });
+    if (!delivery.ok) return delivery;
+    externalId = delivery.externalId;
+    sentThroughUnitId = delivery.unitId;
   }
 
   // Só guarda na CDN DEPOIS do envio: se o WhatsApp recusar, não sobra arquivo
@@ -401,9 +332,7 @@ export async function sendManualReply(
     });
   }
 
-  // SEG-08: toda mensagem humana nova tem autor e por onde saiu.
-  const writer = author ?? (crm?.userId ?? actorUserId ? { userId: (crm?.userId ?? actorUserId)!, support: false } : null);
-  const sent = await appendMessage(
+  const sent = instagramSent ?? await appendMessage(
     conversationId,
     "assistant",
     trimmed,
@@ -431,7 +360,7 @@ export async function sendManualReply(
           kind: eventDef("conversation.message_sent")?.kind ?? "create",
           targetType: "Conversation",
           targetId: conversationId,
-          meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio), ...(unitId && { unitId }) },
+          meta: { via: writer?.support ? "suporte" : "painel", audio: Boolean(audio), ...(viaInstagram && { channel: "instagram" }), ...(unitId && { unitId }) },
         },
       });
     } catch {

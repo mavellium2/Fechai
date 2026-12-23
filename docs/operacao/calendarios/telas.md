@@ -2,7 +2,7 @@
 
 | Local | Componente | Configuração |
 |---|---|---|
-| `/integracoes?aba=calendarios` | `CalendarFeatureToggles` | Habilita cada provedor e apresenta o formulário no próprio card pela prop `panels`. |
+| `/integracoes/google-agenda`, `/integracoes/apple` e `/integracoes/clinicorp` | `CalendarFeatureToggles` | Habilita cada provedor e apresenta o formulário no próprio card pela prop `panels`. |
 | Google Agenda | `GoogleCalendarCard` | Conectar por OAuth, ligar ou pausar envio e desconectar. |
 | Clinicorp | `ClinicorpCard` | Autenticar com usuário e token de API, selecionar clínica, profissional e categoria e configurar envio e disponibilidade. |
 | Histórico de pacientes | `ClinicorpCard` | Com acesso à conta inteira, mostra etapa, totais e próxima leitura. Permite atualizar o progresso e confirmar a releitura após a conclusão. A ficha em Contatos mostra o histórico individual. |

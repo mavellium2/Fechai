@@ -98,7 +98,7 @@ export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresA
           <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0 text-warn" />
           <span>
             A confirmação depende do WhatsApp da {v.business} conectado por QR code, que está desconectado.{" "}
-            <Link href="/integracoes" className="font-medium text-white underline underline-offset-2">Conectar em Integrações</Link>
+            <Link href="/integracoes/whatsapp" className="font-medium text-white underline underline-offset-2">Conectar em Integrações</Link>
           </span>
         </p>
       )}

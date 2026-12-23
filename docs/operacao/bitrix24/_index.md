@@ -4,7 +4,7 @@ Envia contatos, leads ou negócios e reuniões do Fechai ao portal Bitrix24 Clou
 
 | Aspecto | Onde fica |
 |---|---|
-| Menu | Integrações → CRM (`/integracoes?aba=crm`) |
+| Menu | Integrações → Sistemas externos (`/integracoes/bitrix24`) |
 | Acesso | Produto disponível e conta ativa |
 | Modelos | `BitrixIntegration`, `BitrixSyncJob` |
 | Lógica | [Módulo Bitrix24](../../../src/modules/bitrix/README.md) e [worker](../../../src/modules/bitrix/worker.ts) |

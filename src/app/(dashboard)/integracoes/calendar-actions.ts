@@ -54,7 +54,7 @@ export async function setCalendarFeatureAction(
     meta: { calendario: key },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return {
     ok: true,
@@ -72,7 +72,7 @@ export async function setGoogleSyncEnabled(enabled: boolean): Promise<WhatsappCo
     data: { syncEnabled: enabled },
   });
   if (count === 0) return { ok: false, error: "Google Agenda não está conectado." };
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true };
 }
@@ -88,7 +88,7 @@ export async function disconnectGoogleAction(): Promise<WhatsappControlResult> {
     target: { type: "CalendarIntegration", id: tenantId, label: "Google Agenda" },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Google Agenda desconectado." };
 }
@@ -150,7 +150,7 @@ export async function connectClinicorpAction(
     after: { businessId: onlyBusiness, clinicas: check.businesses.length },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Clinicorp conectado." };
 }
@@ -192,7 +192,7 @@ export async function saveClinicorpSettingsAction(
   });
   if (count === 0) return { ok: false, error: "Clinicorp não está conectado." };
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Preferências salvas." };
 }
@@ -208,7 +208,7 @@ export async function setClinicorpToggle(
     data: { [field]: enabled },
   });
   if (count === 0) return { ok: false, error: "Clinicorp não está conectado." };
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true };
 }
@@ -222,7 +222,7 @@ export async function disconnectClinicorpAction(): Promise<WhatsappControlResult
     target: { type: "ClinicorpIntegration", id: tenantId, label: "Clinicorp" },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return { ok: true, info: "Clinicorp desconectado." };
 }
@@ -249,7 +249,7 @@ export async function rereadClinicorpHistoryAction(): Promise<WhatsappControlRes
     data: { historyBirthMonth: 0, historyBefore: null, historyEmptyWindows: 0, historyDoneAt: null },
   });
   if (!count) return { ok: false, error: "A leitura já está em andamento ou a conexão foi removida." };
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/contatos");
   return { ok: true, info: "Releitura agendada." };
 }
@@ -257,7 +257,7 @@ export async function rereadClinicorpHistoryAction(): Promise<WhatsappControlRes
 export async function testClinicorpConnectionAction(): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const result = await testClinicorpConnection(tenantId);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agenda");
   return result.ok ? { ok: true, info: result.data } : { ok: false, error: result.error };
 }

@@ -5,6 +5,7 @@ import { loadCampaignReminderOverrides, loadReminderPauses } from "../../src/mod
 import type { ReminderPause } from "../../src/modules/campaigns/reminder-pause";
 import { reconcileMirroredAppointments, type ReconcileResult } from "../../src/modules/scheduling/clinicorp-reconcile";
 import { DEFAULT_REMINDER_MINUTES, type ScheduleConfig } from "../../src/modules/scheduling/config";
+import { NOT_INSTAGRAM_PHONE } from "../../src/lib/contact-channel";
 
 /** Uma consulta só, escolhida por alguém da equipe na agenda. */
 export type ReminderTarget = {
@@ -84,7 +85,7 @@ export async function loadReminderScan(configByTenant: Map<string, ScheduleConfi
       startsAt: { gte: now },
       // Conversa de teste não recebe lembrete: o sandbox usa telefone
       // sintético, mesma regra do follow-up e do grupo de handoff.
-      lead: { isTest: false },
+      lead: { isTest: false, phone: NOT_INSTAGRAM_PHONE },
       ...(target ? {} : { OR: [
         { startsAt: { lte: new Date(now.getTime() + maxLeadMinutes * 60_000) } },
         // Consulta com lembretes próprios: a antecedência dela pode ser maior

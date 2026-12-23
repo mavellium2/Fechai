@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -57,29 +58,55 @@ export function WhatsappHistoryRecovery({ initial }: { initial: HistoryRecoveryV
     ? unresolved || stats?.mediaWithoutFile ? "Varredura concluída com ressalvas" : "Varredura concluída"
     : run?.status === "failed" ? "Recuperação interrompida" : null;
 
-  return <Card className="space-y-4">
-    <CardTitle>Recuperar histórico do WhatsApp</CardTitle>
-    <p className="max-w-prose text-sm text-neutral panel:text-white/70">
-      Confere todas as conversas do número por QR nos últimos 30 dias e recupera mensagens ausentes, inclusive de contatos que ainda não aparecem no Fechai.
-      Mantém as datas originais, sem duplicar mensagens nem enviar respostas.
-    </p>
-    <p className="max-w-prose text-sm text-neutral panel:text-white/70">
-      Só é possível recuperar o que ainda está guardado na origem. Áudios e anexos entram como registros, com legenda quando houver; seus arquivos não são recuperados aqui.
-      O início aguarda dois minutos para terminar de receber mensagens ao vivo. Conversas novas ficam pausadas para revisão. O atendimento das conversas existentes é preservado.
-    </p>
-    <form action={action}>
-      <Button type="submit" loading={pending || running} loadingLabel="Recuperando histórico">
-        {run?.status === "failed" ? "Conferir novamente os últimos 30 dias" : "Recuperar últimos 30 dias"}
-      </Button>
-    </form>
-    {run && stats && <div className="space-y-3" aria-live="polite">
-      <p className="text-sm font-medium text-ink panel:text-white">{status}</p>
-      <p className="text-sm text-neutral panel:text-white/70">{dateTimeLabel(new Date(run.since))} até {dateTimeLabel(new Date(run.until))}</p>
-      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        {[
-          ["Registros conferidos", run.total === null ? `${stats.scanned}` : `${stats.scanned} de ${run.total}`],
-          ["Mensagens recuperadas", stats.imported], ["Já estavam no Fechai", stats.existing], ["Para conferir", unresolved],
-        ].map(([label, value]) => <div key={label}><dt className="text-neutral panel:text-white/70">{label}</dt><dd className="font-mono text-ink panel:text-white">{value}</dd></div>)}
+  const notes = [
+    "As datas originais são mantidas e as conversas existentes seguem como estão.",
+    "Só recupera o que ainda está guardado na origem. Áudios e anexos entram como registro; os arquivos não.",
+    "Começa depois de dois minutos. Conversas novas ficam pausadas para revisão.",
+  ];
+  const tiles: [string, string | number][] = stats ? [
+    ["Registros conferidos", run.total === null ? `${stats.scanned}` : `${stats.scanned} de ${run.total}`],
+    ["Mensagens recuperadas", stats.imported],
+    ["Já estavam no Fechai", stats.existing],
+    ["Para conferir", unresolved],
+  ] : [];
+
+  return <Card className="space-y-4 p-4 md:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 flex-1 basis-80">
+        <CardTitle>Recuperar histórico do WhatsApp</CardTitle>
+        <p className="mt-1 text-sm text-neutral panel:text-white/75">
+          Traz as mensagens dos últimos 30 dias que não chegaram, sem duplicar e sem enviar resposta.
+        </p>
+      </div>
+      <form action={action}>
+        <Button type="submit" loading={pending || running} loadingLabel="Recuperando histórico">
+          {run?.status === "failed" ? "Conferir novamente" : "Recuperar 30 dias"}
+        </Button>
+      </form>
+    </div>
+    <details className="group text-sm">
+      <summary className="cursor-pointer text-neutral panel:text-white/70">O que acontece</summary>
+      <ul className="mt-2 space-y-1.5">
+        {notes.map((note) => (
+          <li key={note} className="flex items-start gap-2 text-neutral panel:text-white/75">
+            <Check size={15} aria-hidden className="mt-0.5 shrink-0 text-success" />
+            {note}
+          </li>
+        ))}
+      </ul>
+    </details>
+    {run && stats && <div className="space-y-4 border-t border-ink/10 pt-5 panel:border-white/10" aria-live="polite">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-sm font-medium text-ink panel:text-white">{status}</p>
+        <p className="text-sm text-neutral panel:text-white/70">{dateTimeLabel(new Date(run.since))} até {dateTimeLabel(new Date(run.until))}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map(([label, value]) => (
+          <div key={label} className="rounded-xl border border-ink/10 p-3.5 panel:border-white/10 panel:bg-white/[0.03]">
+            <dd className="font-mono text-xl text-ink panel:text-white">{value}</dd>
+            <dt className="mt-0.5 text-xs text-neutral panel:text-white/70">{label}</dt>
+          </div>
+        ))}
       </dl>
       <p className="text-sm text-neutral panel:text-white/70">
         {stats.blocked} de bloqueados · {stats.test} de testes · {stats.survey} de pesquisas · {stats.ignored} de grupos ou eventos · {stats.outsideWindow} fora do período.

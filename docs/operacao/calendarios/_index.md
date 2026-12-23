@@ -4,7 +4,7 @@ Conectam a agenda do Fechai ao Google Agenda, ao Clinicorp e ao Calendário da A
 
 | Aspecto | Onde fica |
 |---|---|
-| Menu | Integrações → Calendários (`/integracoes?aba=calendarios`) |
+| Menu | Integrações → Agenda (`/integracoes#agenda`; telas `/integracoes/google-agenda`, `/integracoes/apple` e `/integracoes/clinicorp`) |
 | Modelos | `CalendarFeatures`, `CalendarIntegration`, `ClinicorpIntegration`, `IcloudCalendarIntegration` |
 | Lógica | [Módulo de agenda](../../../src/modules/scheduling/README.md) |
 | Compromissos e lembretes | [Agenda](../agenda/_index.md) |

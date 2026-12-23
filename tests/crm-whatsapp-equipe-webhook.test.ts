@@ -62,6 +62,24 @@ beforeEach(() => {
   mocks.messageFindUnique.mockResolvedValue(null);
 });
 
+describe("grupos: a regra do número vence a da conta", () => {
+  it("conta ignora grupos, mas o número aceita: segue para a conversa", async () => {
+    mocks.incoming = { ...GROUP, text: "bom dia" };
+    mocks.instanceFindFirst.mockResolvedValue({ tenantId: "tenant-1", ignoreGroups: false, tenant: { whatsappIgnoreGroups: true } });
+    mocks.handleTeamLinkCommand.mockResolvedValue({ handled: false });
+    const res = await POST(request());
+    expect(await res.json()).not.toMatchObject({ ignored: "grupo" });
+  });
+
+  it("conta aceita grupos, mas o número ignora: descarta", async () => {
+    mocks.incoming = { ...GROUP, text: "bom dia" };
+    mocks.instanceFindFirst.mockResolvedValue({ tenantId: "tenant-1", ignoreGroups: true, tenant: { whatsappIgnoreGroups: false } });
+    mocks.handleTeamLinkCommand.mockResolvedValue({ handled: false });
+    const res = await POST(request());
+    expect(await res.json()).toMatchObject({ ignored: "grupo" });
+  });
+});
+
 describe("#vincular chega pelo webhook", () => {
   it("é lido no grupo mesmo com 'ignorar grupos' ligado e nunca abre conversa", async () => {
     mocks.incoming = { ...GROUP };

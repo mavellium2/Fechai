@@ -2,28 +2,9 @@
 
 Um ciclo gera `app.sql.gz.enc`, `evolution.sql.gz.enc` e `manifest.json.enc`. Os dumps são comprimidos e cifrados em streaming antes de gravar no disco. O manifesto cifrado contém a data, o tamanho e o SHA-256 de cada dump. O envio valida os hashes e publica o manifesto por último em cada destino. Para recuperar um ciclo, selecione um diretório que tenha os três objetos.
 
-O daemon roda às **02:00 UTC** todos os dias. Nas segundas usa o mesmo conjunto para a cópia semanal e, no dia 1, para a mensal. A confirmação de sucesso exige o conjunto completo no storage externo e, quando configurado, o sinal recebido pelo monitor.
+O daemon roda às **02:00 UTC** todos os dias. Nas segundas usa o mesmo conjunto para a cópia semanal e, no dia 1, para a mensal. A confirmação de sucesso exige o conjunto completo no storage externo e o sinal recebido pelo monitor.
 
-Há dois destinos possíveis, e o serviço recusa a configuração dos dois ao mesmo tempo:
-
-| | Bunny Storage | S3 ou compatível |
-| --- | --- | --- |
-| Variáveis | `BACKUP_BUNNY_*` | `BACKUP_S3_*` |
-| Envio | HTTP, com SHA-256 conferido pela Bunny | AWS CLI |
-| Expiração das cópias externas | Feita pelo serviço após cada envio | Lifecycle do bucket |
-| Credencial | Uma senha que também lê e apaga | Pode ser restrita a envio |
-
-## Usar a Bunny
-
-1. Crie uma Storage Zone só para o backup, em São Paulo, sem réplica e sem Pull Zone. Ela precisa ser diferente das zonas de mídia e de áudio.
-2. Em `/etc/fechai/backup.env`, defina `BACKUP_BUNNY_HOST=br.storage.bunnycdn.com`, `BACKUP_BUNNY_STORAGE_ZONE` e `BACKUP_BUNNY_ACCESS_KEY` (a senha da zona, em **Access**). Deixe `BACKUP_S3_BUCKET` vazio.
-3. Guarde `BACKUP_ENCRYPTION_KEY` fora da VPS e da Bunny. Sem ela, as cópias não abrem.
-
-Os prazos vêm de [fechai-backup-lifecycle.json](fechai-backup-lifecycle.json), os mesmos do S3. O serviço apaga só pastas com nome de ciclo e mantém sempre as três mais novas de cada categoria, mesmo vencidas. Como a senha da zona fica na VPS, quem invadir o servidor consegue apagar as cópias. Para proteção contra esse caso, use um S3 com credencial só de envio.
-
-Para recuperar, baixe os três arquivos de `fechai/<categoria>/<ciclo>/` no painel da Bunny para um diretório vazio e siga o [runbook](../docs/RECUPERACAO.md). O ensaio com `--latest-s3` não lê a Bunny.
-
-## Preparar o S3 e o monitor
+## Preparar o storage e o monitor
 
 1. Crie um bucket privado em infraestrutura separada da VPS. Instale o Node.js 22 e o AWS CLI v2 no host. O serviço usa o AWS CLI para envios pequenos e multipart. [Uploads multipart no S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html)
 2. Crie uma credencial de envio dedicada. Em S3, dê `s3:PutObject` e `s3:AbortMultipartUpload` apenas nos objetos em `arn:aws:s3:::SEU_BUCKET/fechai/*`. A equipe de recuperação usa uma credencial separada para listar e baixar. [Permissões para multipart](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html#mpuAndPermissions)
@@ -38,7 +19,7 @@ Preencha `/etc/fechai/backup.env` com acesso restrito, por exemplo dono `root` e
 
 - Gere `BACKUP_ENCRYPTION_KEY` com `openssl rand -base64 32`. Guarde a cópia de recuperação e as chaves antigas no cofre da Mavellium, fora da VPS e do bucket. Quem restaura precisa da chave da época do backup.
 - Configure `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID` e `BACKUP_S3_SECRET_ACCESS_KEY`. Use `BACKUP_S3_ENDPOINT` para um provedor compatível e `BACKUP_S3_SESSION_TOKEN` para credenciais temporárias, quando aplicável.
-- Configure pelo menos um canal de aviso. Para o e-mail, defina `BACKUP_ALERT_EMAIL`, `RESEND_API_KEY` e `MAIL_FROM`. Para a equipe, use em `BACKUP_ALERT_WEBHOOK_URL` um webhook HTTPS que aceite POST com `{"text":"..."}`. A falha do backup aciona os destinos de forma independente. `BACKUP_HEARTBEAT_URL` é opcional, mas sem ele ninguém é avisado se a VPS ou o serviço parar.
+- Configure `BACKUP_ALERT_EMAIL`, `RESEND_API_KEY` e `MAIL_FROM` para o e-mail. Use em `BACKUP_ALERT_WEBHOOK_URL` um webhook HTTPS que aceite POST com `{"text":"..."}`. A falha do backup aciona os destinos de forma independente.
 
 No host, instale as dependências do projeto e confirme que `/usr/local/bin/node` aponta para o executável usado pelo serviço. Instale o unit após conferir a configuração.
 

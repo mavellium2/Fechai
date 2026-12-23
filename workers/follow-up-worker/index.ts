@@ -27,6 +27,7 @@ import { scanAutoReturn } from "../../src/modules/agent-engine/handoff-auto-retu
 import { scanBirthdayReminders } from "../../src/modules/crm/birthday-worker";
 import { scanNoShows } from "../../src/modules/crm/no-show-worker";
 import { scanSignupFollowUps } from "../../src/modules/signup/follow-up";
+import { scheduleInstagramTokenRefresh } from "./instagram-token-refresh";
 import { markSystemProcess } from "../../src/lib/tenant-scope";
 import { logProtectedFailure } from "../../src/lib/protected-log";
 
@@ -115,6 +116,7 @@ async function main() {
     return { ...result, purge };
   }, { connection, concurrency: 1 });
   retentionWorker.on("failed", () => logProtectedFailure("[retenção] verificação diária falhou"));
+  await scheduleInstagramTokenRefresh(connection);
   const historyQueue = createProtectedQueue("whatsapp-history-recovery", { connection });
   await historyQueue.setGlobalConcurrency(1);
   await historyQueue.upsertJobScheduler("history-recovery-scheduler", { every: 10_000 }, { name: "recover-history" });

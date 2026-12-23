@@ -1,4 +1,5 @@
 import { alignAttendance, ensureAttendanceColumns } from "./attendance";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import type { Prisma } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -53,7 +54,7 @@ function toCard(tenantId: string, userNames: Map<string, string>, row: Prisma.Op
   return {
     id: row.id, stageId: row.stageId, leadId: lead.id,
     name: lead.name?.trim() || "Contato sem nome",
-    phone: digits.length >= 7 ? `•••• ${digits.slice(-4)}` : "Telefone oculto",
+    phone: isInstagramPhone(lead.phone) ? "Instagram" : digits.length >= 7 ? `•••• ${digits.slice(-4)}` : "Telefone oculto",
     title: row.title, interest: row.interest, valueCents: row.valueCents, lossReason: row.lossReason,
     origin: crmOriginLabel(lead.originChannel, lead.adOrigin?.tenantId === tenantId),
     tags: lead.leadTags.map(({ tag }) => tag),

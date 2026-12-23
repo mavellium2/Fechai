@@ -4,7 +4,7 @@ Recebe e envia mensagens pelo QR da Evolution e pela API oficial da Meta, com co
 
 | Aspecto | Onde fica |
 |---|---|
-| Menu | Integrações → Canais (`/integracoes?aba=canais`) |
+| Menu | Integrações → WhatsApp (`/integracoes/whatsapp`, aceita `?unidade=`). O catálogo fica em `/integracoes` |
 | Liberação por conta | `/admin/clientes` |
 | Modelos | `WhatsappInstance`, `Conversation.whatsappProvider`, `WhatsappBlockedNumber`, `WhatsappIncident` |
 | Lógica | [Módulo WhatsApp](../../../src/modules/whatsapp/README.md) |

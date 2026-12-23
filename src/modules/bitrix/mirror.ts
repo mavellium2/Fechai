@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isInstagramPhone } from "../instagram/identity";
 import { z } from "zod";
 import { BitrixFailure, externalId, itemList, itemResult, type BitrixCall } from "./client";
 
@@ -34,6 +35,7 @@ async function create(ctx: MirrorContext, kind: "contact" | "crm" | "activity", 
 }
 const statuses: Record<string, string> = { new: "Novo", warm: "Em atendimento", hot: "Interessado", scheduled: "Agendou", lost: "Não agendou" };
 function phoneOf(lead: LeadPayload) {
+  if (isInstagramPhone(lead.phone)) throw new BitrixFailure("Contato do Instagram não tem telefone para enviar ao Bitrix24.");
   const digits = lead.phone.replace(/\D/g, "");
   if (!/^[1-9]\d{9,14}$/.test(digits)) throw new BitrixFailure("O contato precisa de um telefone válido com código do país para ser enviado ao Bitrix24.");
   return `+${digits}`;

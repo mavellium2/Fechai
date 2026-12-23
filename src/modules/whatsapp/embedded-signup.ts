@@ -66,7 +66,7 @@ export async function startEmbeddedSignup(actor: SignupActor) {
   const unitId = await resolveUnitId(actor.tenantId, actor.unitId);
   const previous = await prisma.whatsappInstance.findUnique({
     where: {
-      tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
+      tenantId_provider_unitId_slot: { tenantId: actor.tenantId, provider: "meta", unitId, slot: 0 },
     },
     select: previousSelect,
   });
@@ -221,7 +221,7 @@ export async function finishEmbeddedSignup(
     if (attempt.completed) {
       const current = await prisma.whatsappInstance.findUnique({
         where: {
-          tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
+          tenantId_provider_unitId_slot: { tenantId: actor.tenantId, provider: "meta", unitId, slot: 0 },
         },
         select: {
           status: true,
@@ -286,7 +286,7 @@ export async function finishEmbeddedSignup(
       // Conferir antes de alterar qualquer assinatura no WABA.
       const current = await prisma.whatsappInstance.findUnique({
         where: {
-          tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
+          tenantId_provider_unitId_slot: { tenantId: actor.tenantId, provider: "meta", unitId, slot: 0 },
         },
         select: previousSelect,
       });
@@ -352,7 +352,7 @@ export async function finishEmbeddedSignup(
             );
           const latest = await tx.whatsappInstance.findUnique({
             where: {
-              tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
+              tenantId_provider_unitId_slot: { tenantId: actor.tenantId, provider: "meta", unitId, slot: 0 },
             },
           });
           if (previousFingerprint(latest) !== attempt.previous)
@@ -388,7 +388,8 @@ export async function finishEmbeddedSignup(
                   tenantId: actor.tenantId,
                   isTest: false,
                   whatsappProvider: null,
-                  lead: { phone: { not: { startsWith: "web:" } } },
+                  // `web:` (widget) e `ig:` (Instagram) não falam por WhatsApp.
+        lead: { NOT: [{ phone: { startsWith: "web:" } }, { phone: { startsWith: "ig:" } }] },
                 },
                 data: { whatsappProvider: "evolution" },
               });
@@ -408,7 +409,7 @@ export async function finishEmbeddedSignup(
           };
           return tx.whatsappInstance.upsert({
             where: {
-              tenantId_provider_unitId: { tenantId: actor.tenantId, provider: "meta", unitId },
+              tenantId_provider_unitId_slot: { tenantId: actor.tenantId, provider: "meta", unitId, slot: 0 },
             },
             create: { tenantId: actor.tenantId, unitId, provider: "meta", ...data },
             update: data,

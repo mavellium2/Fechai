@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { setQrNumberIgnoreGroups } from "@/modules/whatsapp/numbers";
 import { requirePermission } from "@/lib/session";
 import { resolveUnitId } from "@/modules/units/units";
 import { prisma } from "@/lib/prisma";
@@ -14,6 +15,11 @@ import { reopenUnblockedRecipients } from "@/modules/broadcasts/unblock";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { tenantCanUseMetaWhatsapp, META_WHATSAPP_NOT_ENABLED, EVOLUTION_WHATSAPP_NOT_ENABLED, instanceKey, type WhatsappControlResult } from "./whatsapp-access";
 
+/** Posição vinda da tela: Server Action é endpoint público, então só inteiro pequeno passa. */
+function validQrSlot(slot: unknown): number {
+  return typeof slot === "number" && Number.isInteger(slot) && slot >= 0 && slot <= 19 ? slot : 0;
+}
+
 /**
  * Desconecta UMA das conexões da conta e marca como desconectada no banco — a
  * outra segue atendendo. Alternativa ao "desligar" (que só cala o agente): aqui
@@ -24,14 +30,15 @@ import { tenantCanUseMetaWhatsapp, META_WHATSAPP_NOT_ENABLED, EVOLUTION_WHATSAPP
  * O provedor vem da tela e é validado aqui: Server Action é um endpoint
  * público, e "qualquer string" cairia na conexão errada.
  */
-export async function disconnectWhatsapp(requested: string, requestedUnit?: string): Promise<WhatsappControlResult> {
+export async function disconnectWhatsapp(requested: string, requestedUnit?: string, requestedSlot?: number): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   if (!isWhatsappProviderName(requested)) {
     return { ok: false, error: "Conexão de WhatsApp inválida." };
   }
+  const slot = requested === "evolution" ? validQrSlot(requestedSlot) : 0;
   const instance = await prisma.whatsappInstance.findUnique({
-    where: instanceKey(tenantId, requested, unitId),
+    where: instanceKey(tenantId, requested, unitId, slot),
   });
   if (!instance?.externalId) return { ok: false, error: "Nenhum número conectado." };
   const provider = getWhatsAppProviderForInstance(instance);
@@ -62,7 +69,7 @@ export async function disconnectWhatsapp(requested: string, requestedUnit?: stri
   }
 
   await prisma.whatsappInstance.update({
-    where: instanceKey(tenantId, requested, unitId),
+    where: instanceKey(tenantId, requested, unitId, slot),
     data: { status: "disconnected" },
   });
   // Desligado pelo painel é decisão, não falha: uma queda em aberto termina aqui.
@@ -82,7 +89,7 @@ export async function disconnectWhatsapp(requested: string, requestedUnit?: stri
     after: { status: "disconnected", provider: requested },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/inicio");
   return {
     ok: true,
@@ -108,7 +115,7 @@ export async function setWhatsappAgentEnabled(enabled: boolean): Promise<Whatsap
   if (!agent) return { ok: false, error: "Nenhum agente nesta conta." };
 
   await prisma.agent.update({ where: { tenantId, id: agent.id }, data: { enabled } });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/agentes");
   revalidatePath(`/agentes/${agent.id}`);
   revalidatePath("/inicio");
@@ -124,6 +131,7 @@ export async function setWhatsappAgentReplies(
   requested: string,
   enabled: boolean,
   requestedUnit?: string,
+  requestedSlot?: number,
 ): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   if (!isWhatsappProviderName(requested) || typeof enabled !== "boolean") {
@@ -138,12 +146,18 @@ export async function setWhatsappAgentReplies(
   // SEG-07: só o número desta unidade; os das outras unidades não mudam.
   const unitId = await resolveUnitId(tenantId, requestedUnit);
   const updated = await prisma.whatsappInstance.updateMany({
-    where: { tenantId, provider: requested, unitId },
+    where: {
+      tenantId,
+      provider: requested,
+      unitId,
+      // Cada número por QR tem o seu interruptor; sem posição, vale o primeiro.
+      ...(requested === "evolution" ? { slot: validQrSlot(requestedSlot) } : {}),
+    },
     data: { agentReplies: enabled },
   });
   if (updated.count === 0) return { ok: false, error: "Esta conexão ainda não foi configurada." };
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return {
     ok: true,
     info: enabled
@@ -152,11 +166,30 @@ export async function setWhatsappAgentReplies(
   };
 }
 
-/** Configura se o agente ignora mensagens de grupos do WhatsApp. */
+/** Este número (QR) ignora mensagens de grupo? Regra do número; a da conta é o padrão. */
+export async function setWhatsappNumberIgnoreGroups(
+  requestedUnit: string | undefined,
+  requestedSlot: number | undefined,
+  ignore: boolean,
+): Promise<WhatsappControlResult> {
+  const { tenantId } = await requirePermission("integracoes:gerenciar");
+  if (typeof ignore !== "boolean") return { ok: false, error: "Valor inválido." };
+  if (!(await isEvolutionEnabled(tenantId))) return { ok: false, error: EVOLUTION_WHATSAPP_NOT_ENABLED };
+  const unitId = await resolveUnitId(tenantId, requestedUnit);
+  const changed = await setQrNumberIgnoreGroups(tenantId, unitId, validQrSlot(requestedSlot), ignore);
+  if (changed === 0) return { ok: false, error: "Este número ainda não foi configurado." };
+  revalidatePath("/integracoes", "layout");
+  return {
+    ok: true,
+    info: ignore ? "Este número ignora mensagens de grupos." : "Este número passa a responder em grupos.",
+  };
+}
+
+/** Configura se o agente ignora mensagens de grupos do WhatsApp (padrão da conta). */
 export async function setWhatsappIgnoreGroups(ignore: boolean): Promise<WhatsappControlResult> {
   const { tenantId } = await requirePermission("integracoes:gerenciar");
   await prisma.tenant.update({ where: { id: tenantId }, data: { whatsappIgnoreGroups: ignore } });
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   return {
     ok: true,
     info: ignore ? "O agente ignora mensagens de grupos." : "O agente passa a responder em grupos.",
@@ -205,7 +238,7 @@ export async function blockWhatsappNumber(
     data: { tenantId, phone: canonical, label: trimmedLabel || null },
   });
 
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/configuracoes");
   return { ok: true, info: `${formatBlockedPhone(canonical)} bloqueado. O agente vai ignorá-lo.` };
 }
@@ -225,7 +258,7 @@ export async function unblockWhatsappNumber(id: string): Promise<WhatsappControl
   if (!count || !row) return { ok: false, error: "Esse número não está na lista." };
 
   const reopened = await reopenUnblockedRecipients(tenantId, row.phone);
-  revalidatePath("/integracoes");
+  revalidatePath("/integracoes", "layout");
   revalidatePath("/configuracoes");
   revalidatePath("/disparos");
   return {

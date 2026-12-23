@@ -54,7 +54,7 @@ export function HealthStrip({
               ? "WhatsApp aguardando leitura"
               : "WhatsApp desconectado",
           tone: "warn",
-          href: "/integracoes",
+          href: "/integracoes/whatsapp",
           fix: "conectar",
         },
     // Teste vencido cala a IA mesmo com cota sobrando, então ele domina o item

@@ -1,4 +1,5 @@
 import type { CrmStageKind, Prisma } from "@prisma/client";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireCrmAccess } from "./access";
@@ -109,7 +110,7 @@ function boardCard(ctx: CardContext, row: Prisma.LeadGetPayload<{ select: Return
   const change = row.transitions[0];
   return {
     id: row.id, stageId: row.stageId, name: row.name?.trim() || "Contato sem nome",
-    phone: digits.length >= 7 ? `•••• ${digits.slice(-4)}` : "Telefone oculto",
+    phone: isInstagramPhone(row.phone) ? "Instagram" : digits.length >= 7 ? `•••• ${digits.slice(-4)}` : "Telefone oculto",
     origin: crmOriginLabel(row.originChannel, row.adOrigin?.tenantId === tenantId),
     tags: row.leadTags.map(({ tag }) => tag),
     assignee: cardAssignee(ctx, row),

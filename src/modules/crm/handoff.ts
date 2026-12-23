@@ -1,3 +1,4 @@
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { prisma } from "@/lib/prisma";
 import { crmOriginLabel } from "./lead-origin";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
@@ -251,7 +252,7 @@ export function formatHandoffNotice(input: {
 }): string {
   const digits = input.phone.replace(/\D/g, "");
   const br = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(digits);
-  const phone = br ? `+55 ${br[1]} ${br[2]}-${br[3]}` : `+${digits}`;
+  const phone = isInstagramPhone(input.phone) ? "Instagram (Direct, sem telefone)" : br ? `+55 ${br[1]} ${br[2]}-${br[3]}` : `+${digits}`;
   const summary = noticeLine(input.summary, 600);
   const reason = noticeLine(input.reason, 300);
   const showReason = reason && !summary.toLocaleLowerCase("pt-BR").includes(reason.toLocaleLowerCase("pt-BR"));

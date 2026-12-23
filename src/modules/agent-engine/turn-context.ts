@@ -24,6 +24,8 @@ export type TurnScope = {
   isTest: boolean;
   /** `undefined` = não foi possível ler; `null` = sem campanha. */
   leadCampaign: LeadCampaign | null | undefined;
+  /** O contato fala pelo Direct do Instagram: só texto, sem telefone nem arquivos. */
+  viaInstagram?: boolean;
 };
 
 export type TurnContext = Awaited<ReturnType<typeof loadTurnContext>>;
@@ -36,7 +38,7 @@ function turnNow({ simulationDate, simulationTime }: AgentTurnInput, timezone: s
 }
 
 /** Carrega o que o prompt e as ferramentas precisam. Só lê. */
-export async function loadTurnContext({ input, agent, isTest, leadCampaign }: TurnScope) {
+export async function loadTurnContext({ input, agent, isTest, leadCampaign, viaInstagram }: TurnScope) {
   const { tenantId, conversationId, leadId, userMessage } = input;
   const [settings, history] = await Promise.all([
     prisma.tenantAction.findMany({
@@ -87,7 +89,7 @@ export async function loadTurnContext({ input, agent, isTest, leadCampaign }: Tu
   const editedVariables = await loadEditedVariableKeys(tenantId, conversationId);
 
   const handoffEnabled = actions.some((a) => a.key === "handoff_human");
-  const pendingAssets = leadCampaign
+  const pendingAssets = leadCampaign && !viaInstagram
     ? leadCampaign.assets.filter((asset) => !leadCampaign.sentAssetIds.includes(asset.id))
     : [];
   // CRM-12: voltou para a IA porque a equipe não respondeu no prazo.

@@ -9,6 +9,7 @@ import { specialReminderBlock, type SpecialReminder } from "./reminder-clinicorp
 import { loadAccountScheduleConfigs } from "./reminder-config";
 import { reminderDueAt, remindersFor } from "./reminder-rules";
 import { reminderAppointmentFilters, type ReminderAppointment, type ReminderTarget } from "./reminder-scan-data";
+import { NOT_INSTAGRAM_PHONE } from "../../src/lib/contact-channel";
 
 /**
  * Conferências feitas DEPOIS de reservar o envio e antes de enviar. Entre a
@@ -34,7 +35,7 @@ async function appointmentUnchanged({ appt, phone, cfg, target }: PreparedRemind
   const currentConfig = (await loadAccountScheduleConfigs(appt.tenantId)).get(appt.tenantId);
   const current = await prisma.appointment.findFirst({
     where: { id: appt.id, tenantId: appt.tenantId, status: "scheduled", startsAt: appt.startsAt,
-      lead: { isTest: false }, AND: reminderAppointmentFilters(target) },
+      lead: { isTest: false, phone: NOT_INSTAGRAM_PHONE }, AND: reminderAppointmentFilters(target) },
     include: { lead: true },
   });
   if (!currentConfig || !sameJson(currentConfig, cfg) || !current) return false;

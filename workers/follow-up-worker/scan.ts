@@ -20,6 +20,7 @@ import { sanitizeUnresolvedPlaceholders } from "../../src/modules/agent-engine/r
 import { DEFAULT_AGENT_TIMEZONE } from "../../src/modules/agent-engine/time-context";
 import { parseConversationVariables, withContactDefaults } from "../../src/modules/crm/variables";
 import { isPhoneBlocked } from "../../src/modules/whatsapp/blocklist";
+import { NOT_INSTAGRAM_PHONE } from "../../src/lib/contact-channel";
 
 /**
  * Follow-up em esteira: várias mensagens espaçadas, e a esteira depende de
@@ -199,6 +200,8 @@ export async function scanAndSendFollowUps(now: Date = new Date()) {
       // `conversation.appointments` deixaria passar o manual, que não guarda
       // `conversationId`.
       lead: {
+        // Instagram não tem follow-up (janela de 24 h): `ig:` fica fora da esteira.
+        phone: NOT_INSTAGRAM_PHONE,
         // Opt-out registrado pela equipe na ficha do contato.
         optOutAt: null,
         // Paciente da casa não recebe follow-up de lead.

@@ -1,4 +1,5 @@
 import { engagedLead } from "@/modules/contacts/imported";
+import { NOT_INSTAGRAM_PHONE } from "@/lib/contact-channel";
 import { randomUUID } from "node:crypto";
 import type { BitrixIntegration, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -42,7 +43,7 @@ export async function enqueueBitrix(row: BitrixIntegration, kind: string, entity
 export async function captureBitrix(row: BitrixIntegration, now = new Date()) {
   const upper = new Date(now.getTime() - 2000);
   const lower = (cursor: Date, after: string) => after ? cursor : new Date(Math.max(0, cursor.getTime() - 60_000));
-  const leads = await prisma.lead.findMany({ where: { tenantId: row.tenantId, isTest: false, AND: [engagedLead],
+  const leads = await prisma.lead.findMany({ where: { tenantId: row.tenantId, isTest: false, phone: NOT_INSTAGRAM_PHONE, AND: [engagedLead],
     updatedAt: { gte: lower(row.leadCursor, row.leadAfter), lte: upper },
     ...(row.leadAfter ? { OR: [{ updatedAt: { gt: row.leadCursor } }, { updatedAt: row.leadCursor, id: { gt: row.leadAfter } }] } : {}),
   }, orderBy: [{ updatedAt: "asc" }, { id: "asc" }], take: 100 });

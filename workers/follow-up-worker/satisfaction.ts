@@ -13,6 +13,8 @@ import {
 } from "../../src/modules/satisfaction/eligibility";
 import { sendSurvey } from "../../src/modules/satisfaction/send";
 import { classifyPendingSurveys } from "../../src/modules/satisfaction/classify";
+import { isInstagramPhone } from "../../src/modules/instagram/identity";
+import { NOT_INSTAGRAM_PHONE } from "../../src/lib/contact-channel";
 import { nextFollowUp, stepsSentInRun } from "./scan";
 
 /**
@@ -81,7 +83,8 @@ function loadConversations(tenantId: string, since: Date, notAfter: Date) {
     where: {
       tenantId,
       isTest: false,
-      lead: { isTest: false, optOutAt: null },
+      // Instagram fica fora da pesquisa (`ig:` não é número de WhatsApp).
+      lead: { isTest: false, optOutAt: null, phone: NOT_INSTAGRAM_PHONE },
       whatsappProvider: { not: null },
       needsHuman: false,
       agentPaused: false,
@@ -167,6 +170,7 @@ async function buildCandidate(
     isTest: c.isTest,
     leadIsTest: c.lead.isTest,
     whatsappProvider: c.whatsappProvider,
+    viaInstagram: isInstagramPhone(c.lead.phone),
     agentEnabled: c.agent?.enabled !== false,
     needsHuman: c.needsHuman,
     agentPaused: c.agentPaused,

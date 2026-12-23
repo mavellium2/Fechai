@@ -1,6 +1,7 @@
 import { campaignRulesPrompt } from "@/modules/campaigns/rules";
 import { leadInsightRule } from "@/modules/lead-insights/tool";
 import { INJECTION_GUARD } from "./injection-guard";
+import { INSTAGRAM_CHANNEL_RULE } from "@/modules/instagram/channel-rule";
 import type { TurnContext, TurnScope } from "./turn-context";
 import { unansweredRule } from "./unanswered-rule";
 import { variablesSystemContext } from "@/modules/crm/variables";
@@ -29,6 +30,7 @@ export function buildSystemPrompt(scope: TurnScope, turn: TurnContext): string {
     turn.scheduleContext,
     // Depois da agenda geral: a regra da campanha vence o expediente normal.
     campaignContext,
+    scope.viaInstagram && INSTAGRAM_CHANNEL_RULE,
     input.simulationDate && "Simulação de atendimento. Considere a data e a hora simuladas como o momento atual e responda como responderia ao contato, sem mencionar o teste.",
     turn.recess.prompt,
     turn.appointmentsContext,

@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { NOT_INSTAGRAM_PHONE } from "@/lib/contact-channel";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import { blockedCanonicalPhones } from "@/modules/whatsapp/contact-suppression";
 
@@ -27,6 +28,8 @@ function where(
   return {
     tenantId,
     isTest: false,
+    // Instagram nunca entra em Disparo (`ig:` não é número de WhatsApp).
+    phone: NOT_INSTAGRAM_PHONE,
     ...(LEAD_STATUSES.includes(status as never) ? { status } : {}),
     ...(search
       ? {

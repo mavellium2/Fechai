@@ -67,13 +67,12 @@ describe("Liberação administrativa do WhatsApp por QR (Evolution)", () => {
     expect(health).toMatch(/channelProvider\(row\) === "evolution" && row\.tenant\.evolutionWhatsappEnabled === false/);
   });
 
-  it("/integracoes não monta o QR nem o botão de conectar com o QR desligado", () => {
-    const page = read("src/app/(dashboard)/integracoes/page.tsx");
-    expect(page).toContain("evolutionWhatsappEnabled: true");
+  it("/integracoes/whatsapp não monta o QR nem o botão de conectar com o QR desligado", () => {
+    const page = read("src/app/(dashboard)/integracoes/whatsapp/page.tsx");
+    expect(read("src/modules/integrations/whatsapp-page-data.ts")).toContain("evolutionWhatsappEnabled: true");
     // Aviso só para quem já conectou o QR; quem nunca conectou não vê nada.
-    const channels = read("src/app/(dashboard)/integracoes/WhatsappChannels.tsx");
-    expect(channels).toContain("const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId)");
-    expect(channels).toContain("const autoStartQr = evolutionEnabled &&");
+    expect(page).toContain("const evolutionDisabledNotice = !evolutionEnabled && Boolean(evolutionRow?.externalId)");
+    expect(page).toContain("const autoStartQr = evolutionEnabled &&");
   });
 });
 

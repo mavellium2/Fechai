@@ -1,5 +1,13 @@
 # Contatos — Histórico
 
+## 2026-12-22 — Contato do Instagram sem telefone
+
+O contato do Direct (`Lead.phone = "ig:<IGSID>"`) aparece como "@usuario" (se o nome do contato for um usuário) ou "Instagram", nunca como número (`phoneLabel(phone, name)` em `src/lib/format.ts`). Não tem link de WhatsApp nem botão de copiar telefone. "Enviar mensagem" funciona sem WhatsApp conectado e avisa a janela de 24 h do Instagram. Fica fora de follow-up, lembretes, Disparos, satisfação, aniversário e Bitrix24. Lista dos pontos: [guardas](../../operacao/instagram/guardas.md).
+
+## 2026-12-22 — Importar contatos por planilha
+
+`/contatos/importar` cadastra vários contatos de uma vez por um Excel (.xlsx) com as colunas `nome` e `telefone` (até 500 linhas, 2 MB, primeira aba). A tela mostra uma prévia (prontos, repetidos, linhas com problema) e só grava ao confirmar. Cada linha segue a regra de `addContact`: número existente não é duplicado nem renomeado, o nome nasce travado e a criação gera `lead.created`. A validação fica em `modules/contacts/import.ts` e a leitura do arquivo reaproveita `readBroadcastFile` dos Disparos.
+
 ## 2026-12-22 — Privacidade na ficha em abas
 
 A aba **Privacidade** passou para a ficha em abas. A prévia, a exportação e a eliminação incluem os pacientes e o histórico importados do Clinicorp. Registros com nome de outra pessoa do mesmo número ficam para conferência, e o CPF segue fora do arquivo.

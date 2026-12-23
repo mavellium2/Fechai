@@ -30,24 +30,7 @@ afterEach(() => {
 })
 
 describe('monitoramento externo do backup', () => {
-  it('basta um canal de alerta, e o monitor externo é opcional', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.stubEnv('BACKUP_HEARTBEAT_URL', '')
-    vi.stubEnv('BACKUP_ALERT_WEBHOOK_URL', '')
-    expect(validateBackupMonitoring).not.toThrow()
-    await reportBackupSuccess()
-    expect(warn).toHaveBeenCalledOnce()
-    expect(fetchMock).not.toHaveBeenCalled()
-
-    await notifyBackupFailure('upload')
-    expect(sendMail).toHaveBeenCalledOnce()
-    expect(console.error).not.toHaveBeenCalled()
-
-    vi.stubEnv('BACKUP_ALERT_EMAIL', '')
-    expect(validateBackupMonitoring).toThrow(/BACKUP_ALERT_EMAIL ou BACKUP_ALERT_WEBHOOK_URL/)
-  })
-
-  it('recusa canal ou monitor preenchido com valor inválido', () => {
+  it('exige os dois canais de alerta e um sinal HTTPS no monitor', () => {
     expect(validateBackupMonitoring).not.toThrow()
     vi.stubEnv('BACKUP_HEARTBEAT_URL', 'http://outro.example.test/token-privado')
     vi.stubEnv('BACKUP_ALERT_WEBHOOK_URL', 'https://login:senha@example.test/hook')

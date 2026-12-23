@@ -252,12 +252,15 @@ export function MetaEmbeddedSignup({
     <div className="space-y-4 rounded-control border border-iris/30 bg-iris/[0.06] p-4">
       <div>
         <p className="font-medium text-white">
-          Conectar com seu WhatsApp Business
+          Conectar com seu WhatsApp Business{" "}
+          <span className="ml-1 rounded-full bg-iris/20 px-2 py-0.5 text-xs font-normal text-white/80">
+            Recomendado
+          </span>
         </p>
         <p className="mt-1 max-w-prose text-sm text-white/60">
-          Autorize pela janela oficial da Meta e confirme no celular. Seu número
-          continua no aplicativo WhatsApp Business. Para usar o mesmo número do
-          QR code, deixe a Meta somente para Disparos.
+          Autorize pela janela da Meta e confirme no celular. Seu número continua
+          no aplicativo WhatsApp Business. Para usar o mesmo número do QR code,
+          deixe a Meta somente para Disparos.
         </p>
       </div>
       <ol className="list-decimal space-y-1 pl-5 text-sm text-white/70">
@@ -362,8 +365,8 @@ export function MetaEmbeddedSignup({
         </>
       ) : (
         <p className="text-sm text-white/70">
-          A equipe do Fechai precisa habilitar esta opção na Meta antes de você
-          conectar por aqui.
+          A conexão guiada ainda não está habilitada para esta conta. Use a
+          configuração manual abaixo ou fale com a equipe do Fechai.
         </p>
       )}
     </div>

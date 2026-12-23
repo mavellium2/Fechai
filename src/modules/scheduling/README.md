@@ -359,7 +359,7 @@ Regressões: `tests/agendamento-config.test.ts` e `tests/agendamento-tools.test.
 
 ## Onde cada coisa acontece
 
-- **`/integracoes?aba=calendarios`** — habilitar E configurar. O toggle grava em
+- **`/integracoes/google-agenda`, `/integracoes/apple` e `/integracoes/clinicorp`** — habilitar E configurar. O toggle grava em
   `CalendarFeatures`; ligado, o formulário de credenciais daquele calendário
   abre dentro do mesmo card (`CalendarFeatureToggles`, prop `panels`).
 - **`/agenda`** — só o **status** (`CalendarSyncStatus`): "conectado · enviando e
@@ -487,7 +487,7 @@ nada, o agente sugeria um horário já ocupado, o contato aceitava e só então
 Espelho por CalDAV, com senha de app. O horário marcado vira evento no calendário
 do cliente no iPhone, e o que já está ocupado lá entra na disponibilidade do
 agente, somado à nossa base e ao Clinicorp. Ligado por `CalendarFeatures.icloudEnabled`
-em `/integracoes?aba=calendarios`. Vale tudo o que vale para os outros espelhos: a
+em `/integracoes/google-agenda`, `/integracoes/apple` e `/integracoes/clinicorp`. Vale tudo o que vale para os outros espelhos: a
 agenda do fechai é a fonte da verdade, nada lança e falha de envio não desfaz consulta.
 
 ### Conexão e credenciais

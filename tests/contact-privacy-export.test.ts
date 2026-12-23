@@ -77,7 +77,7 @@ describe("exportação individual do contato", () => {
 
     const contactScope = {
       id: leadId, tenantId, isTest: false, tenant: { status: "active" },
-      conversation: { is: { OR: [{ whatsappInstance: { unitId: { in: ["filial"] } } }] } },
+      conversation: { is: { OR: [{ whatsappInstance: { unitId: { in: ["filial"] } } }, { instagramConnection: { unitId: { in: ["filial"] } } }] } },
     };
     expect(mock.prisma.lead.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: contactScope }));
     const conversation = { tenantId, leadId, isTest: false, lead: contactScope };

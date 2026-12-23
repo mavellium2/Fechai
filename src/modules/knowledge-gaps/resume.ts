@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isInstagramPhone } from "@/modules/instagram/identity";
 import { appendMessage } from "@/modules/crm/conversation";
 import { isPhoneBlocked } from "@/modules/whatsapp/blocklist";
 import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
@@ -31,6 +32,42 @@ export type ResumeSummary = {
    */
   waiting?: number;
 };
+
+type GapConversation = {
+  id: string;
+  isTest: boolean;
+  lastInboundAt: Date | null;
+  followUpReason: string | null;
+  whatsappProvider: string | null;
+  whatsappInstanceId: string | null;
+  lead: { phone: string; isTest: boolean };
+};
+
+/** Por que este contato não é retomado, ou `null` quando pode seguir. */
+async function skipReason(
+  { tenantId, c, askedAt, windowMs, isMeta, now }: {
+    tenantId: string; c: GapConversation; askedAt: Date; windowMs: number; isMeta: boolean; now: Date;
+  },
+): Promise<string | null> {
+  if (c.isTest || c.lead.isTest) return "Conversa de teste.";
+  if (isInstagramPhone(c.lead.phone)) return "Contato do Instagram: a retomada só vale para o WhatsApp.";
+  if (c.followUpReason === "stop") return "O contato pediu para não receber mensagens.";
+  if (!c.lastInboundAt || now.getTime() - c.lastInboundAt.getTime() > windowMs) {
+    return isMeta
+      ? "Passou da janela de 24h da Meta desde a última mensagem do contato."
+      : "A última mensagem do contato tem mais de 7 dias.";
+  }
+  if (await isPhoneBlocked(tenantId, c.lead.phone)) return "Número bloqueado na conta.";
+  const answered = await prisma.message.count({
+    where: { conversationId: c.id, role: "assistant", sentBy: "human", createdAt: { gt: askedAt } },
+  });
+  return answered ? "A equipe já respondeu esse contato na conversa." : null;
+}
+
+/** Número pelo qual o contato volta; o Instagram não tem número de WhatsApp. */
+function channelFor<T extends Parameters<typeof pickWhatsappChannel>[0][number]>(usable: readonly T[], c: GapConversation): T | null {
+  return isInstagramPhone(c.lead.phone) ? null : pickWhatsappChannel(usable, c.whatsappProvider, c.whatsappInstanceId);
+}
 
 /**
  * Manda a resposta aprovada a quem ficou esperando. Só a pedido de quem
@@ -89,20 +126,10 @@ export async function resumeGapContacts(
     const c = occ.conversation;
     // Cada contato volta pelo número em que perguntou. `null` = esse número
     // está fora do ar e o outro não o substitui (primeiro contato).
-    const instance = pickWhatsappChannel(usable, c.whatsappProvider, c.whatsappInstanceId);
+    const instance = channelFor(usable, c);
     const isMeta = instance ? channelProvider(instance) === "meta" : c.whatsappProvider === "meta";
     const windowMs = (isMeta ? RESUME_WINDOW_HOURS.meta : RESUME_WINDOW_HOURS.evolution) * 3_600_000;
-    let skip: string | null = null;
-    if (c.isTest || c.lead.isTest) skip = "Conversa de teste.";
-    else if (c.followUpReason === "stop") skip = "O contato pediu para não receber mensagens.";
-    else if (!c.lastInboundAt || now.getTime() - c.lastInboundAt.getTime() > windowMs) {
-      skip = isMeta
-        ? "Passou da janela de 24h da Meta desde a última mensagem do contato."
-        : "A última mensagem do contato tem mais de 7 dias.";
-    } else if (await isPhoneBlocked(tenantId, c.lead.phone)) skip = "Número bloqueado na conta.";
-    else if (await prisma.message.count({
-      where: { conversationId: c.id, role: "assistant", sentBy: "human", createdAt: { gt: occ.askedAt } },
-    })) skip = "A equipe já respondeu esse contato na conversa.";
+    const skip = await skipReason({ tenantId, c, askedAt: occ.askedAt, windowMs, isMeta, now });
 
     if (skip) {
       const res = await prisma.knowledgeGapOccurrence.updateMany({
