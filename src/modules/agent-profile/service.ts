@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { fieldByKey, fieldsFor, isFilled, nicheOf, parseFieldValue, progressOf, type FieldDef, type Niche, type ProfileValues, type ProfileView } from "./fields";
+import { fieldByKey, fieldsFor, isFilled, nicheOf, parseFieldValue, discoveryProgress, type FieldDef, type Niche, type ProfileValues, type ProfileView } from "./fields";
 
 export type Origin = "chat" | "form" | "cadastro" | "clinicorp" | "fonte";
 
@@ -28,7 +28,7 @@ function viewOf(row: ProfileRow | null, niche: Niche): ProfileView {
     niche,
     values,
     unconfirmed,
-    progress: progressOf(values, unconfirmed, niche),
+    progress: discoveryProgress(values, unconfirmed, niche),
     imported: marks.filter((key) => !key.startsWith(FROM_SOURCE)),
     fromSource: marks.filter((key) => key.startsWith(FROM_SOURCE)).map((key) => key.slice(FROM_SOURCE.length)),
   };

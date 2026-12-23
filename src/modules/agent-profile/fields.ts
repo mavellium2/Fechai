@@ -66,8 +66,16 @@ export type FieldKey =
   | "goal"
   | "handoffRules";
 
+/**
+ * `discovery`: ajuda a conhecer o cliente e é o que o onboarding pergunta.
+ * `agent`: configura o agente e é coletado depois, no primeiro agente
+ * (docs/SDD/assistente-de-agente.md). Os valores dos dois ficam na mesma ficha.
+ */
+export type FieldPhase = "discovery" | "agent";
+
 export type FieldDef = {
   key: FieldKey;
+  phase: FieldPhase;
   label: string;
   kind: FieldKind;
   /** Como a IA pergunta; também é o texto de ajuda no editor. */
@@ -84,16 +92,30 @@ export type FieldDef = {
   niche?: boolean;
 };
 
+/** Só estes o onboarding pergunta; o resto da ficha é do primeiro agente. */
+const DISCOVERY_KEYS: readonly FieldKey[] = ["businessType", "tasks", "separations", "attendance", "treatments", "operation", "propertyTypes"];
+
+/** `phase` sai da lista acima: um lugar só decide o que é descoberta. */
+type Draft = Omit<FieldDef, "phase">;
+
 const opts = (...pairs: [string, string][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
 
 /** Na ordem preferida da conversa. */
 function build(niche: Niche): readonly FieldDef[] {
+  // Primeiro o negócio; a necessidade (tarefas e separações) vem depois de conhecê-lo.
+  const late = (key: FieldKey) => (key === "tasks" || key === "separations" ? 1 : 0);
+  return draft(niche)
+    .map((field) => ({ ...field, phase: DISCOVERY_KEYS.includes(field.key) ? ("discovery" as const) : ("agent" as const) }))
+    .sort((a, b) => late(a.key) - late(b.key));
+}
+
+function draft(niche: Niche): readonly Draft[] {
   const odonto = niche === "odontologia";
   const imob = niche === "imobiliaria";
   const who = odonto ? "pacientes" : "clientes";
   const place = odonto ? "da clínica" : imob ? "da imobiliária" : "da empresa";
 
-  const tasks: FieldDef = {
+  const tasks: Draft = {
     key: "tasks", label: "O que o agente vai fazer", kind: "multi", required: true, niche: true, question: "O que você quer que o agente faça?",
     options: odonto
       ? opts(
@@ -110,23 +132,23 @@ function build(niche: Niche): readonly FieldDef[] {
             ["recuperar_orcamento", "Retomar quem sumiu depois do orçamento"], ["qualificar", "Qualificar contatos novos"], ["pos_atendimento", "Pós-venda e retorno"],
           ),
   };
-  const separations: FieldDef = {
+  const separations: Draft = {
     key: "separations", label: "Atendimentos separados", kind: "multi", closed: true, required: true, niche: true,
     question: "Algum atendimento precisa ficar separado do principal?",
     options: opts(["nenhuma", "Não, é um atendimento só"], ["unidade", "Outra unidade com número próprio"], ["campanha", "Uma campanha com atendimento diferente"], ["outro_publico", `Outro público, que não são ${who}`]),
   };
-  const address: FieldDef = { key: "address", label: "Endereço", kind: "text", required: true, question: `Qual o endereço ${place}?` };
-  const businessHours: FieldDef = { key: "businessHours", label: "Horário de atendimento", kind: "hours", required: true, question: "Em que dias e horários vocês atendem?" };
-  const services: FieldDef = odonto
+  const address: Draft = { key: "address", label: "Endereço", kind: "text", required: true, question: `Qual o endereço ${place}?` };
+  const businessHours: Draft = { key: "businessHours", label: "Horário de atendimento", kind: "hours", required: true, question: "Em que dias e horários vocês atendem?" };
+  const services: Draft = odonto
     ? { key: "services", label: "Serviços", kind: "services", required: true, question: "Quais serviços vocês oferecem? Se quiser, com o preço." }
     : imob
       ? { key: "services", label: "Serviços", kind: "services", required: true, question: "Quais serviços vocês oferecem? Por exemplo: venda, locação, administração de imóveis." }
       : { key: "services", label: "Serviços e produtos", kind: "services", required: true, question: "Quais serviços ou produtos vocês oferecem? Se quiser, com o preço." };
-  const payment: FieldDef = {
+  const payment: Draft = {
     key: "payment", label: "Pagamento", kind: "multi", required: false, niche: true, question: "Quais formas de pagamento vocês aceitam?",
     options: opts(["pix", "Pix"], ["cartao", "Cartão"], ["parcelamento", "Parcelamento"], ["boleto", "Boleto"]),
   };
-  const common: FieldDef[] = [
+  const common: Draft[] = [
     { key: "agentName", label: "Nome do agente", kind: "text", required: true, question: "Como seu agente vai se chamar?" },
     {
       key: "tone", label: "Tom de voz", kind: "choice", required: true, question: `Como vocês falam com os ${who}?`,
@@ -235,6 +257,12 @@ const FIELDS: Record<Niche, readonly FieldDef[]> = {
   outro: build("outro"),
 };
 
+const DISCOVERY: Record<Niche, readonly FieldDef[]> = {
+  odontologia: FIELDS.odontologia.filter((f) => f.phase === "discovery"),
+  imobiliaria: FIELDS.imobiliaria.filter((f) => f.phase === "discovery"),
+  outro: FIELDS.outro.filter((f) => f.phase === "discovery"),
+};
+
 export const fieldsFor = (niche: Niche): readonly FieldDef[] => FIELDS[niche];
 
 export const ODONTO_FIELDS = FIELDS.odontologia;
@@ -258,9 +286,11 @@ export type ProfileValues = Partial<Record<FieldKey, unknown>>;
 export type ProfileView = {
   /** Roteiro da conta: decide os campos, os textos e o que é obrigatório. */
   niche: Niche;
+  /** Todos os valores gravados, de qualquer fase: a ficha lateral do onboarding mostra só os de descoberta. */
   values: ProfileValues;
   /** Preenchidos mas não confirmados: não contam como prontos. */
   unconfirmed: string[];
+  /** Só a descoberta conta (`discoveryProgress`). */
   progress: number;
   /** Dos não confirmados, os que vieram do Clinicorp. */
   imported?: string[];
@@ -283,10 +313,25 @@ export const missingFields = (values: ProfileValues, unconfirmed: readonly strin
   FIELDS[niche].filter((field) => isRequired(field, values) && !isReady(field, values, unconfirmed));
 
 export function progressOf(values: ProfileValues, unconfirmed: readonly string[], niche: Niche): number {
-  const required = FIELDS[niche].filter((field) => isRequired(field, values));
-  const ready = required.filter((field) => isReady(field, values, unconfirmed));
-  return Math.floor((ready.length / required.length) * 100);
+  return percent(FIELDS[niche], values, unconfirmed);
 }
+
+function percent(fields: readonly FieldDef[], values: ProfileValues, unconfirmed: readonly string[]): number {
+  const required = fields.filter((field) => isRequired(field, values));
+  const ready = required.filter((field) => isReady(field, values, unconfirmed));
+  return required.length ? Math.floor((ready.length / required.length) * 100) : 100;
+}
+
+/** Os campos que o onboarding pergunta, na ordem do roteiro. */
+export const discoveryFields = (niche: Niche): readonly FieldDef[] => DISCOVERY[niche];
+
+/** Obrigatórios da descoberta que ainda faltam preencher ou confirmar. */
+export const missingDiscoveryFields = (values: ProfileValues, unconfirmed: readonly string[], niche: Niche): FieldDef[] =>
+  DISCOVERY[niche].filter((field) => isRequired(field, values) && !isReady(field, values, unconfirmed));
+
+/** Progresso do onboarding: só a descoberta conta. */
+export const discoveryProgress = (values: ProfileValues, unconfirmed: readonly string[], niche: Niche): number =>
+  percent(DISCOVERY[niche], values, unconfirmed);
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_ITEMS = 40;

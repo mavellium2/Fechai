@@ -6,15 +6,19 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { payloadTooLarge } from "@/lib/rate-limit";
-import { planOf } from "@/modules/billing/plans";
 import { applyPersonaAnswers, personaSchema, rulesSchema } from "@/modules/agent-engine/persona-apply";
-import { ACTION_BY_KEY, type ActionKey } from "@/modules/agent-engine/actions";
+import { type ActionKey } from "@/modules/agent-engine/actions";
 import { createAgent, getAgentUsage } from "@/modules/agents/manage";
 import { validateVariableDefinitions, type VariableDefinition } from "@/modules/crm/variables";
-import { isFishAudioConfigured } from "@/modules/voice/fish";
 import { recordAudit, recordChange, recordDeletion } from "@/modules/audit/log";
 import { MAX_AGENT_PACKAGE_BYTES, parseAgentPackage } from "@/modules/agent-engine/agent-package";
 import { buildAgentPackage, createAgentFromPackage } from "@/modules/agent-engine/transfer";
+import {
+  setActionEnabledCore,
+  setAgentBehaviorCore,
+  setAgentEnabledCore,
+  type BehaviorField,
+} from "@/modules/agents/agent-settings";
 import { type Result, requireAgent, revalidateAgent } from "./agent-guard";
 
 export type AgentCopyResult = Result & { agentId?: string; warnings?: string[] };
@@ -36,7 +40,7 @@ export async function saveAgentVariables(agentId: string, definitions: VariableD
 
 const nameSchema = z.string().trim().min(1, "Dê um nome ao agente").max(60, "Nome muito longo");
 
-/** Cria um agente e leva direto ao passo a passo dele. */
+/** Cria um agente e leva direto ao chat de ajuste dele. */
 export async function createAgentAction(_prev: Result | null, formData: FormData): Promise<Result> {
   const tooLarge = payloadTooLarge(formData);
   if (tooLarge) return { ok: false, error: tooLarge };
@@ -64,7 +68,7 @@ export async function createAgentAction(_prev: Result | null, formData: FormData
   });
 
   revalidatePath("/agentes");
-  redirect(`/agentes/${agent.id}`);
+  redirect(`/agentes/${agent.id}?assistente=1`);
 }
 
 /** Duplica toda a configuração do agente dentro da própria empresa. */
@@ -200,14 +204,7 @@ export async function setAgentEnabled(agentId: string, enabled: boolean): Promis
   const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
-  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { enabled } });
-
-  await recordChange({
-    event: "agent.updated",
-    target: { type: "Agent", id: agent.id, label: agent.name },
-    before: { enabled: agent.enabled },
-    after: { enabled },
-  });
+  await setAgentEnabledCore(tenantId, agent, enabled);
 
   revalidateAgent(agent.id);
   revalidatePath("/conversas");
@@ -226,10 +223,6 @@ export async function setAgentEnabled(agentId: string, enabled: boolean): Promis
  * do Agent, não ações com limite de plano — por isso não passam por
  * `setActionEnabled`.
  */
-const BEHAVIOR_FIELDS = ["listenAudio", "stopOnEmoji", "speakReplies"] as const;
-
-type BehaviorField = (typeof BEHAVIOR_FIELDS)[number];
-
 export async function setAgentBehavior(
   agentId: string,
   field: BehaviorField,
@@ -238,34 +231,8 @@ export async function setAgentBehavior(
   const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
 
-  if (!BEHAVIOR_FIELDS.includes(field)) {
-    return { ok: false, error: "Comportamento inválido" };
-  }
-
-  // Ligar "responder com áudio" sem voz gravada não quebra nada (a resposta sai
-  // em texto), mas o toggle ligado prometeria algo que não acontece. Recusar
-  // aqui é o que faz a tela contar a verdade.
-  if (field === "speakReplies" && enabled) {
-    if (!isFishAudioConfigured()) {
-      return { ok: false, error: "A resposta em áudio não está disponível nesta instalação." };
-    }
-    const voice = await prisma.agent.findUnique({
-      where: { id: agent.id, tenantId },
-      select: { voiceId: true },
-    });
-    if (!voice?.voiceId) {
-      return { ok: false, error: "Grave a voz do agente antes de ligar a resposta em áudio." };
-    }
-  }
-
-  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { [field]: enabled } });
-
-  await recordChange({
-    event: "agent.behavior_updated",
-    target: { type: "Agent", id: agent.id, label: agent.name },
-    before: { [field]: agent[field] },
-    after: { [field]: enabled },
-  });
+  const done = await setAgentBehaviorCore(tenantId, agent, field, enabled);
+  if (!done.ok) return { ok: false, error: done.error };
 
   revalidateAgent(agent.id);
   return { ok: true, info: "Comportamento atualizado." };
@@ -396,43 +363,8 @@ export async function setActionEnabled(
 ): Promise<Result> {
   const { tenantId, agent } = await requireAgent(agentId);
   if (!agent) return { ok: false, error: "Agente não encontrado" };
-  const def = ACTION_BY_KEY[key];
-  if (!def) return { ok: false, error: "Ação inválida" };
-  if (def.status === "disabled") {
-    return { ok: false, error: "Esta ação está desativada por enquanto." };
-  }
-
-  if (enabled) {
-    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
-    const limit = planOf(tenant?.planKey).maxActiveActions;
-    // Teto por agente: cada agente tem seu próprio orçamento de ações.
-    const active = await prisma.tenantAction.count({ where: { tenantId, agentId: agent.id, enabled: true } });
-    if (active >= limit) {
-      return { ok: false, error: `Seu plano permite ${limit} ações por agente. Desative uma antes.` };
-    }
-  }
-
-  const previous = await prisma.tenantAction.findUnique({
-    where: { tenantId, agentId_key: { agentId: agent.id, key } },
-    select: { id: true, enabled: true },
-  });
-
-  const saved = await prisma.tenantAction.upsert({
-    where: { tenantId, agentId_key: { agentId: agent.id, key } },
-    create: { tenantId, agentId: agent.id, key, enabled },
-    update: { enabled },
-  });
-
-  await recordChange({
-    event: "agent.action_toggled",
-    // O alvo é a linha de TenantAction, não o agente: é ela que um undo
-    // regrava. `targetLabel` fica com o nome legível da ação para o log não
-    // virar "TenantAction ckx…" na tela.
-    target: { type: "TenantAction", id: saved.id, label: `${def.label} · ${agent.name}` },
-    before: { enabled: previous?.enabled ?? false },
-    after: { enabled },
-    meta: { acao: key, agente: agent.name },
-  });
+  const done = await setActionEnabledCore(tenantId, agent, key, enabled);
+  if (!done.ok) return { ok: false, error: done.error };
 
   revalidateAgent(agent.id);
   return { ok: true };

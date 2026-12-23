@@ -22,10 +22,13 @@ import type { ToolContext } from "./tools";
  *
  * `patient` — paciente da casa (`Lead.patientSince`): a resposta fica com a equipe.
  *
+ * `superseded` — o contato escreveu de novo enquanto o agente preparava a
+ *   resposta; quem responde é o turno da mensagem mais nova, que lê todas.
+ *
  * Quem chama decide o que fazer com o silêncio: o webhook do WhatsApp não
  * manda nada, o widget não mostra bolha, o sandbox explica o motivo na tela.
  */
-export type TurnStatus = "ok" | "agent_off" | "human_handling" | "patient" | "no_agent" | "limit_reached";
+export type TurnStatus = "ok" | "agent_off" | "human_handling" | "patient" | "no_agent" | "limit_reached" | "superseded";
 
 export type AgentTurn = {
   reply: string;
@@ -54,6 +57,11 @@ export type AgentTurnInput = {
   incomingMessageKeyId?: string;
   /** Evidência do número que recebeu a mensagem autenticada no webhook. */
   whatsappInbound?: WhatsappContactInbound;
+  /**
+   * Só a entrada de contato real passa isto: espera esse tempo e, se o contato
+   * escreveu de novo, deixa a resposta para o turno da mensagem mais nova.
+   */
+  settleMs?: number;
   /** Retomada explícita: usa a mensagem já registrada, sem duplicá-la no histórico. */
   existingUserMessageId?: string;
   /** Agente que deve atender. Omitido, usa o principal. */

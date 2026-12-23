@@ -1,0 +1,53 @@
+/* Criar agente: chat ao lado da ficha. Herda os tokens do painel (tenant-shell.css); os da linha abaixo repetem os de /primeiro-agente. */
+.criar-agente{--tenant-muted:#4d586d;--agent-success:#08715d;--agent-warn:#8a5200;--agent-danger:#ad231a;display:flex;flex-direction:column;gap:16px;padding:24px 32px;min-height:0;overflow:auto;flex:1}
+[data-surface="dark"] .criar-agente{--tenant-muted:#b0b9ce;--agent-success:var(--color-success);--agent-warn:#ffc66b;--agent-danger:#ff9992}
+.criar-agente-header{display:flex;align-items:center;gap:12px}
+.criar-agente-header h1{font-size:24px;font-weight:600;line-height:1.2}
+.criar-agente-header p{margin:4px 0 0;font-size:14px;color:var(--tenant-muted)}
+.criar-agente-body{display:grid;grid-template-columns:minmax(320px,2fr) minmax(0,3fr);gap:24px;align-items:start}
+.criar-agente-chat{position:sticky;top:24px;display:flex;height:min(720px,calc(100vh - 140px));min-height:480px;border:1px solid var(--tenant-line);border-radius:12px;overflow:hidden;background:var(--tenant-surface)}
+.criar-agente-chat .agent-assistant-inline{width:100%;min-width:0;flex:1;display:flex;flex-direction:column;min-height:0;background:var(--tenant-surface);color:var(--tenant-text);border:0}
+.criar-agente-chat .agent-assistant-inline[hidden]{display:none}
+.criar-agente-chat .agent-assistant-inline>header{padding:24px 24px 0;flex-shrink:0}
+.criar-agente-chat .agent-assistant-inline h2{font-size:20px;font-weight:600}
+.criar-agente-side{min-width:0;display:flex;flex-direction:column;gap:24px}
+.criar-ficha,.criar-fechamento{border:1px solid var(--tenant-line);border-radius:12px;background:var(--tenant-surface);color:var(--tenant-text);padding:24px}
+.criar-ficha h2,.criar-fechamento h2{font-size:20px;font-weight:600;margin:0 0 16px}
+.criar-progress{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.criar-progress p{margin:0;font-size:13px;color:var(--tenant-muted);white-space:nowrap}
+.criar-progress-bar{flex:1;height:8px;border-radius:8px;background:var(--tenant-soft);overflow:hidden}
+.criar-progress-bar span{display:block;height:100%;background:var(--agent-success);border-radius:8px}
+@media(prefers-reduced-motion:no-preference){.criar-progress-bar span{transition:width .25s ease-out}}
+.criar-ficha-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.criar-item{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid var(--tenant-line);border-radius:10px;background:transparent;color:var(--tenant-text);text-align:left;cursor:pointer}
+.criar-item:hover{background:var(--tenant-soft)}
+.criar-item-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.criar-item-text strong{font-size:14px;font-weight:600}
+.criar-item-text small{font-size:12px;color:var(--tenant-muted);overflow-wrap:anywhere}
+.criar-item-feito svg{color:var(--agent-success)}
+.criar-item-a_confirmar svg{color:var(--agent-warn)}
+.criar-item-pendente svg,.criar-item-pulado svg{color:var(--tenant-muted)}
+.criar-tag{flex-shrink:0;font-size:12px;color:var(--tenant-muted)}
+.criar-tag-feito{color:var(--agent-success)}
+.criar-tag-a_confirmar{color:var(--agent-warn)}
+.criar-impacto{margin:16px 0 0;font-size:13px;line-height:1.5;color:var(--tenant-muted);max-width:65ch}
+.criar-listas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.criar-listas h3,.criar-teste h3,.criar-numero h3{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin:0 0 8px}
+.criar-listas ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5}
+.criar-listas li{display:flex;flex-direction:column;align-items:flex-start;gap:2px;overflow-wrap:anywhere}
+.criar-listas p,.criar-teste p,.criar-numero p{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--tenant-muted);max-width:65ch}
+.criar-link,.criar-fechamento a{font-size:13px;color:var(--tenant-accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;background:none;border:0;padding:0}
+.criar-teste,.criar-numero,.criar-ativar{margin-top:24px;padding-top:16px;border-top:1px solid var(--tenant-line)}
+.criar-teste ol{margin:0 0 12px;padding-left:20px;font-size:13px;line-height:1.5}
+.criar-sandbox{margin-top:12px;height:420px;display:flex;flex-direction:column;min-height:0;border:1px solid var(--tenant-line);border-radius:10px;overflow:hidden}
+.criar-motivo{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--agent-warn);max-width:65ch}
+.criar-ativar-botoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.criar-aviso{margin:12px 0 0;font-size:13px;color:var(--tenant-muted);max-width:65ch}
+.criar-agente :focus-visible{outline:2px solid var(--tenant-accent);outline-offset:2px}
+@media(max-width:1279px){.criar-listas{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1023px){
+  .criar-agente{padding:16px}
+  .criar-agente-body{grid-template-columns:minmax(0,1fr)}
+  .criar-agente-chat{position:static;height:560px}
+  .criar-ficha-list{grid-template-columns:minmax(0,1fr)}
+}

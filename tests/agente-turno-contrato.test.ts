@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
+vi.mock("@/modules/business-profile/service", () => ({ getBusinessFacts: async () => ({ address: null, services: [], payment: [], insurances: [], businessHours: {} }) }));
 vi.mock("@/modules/billing/usage", () => ({ getUsageSummary: m.usage }));
 vi.mock("@/modules/crm/conversation", () => ({ appendMessage: m.append, getRecentMessages: m.history }));
 vi.mock("@/modules/agent-engine/tools", () => ({ getToolSchemas: m.schemas, runToolHandler: m.handler }));

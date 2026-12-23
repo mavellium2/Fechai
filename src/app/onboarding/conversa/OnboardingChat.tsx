@@ -17,8 +17,6 @@ import { ClinicorpConnect } from "./ClinicorpConnect";
 import { FieldEditor } from "./FieldEditor";
 import { ReviewStage } from "./stages/ReviewStage";
 import { SourcesStage } from "./stages/SourcesStage";
-import { TestStage } from "./stages/TestStage";
-import { WhatsappStage } from "./stages/WhatsappStage";
 
 /** Lê o SSE da resposta, um evento por bloco `data:`. */
 async function readEvents(response: Response, onEvent: (event: TurnEvent) => void) {
@@ -149,11 +147,11 @@ export function OnboardingChat(initial: SessionState) {
     <main className="flex h-dvh flex-col bg-paper">
       <header className="border-b border-ink/10 bg-white px-4 py-3">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-xl font-semibold text-ink">Configurar o agente</h1>
+          <h1 className="font-display text-xl font-semibold text-ink">Conhecer o seu negócio</h1>
           <Link href="/onboarding?modo=passos" className="text-sm font-medium text-iris underline">Prefiro o passo a passo</Link>
           <div className="w-full">
-            <p className="text-sm text-neutral" aria-live="polite">Seu agente está {profile.progress}% pronto</p>
-            <div role="progressbar" aria-label="Quanto da ficha está pronto" aria-valuenow={profile.progress} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-2 overflow-hidden rounded-full bg-ink/10">
+            <p className="text-sm text-neutral" aria-live="polite">O resumo do seu negócio está {profile.progress}% pronto</p>
+            <div role="progressbar" aria-label="Quanto do resumo está pronto" aria-valuenow={profile.progress} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-2 overflow-hidden rounded-full bg-ink/10">
               <div className="h-full rounded-full bg-iris transition-all motion-reduce:transition-none" style={{ width: `${profile.progress}%` }} />
             </div>
           </div>
@@ -162,7 +160,7 @@ export function OnboardingChat(initial: SessionState) {
 
       <div className="flex border-b border-ink/10 bg-white lg:hidden">
         <button type="button" aria-pressed={tab === "chat"} onClick={() => setTab("chat")} className={tabClass(tab === "chat")}>Conversa</button>
-        <button type="button" aria-pressed={tab === "sheet"} onClick={() => setTab("sheet")} className={tabClass(tab === "sheet")}>Ver meu agente</button>
+        <button type="button" aria-pressed={tab === "sheet"} onClick={() => setTab("sheet")} className={tabClass(tab === "sheet")}>Ver meu negócio</button>
       </div>
 
       <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 lg:grid-cols-[3fr_2fr] lg:gap-6 lg:px-4">
@@ -200,8 +198,6 @@ export function OnboardingChat(initial: SessionState) {
             )}
             {status === "coletando" && <SourcesStage {...stage} />}
             {status === "coletando" && profile.progress === 100 && <ReviewStage {...stage} />}
-            {status === "testando" && <TestStage {...stage} />}
-            {(status === "conectando" || status === "conectado") && <WhatsappStage {...stage} />}
             <div ref={end} />
           </div>
 
@@ -247,7 +243,7 @@ export function OnboardingChat(initial: SessionState) {
           )}
         </section>
 
-        <aside aria-label="Ficha do agente" className={cn("min-h-0 overflow-y-auto px-4 py-4 lg:px-0", tab === "sheet" ? "block" : "hidden lg:block")}>
+        <aside aria-label="Resumo do negócio" className={cn("min-h-0 overflow-y-auto px-4 py-4 lg:px-0", tab === "sheet" ? "block" : "hidden lg:block")}>
           {connected && status === "coletando" && (
             <Button type="button" size="sm" variant="outline" className="mb-3" loading={importing} loadingLabel="Lendo o Clinicorp" disabled={busy || audioBusy} onClick={importAgain}>
               Puxar dados do Clinicorp de novo

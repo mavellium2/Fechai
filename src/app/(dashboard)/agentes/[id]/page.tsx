@@ -24,8 +24,12 @@ import { AgentsFrame } from "../AgentsFrame";
 
 export const metadata: Metadata = { title: "Agente" };
 
-export default async function AgentePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AgentePage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ assistente?: string }>;
+}) {
   const { id } = await params;
+  const startWithAssistant = (await searchParams).assistente === "1";
   const { tenantId } = await requirePagePermission("agentes:configurar");
 
   const agent = await getAgentOwned(tenantId, id);
@@ -84,6 +88,7 @@ export default async function AgentePage({ params }: { params: Promise<{ id: str
     <AgentsFrame>
       <AgentWizard
         key={agent.id}
+        startWithAssistant={startWithAssistant}
         agent={{
           id: agent.id,
           name: agent.name,

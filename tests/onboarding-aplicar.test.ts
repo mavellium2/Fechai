@@ -56,8 +56,7 @@ const db = vi.hoisted(() => {
 
 vi.mock("@/lib/prisma", () => ({ prisma: db.prisma }));
 
-import { summarize } from "@/modules/onboarding-chat/agent-config";
-import { applyProfileToAgent, getAgentSummary } from "@/modules/onboarding-chat/apply";
+import { applyProfileToAgent } from "@/modules/onboarding-chat/apply";
 
 const day = { open: "08:00", close: "18:00" };
 
@@ -153,10 +152,6 @@ describe("aplicar a ficha no agente", () => {
   it("respeita o limite do plano, com agendar e transferir primeiro", async () => {
     await applyProfileToAgent("t1");
     expect([...db.state.actions.values()].filter((a) => a.enabled).map((a) => a.key).sort()).toEqual(["handoff_human", "schedule_meeting"]);
-    const summary = (await getAgentSummary("t1"))!;
-    expect(summary.leftOut.map((item) => item.label)).toEqual(
-      expect.arrayContaining(["Triagem de contatos", "Confirmar consultas e reduzir faltas", "Retomar quem sumiu depois do orçamento"]),
-    );
   });
 
   it("sem permissão de preço, nenhum valor entra nas instruções", async () => {
@@ -202,19 +197,5 @@ describe("aplicar a ficha no agente", () => {
     db.state.profile = profile({}, { address: null });
     expect(await applyProfileToAgent("t1")).toEqual({ ok: false, error: "Falta preencher ou confirmar: Endereço." });
     expect(db.state.agent).toEqual({});
-  });
-});
-
-describe("resumo", () => {
-  it("avisa que o agendamento vai para o Clinicorp conectado", async () => {
-    const warns = async () => (await getAgentSummary("t1"))!.notices.some((notice) => notice.includes("Clinicorp"));
-    expect(await warns()).toBe(false);
-    db.state.clinicorp = true;
-    expect(await warns()).toBe(true);
-  });
-
-  it("sem agendamento ligado, não fala em Clinicorp", () => {
-    const summary = summarize({ niche: "odontologia", values: { tasks: ["tirar_duvidas"] }, unconfirmed: [], missing: [], knowledgeCount: 0, actionLimit: 2, clinicorp: true });
-    expect(summary.notices.join(" ")).not.toContain("Clinicorp");
   });
 });

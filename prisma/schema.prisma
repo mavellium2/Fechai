@@ -190,6 +190,11 @@ model Tenant {
   /// Prazos do transbordo (CRM-10). Ver `HandoffSlaSettings`.
   handoffSlaSettings        HandoffSlaSettings?
   agents                    Agent[]
+  assistantChanges          AssistantChange[]
+  assistantMessages         AssistantMessage[]
+  assistantRequests         AssistantRequest[]
+  agentPromptVersions       AgentPromptVersion[]
+  agentFlowEvents           AgentFlowEvent[]
   knowledgeDocs             KnowledgeDocument[]
   actions                   TenantAction[]
   /// Uma conexão por provedor (QR/Evolution e Meta). Ver `WhatsappInstance`.
@@ -1129,12 +1134,19 @@ model Feedback {
 /// agentes da mesma conta atendem contextos diferentes e não podem se
 /// contaminar (o de vendas respondendo com documento do suporte).
 model Agent {
-  id                     String     @id @default(cuid())
+  id                     String               @id @default(cuid())
   tenantId               String
-  tenant                 Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  name                   String     @default("Meu agente")
-  systemPrompt           String     @default("")
-  objective              String     @default("")
+  tenant                 Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assistantChanges       AssistantChange[]
+  assistantMessages      AssistantMessage[]
+  assistantRequests      AssistantRequest[]
+  promptVersions         AgentPromptVersion[]
+  flowEvents             AgentFlowEvent[]
+  /// Ficha do Fluxo B (formato `AgentBrief`, `modules/agent-brief/types.ts`). Null = ainda não começou.
+  brief                  Json?
+  name                   String               @default("Meu agente")
+  systemPrompt           String               @default("")
+  objective              String               @default("")
   personaDraft           Json? // respostas cruas do wizard, para reeditar
   /// Definições opcionais das variáveis que o agente extrai durante a conversa.
   variableDefinitions    Json?
@@ -1143,9 +1155,9 @@ model Agent {
   noShowConfig           Json?
   /// Agente que atende o número de WhatsApp da conta. Enquanto o WhatsApp for
   /// um por conta (ver CHANGELOG), exatamente um agente é o principal.
-  isPrimary              Boolean    @default(false)
+  isPrimary              Boolean              @default(false)
   /// Campanhas atendidas por este agente (`Campaign.agentId`).
-  campaignsServed        Campaign[] @relation("CampaignAgent")
+  campaignsServed        Campaign[]           @relation("CampaignAgent")
   /// Unidades que este agente atende pelos números delas (SEG-07).
   units                  Unit[]
   /// Chave geral do agente. `false` = ele para de responder aos CLIENTES
@@ -1156,20 +1168,20 @@ model Agent {
   /// O chat de teste ignora a chave (`skipEnabledCheck` em `runAgentTurn`):
   /// desligar é o que se faz para mexer no agente, e um sandbox mudo obrigava
   /// a religar — voltando a atender cliente de verdade — só para conferir.
-  enabled                Boolean    @default(true)
+  enabled                Boolean              @default(true)
   /// Ouve mensagens de voz do WhatsApp: o áudio é transcrito e o agente
   /// responde como se fosse texto. Desligado, áudios são ignorados.
-  listenAudio            Boolean    @default(true)
+  listenAudio            Boolean              @default(true)
   /// Cliente reage com um emoji ou manda só um emoji: a conversa encerra e o
   /// agente para de responder nela (mesmo mecanismo de quando um humano assume
   /// — `agentPaused`). O dono devolve a conversa em /conversas para retomar.
-  stopOnEmoji            Boolean    @default(true)
+  stopOnEmoji            Boolean              @default(true)
   /// Responde em áudio, na voz gravada pelo dono da conta (`voiceId`), quando o
   /// cliente mandou áudio — o espelho de `listenAudio`. Nasce DESLIGADO: falar
   /// exige uma voz clonada, e a conta só tem uma depois de gravar em /agentes.
   /// Ligado sem `voiceId`, ou com a Fish Audio fora do ar, a resposta sai em
   /// texto: voz é forma de entrega, nunca condição para o contato ser atendido.
-  speakReplies           Boolean    @default(false)
+  speakReplies           Boolean              @default(false)
   /// Id do modelo de voz na Fish Audio (`reference_id` do POST /v1/tts), criado
   /// a partir da amostra que o dono gravou. Não é segredo — é um identificador
   /// opaco, inútil sem a chave da plataforma —, por isso fica em claro, ao
@@ -1193,11 +1205,11 @@ model Agent {
   /// por trás de cada uma. Nasce neutra: uma voz que improvisa (e por isso ri
   /// sozinha) é surpresa no meio de um atendimento, então quem quer isso
   /// escolhe. Chave desconhecida ou null cai na neutra na leitura.
-  voiceStyle             String     @default("neutra")
+  voiceStyle             String               @default("neutra")
   /// Instruções do dono para a redação das respostas automáticas em áudio.
   /// A Fish não recebe prompts; o agente aplica esta instrução ao compor a
   /// resposta para quem mandou áudio, sem alterar mensagens escritas.
-  voicePrompt            String     @default("") @db.Text
+  voicePrompt            String               @default("") @db.Text
   /// O que o agente NÃO pronuncia quando a resposta vira áudio — um termo por
   /// linha, no mesmo formato das regras da persona (`personaDraft.avoid`).
   ///
@@ -1210,10 +1222,10 @@ model Agent {
   /// Coluna no `Agent`, e não `TenantAction.config`: voz não é uma ação do
   /// catálogo, é comportamento do agente — mesmo lugar de `speakReplies` e
   /// `voiceId`.
-  speechBlocklist        String     @default("")
-  archived               Boolean    @default(false)
-  createdAt              DateTime   @default(now())
-  updatedAt              DateTime   @updatedAt
+  speechBlocklist        String               @default("")
+  archived               Boolean              @default(false)
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
 
   knowledgeDocs       KnowledgeDocument[]
   knowledgeGaps       KnowledgeGap[]
@@ -3647,6 +3659,12 @@ model AgentProfile {
   handoffRules  Json?
   /// Campos do nicho, por chave de `modules/agent-profile/fields.ts`.
   nicheFields   Json?
+  /// Blocos do Perfil do negócio do Fluxo A (docs/SDD/roteiro-de-entrada.md, fase 4). Ainda não preenchidos.
+  systems       Json?
+  team          Json?
+  operation     Json?
+  goals         Json?
+  notes         Json?
   /// Campos preenchidos que o cliente ainda não confirmou.
   unconfirmed   String[] @default([])
   /// Campos editados à mão: a IA só sobrescreve perguntando antes.
@@ -3686,4 +3704,95 @@ model KnowledgeItem {
   createdAt DateTime @default(now())
 
   @@index([tenantId])
+}
+
+/// Mudança de configuração proposta pelo assistente do agente (docs/SDD/assistente-de-agente.md).
+/// Propor só grava esta linha; o agente muda ao aplicar, pelo botão do dono da conta.
+model AssistantChange {
+  id            String    @id @default(cuid())
+  tenantId      String
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentId       String
+  agent         Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId        String
+  capabilityKey String
+  /// Estado da função antes e depois (o pedaço da configuração que ela controla).
+  before        Json
+  after         Json
+  /// sha256 do JSON canônico do estado lido ao propor; se mudar, a proposta fica `stale`.
+  baseHash      String
+  status        String    @default("pending") // pending | applied | rejected | expired | stale | undone
+  createdAt     DateTime  @default(now())
+  appliedAt     DateTime?
+  undoneAt      DateTime?
+  expiresAt     DateTime
+
+  @@index([tenantId])
+  @@index([agentId, createdAt])
+}
+
+/// Histórico do chat do assistente, por agente.
+model AssistantMessage {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId    String
+  role      String // user | assistant
+  content   String
+  /// Proposta mostrada junto desta mensagem, quando houver.
+  changeId  String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([agentId, createdAt])
+}
+
+/// Pedido que o catálogo do assistente não atende; entrada para o roadmap.
+model AssistantRequest {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId    String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([agentId, createdAt])
+}
+
+/// Versão do prompt do agente montado em camadas (`modules/agent-builder`). O prompt vigente
+/// é a versão mais alta; as anteriores ficam para voltar atrás.
+model AgentPromptVersion {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  version   Int
+  layers    Json
+  prompt    String   @db.Text
+  review    Json?
+  /// "construtora" (IA construtora) ou "padrao" (prompt padrão, quando a IA falhou).
+  source    String
+  createdAt DateTime @default(now())
+
+  @@unique([agentId, version])
+  @@index([tenantId])
+}
+
+/// Medição do Fluxo B: só o código da pergunta e a hora. NUNCA guarda o texto da resposta.
+model AgentFlowEvent {
+  id       String   @id @default(cuid())
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentId  String
+  agent    Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  code     String
+  at       DateTime @default(now())
+
+  @@index([tenantId, agentId])
 }

@@ -2,23 +2,25 @@
  * WhatsApp e ativação (Fase 4 da SDD). A conexão em si é a de /integracoes;
  * aqui fica o que o onboarding faz em volta dela.
  *
- * Duas regras: conectar não ativa (o agente fica desligado enquanto a conta
- * não terminou o onboarding) e só se ativa com um número que o provedor
- * confirma estar conectado.
+ * Duas regras: conectar não ativa (o agente fica desligado até a sessão ir
+ * para "ativo") e só se ativa com um número que o provedor confirma estar
+ * conectado. `Tenant.onboardingCompleted` não entra aqui: ele marca o fim da
+ * descoberta e já é verdadeiro quando o primeiro agente é configurado.
  */
 import type { OnboardingStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { sendMail } from "@/lib/mail";
 import { recordAudit } from "@/modules/audit/log";
 import { pendingEmailOwner } from "@/modules/auth/email-verification";
 import { getWhatsAppProvider } from "@/modules/whatsapp";
 import { embeddedSignupPublicConfig, type EmbeddedSignupPublicConfig } from "@/modules/whatsapp/embedded-signup-config";
-import { agentRepliesOn, channelProvider, isReadyChannel, listWhatsappChannels, type WhatsappChannel } from "@/modules/whatsapp/instances";
-import { getWhatsAppProviderForInstance } from "@/modules/whatsapp/meta-config";
+import { alertMavellium, confirmedByProvider, replyingChannels } from "@/modules/first-agent/channels";
+import { findFirstAgent, holdFirstAgentOff } from "@/modules/first-agent/resolve";
 import { toChatMessage, type ChatMessage } from "./session";
 
 /** Etapas em que a conexão e a ativação podem acontecer. */
 const OPEN: OnboardingStatus[] = ["conectando", "conectado"];
+/** Etapas em que o primeiro agente ainda pode ser adiado ("Conectar depois"). */
+const PENDING: OnboardingStatus[] = ["testando", "conectando", "conectado"];
 
 export type ConnectionState = {
   status: OnboardingStatus;
@@ -39,7 +41,7 @@ async function load(tenantId: string) {
     prisma.onboardingSession.findUnique({ where: { tenantId }, select: { id: true, status: true } }),
     prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { name: true, status: true, onboardingCompleted: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true },
+      select: { name: true, status: true, metaWhatsappEnabled: true, evolutionWhatsappEnabled: true },
     }),
   ]);
   if (!session || !tenant) return fail("Conversa não encontrada.", 404);
@@ -47,53 +49,10 @@ async function load(tenantId: string) {
   return { ok: true as const, session, tenant };
 }
 
-const primaryAgent = (tenantId: string) =>
-  prisma.agent.findFirst({
-    where: { tenantId, archived: false },
-    orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
-    select: { id: true, name: true, enabled: true },
-  });
-
-/** O agente nasce ligado: sem isto, conectar o número já o poria para responder. */
+/** O agente fica desligado até "Ativar": conectar o número já o poria para responder. */
 async function holdAgentOff(tenantId: string) {
-  const agent = await primaryAgent(tenantId);
-  if (!agent?.enabled) return;
-  await prisma.agent.update({ where: { id: agent.id, tenantId }, data: { enabled: false } });
-  await recordAudit({
-    event: "agent.updated",
-    target: { type: "Agent", id: agent.id, label: agent.name },
-    before: { enabled: true },
-    after: { enabled: false },
-    meta: { via: "onboarding", motivo: "aguardando ativação" },
-  });
-}
-
-/** Linhas do banco por onde o agente responderia. */
-async function replyingChannels(tenantId: string, metaEnabled: boolean): Promise<WhatsappChannel[]> {
-  const channels = await listWhatsappChannels(tenantId);
-  return channels.filter((c) => isReadyChannel(c) && agentRepliesOn(c) && (metaEnabled || channelProvider(c) !== "meta"));
-}
-
-/** O status do banco é lembrança: antes de ativar, pergunta ao provedor. */
-async function confirmedByProvider(channels: WhatsappChannel[]): Promise<boolean> {
-  for (const channel of channels) {
-    const provider = getWhatsAppProviderForInstance(channel);
-    if (!provider.isConfigured() || !provider.getConnectionState) continue;
-    const live = await provider.getConnectionState(channel.externalId!).catch(() => null);
-    if (live?.reachable && live.exists && live.status === "connected") return true;
-  }
-  return false;
-}
-
-/** Aviso interno. Nunca derruba a ação do cliente. */
-async function alertMavellium(tenantId: string, tenantName: string, what: string) {
-  const to = process.env.ONBOARDING_ALERT_EMAIL || process.env.KNOWLEDGE_GAPS_ADMIN_EMAIL;
-  if (!to) return console.warn(`[onboarding] sem e-mail de alerta configurado: ${what} (${tenantId})`);
-  const subject = `Onboarding: ${what}`;
-  const text = `${tenantName} (conta ${tenantId}): ${what}.`;
-  const html = `<p>${text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)}</p>`;
-  const sent = await sendMail({ to, subject, text, html }).catch(() => ({ ok: false }));
-  if (!sent.ok) console.error(`[onboarding] alerta não enviado: ${what} (${tenantId})`);
+  const agent = await findFirstAgent(tenantId);
+  if (agent) await holdFirstAgentOff(tenantId, agent);
 }
 
 /**
@@ -109,7 +68,8 @@ export async function syncConnection(
   const { session, tenant } = loaded;
   if (!OPEN.includes(session.status)) return fail("Ainda não é a hora de conectar o WhatsApp.");
 
-  if (!tenant.onboardingCompleted) await holdAgentOff(tenantId);
+  // `OPEN` exclui "ativo": enquanto a sessão não for ativada, o agente fica desligado.
+  await holdAgentOff(tenantId);
 
   const [ready, meta, owner] = await Promise.all([
     replyingChannels(tenantId, tenant.metaWhatsappEnabled),
@@ -155,7 +115,7 @@ export async function activateAgent(tenantId: string): Promise<{ ok: true } | Ac
   if (!(await confirmedByProvider(ready))) {
     return fail("Não conseguimos confirmar um número conectado. Conecte o WhatsApp de novo ou tente em instantes.");
   }
-  const agent = await primaryAgent(tenantId);
+  const agent = await findFirstAgent(tenantId);
   if (!agent) return fail("Agente não encontrado.", 404);
 
   await prisma.$transaction([
@@ -178,16 +138,14 @@ export async function activateAgent(tenantId: string): Promise<{ ok: true } | Ac
 export async function finishWithoutConnecting(tenantId: string): Promise<{ ok: true } | ActivationFailure> {
   const loaded = await load(tenantId);
   if (!loaded.ok) return loaded;
-  const { session, tenant } = loaded;
-  if (!OPEN.includes(session.status)) return fail("Termine de configurar o agente primeiro.");
-  // Conta que já tinha concluído: nada a mudar, e o agente fica como está.
-  if (tenant.onboardingCompleted) return { ok: true };
+  const { session } = loaded;
+  // Já ativado: nada a mudar, e o agente fica como está.
+  if (session.status === "ativo") return { ok: true };
+  if (!PENDING.includes(session.status)) return fail("Termine de configurar o agente primeiro.");
 
   await holdAgentOff(tenantId);
-  await prisma.$transaction([
-    prisma.onboardingSession.updateMany({ where: { tenantId, status: { in: OPEN } }, data: { completedAt: new Date() } }),
-    prisma.tenant.update({ where: { id: tenantId }, data: { onboardingCompleted: true } }),
-  ]);
+  // Só o status antigo é adiado: uma ativação em outra aba não é desfeita.
+  await prisma.onboardingSession.updateMany({ where: { tenantId, status: { in: PENDING } }, data: { completedAt: new Date() } });
   return { ok: true };
 }
 

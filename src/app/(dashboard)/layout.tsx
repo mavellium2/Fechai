@@ -8,6 +8,8 @@ import { prisma } from "@/lib/prisma";
 import { signOut } from "@/auth";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
+import { chatOnboardingEnabled } from "@/modules/onboarding-chat/session";
+import { firstAgentRedirectTarget } from "@/modules/first-agent/state";
 import { Button } from "@/components/ui/button";
 import { SupportBanner } from "@/components/shell/SupportBanner";
 import { PanelShell } from "@/components/shell/PanelShell";
@@ -133,10 +135,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // equipe antes do fim do onboarding entra direto no painel.
   const teamRole = sessionTeamRole(session.user.teamRole);
   if (tenant && !tenant.onboardingCompleted && !affiliateOnly && hasPermission(teamRole, "conta:gerenciar")) {
-    // O wizard edita o agente da conta; sem agente ele devolve para /inicio, e
-    // mandar para lá faria as duas telas se chamarem sem parar.
-    if (await prisma.agent.count({ where: { tenantId, archived: false } })) redirect("/onboarding");
+    // O onboarding conversacional só descobre o cliente e não precisa de agente.
+    // O passo a passo (ONBOARDING_CHAT=0) edita o agente da conta; sem agente ele
+    // devolve para /inicio, e mandar para lá faria as duas telas se chamarem sem parar.
+    if (chatOnboardingEnabled() || (await prisma.agent.count({ where: { tenantId, archived: false } }))) redirect("/onboarding");
   }
+
+  // Primeiro agente pendente: leva a /primeiro-agente uma vez por sessão de navegação (regra em modules/first-agent).
+  const toFirstAgent = await firstAgentRedirectTarget(tenantId, { onboardingCompleted: tenant?.onboardingCompleted ?? false, teamRole, affiliateOnly });
+  if (toFirstAgent) redirect(toFirstAgent);
 
   // Uso do mês para o indicador da navegação (mensagens X/Y, link para
   // /configuracoes). Sem sentido para quem só afilia: a cota é de respostas da

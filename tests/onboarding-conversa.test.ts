@@ -41,9 +41,9 @@ vi.mock("@/modules/onboarding-chat/llm", () => ({ completeOnboarding: llm }));
 
 import { agentPlan } from "@/modules/agent-profile/agent-plan";
 import { fillFromClinic } from "@/modules/onboarding-chat/clinicorp-import";
-import { ODONTO_FIELDS, fieldByKey, formatHours, missingFields, parseFieldValue, progressOf } from "@/modules/agent-profile/fields";
+import { discoveryFields, discoveryProgress, fieldByKey, fieldsFor, formatHours, missingDiscoveryFields, missingFields, parseFieldValue, progressOf } from "@/modules/agent-profile/fields";
 import { getProfile, setProfileField } from "@/modules/agent-profile/service";
-import { runOnboardingTool } from "@/modules/onboarding-chat/tools";
+import { onboardingTools, runOnboardingTool } from "@/modules/onboarding-chat/tools";
 import { runOnboardingTurn, type TurnEvent } from "@/modules/onboarding-chat/turn";
 
 const call = (name: string, args: Record<string, unknown>) => ({ id: `c-${name}`, name, arguments: args });
@@ -132,11 +132,11 @@ describe("quantos agentes", () => {
 
 describe("a ficha", () => {
   it("resposta fora das opções é gravada com as palavras do cliente, se a IA disser que é", async () => {
-    const args = { campo: "urgency", valor: "A dentista liga para o paciente", confirmed: true };
+    const args = { campo: "attendance", valor: "Só convênio da empresa X", confirmed: true };
     const refused = await runOnboardingTool("t1", call("definir_campo", args), "odontologia");
     expect(refused.result).toMatchObject({ ok: false, erro: expect.stringContaining("fora_das_opcoes") });
     expect((await runOnboardingTool("t1", call("definir_campo", { ...args, fora_das_opcoes: true }), "odontologia")).result.ok).toBe(true);
-    expect((await getProfile("t1")).values.urgency).toBe("A dentista liga para o paciente");
+    expect((await getProfile("t1")).values.attendance).toBe("Só convênio da empresa X");
     expect((await runOnboardingTool("t1", call("definir_campo", { ...args, valor: "Outro", fora_das_opcoes: true }), "odontologia")).result.ok).toBe(false);
   });
 
@@ -145,19 +145,52 @@ describe("a ficha", () => {
   });
 
   it("campo sensível só é gravado com confirmação", async () => {
-    const refused = await runOnboardingTool("t1", call("definir_campo", { campo: "canQuotePrice", valor: "sim", confirmed: false }), "odontologia");
-    expect(refused.result).toMatchObject({ ok: false });
+    const refused = await setProfileField("t1", { field: "canQuotePrice", value: "sim", origin: "chat", confirmed: false });
+    expect(refused.ok).toBe(false);
     expect((await getProfile("t1")).values.canQuotePrice).toBeUndefined();
 
-    await runOnboardingTool("t1", call("definir_campo", { campo: "canQuotePrice", valor: "sim", confirmed: true }), "odontologia");
+    await setProfileField("t1", { field: "canQuotePrice", value: "sim", origin: "chat", confirmed: true });
     expect((await getProfile("t1")).values.canQuotePrice).toBe("sim");
   });
 
+  it("o onboarding só grava campos de descoberta; a configuração do agente fica para depois", async () => {
+    for (const campo of ["address", "agentName", "canQuotePrice", "handoffRules", "urgency"]) {
+      const refused = await runOnboardingTool("t1", call("definir_campo", { campo, valor: "x", confirmed: true }), "odontologia");
+      expect(refused.result).toMatchObject({ ok: false, erro: expect.stringContaining("configuração do agente") });
+    }
+    expect((await getProfile("t1")).values.address).toBeUndefined();
+    for (const name of ["salvar_servicos", "definir_horario", "definir_regra_humano", "adicionar_conhecimento"]) {
+      expect(onboardingTools("odontologia").some((tool) => tool.name === name)).toBe(false);
+      expect((await runOnboardingTool("t1", call(name, {}), "odontologia")).result.ok).toBe(false);
+    }
+    const enumOf = (niche: "odontologia" | "imobiliaria" | "outro") =>
+      (onboardingTools(niche).find((tool) => tool.name === "definir_campo")!.parameters as { properties: { campo: { enum: string[] } } }).properties.campo.enum;
+    expect(enumOf("odontologia")).toEqual(["attendance", "treatments", "tasks", "separations"]);
+    expect(enumOf("imobiliaria")).toEqual(["operation", "propertyTypes", "tasks", "separations"]);
+    expect(enumOf("outro")).toEqual(["businessType", "tasks", "separations"]);
+  });
+
+  it("descoberta: só ela conta no progresso e nos obrigatórios, e o resto da ficha continua definido", async () => {
+    for (const niche of ["odontologia", "imobiliaria", "outro"] as const) {
+      expect(discoveryFields(niche).every((f) => f.phase === "discovery")).toBe(true);
+      expect(fieldsFor(niche).filter((f) => f.phase === "discovery")).toEqual([...discoveryFields(niche)]);
+      expect(fieldsFor(niche).length).toBeGreaterThan(discoveryFields(niche).length);
+    }
+    const values = { tasks: ["agendar"], separations: ["nenhuma"], attendance: "particular", treatments: ["implante"] };
+    expect(missingDiscoveryFields(values, [], "odontologia")).toEqual([]);
+    expect(discoveryProgress(values, [], "odontologia")).toBe(100);
+    expect(discoveryProgress({ ...values, treatments: undefined }, [], "odontologia")).toBe(75);
+    expect(discoveryProgress(values, ["tasks"], "odontologia")).toBe(75);
+    expect(missingFields(values, [], "odontologia").length).toBeGreaterThan(0);
+    expect(progressOf(values, [], "odontologia")).toBeLessThan(100);
+  });
+
   it("o que o cliente editou à mão a IA não sobrescreve sem perguntar", async () => {
-    await setProfileField("t1", { field: "agentName", value: "Lia", origin: "form", confirmed: true });
-    const refused = await runOnboardingTool("t1", call("definir_campo", { campo: "agentName", valor: "Bia", confirmed: false }), "odontologia");
+    await setProfileField("t1", { field: "attendance", value: "particular", origin: "form", confirmed: true });
+    await setProfileField("t1", { field: "address", value: "Rua A", origin: "form", confirmed: true });
+    const refused = await runOnboardingTool("t1", call("definir_campo", { campo: "attendance", valor: "misto", confirmed: false }), "odontologia");
     expect(refused.result).toMatchObject({ ok: false });
-    expect((await getProfile("t1")).values.agentName).toBe("Lia");
+    expect((await getProfile("t1")).values.attendance).toBe("particular");
   });
 
   it("deixa a trilha de cada gravação com a origem", async () => {
@@ -194,7 +227,7 @@ describe("a descoberta da necessidade", () => {
     expect(last.message.options).toMatchObject({ connect: "clinicorp" });
 
     events = await turn("Agora não");
-    expect((events.at(-1) as Extract<TurnEvent, { type: "message" }>).message.content).toContain("Qual o endereço");
+    expect((events.at(-1) as Extract<TurnEvent, { type: "message" }>).message.content).toContain("atendem particular");
     expect(llm).not.toHaveBeenCalled();
   });
 
@@ -272,14 +305,14 @@ describe("o turno da conversa", () => {
   it("emite a ficha a cada campo gravado, antes da resposta", async () => {
     llm
       .mockResolvedValueOnce(calls(
-        call("definir_campo", { campo: "address", valor: "Rua A, 10", confirmed: true }),
-        call("definir_horario", { dias: ["seg", "ter"], abre: "08:00", fecha: "18:00" }),
+        call("definir_campo", { campo: "attendance", valor: "particular", confirmed: true }),
+        call("definir_campo", { campo: "treatments", valor: ["implante"], confirmed: true }),
       ))
-      .mockResolvedValueOnce(says("Anotado! Quais serviços vocês oferecem?"));
+      .mockResolvedValueOnce(says("Anotado! Quais são as tarefas do agente?"));
 
-    const events = await turn("Rua A, 10, seg e ter das 8 às 18");
+    const events = await turn("só particular, implante");
     expect(events.map((e) => e.type)).toEqual(["profile.updated", "profile.updated", "message"]);
-    expect(events.at(-1)).toMatchObject({ message: { content: "Anotado! Quais serviços vocês oferecem?" } });
+    expect(events.at(-1)).toMatchObject({ message: { content: "Anotado! Quais são as tarefas do agente?" } });
   });
 
   it("pergunta com botões encerra o turno e nunca duplica o 'Outro'", async () => {
@@ -290,46 +323,46 @@ describe("o turno da conversa", () => {
   });
 
   it("pergunta que voltaria igual vira aviso de que a resposta não encaixou", async () => {
-    const ask = calls(call("oferecer_opcoes", { campo: "urgency", pergunta: "E quando chega uma urgência?" }));
+    const ask = calls(call("oferecer_opcoes", { campo: "attendance", pergunta: "Vocês atendem particular ou convênio?" }));
     llm.mockResolvedValue(ask);
     await turn("oi");
     const events = await turn("depende do dia");
     expect(events.at(-1)).toMatchObject({
-      message: { content: "Não consegui encaixar “depende do dia” na ficha. Qual destas chega mais perto?", options: { field: "urgency" } },
+      message: { content: "Não consegui encaixar “depende do dia” na ficha. Qual destas chega mais perto?", options: { field: "attendance" } },
     });
   });
 
-  const urgencyAsked = () =>
-    db.state.messages.push({ id: "q", role: "assistant", content: "E quando chega uma urgência?", options: { field: "urgency", multiple: false, items: [] } });
+  const attendanceAsked = () =>
+    db.state.messages.push({ id: "q", role: "assistant", content: "Vocês atendem particular ou convênio?", options: { field: "attendance", multiple: false, items: [] } });
 
   it("clique em qualquer botão de campo grava e segue, sem IA", async () => {
-    urgencyAsked();
-    const events = await turn("Passa para a equipe");
-    expect((await getProfile("t1")).values.urgency).toBe("equipe");
+    attendanceAsked();
+    const events = await turn("Só particular");
+    expect((await getProfile("t1")).values.attendance).toBe("particular");
     expect(events.at(-1)).toMatchObject({ message: { content: expect.stringContaining("Anotado.") } });
     expect(llm).not.toHaveBeenCalled();
   });
 
   it("IA que devolve a mesma pergunta é obrigada a gravar a resposta", async () => {
-    urgencyAsked();
+    attendanceAsked();
     llm
-      .mockResolvedValueOnce(calls(call("oferecer_opcoes", { campo: "urgency", pergunta: "Qual descreve melhor?" })))
-      .mockResolvedValueOnce(calls(call("definir_campo", { campo: "urgency", valor: "equipe", confirmed: true })))
-      .mockResolvedValueOnce(says("Anotei. Qual o endereço?"));
-    const events = await turn("quem resolve é a atendente");
-    expect((await getProfile("t1")).values.urgency).toBe("equipe");
+      .mockResolvedValueOnce(calls(call("oferecer_opcoes", { campo: "attendance", pergunta: "Qual descreve melhor?" })))
+      .mockResolvedValueOnce(calls(call("definir_campo", { campo: "attendance", valor: "particular", confirmed: true })))
+      .mockResolvedValueOnce(says("Anotei. Quais os tratamentos?"));
+    const events = await turn("só pacientes particulares");
+    expect((await getProfile("t1")).values.attendance).toBe("particular");
     expect(events.map((e) => e.type)).toEqual(["profile.updated", "message"]);
   });
 
   it("depois de gravar texto digitado, a próxima pergunta vem com os botões do sistema", async () => {
-    for (const [field, value] of [["tasks", ["agendar"]], ["separations", ["nenhuma"]], ["address", "Rua A, 10"], ["businessHours", { seg: { open: "08:00", close: "18:00" } }], ["services", ["Limpeza"]]] as const) {
+    for (const [field, value] of [["tasks", ["agendar"]], ["separations", ["nenhuma"]]] as const) {
       await setProfileField("t1", { field, value, origin: "chat", confirmed: true });
     }
     llm
-      .mockResolvedValueOnce(calls(call("definir_campo", { campo: "address", valor: "Rua B, 20", confirmed: true })))
-      .mockResolvedValueOnce(says("Troquei o endereço. E vocês atendem convênio?"));
-    expect((await turn("na verdade é Rua B, 20")).at(-1)).toMatchObject({
-      message: { content: "Troquei o endereço.\n\nVocês atendem particular, convênio ou os dois?", options: { field: "attendance" } },
+      .mockResolvedValueOnce(calls(call("definir_campo", { campo: "attendance", valor: "particular", confirmed: true })))
+      .mockResolvedValueOnce(says("Anotei o atendimento. E quais tratamentos vocês fazem?"));
+    expect((await turn("só particular")).at(-1)).toMatchObject({
+      message: { content: "Anotei o atendimento.\n\nQuais são os tratamentos principais?", options: { field: "treatments" } },
     });
   });
 
@@ -349,40 +382,35 @@ describe("o turno da conversa", () => {
   });
 
   it("três recusas seguidas do mesmo campo abrem o editor no chat", async () => {
-    const wrong = calls(call("definir_campo", { campo: "tone", valor: "bravo", confirmed: true }));
+    const wrong = calls(call("definir_campo", { campo: "attendance", valor: "bravo", confirmed: true }));
     llm.mockResolvedValueOnce(wrong).mockResolvedValueOnce(wrong).mockResolvedValueOnce(wrong).mockResolvedValueOnce(says("Preencha ali."));
-    expect(await turn("bravo")).toContainEqual({ type: "form_field", field: "tone" });
+    expect(await turn("bravo")).toContainEqual({ type: "form_field", field: "attendance" });
   });
 
   it("IA fora do ar vira aviso, e o que já foi gravado fica", async () => {
-    llm.mockResolvedValueOnce(calls(call("definir_campo", { campo: "address", valor: "Rua A, 10", confirmed: true }))).mockRejectedValueOnce(new Error("fora"));
+    llm.mockResolvedValueOnce(calls(call("definir_campo", { campo: "attendance", valor: "particular", confirmed: true }))).mockRejectedValueOnce(new Error("fora"));
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const events = await turn("Rua A, 10");
+    const events = await turn("só particular");
     expect(events.at(-1)?.type).toBe("error");
-    expect((await getProfile("t1")).values.address).toBe("Rua A, 10");
+    expect((await getProfile("t1")).values.attendance).toBe("particular");
   });
 
-  it("uma clínica completa todos os obrigatórios só pelo chat", async () => {
+  it("uma clínica completa a descoberta só pelo chat, sem a configuração do agente", async () => {
     const set = (campo: string, valor: unknown) => call("definir_campo", { campo, valor, confirmed: true });
     llm
       .mockResolvedValueOnce(calls(
         set("tasks", ["agendar", "confirmar_consulta"]), set("separations", ["nenhuma"]),
-        set("address", "Rua A, 10"),
-        call("definir_horario", { dias: ["seg", "sex"], abre: "08:00", fecha: "18:00" }),
-        call("salvar_servicos", { lista: [{ nome: "Limpeza", preco_centavos: 20000 }] }),
-        set("attendance", "misto"), set("insurances", ["Amil"]), set("treatments", ["implante"]),
-        set("evaluation", "paga"), set("evaluationPriceCents", 15000), set("urgency", "no_dia"),
-        set("agentName", "Lia"), set("tone", "proximo"), set("canQuotePrice", "a_partir_de"), set("goal", "agendar"),
-        call("definir_regra_humano", { gatilhos: ["reclamacao", "urgencia"], confirmed: true }),
+        set("attendance", "particular"), set("treatments", ["implante"]),
       ))
-      .mockResolvedValueOnce(says("Ficha completa!"));
+      .mockResolvedValueOnce(says("Já conheço o seu negócio!"));
     db.state.messages.push({ id: "q", role: "assistant", content: "Algo separado?", options: { multiple: false, items: [], field: "separations" } });
 
     await turn("tudo de uma vez");
     const profile = await getProfile("t1");
-    expect(missingFields(profile.values, profile.unconfirmed, "odontologia")).toEqual([]);
+    expect(missingDiscoveryFields(profile.values, profile.unconfirmed, "odontologia")).toEqual([]);
     expect(profile.progress).toBe(100);
-    expect(ODONTO_FIELDS.filter((f) => f.required).every((f) => profile.values[f.key] !== undefined)).toBe(true);
+    expect(discoveryFields("odontologia").filter((f) => f.required).every((f) => profile.values[f.key] !== undefined)).toBe(true);
+    expect(profile.values.address).toBeUndefined();
   });
 });
 

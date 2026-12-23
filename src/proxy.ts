@@ -44,6 +44,7 @@ const PROTECTED_PREFIXES = [
   "/configuracoes",
   "/afiliado",
   "/onboarding",
+  "/primeiro-agente",
   "/admin",
 ];
 
@@ -146,6 +147,7 @@ export const config = {
     "/configuracoes/:path*",
     "/afiliado/:path*",
     "/onboarding/:path*",
+    "/primeiro-agente/:path*",
     "/admin/:path*",
   ],
 };

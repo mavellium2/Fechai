@@ -67,7 +67,7 @@ describe("Clinicorp na conversa", () => {
 
   it("'Agora não' segue o roteiro sem IA", () => {
     const quick = quickAnswer(SKIP_CONNECT, CONNECT_OPTIONS, {}, profile);
-    expect(quick).toMatchObject({ say: { content: fieldByKey("address", "odontologia")!.question } });
+    expect(quick).toMatchObject({ say: { content: fieldByKey("attendance", "odontologia")!.question } });
   });
 
   it("confere o que veio do Clinicorp, mesmo em campo sem botões", () => {

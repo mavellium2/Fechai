@@ -1,0 +1,28 @@
+/* Primeiro agente: o chat do assistente ao lado dos três passos. Usa os tokens do painel (tenant-shell.css). */
+.primeiro-agente{--tenant-muted:#4d586d;--agent-success:#08715d;--agent-warn:#8a5200;--agent-danger:#ad231a;display:grid;grid-template-columns:minmax(320px,2fr) minmax(0,3fr);gap:24px;padding:24px 32px;align-items:start;min-height:0}
+.primeiro-agente-chat{position:sticky;top:24px;display:flex;height:min(720px,calc(100vh - 48px));min-height:480px;border:1px solid var(--tenant-line);border-radius:12px;overflow:hidden;background:var(--tenant-surface)}
+[data-surface="dark"] .primeiro-agente{--tenant-muted:#b0b9ce;--agent-success:var(--color-success);--agent-warn:#ffc66b;--agent-danger:#ff9992}
+/* Base do painel do assistente (no /agentes ela vem de agents-v7.css, que esta rota não carrega). */
+.primeiro-agente-chat .agent-assistant-inline{width:100%;min-width:0;flex:1;display:flex;flex-direction:column;min-height:0;background:var(--tenant-surface);color:var(--tenant-text)}
+.primeiro-agente-chat .agent-assistant-inline[hidden]{display:none}
+.primeiro-agente-chat .agent-assistant-inline>header{padding:24px 24px 0;flex-shrink:0}
+.primeiro-agente-chat .agent-assistant-inline h2{font-size:20px;font-weight:600}
+.primeiro-agente-steps{min-width:0}
+.primeiro-agente-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:24px}
+.primeiro-agente-step-label{display:block;margin-bottom:8px;font-size:14px;font-weight:600;color:var(--tenant-text)}
+.primeiro-agente-locked{margin:0;padding:16px;border:1px dashed var(--tenant-line);border-radius:12px;font-size:14px;color:var(--tenant-muted)}
+.primeiro-agente-later{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:24px;padding-top:16px;border-top:1px solid var(--tenant-line)}
+.primeiro-agente-later p{margin:0;font-size:13px;color:var(--tenant-muted);max-width:60ch}
+.primeiro-agente-later p[role=alert]{color:var(--agent-danger)}
+.primeiro-agente-solo{grid-template-columns:minmax(0,760px);justify-content:center}
+.primeiro-agente-solo .primeiro-agente-chat{height:calc(100vh - 96px);min-height:520px}
+@media(max-width:1023px){
+  .primeiro-agente{grid-template-columns:minmax(0,1fr);padding:16px}
+  .primeiro-agente-chat{position:static;height:560px}
+}
+
+/* Só o chat: ocupa a altura que sobrar no painel (com ou sem o aviso de acesso de suporte). */
+.primeiro-agente-solo{display:flex;flex:1;min-height:0;padding:0}
+.primeiro-agente-solo .primeiro-agente-chat{position:static;flex:1;height:auto;min-height:0;border:0;border-radius:0;background:transparent}
+.primeiro-agente-solo .agent-assistant-inline{background:transparent}
+.primeiro-agente-solo .agent-assistant-inline>header{padding:20px max(24px,calc((100% - 720px)/2)) 0}

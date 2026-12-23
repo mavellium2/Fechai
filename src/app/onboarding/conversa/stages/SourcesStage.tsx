@@ -72,7 +72,7 @@ export function SourcesStage({ onProfile, onMessage }: StageProps) {
   return (
     <div className="space-y-3 rounded-xl border border-ink/10 bg-white p-4">
       <p className="text-sm text-neutral">
-        Mande o site, uma tabela de serviços ou uma foto. Preencho o que estiver vazio na ficha e você confere.
+        Mande o site, uma tabela de serviços ou uma foto. Leio para conhecer melhor o seu negócio e guardo o que achar para a criação do agente.
       </p>
       <form
         onSubmit={(event) => {

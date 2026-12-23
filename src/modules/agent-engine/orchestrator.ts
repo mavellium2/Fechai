@@ -16,6 +16,7 @@ import { loadTurnContext, turnToolSchemas, type TurnContext, type TurnScope } fr
 import { buildSystemPrompt, personaPromptOf } from "./turn-prompt";
 import type { AgentTurn, AgentTurnInput, TurnStatus } from "./turn-types";
 import { loadConversationVariables } from "@/modules/crm/variables";
+import { supersededAfterSettling, supersededNow } from "./turn-guards";
 import { isInstagramPhone } from "@/modules/instagram/identity";
 
 export { resolveAgent } from "./agent-resolver";
@@ -228,6 +229,9 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
     return silent("agent_off");
   }
 
+  // Mensagens em sequência: espera o contato terminar e deixa a resposta para a mais nova.
+  if (await supersededAfterSettling(input, incomingMessageId)) return silent("superseded");
+
   // Registra quem atendeu — /conversas mostra isso, e sem o vínculo não há
   // como saber depois qual agente respondeu o quê.
   // O agente da campanha não vira o dono da conversa: terminada a campanha, o
@@ -268,6 +272,8 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurn> {
     if (!isAiError(err)) throw err;
     return handleProviderFailure(err, attention, turn, state);
   }
+  // Escreveu de novo durante a geração: esta resposta já nasceu velha.
+  if (await supersededNow(input, incomingMessageId)) return silent("superseded", state.toolsUsed);
   const finished = outcome.kind === "reply" ? await finishTurn(scope, turn, ctx, state, outcome.content) : null;
   return finished ?? handOverInvalidReply(attention, turn, state.toolsUsed);
 }

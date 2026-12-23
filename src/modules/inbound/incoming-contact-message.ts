@@ -10,6 +10,7 @@ import { handleBlockButton, isBlockButton } from "./button-reply";
 import { contactWhatsappInbound } from "@/modules/whatsapp/inbound-proof";
 import { ok, type AcceptedMessage, type IncomingConversation, type IncomingWebhookResult } from "./incoming-result";
 import { agentRepliesOn } from "@/modules/whatsapp/instances";
+import { CONTACT_SETTLE_MS, isStaleIncoming } from "@/modules/agent-engine/turn-guards";
 import { receiveAudio } from "./receive-audio";
 import { sendAgentReply } from "@/modules/whatsapp/send-agent-reply";
 
@@ -88,6 +89,7 @@ function silentReason({ message, agent, received }: ContactTurn): string | null 
   // QR com resposta automática desligada ainda registra o atendimento humano.
   // A Meta somente para Disparos foi interrompida antes de abrir a conversa.
   if (!agentRepliesOn(message.instance)) return "agente não responde neste número";
+  if (isStaleIncoming(message.incoming.occurredAt)) return "mensagem antiga";
   if (message.incoming.hasAudio && (!agent?.listenAudio || !received?.transcript)) {
     return agent?.listenAudio ? "áudio sem transcrição" : "áudio: opção desligada";
   }
@@ -104,6 +106,7 @@ async function answerWithAgent({ message, conversation, leadId, agent, received,
       leadId,
       agentId: conversation.agentId ?? undefined,
       userMessage,
+      settleMs: CONTACT_SETTLE_MS,
       incomingWasAudio: incoming.hasAudio,
       incomingAudioUrl: received?.audioUrl,
       incomingAudioSeconds: received?.seconds,

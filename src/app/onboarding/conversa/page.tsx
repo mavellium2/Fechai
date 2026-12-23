@@ -5,9 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { chatOnboardingEnabled, openSession } from "@/modules/onboarding-chat/session";
 import { OnboardingChat } from "./OnboardingChat";
 
-export const metadata = { title: "Configurar o agente" };
+export const metadata = { title: "Conhecer o seu negócio" };
 
-/** Onboarding conversacional (docs/SDD/onboarding-conversacional.md, Fase 1). */
+/** Onboarding conversacional: só a descoberta do cliente (docs/SDD/assistente-de-agente.md, "Primeiro agente"). */
 export default async function OnboardingChatPage() {
   // A sessão vem antes da chave: lê o cookie e impede o build de congelar a
   // página como 404 com o valor que a variável tinha na compilação.
@@ -23,5 +23,7 @@ export default async function OnboardingChatPage() {
   if (tenant.status === "suspended") redirect("/inicio");
 
   const state = await openSession(session.user.tenantId, session.user.id);
+  // Só a descoberta acontece aqui; teste, WhatsApp e ativação são do primeiro agente.
+  if (state.status !== "coletando") redirect("/primeiro-agente");
   return <OnboardingChat {...state} />;
 }

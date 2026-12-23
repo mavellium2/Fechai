@@ -167,7 +167,8 @@ describe("gravação na ficha", () => {
     const profile = await getProfile("t1");
     expect(profile.values).toMatchObject({ address: "Rua Exemplo, 10", services: [{ name: "Canal" }] });
     expect(profile).toMatchObject({ unconfirmed: ["address"], imported: [], fromSource: ["address"] });
-    expect(nextQuestion(profile).content).toContain("No material que você enviou");
+    // O onboarding não pergunta endereço: o que veio do material espera a criação do agente.
+    expect(nextQuestion(profile).content).not.toContain("Rua Exemplo");
     expect((result as { message: { content: string } }).message.content).toContain("Olhe com mais atenção: endereço");
     expect(db.state.sources[0]).toMatchObject({ kind: "imagem", status: "lido" });
 

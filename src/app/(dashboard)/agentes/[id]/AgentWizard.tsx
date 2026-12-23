@@ -37,6 +37,7 @@ import { BirthdayReminderSettings } from "../BirthdayReminderSettings";
 import { RecoverySettings } from "../RecoverySettings";
 import type { RecoveryConfig } from "@/modules/crm/no-show-config";
 import { setActionEnabled, setAgentBehavior } from "../actions";
+import { AssistantPanel } from "../AssistantPanel";
 import { AgentHeader, type HeaderAgent } from "./AgentHeader";
 
 type Doc = { id: string; title: string; status: string; createdAt: Date; fileUrl: string | null; fileName: string | null };
@@ -59,8 +60,9 @@ export function AgentWizard({
   agent, canDelete, canDuplicate, persona, rules, variableDefinitions, documents, recesses, today: initialDay,
   enabledKeys, planLimit, scheduleConfig, clinicorpConnected, metaReminders = false,
   followUpConfig, handoffConfig, birthdayReminder, listenAudio, speakReplies, stopOnEmoji, voice,
-  catalogKey = null, voiceAvailable, speechBlocklist, voiceStyle, voicePrompt,
+  catalogKey = null, voiceAvailable, speechBlocklist, voiceStyle, voicePrompt, startWithAssistant = false,
 }: {
+  startWithAssistant?: boolean;
   agent: HeaderAgent; canDelete: boolean; canDuplicate: boolean;
   recesses: RecessBook | null; today: string;
   persona: Partial<PersonaAnswers>; rules: string; variableDefinitions: VariableDefinition[];
@@ -76,6 +78,7 @@ export function AgentWizard({
   const [requestedKey, setSelectedKey] = useState<ItemKey>("personalidade");
   const selectedKey = requestedKey === "crm" && !birthdayReminder ? "personalidade" : requestedKey;
   const [testOpen, setTestOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(startWithAssistant);
   const sandbox = useRef<SandboxHandle>(null);
   const [draft, setDraft] = useState<SandboxDraft | null>(null);
   const [testedDraft, setTestedDraft] = useState("");
@@ -252,11 +255,12 @@ export function AgentWizard({
     listenAudio: "Permita que ela entenda mensagens de voz dos contatos.", speakReplies: "Escolha uma voz para responder aos contatos que enviam áudio.",
     stopOnEmoji: "Assuma o atendimento reagindo a uma mensagem no WhatsApp.",
   };
-  return <div className={`agent-workspace agent-v7 ${testOpen ? "agent-test-open" : ""}`}>
+  return <div className={`agent-workspace agent-v7 ${testOpen || assistantOpen ? "agent-test-open" : ""}`}>
     <AgentHeader agent={agent} canDelete={canDelete} canDuplicate={canDuplicate} toolbar={<>
       <div className="agent-view-toggle" aria-label="Visualização das configurações"><button aria-label="Exibir em blocos" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid size={17} /></button><button aria-label="Exibir em lista" aria-pressed={view === "list"} onClick={() => setView("list")}><List size={19} /></button></div>
       <label className="agent-search"><Search size={15} aria-hidden /><input aria-label="Buscar configuração" placeholder="Buscar" value={search} onChange={e => setSearch(e.target.value)} /></label>
-      <button className="agent-test-button" onClick={() => setTestOpen(value => !value)} aria-expanded={testOpen}><MessageCircle size={15} />Testar conversa</button>
+      <button className="agent-test-button" onClick={() => { setAssistantOpen(false); setTestOpen(value => !value); }} aria-expanded={testOpen}><MessageCircle size={15} />Testar conversa</button>
+      <button className="agent-test-button" onClick={() => { setTestOpen(false); setAssistantOpen(value => !value); }} aria-expanded={assistantOpen}>Ajustar conversando</button>
     </>} />
     <div className="agent-body">
       <nav aria-label="Configurações do agente" className={`agent-config-nav ${view === "list" ? "agent-config-list" : ""}`}>
@@ -273,6 +277,7 @@ export function AgentWizard({
       </section>
       <aside className="agent-detail agent-v7-summary" aria-label="Visão rápida da configuração"><span className="agent-detail-icon"><selected.icon size={34} strokeWidth={1.5} /></span><h2>{selected.label}</h2><p className="agent-detail-description">{selectedKey === "personalidade" ? "Como ela se apresenta e conversa" : "Visão rápida da configuração"}</p><dl className="agent-facts">{selected.facts.map(([label, value]) => <div className="agent-fact" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>{detailNote && <p className="agent-detail-note whitespace-pre-line">{detailNote}</p>}</aside>
       <aside className="agent-sandbox-panel" aria-label="Testar conversa" hidden={!testOpen}><header><h2>Testar conversa</h2><button className="tenant-icon-button" aria-label="Fechar conversa de teste" onClick={() => setTestOpen(false)}><X size={18} /></button></header><Sandbox ref={sandbox} agentId={agent.id} agentName={persona.agentName || agent.name} onApplied={value => setTestedDraft(JSON.stringify(value))} onOpenDocument={id => { const open = () => { setSelectedKey("conhecimento"); setDocumentRequest({ id, serial: Date.now() }); }; if (draft?.documentId === id) setSelectedKey("conhecimento"); else confirmNavigation(open); }} /></aside>
+      <AssistantPanel agentId={agent.id} isNew={startWithAssistant} open={assistantOpen} onClose={() => setAssistantOpen(false)} onTest={() => { setAssistantOpen(false); setTestOpen(true); }} />
     </div>
   </div>;
 }

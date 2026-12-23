@@ -4,8 +4,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import { AiError } from "@/modules/ai/types";
 import { fieldsFor, missingFields, nicheOf, type ProfileView } from "@/modules/agent-profile/fields";
-import { personaFromProfile, summarize, wantedActions } from "@/modules/onboarding-chat/agent-config";
-import { needQuestion, outOfScriptMessage, quickAnswer, usesClinicorp } from "@/modules/onboarding-chat/discovery";
+import { personaFromProfile, wantedActions } from "@/modules/onboarding-chat/agent-config";
+import { outOfScriptMessage, quickAnswer, usesClinicorp } from "@/modules/onboarding-chat/discovery";
 import { systemPrompt } from "@/modules/onboarding-chat/prompt";
 import { welcome, welcomeOptions } from "@/modules/onboarding-chat/session";
 import { SCANNED_PDF, tooBigMessage, unreadablePdfMessage } from "@/modules/onboarding-chat/source-files";
@@ -28,8 +28,9 @@ describe("roteiro por nicho", () => {
 
   it("clínica mantém o roteiro de sempre", () => {
     expect(keys("odontologia")).toEqual([
-      "tasks", "separations", "address", "businessHours", "services", "attendance", "insurances", "treatments",
+      "address", "businessHours", "services", "attendance", "insurances", "treatments",
       "evaluation", "evaluationPriceCents", "urgency", "dentists", "payment", "agentName", "tone", "canQuotePrice", "goal", "handoffRules",
+      "tasks", "separations",
     ]);
   });
 
@@ -57,15 +58,11 @@ describe("conversa fora da clínica", () => {
     expect(welcomeOptions("Demora pra responder", "outro")).toBeNull();
   });
 
-  it("imobiliária abre pela dor, falando de clientes", () => {
+  it("imobiliária abre pelo negócio, não pela dor nem pelo agente", () => {
     const text = welcome("Bruno", "Lead de portal ruim", "imobiliaria");
     expect(text).toContain("clientes da sua imobiliária");
-    expect(welcomeOptions("Lead de portal ruim", "imobiliaria")?.items).toHaveLength(3);
-  });
-
-  it("depois do negócio, a necessidade vem com os botões da dor", () => {
-    expect(needQuestion("Demora pra responder").options?.items).toHaveLength(3);
-    expect(needQuestion(undefined).options).toBeNull();
+    expect(text).not.toMatch(/dor|agente faça/i);
+    expect(text).toContain("venda, locação ou os dois");
   });
 
   it("dor da imobiliária vira tarefa com clique, sem IA", () => {
@@ -126,9 +123,7 @@ describe("agente fora da clínica", () => {
     const persona = personaFromProfile(values, [], "Aurora", [], "outro");
     expect(persona.sector).toBe("Escola de idiomas para adultos");
     expect(persona.avoid).toContain("Você não marca horários");
-    const summary = summarize({ niche: "outro", values, unconfirmed: [], missing: [], knowledgeCount: 0, actionLimit: 2, clinicorp: false });
-    expect(summary.items.map((i) => i.label)).not.toContain("Limite fixo");
-    expect(summary.notices[0]).toContain("aos clientes");
+    expect(persona.avoid).not.toContain("diagnóstico");
   });
 });
 

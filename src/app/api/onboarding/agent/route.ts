@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PermissionDeniedError, requirePermission } from "@/lib/session";
-import { applyProfileToAgent, getAgentSummary } from "@/modules/onboarding-chat/apply";
+import { completeDiscovery } from "@/modules/onboarding-chat/finish";
 import { chatOnboardingEnabled } from "@/modules/onboarding-chat/session";
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -17,18 +17,10 @@ async function account(): Promise<{ tenantId: string } | NextResponse> {
   }
 }
 
-/** Resumo de como o agente vai funcionar. */
-export async function GET() {
-  const auth = await account();
-  if (auth instanceof NextResponse) return auth;
-  const summary = await getAgentSummary(auth.tenantId);
-  return summary ? NextResponse.json({ summary }) : fail("Conta não encontrada.", 404);
-}
-
-/** Cria (ou atualiza) o agente principal a partir da ficha. */
+/** Conclui a descoberta: o cliente segue para criar o primeiro agente. Não grava no agente. */
 export async function POST() {
   const auth = await account();
   if (auth instanceof NextResponse) return auth;
-  const applied = await applyProfileToAgent(auth.tenantId);
-  return applied.ok ? NextResponse.json({ agentId: applied.agentId }) : fail(applied.error, 409);
+  const done = await completeDiscovery(auth.tenantId);
+  return done.ok ? NextResponse.json({ ok: true }) : fail(done.error, 409);
 }

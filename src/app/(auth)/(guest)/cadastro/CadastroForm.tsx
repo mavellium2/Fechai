@@ -425,7 +425,9 @@ export function CadastroForm({ turnstileSiteKey, resumed }: { turnstileSiteKey: 
       forget();
       setPhase("done"); // digitando → check antes de navegar
       setTimeout(() => {
-        router.push("/planos");
+        // A conta já nasce no plano grátis com teste: o primeiro passo é a
+        // conversa de onboarding, não a escolha de plano (que segue em /planos).
+        router.push("/onboarding");
         router.refresh();
       }, 450);
     } catch (err) {

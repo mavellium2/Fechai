@@ -5,8 +5,12 @@ import { Mic, Paperclip, Square, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AUDIO_TYPES, MAX_AUDIO_BYTES } from "@/modules/onboarding-chat/composer";
 
-export function AudioInput({ disabled, reply, onBusy, onText, onError }: {
+export function AudioInput({ disabled, reply, onBusy, onText, onError, endpoint = "/api/onboarding/audio", compact = false }: {
   reply?: string;
+  /** Rota que transcreve. */
+  endpoint?: string;
+  /** Só o ícone do microfone, para caber ao lado do campo de texto. */
+  compact?: boolean;
   disabled: boolean; onBusy: (busy: boolean) => void;
   onText: (text: string) => void; onError: (message: string) => void;
 }) {
@@ -66,7 +70,7 @@ export function AudioInput({ disabled, reply, onBusy, onText, onError }: {
     onBusy(true);
     setMode("transcribing");
     try {
-      const response = await fetch("/api/onboarding/audio", { method: "POST", body: blob, signal: controller.signal });
+      const response = await fetch(endpoint, { method: "POST", body: blob, signal: controller.signal });
       const result = await response.json();
       if (controller.signal.aborted) return;
       if (response.ok && result.text) onText(result.text);
@@ -127,6 +131,8 @@ export function AudioInput({ disabled, reply, onBusy, onText, onError }: {
     }}><Square size={14} />Parar e transcrever</Button>}
     <Button type="button" size="sm" variant="ghost" onClick={reset}><X size={15} />Cancelar</Button>
   </div>;
+
+  if (compact) return <button type="button" className="assistant-icon" aria-label="Gravar áudio" title="Gravar áudio" disabled={disabled} onClick={record}><Mic size={16} aria-hidden /></button>;
 
   return <div className="flex flex-wrap gap-1">
     {reply && <Button size="sm" variant="ghost" type="button" disabled={disabled} onClick={listen}>

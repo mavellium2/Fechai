@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/session";
 import { pendingEmailOwner } from "@/modules/auth/email-verification";
 import { sessionCan } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { getAccountRoles, isAffiliateOnly } from "@/modules/affiliates/roles";
 import { PLAN_BY_KEY } from "@/modules/billing/plans";
 import { isStepNumber, parseDraft, FIRST_STEP } from "@/modules/tenants/onboarding-wizard";
 import { ensureTenantWidgetDeployed } from "@/lib/widget/deploy";
@@ -21,6 +22,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   const session = await requireOwner();
   // O wizard configura a conta: só quem pode (SEG-05). A equipe vai ao painel.
   if (!sessionCan(session.user, "conta:gerenciar")) redirect("/inicio");
+  // Quem entrou só como afiliado não tem agente para configurar (o cadastro
+  // manda todo mundo para cá; antes, /planos fazia esse desvio).
+  if (isAffiliateOnly(await getAccountRoles(session.user.id))) redirect("/afiliado");
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: session.user.tenantId },
