@@ -95,7 +95,7 @@ describe("Criptografia dos backups (scripts/backup-crypto.ts)", () => {
 
 describe("Cookie de acesso de suporte (SEG-19)", () => {
   const secret = "s".repeat(40);
-  const cookieName = "fechai_support_access";
+  const cookieName = "fechai_support_panel";
   const access = { actorId: "admin-1", tenantId: "t-1", accessId: "access-1" };
 
   beforeEach(() => {
@@ -111,7 +111,7 @@ describe("Cookie de acesso de suporte (SEG-19)", () => {
     vi.useRealTimers();
   });
 
-  it("vincula o acesso ao superadmin e grava o cookie para o painel da clínica e para a área administrativa", async () => {
+  it("vincula o acesso ao superadmin e vale para o painel do cliente", async () => {
     const data = { ...access, expiresAt: new Date(Date.now() + SUPPORT_ACCESS_TTL_MS) };
     await setSupportAccess(data);
     await expect(getSupportAccess(access.actorId)).resolves.toEqual(data);
@@ -138,7 +138,7 @@ describe("Cookie de acesso de suporte (SEG-19)", () => {
     await setSupportAccess({ ...access, expiresAt: new Date(exp) });
     const original = cookies.values.get(cookieName)!;
     const [, signature] = original.split(".");
-    const changed = Buffer.from(JSON.stringify({ ...access, mode: "readonly", tenantId: "t-2", exp })).toString("base64url");
+    const changed = Buffer.from(JSON.stringify({ ...access, mode: "panel", tenantId: "t-2", exp })).toString("base64url");
     for (const value of [`${changed}.${signature}`, `${original}.extra`, `${original}z`]) {
       cookies.values.set(cookieName, value);
       await expect(getSupportAccess(access.actorId)).resolves.toBeNull();
@@ -160,9 +160,9 @@ describe("Cookie de acesso de suporte (SEG-19)", () => {
     for (const payload of [
       { ...access, exp },
       { ...access, mode: "write", exp },
-      { ...access, mode: "readonly" },
-      { ...access, mode: "readonly", exp: Date.now() + SUPPORT_ACCESS_TTL_MS + 1 },
-      { ...access, mode: "readonly", exp, role: "OWNER" },
+      { ...access, mode: "panel" },
+      { ...access, mode: "panel", exp: Date.now() + SUPPORT_ACCESS_TTL_MS + 1 },
+      { ...access, mode: "panel", exp, role: "OWNER" },
     ]) {
       const raw = Buffer.from(JSON.stringify(payload)).toString("base64url");
       const signature = createHmac("sha256", secret).update("fechai-support-access-v1:").update(raw).digest("hex");

@@ -50,7 +50,7 @@ describe("Telemetria de produto", () => {
     expect(capture(captured("plan_selected"))?.event).toBe("plan_selected");
 
     for (const pathname of [
-      "/conversas/contato", "/contatos/novo", "/agenda", "/crm/contato", "/inicio", "/admin/suporte",
+      "/conversas/contato", "/contatos/novo", "/agenda", "/crm/contato", "/inicio",
       "/conve%72sas", "/%2Fconversas", "/%zz", "/configuracoes/historico", "/integracoes/recuperacao",
       "/agentes/5511999999999", "/tela-nova",
     ]) {

@@ -33,7 +33,7 @@ type Props = {
   planIsTrial: boolean;
   /** Tenant que contém um SUPERADMIN — conta de plataforma, não cliente. */
   isAdminAccount?: boolean;
-  /** Usuário ativo que identifica a conta ao solicitar acesso de suporte. */
+  /** Usuário ativo que identifica a conta ao abrir o painel do cliente. */
   supportUserId?: string;
   createdAt: string;
   counts: { users: number; leads: number; conversations: number };
@@ -132,7 +132,7 @@ export function TenantRow(t: Props) {
       </td>
 
       <td className="px-4 py-2.5 text-right">
-        <ImpersonateButton iconOnly tenantName={t.name} userId={t.supportUserId} isAdminAccount={Boolean(t.isAdminAccount)} inactive={t.status !== "active"} />
+        <ImpersonateButton iconOnly targetLabel={t.name} userId={t.supportUserId} isAdminAccount={Boolean(t.isAdminAccount)} inactive={t.status !== "active"} />
       </td>
     </tr>
   );

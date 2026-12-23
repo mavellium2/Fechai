@@ -1,9 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { currentSupportAccess } from "@/modules/admin/support-access";
 import { hasPermission, sessionCan, sessionTeamRole, type Permission } from "@/lib/permissions";
+import { supportPanel } from "@/modules/admin/support-panel";
 
 // Guards de sessão para Server Components / route handlers.
 // Regra de ouro: nunca acessar dados sem passar por um destes helpers,
@@ -28,6 +27,8 @@ export type Member = {
   teamRole: TeamRoleName | "NONE";
   /** Permissões dadas à pessoa além do papel; ausente quando não há nenhuma. */
   extraPermissions?: string[];
+  /** O que a conta não liberou para o suporte. */
+  deniedPermissions?: string[];
   actorUserId: string;
   impersonating: boolean;
 };
@@ -54,8 +55,9 @@ export function memberOf(session: Session): Member {
     tenantId: session.user.tenantId,
     teamRole: teamRoleOf(session),
     ...(session.user.extraPermissions?.length ? { extraPermissions: session.user.extraPermissions } : {}),
+    ...(session.user.deniedPermissions?.length ? { deniedPermissions: session.user.deniedPermissions } : {}),
     actorUserId: session.user.actorUserId ?? session.user.id,
-    impersonating: Boolean(session.user.impersonating),
+    impersonating: session.user.impersonating === true,
   };
 }
 
@@ -99,55 +101,43 @@ export async function requirePagePermission(permission: Permission) {
   return context;
 }
 
-/** `allowSupport` ficou só por compatibilidade: o superadmin acessa a área administrativa com ou sem suporte aberto. */
-export async function requireSuperadmin(options: { allowSupport?: boolean } = {}) {
-  void options;
+export async function requireSuperadmin({ allowSupport = false } = {}) {
   const session = await requireSession();
   if (session.user.role !== "SUPERADMIN") redirect("/inicio");
-  if (session.user.totpVerified !== true) redirect("/login");
+  // Uma conta por vez: com o painel de um cliente aberto, o admin espera a saída.
+  // Usa a mesma leitura de `requireOwner`, senão as duas se chamariam sem parar.
+  if (!allowSupport && await supportPanel(session.user.id)) redirect("/inicio");
   return session;
 }
 
 /**
- * Superadmin com acesso de suporte aberto (chamado, motivo, aviso ao Dono e
- * trilha já registrados) entra no painel da clínica como o Dono dela. `userId`
- * é o Dono, `actorUserId` continua sendo o superadmin real, que é quem fica
- * como autor das ações (SEG-08).
+ * O superadmin que abriu o painel de um cliente age como o Dono dele, menos no
+ * que a conta não liberou. O autor das ações continua sendo ele (SEG-08).
  */
-async function supportOverlay(session: Session): Promise<Session | null> {
-  const access = await currentSupportAccess(session.user.id);
-  if (!access) return null;
-  const owner = await prisma.user.findFirst({
-    where: { tenantId: access.tenantId, role: "OWNER", active: true },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, email: true, role: true, teamRole: true, extraPermissions: true },
-  });
-  if (!owner) return null;
+async function supportSession(session: Session): Promise<Session | null> {
+  const panel = await supportPanel(session.user.id);
+  if (!panel) return null;
   return {
     ...session,
     user: {
       ...session.user,
-      id: owner.id,
-      email: owner.email,
-      role: owner.role,
-      tenantId: access.tenantId,
-      teamRole: isTeamRole(owner.teamRole) ? owner.teamRole : "OWNER",
-      extraPermissions: owner.extraPermissions ?? [],
+      id: panel.owner.id,
+      email: panel.owner.email,
+      role: "OWNER",
+      teamRole: "OWNER",
+      extraPermissions: [],
+      tenantId: panel.tenantId,
+      deniedPermissions: panel.deniedPermissions,
       impersonating: true,
       actorUserId: session.user.id,
     },
   };
 }
 
-// Superadmin sem acesso de suporte aberto usa a área administrativa.
 export async function requireOwner() {
   const session = await requireSession();
-  if (session.user.role === "SUPERADMIN") {
-    const overlay = session.user.totpVerified === true ? await supportOverlay(session) : null;
-    if (!overlay) redirect("/admin/clientes");
-    return overlay;
-  }
-  return session;
+  if (session.user.role !== "SUPERADMIN") return session;
+  return await supportSession(session) ?? redirect("/admin/clientes");
 }
 
 // Telas de login/cadastro: quem já está autenticado não deve vê-las de novo.

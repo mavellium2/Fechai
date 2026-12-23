@@ -1,8 +1,8 @@
 # Gestão de contas — Histórico
 
-## 2026-12-22 — Suporte sem aprovação por padrão
+## 2026-12-22 — Painel do cliente com um clique
 
-`Tenant.supportConversationApprovalRequired` passa a nascer `false`. O suporte consulta conversas e áudios na sessão sem esperar o Dono; chamado, motivo, aviso, somente leitura e trilha continuam. O script `scripts/suporte-sem-aprovacao.sql` desliga a exigência nas contas existentes. O Dono pode religá-la em Configurações.
+O formulário de acesso de suporte (motivo e chamado) e a área `/admin/suporte` saíram. O botão abre o painel do cliente direto, com registro na trilha e aviso ao Dono. Conversas, Contatos e CRM continuam fechados quando a clínica exige aprovação. [Regras](suporte.md)
 
 ## 2026-12-17 — Plantão do WhatsApp
 

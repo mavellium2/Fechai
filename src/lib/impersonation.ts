@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 export const SUPPORT_ACCESS_TTL_MS = 30 * 60 * 1000;
 
-const COOKIE_NAME = "fechai_support_access";
+const COOKIE_NAME = "fechai_support_panel";
 const COOKIE_PATH = "/";
 
 type SupportAccess = {
@@ -38,7 +38,7 @@ function isValidExpiry(exp: unknown, now: number): exp is number {
   return typeof exp === "number" && Number.isInteger(exp) && exp > now && exp <= now + SUPPORT_ACCESS_TTL_MS;
 }
 
-/** Cookie exclusivo da área administrativa, vinculado ao ator e ao acesso auditado. */
+/** Cookie vinculado ao superadmin e ao acesso auditado. Vale para o painel do cliente. */
 export async function setSupportAccess(access: SupportAccess): Promise<void> {
   const { actorId, tenantId, accessId, expiresAt } = access;
   const exp = expiresAt.getTime();
@@ -47,7 +47,7 @@ export async function setSupportAccess(access: SupportAccess): Promise<void> {
     throw new Error("Acesso de suporte inválido.");
   }
 
-  const raw = Buffer.from(JSON.stringify({ mode: "readonly", actorId, tenantId, accessId, exp })).toString("base64url");
+  const raw = Buffer.from(JSON.stringify({ mode: "panel", actorId, tenantId, accessId, exp })).toString("base64url");
   (await cookies()).set(COOKIE_NAME, `${raw}.${hmac(raw).toString("hex")}`, {
     ...cookieOptions(),
     expires: expiresAt,
@@ -69,7 +69,7 @@ export async function getSupportAccess(actorId: string): Promise<SupportAccess |
     if (!timingSafeEqual(hmac(raw), Buffer.from(signature, "hex"))) return null;
     const payload = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
     if (
-      payload?.mode !== "readonly" ||
+      payload?.mode !== "panel" ||
       Object.keys(payload).length !== 5 ||
       payload.actorId !== actorId ||
       !isValidId(payload.tenantId) ||
@@ -85,8 +85,5 @@ export async function getSupportAccess(actorId: string): Promise<SupportAccess |
 }
 
 export async function clearSupportAccess(): Promise<void> {
-  const jar = await cookies();
-  // Cookie de antes de 22/12/2026, que só valia para /admin.
-  jar.set(COOKIE_NAME, "", { ...cookieOptions(), path: "/admin", maxAge: 0 });
-  jar.set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
+  (await cookies()).set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
 }

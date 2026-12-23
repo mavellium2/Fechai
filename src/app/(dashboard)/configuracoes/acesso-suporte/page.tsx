@@ -8,6 +8,7 @@ import { dateTimeLabel } from "@/lib/format";
 import { requireProductAccess } from "@/lib/require-product";
 import { requirePagePermission } from "@/lib/session";
 import { getSupportConversationSettings } from "@/modules/admin/support-conversation-access";
+import { PANEL_TICKET } from "@/modules/audit/support-notice";
 import { SupportDecisionForm, SupportPolicyForm } from "./ApprovalForms";
 
 export const metadata: Metadata = { title: "Acesso de suporte" };
@@ -41,7 +42,7 @@ export default async function SupportApprovalsPage() {
               return (
                 <li key={request.id} className="grid gap-3 py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="break-all text-sm font-medium text-ink panel:text-white">Chamado {request.ticket}</h3>
+                    <h3 className="break-all text-sm font-medium text-ink panel:text-white">{request.ticket === PANEL_TICKET ? "Pedido do Suporte Mavellium" : `Chamado ${request.ticket}`}</h3>
                     <Badge tone={status?.tone}>{status?.label ?? "Indisponível"}</Badge>
                   </div>
                   <p className="break-words text-sm text-ink panel:text-white/80">{request.reason}</p>
