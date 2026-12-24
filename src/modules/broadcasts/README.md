@@ -87,6 +87,34 @@ contatos: `npx tsx --env-file=.env scripts/demo-disparos.ts` (só banco local;
 30 contatos por conta, 2 bloqueados, 1 pediu para parar). O worker
 (`npm run worker`) precisa de Redis para a fila andar.
 
+## Datas comemorativas (`/disparos/datas`)
+
+A pessoa ativa Natal ou Ano Novo, revisa os contatos e confirma a autorização; o
+fechai cria o modelo (Marketing, com "Parar mensagens"), pede a aprovação da Meta
+e agenda. O Natal sai às 00:00 de Brasília, com fim às 18:00. O Ano Novo sai no dia e horário escolhidos (28 a 31/12, padrão 31/12 às 16h), com faixa até 18:00 ou 23:59. `holidays.ts` tem calendário,
+texto e datas (sem banco); `holiday-greetings.ts` escolhe os contatos e grava.
+
+- O envio é um `BroadcastCampaign` comum já em `queued`: fila, bloqueio, recibos,
+  pausa e cancelamento são os mesmos. Sem schema novo e sem mudança no worker.
+- Modelo ainda não aprovado no horário: o worker **pausa** e ninguém recebe.
+  Depois da aprovação, a pessoa retoma pelo disparo.
+- Só entra quem já escreveu para a empresa, sem bloqueio, pedido de parada ou
+  desqualificação. A lista é recalculada no servidor ao ativar.
+- O id (`data-<data>-<ano>-<conta>-<tentativa>-<parte>`) impede envio em dobro.
+- A ativação vale só para a próxima ocorrência; não se repete no ano seguinte.
+
+### Frase de Ano Novo (teste 2026/2027)
+
+Ativar o Ano Novo também liga a frase: de 28/12 até o horário do disparo, o
+sistema acrescenta a frase fixa ao fim da resposta do agente (`agent-engine/holiday-phrase-turn.ts`).
+Desativar o disparo (cancelar) desliga tudo. Sem schema novo.
+
+- `holiday-phrase.ts`: regra pura de quando entra (agradecimento, despedida ou consulta confirmada; nunca na primeira resposta; nunca com dor, reclamação, equipe atendendo, pedido pendente ou pedido para parar).
+- `holiday-claims.ts`: a reserva é um `ReportEvent` `holiday_greeting` com `dedupKey` único por conta, data, ano e contato. Quem reserva primeiro envia; o outro caminho pula.
+- `holiday-skip.ts`: o disparo `data-ano-novo-*` reserva logo antes de cada envio e pula quem já recebeu. Falha definitiva libera a reserva; `unknown` a mantém e nunca reentra na fila.
+- Se gravar a mensagem falhar depois da reserva, a pessoa fica sem a frase (conservador: nunca duas).
+- Depois do horário padrão de 31/12, ativar exige escolher um horário futuro.
+
 ## Passo a passo para usar
 
 1. Em **Disparos**, clique em **Novo disparo**.

@@ -7,6 +7,7 @@ import { attributeByKeyword } from "@/modules/campaigns/attribution";
 import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { resolveAgent } from "./agent-resolver";
 import { appendMessage } from "@/modules/crm/conversation";
+import { maybeAppendHolidayPhrase } from "./holiday-phrase-turn";
 import { withRecessNotice } from "./recess-notice";
 import { sanitizeUnresolvedPlaceholders } from "./reply-sanitizer";
 import { newLoopState, runToolLoop, type LoopOutcome, type LoopState } from "./tool-loop";
@@ -153,7 +154,10 @@ async function finishTurn(
   if (sanitizedReply !== content.trim()) {
     console.warn("[orchestrator] variável de template removida da resposta da IA");
   }
-  const { reply: finalReply, recessTemplate } = await withRecessNotice(input, turn, sanitizedReply || "Certo!");
+  const withRecess = await withRecessNotice(input, turn, sanitizedReply || "Certo!");
+  const { recessTemplate } = withRecess;
+  const finalReply = await maybeAppendHolidayPhrase({ input, reply: withRecess.reply, toolsUsed,
+    appointmentConfirmedThisTurn: toolsUsed.includes("schedule_meeting") || Boolean(ctx.rescheduleConfirmed) });
   const replyMsg = await appendMessage(conversationId, "assistant", finalReply, "agent");
   if (!input.dryRunScheduling) {
     await moveLeadToStage(tenantId, leadId, "ai", "ai", { reason: "agent_reply", conversationId, key: replyMsg.id, at: replyMsg.createdAt });
