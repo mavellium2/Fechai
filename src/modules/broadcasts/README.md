@@ -62,6 +62,16 @@ e não podem ser escolhidos (`contact-search.ts`, sempre com `tenantId`).
   sozinha a cada 5 s **só** quando há disparo enviando e a aba está visível. O
   aviso do serviço de envios aparece só com problema **e** disparo na fila.
   Rascunho descartado (cancelado sem confirmação) some do filtro "Todos".
+  **Custo** (SDD `docs/SDD/custo-de-disparos.md`): no topo, "Custo dos disparos"
+  do filtro inteiro (busca, situação e período valem; soma todas as páginas),
+  com o período ao lado e o seletor `CostPeriodSelect` (`?periodo=&de=&ate=`,
+  padrão **Este mês**). Cada card traz uma linha de custo
+  (`cost-label.ts`); o detalhe soma "Mais R$ X de testes". Card, detalhe e total
+  saem de `loadBroadcastCosts` (`cost.ts`), um agrupamento no banco com o mesmo
+  `where` da lista; o total é `sumBroadcastCosts`. O topo soma os testes
+  (`totalCents + testCents`, "Inclui R$ X de testes"). O filtro de período usa a
+  data do disparo, não a de criação (`cost-period.ts`): agendamento, senão
+  confirmação, e criação para rascunho. Os dias são de Brasília.
 - **`/disparos/novo`** — passo a passo em 4 etapas (mensagem, para quem,
   revisar e testar, quando enviar), rodapé fixo dizendo o que falta. **Um
   rascunho só**: voltar e revisar de novo atualiza o mesmo (`draftId`), não cria
@@ -86,6 +96,35 @@ nada sai para a internet. No servidor de produção nunca liga. Para ter
 contatos: `npx tsx --env-file=.env scripts/demo-disparos.ts` (só banco local;
 30 contatos por conta, 2 bloqueados, 1 pediu para parar). O worker
 (`npm run worker`) precisa de Redis para a fila andar.
+
+## Datas comemorativas (`/disparos/datas`)
+
+A pessoa ativa Natal ou Ano Novo, revisa os contatos e confirma a autorização; o
+fechai cria o modelo (Marketing, com "Parar mensagens"), pede a aprovação da Meta
+e agenda. O Natal sai às 00:00 de Brasília, com fim às 18:00. O Ano Novo sai no dia e horário escolhidos (28 a 31/12, padrão 31/12 às 16h), com faixa até 18:00 ou 23:59. `holidays.ts` tem calendário,
+texto e datas (sem banco); `holiday-greetings.ts` escolhe os contatos e grava.
+
+- O envio é um `BroadcastCampaign` comum já em `queued`: fila, bloqueio, recibos,
+  pausa e cancelamento são os mesmos. Sem schema novo e sem mudança no worker.
+- Modelo ainda não aprovado no horário: o worker **pausa** e ninguém recebe.
+  Depois da aprovação, a pessoa retoma pelo disparo.
+- Só entra quem já escreveu para a empresa, sem bloqueio, pedido de parada ou
+  desqualificação. A lista é recalculada no servidor ao ativar.
+- Tela (`/disparos/datas`): `HowItWorks.tsx` diz no topo que é disparo pela API oficial da Meta (Marketing), não pelo QR, com passos, custo e o que acontece depois. A lista de contatos carrega ao abrir o cartão, para o custo total (`R$ 0,3217` × marcados) aparecer antes de ativar, com "Marcar todos"/"Desmarcar todos" para testes. `holiday-copy.ts` (puro) tem horário marcado, custo, tempo (60/min) e o estado do cartão: Não agendada, Agendada para dd/mm às hh:mm, Pausada, Concluída. A resposta automática de cortesia a quem responde ainda não existe: a tela não a promete.
+- O id (`data-<data>-<ano>-<conta>-<tentativa>-<parte>`) impede envio em dobro.
+- A ativação vale só para a próxima ocorrência; não se repete no ano seguinte.
+
+### Frase de Ano Novo (teste 2026/2027)
+
+Ativar o Ano Novo também liga a frase: de 28/12 até o horário do disparo, o
+sistema acrescenta a frase fixa ao fim da resposta do agente (`agent-engine/holiday-phrase-turn.ts`).
+Desativar o disparo (cancelar) desliga tudo. Sem schema novo.
+
+- `holiday-phrase.ts`: regra pura de quando entra (agradecimento, despedida ou consulta confirmada; nunca na primeira resposta; nunca com dor, reclamação, equipe atendendo, pedido pendente ou pedido para parar).
+- `holiday-claims.ts`: a reserva é um `ReportEvent` `holiday_greeting` com `dedupKey` único por conta, data, ano e contato. Quem reserva primeiro envia; o outro caminho pula.
+- `holiday-skip.ts`: o disparo `data-ano-novo-*` reserva logo antes de cada envio e pula quem já recebeu. Falha definitiva libera a reserva; `unknown` a mantém e nunca reentra na fila.
+- Se gravar a mensagem falhar depois da reserva, a pessoa fica sem a frase (conservador: nunca duas).
+- Depois do horário padrão de 31/12, ativar exige escolher um horário futuro.
 
 ## Passo a passo para usar
 
@@ -392,6 +431,31 @@ se criada após o envio, dentro dos sete dias, não cancelada quando observada.
 São fotografias históricas: cancelamentos e alterações manuais posteriores não
 reescrevem esses números. Agendamentos sem nova resposta não são atribuídos.
 
+## Custo dos disparos (`cost.ts`, `cost-label.ts`)
+
+Especificação: [SDD](../../../docs/SDD/custo-de-disparos.md). O custo é calculado
+aqui, mensagem a mensagem, porque a Meta só informa a categoria e se cobra.
+
+- `parseMetaStatuses` lê `pricing.category` e `pricing.type` (`type` vence;
+  sem ele, `billable` true vira `regular` e false vira `free`). O recibo guarda
+  a cobrança e `reconcileBroadcastReceipts` a copia ao destinatário sem apagá-la
+  com um aviso que não a traga.
+- `settleRecipientCost(tenantId, recipientId)` grava `costMicros` uma vez
+  (`updateMany` com `costMicros: null`), só com entrega (`deliveredAt` ou
+  `readAt`) e cobrança informada. Tipo diferente de `regular` custa 0. Categoria
+  sem preço em `MessagePrice` deixa `costMicros` nulo e registra o caso. Nunca
+  lança: falha de custo não impede registrar a entrega.
+- Preço em milionésimos de real (R$ 0,3217 = 321700). O arredondamento para
+  centavos é um só, no total de cada disparo (`loadBroadcastCosts`); testes ficam
+  em `testCents`. `sumBroadcastCosts` soma os disparos já arredondados.
+- `broadcastCostText` (puro) monta o texto do custo por situação.
+- Scripts: `npx tsx scripts/carregar-precos-meta.ts` (tabela BR; conferir no
+  arquivo oficial da Meta) e `npx tsx scripts/recalcular-custo-disparos.ts`
+  (depois de cadastrar um preço que faltava). Ambos são idempotentes.
+- Publicação: `prisma/manual/011-custo-disparos.sql`, `prisma db push`, `generate`
+  no web e no worker e carregar os preços antes do primeiro disparo. Disparos
+  anteriores não têm a cobrança guardada e ficam sem custo.
+
 ## Diagnóstico e operação
 
 `WorkerHeartbeat` guarda sinal a cada 15 s, última varredura concluída e erro.
@@ -428,6 +492,7 @@ Sem processo de worker ativo, envios confirmados continuam aguardando na base.
 - `schedule.ts`, `queue.ts`, `worker.ts`, `send.ts`: horário, distribuição e envio protegido.
 - `receipts.ts`, `outcomes.ts`, `recent.ts`: retorno, atribuição e frequência.
 - `queries.ts`, `csv.ts`, `health.ts`: histórico, exportação e diagnóstico.
+- `cost-period.ts` (puro): período compartilhado com Campanhas (`resolveCostPeriod`, `broadcastPeriodWhere`); `src/components/costs/CostPeriodSelect.tsx` é o seletor.
 - `src/app/(dashboard)/disparos/`: página, compositor, revisão, histórico/actions.
 - `src/modules/whatsapp/meta-events.ts`: parser de todos os eventos Meta.
 - `workers/follow-up-worker/index.ts`: agenda da fila e sinal periódico.

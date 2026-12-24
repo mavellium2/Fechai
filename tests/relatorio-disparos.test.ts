@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ campaignList: vi.fn(), campaignDetail: vi.fn(), appointments: vi.fn(), leads: vi.fn(), trackedSince: vi.fn() }));
+const mocks = vi.hoisted(() => ({ recipientGroups: vi.fn(), campaignList: vi.fn(), campaignDetail: vi.fn(), appointments: vi.fn(), leads: vi.fn(), trackedSince: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   broadcastCampaign: { findMany: mocks.campaignList, findFirst: mocks.campaignDetail },
+  broadcastRecipient: { groupBy: mocks.recipientGroups },
   appointment: { findMany: mocks.appointments },
   lead: { findMany: mocks.leads },
   leadAdOrigin: { aggregate: mocks.trackedSince },
@@ -15,7 +16,10 @@ import { resolveRange } from "@/modules/reports/service";
 
 const day = new Date("2026-11-08T12:00:00Z");
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.recipientGroups.mockResolvedValue([]); // custo: getBroadcastSummary agrupa por disparo
+});
 
 describe("relatório de disparos", () => {
   it("compartilha as contagens do detalhe e lê só a conta, disparos confirmados e destinatários reais", async () => {

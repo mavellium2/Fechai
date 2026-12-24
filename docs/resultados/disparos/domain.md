@@ -8,3 +8,7 @@
 - Templates são aprovados e compatíveis com a Meta. Imagem, vídeo e documento usam o cabeçalho de mídia aprovado. Botões podem ser resposta rápida ou link. O botão explícito de parar registra opt-out.
 
 [Estados, recibos e esquema](../../../src/modules/broadcasts/README.md)
+
+## Custo
+
+`BroadcastRecipient` guarda `pricingCategory`, `pricingType`, `costMicros` (nulo = sem custo registrado; 0 = gratuita) e `costedAt`. `MessagePrice` é a tabela de preços da Meta, sem `tenantId`. O custo é gravado uma vez, só com entrega confirmada, e o total de cada disparo é arredondado uma vez. Detalhes em [Custo dos disparos](../../../src/modules/broadcasts/README.md#custo-dos-disparos-costts-cost-labelts).

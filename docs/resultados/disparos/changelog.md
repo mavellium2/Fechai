@@ -1,5 +1,14 @@
 # Disparos — Histórico
 
+### 2026-12-24 — Tela de datas comemorativas mais clara
+
+- Bloco no topo explica que é disparo pela API oficial (Marketing), não pelo QR; passos, custo por mensagem e o que acontece depois.
+- Cartão com "Não agendada" / "Agendada para dd/mm às hh:mm" e situação do modelo; custo total atualiza ao marcar contatos; "Marcar todos" e "Desmarcar todos". Sem mudança de regra de envio nem de schema.
+
+### 2026-12-24 — Custo gravado por mensagem
+
+- Etapa 1 do [SDD de custo](../../SDD/custo-de-disparos.md): leitura da cobrança da Meta, `MessagePrice`, `costMicros` por destinatário e scripts de carga e recálculo. Sem mudança de tela. Regras em [Custo dos disparos](../../../src/modules/broadcasts/README.md#custo-dos-disparos-costts-cost-labelts).
+
 ### 2026-11-23 — Guia por funcionalidade
 
 - Organizados o assistente, os modelos, a fila, os recibos e os resultados.

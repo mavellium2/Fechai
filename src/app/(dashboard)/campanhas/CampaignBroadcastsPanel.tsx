@@ -23,6 +23,8 @@ type Line = {
   replies: number;
   appointments: number;
   attended: number;
+  /** Texto do custo, o mesmo da lista de Disparos. */
+  costText: string | null;
 };
 type Totals = { sent: number; delivered: number; read: number; replies: number; appointments: number; attended: number; stopped: number; blocked: number };
 
@@ -110,7 +112,7 @@ export function CampaignBroadcastsPanel({
         <>
           <DataTable
             caption="Disparos vinculados"
-            head={["Disparo", "Situação", "Enviados", "Entregues", "Lidos", "Responderam", "Agendaram", ""]}
+            head={["Disparo", "Situação", "Custo", "Enviados", "Entregues", "Lidos", "Responderam", "Agendaram", ""]}
             rows={[
               ...broadcasts.map((b) => ({
                 id: b.id,
@@ -119,6 +121,7 @@ export function CampaignBroadcastsPanel({
                     {b.name}
                   </Link>,
                   STATUS_LABEL[b.status] ?? b.status,
+                  b.costText ?? "—",
                   String(b.sent),
                   String(b.delivered),
                   String(b.read),
@@ -148,6 +151,7 @@ export function CampaignBroadcastsPanel({
                 id: "total",
                 cells: [
                   "Total",
+                  "",
                   "",
                   String(totals.sent),
                   String(totals.delivered),

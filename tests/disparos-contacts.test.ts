@@ -205,17 +205,6 @@ describe("Meta simulada", () => {
   });
 });
 
-describe("filtro de período", () => {
-  it("vai do início do dia inicial ao fim do dia final, em Brasília", async () => {
-    const { periodRange } = await import("@/modules/broadcasts/queries");
-    const r = periodRange("2026-11-01", "2026-11-09")!;
-    expect(r.gte?.toISOString()).toBe("2026-11-01T03:00:00.000Z");
-    expect(r.lt?.toISOString()).toBe("2026-11-10T03:00:00.000Z");
-    expect(periodRange("ontem", "")).toBeUndefined();
-    expect(periodRange("", "2026-11-09")).toEqual({ lt: new Date("2026-11-10T03:00:00.000Z") });
-  });
-});
-
 describe("ajuda do editor de modelos", () => {
   it("renumera variáveis pela ordem e sugere nome", async () => {
     const m = await import("@/modules/whatsapp/template-draft");

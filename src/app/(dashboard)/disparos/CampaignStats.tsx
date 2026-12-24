@@ -1,5 +1,7 @@
 import type { BroadcastSummary } from "@/modules/broadcasts/queries";
 import { cn } from "@/lib/utils";
+import { formatBRL } from "@/lib/format";
+import { broadcastCostText } from "@/modules/broadcasts/cost-label";
 
 const pct = (part: number, total: number) =>
   total ? `${Math.round((part / total) * 100)}%` : "—";
@@ -42,6 +44,7 @@ export function CampaignStats({
       about: "Responderam em até 7 dias depois do envio.",
     },
   ];
+  const costText = broadcastCostText(c.cost, c.status);
   const problems = c.failed + c.unknown + c.skipped + c.deliveryFailed;
   return (
     <div className="space-y-3">
@@ -75,6 +78,17 @@ export function CampaignStats({
           </div>
         ))}
       </dl>
+      {costText && (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-white/70">
+          <span className="text-xs text-white/60">Custo</span>
+          <span className="font-medium tabular-nums text-white">{costText}</span>
+          {!compact && c.cost && c.cost.testCents > 0 && (
+            <span className="text-xs text-white/60">
+              Inclui {formatBRL(c.cost.testCents)} de testes
+            </span>
+          )}
+        </p>
+      )}
       {c.total > 0 && c.status !== "draft" && (
         <div>
           <div

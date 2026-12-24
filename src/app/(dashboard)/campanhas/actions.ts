@@ -96,7 +96,6 @@ function readForm(formData: FormData) {
     goalValue: formData.get("goalValue"),
     goalType: formData.get("goalType"),
     budget: formData.get("budget"),
-    messageCost: formData.get("messageCost"),
     keywords: formData.get("keywords"),
   };
 }
@@ -111,7 +110,6 @@ function formFields(data: ParsedCampaignForm) {
     goalValue: data.goalValue,
     goalType: data.goalValue === null ? null : data.goalType,
     budgetCents: data.budget,
-    messageCostCents: data.messageCost,
     keywords: data.keywords,
   };
 }
@@ -197,7 +195,6 @@ export async function updateCampaign(_prev: Result | null, formData: FormData): 
     goalValue: campaign.goalValue,
     goalType: campaign.goalType,
     budgetCents: campaign.budgetCents,
-    messageCostCents: campaign.messageCostCents,
     keywords: campaign.keywords,
     startsAt: campaign.startsAt,
     endsAt: campaign.endsAt,

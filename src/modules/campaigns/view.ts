@@ -27,7 +27,6 @@ export type CampaignView = {
   /** Investimento já em texto de formulário ("1500,00"), ou "". */
   budget: string;
   budgetCents: number | null;
-  messageCost: string;
   messageCostCents: number | null;
   /** Palavras-chave separadas por vírgula, para o formulário. */
   keywords: string;
@@ -71,7 +70,6 @@ export function toCampaignView(campaign: CampaignRow, now: Date): CampaignView {
     goalType: campaign.goalType,
     budget: campaign.budgetCents === null ? "" : (campaign.budgetCents / 100).toFixed(2).replace(".", ","),
     budgetCents: campaign.budgetCents,
-    messageCost: campaign.messageCostCents === null ? "" : (campaign.messageCostCents / 100).toFixed(2).replace(".", ","),
     messageCostCents: campaign.messageCostCents,
     keywords: campaign.keywords.join(", "),
   };
