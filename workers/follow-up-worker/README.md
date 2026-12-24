@@ -18,6 +18,13 @@ Cada varredura tem sua própria fila: follow-up roda a cada 15 minutos e
 lembretes a cada minuto por padrão. Assim um lembrete configurado para 23h
 não espera o próximo ciclo do follow-up. As falhas de uma fila não param a outra.
 
+Toda fila nasce em `protected-queue.ts`, que esconde o erro bruto do provedor e
+limita o que fica no Redis: tarefa concluída some depois de 1 hora e falha depois
+de 7 dias. As três filas diárias guardam as últimas 7 concluídas e 14 falhas,
+definidas na própria tarefa. Sem esse limite, o BullMQ guarda tudo para sempre, e
+o Redis de produção chegou a 2,9 GB em 24/12/2026. Fila nova usa
+`createProtectedQueue` e `createProtectedWorker`, nunca `Queue` ou `Worker` direto.
+
 A fila `clinicorp-appointment-sync` roda a cada 30 s, com concorrência global 1.
 Os envios e claims ficam no banco (`ClinicorpAppointmentSync`), não no Redis:
 reiniciar os processos não perde uma tentativa. O núcleo é
