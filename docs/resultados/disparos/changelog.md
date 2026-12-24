@@ -1,5 +1,10 @@
 # Disparos — Histórico
 
+### 2026-12-24 — Tela de datas comemorativas mais clara
+
+- Bloco no topo explica que é disparo pela API oficial (Marketing), não pelo QR; passos, custo por mensagem e o que acontece depois.
+- Cartão com "Não agendada" / "Agendada para dd/mm às hh:mm" e situação do modelo; custo total atualiza ao marcar contatos; "Marcar todos" e "Desmarcar todos". Sem mudança de regra de envio nem de schema.
+
 ### 2026-11-23 — Guia por funcionalidade
 
 - Organizados o assistente, os modelos, a fila, os recibos e os resultados.

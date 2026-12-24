@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -11,13 +11,12 @@ import { Field, fieldProps } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useSaveFeedback } from "@/components/ui/toast/use-save-feedback";
 import type { HolidayCampaign, HolidayContact } from "@/modules/broadcasts/holiday-greetings";
-import { formatBRL } from "@/lib/format";
-import { durationLabel, estimateBroadcast } from "@/modules/broadcasts/estimate";
+import type { HolidayState } from "@/modules/broadcasts/holiday-copy";
+import { holidayState, messageCostLabel, sendDurationLabel, totalCostLabel } from "@/modules/broadcasts/holiday-copy";
 import {
-  cleanSignature, findHoliday, HOLIDAY_BUTTONS, holidayBody, holidayCostCents, holidayWindowEnd, SIGNATURE_LIMIT,
+  cleanSignature, findHoliday, HOLIDAY_BUTTONS, holidayBody, SIGNATURE_LIMIT,
   type HolidayKey,
 } from "@/modules/broadcasts/holidays";
-import { templateStatusLabel } from "@/modules/whatsapp/template-draft";
 import { formatPhone } from "../labels";
 import { WhatsAppBubble } from "../modelos/WhatsAppBubble";
 import { activateHoliday, deactivateHoliday, loadHolidayContacts } from "./actions";
@@ -41,6 +40,7 @@ export function HolidayCard({ holidayKey, when, active, templateStatus, defaultS
   const [sendDay, setSendDay] = useState(sendOptions?.defaultDay ?? 0);
   const [sendTime, setSendTime] = useState(sendOptions?.defaultTime ?? "");
   const isActive = active.length > 0;
+  const state = holidayState(active, templateStatus);
   return (
     <section aria-label={holiday.label} className="space-y-4 rounded-surface border border-white/10 p-5">
       <header className="flex items-start justify-between gap-3">
@@ -48,10 +48,13 @@ export function HolidayCard({ holidayKey, when, active, templateStatus, defaultS
           <h2 className="font-display text-lg font-semibold text-white">{holiday.label}</h2>
           <p className="text-sm text-white/65">{when}, horário de Brasília</p>
         </div>
-        <Badge tone={isActive ? "success" : "neutral"}>{isActive ? "Ativa" : "Desativada"}</Badge>
+        <Badge tone={state.tone}>{state.badge}</Badge>
       </header>
+      <p className="text-xs text-white/65">
+        Disparo pela API oficial da Meta (Marketing), não pelo QR code. Não sai na hora: sai no dia e horário acima. {messageCostLabel()} por mensagem entregue.
+      </p>
       {isActive ? (
-        <ActiveHoliday holidayKey={holidayKey} label={holiday.label} active={active} templateStatus={templateStatus} />
+        <ActiveHoliday holidayKey={holidayKey} label={holiday.label} active={active} state={state} />
       ) : (
         <>
           <WhatsAppBubble
@@ -77,28 +80,32 @@ export function HolidayCard({ holidayKey, when, active, templateStatus, defaultS
   );
 }
 
-function ActiveHoliday({ holidayKey, label, active, templateStatus }: {
+function ActiveHoliday({ holidayKey, label, active, state }: {
   holidayKey: HolidayKey;
   label: string;
   active: HolidayCampaign[];
-  templateStatus: string | null;
+  state: HolidayState;
 }) {
   const router = useRouter();
   const save = useSaveFeedback({ entity: "data comemorativa" });
   const total = active.reduce((sum, c) => sum + c.contacts, 0);
-  const status = templateStatus ? templateStatusLabel(templateStatus) : null;
   const paused = active.find((c) => c.status === "paused");
   const finished = active.every((c) => c.status === "completed");
   return (
     <div className="space-y-4">
       <p className="text-sm text-white/85">
-        {finished ? "Envio concluído para" : "Vai para"} {people(total)}.
-        {status && !finished && <> Modelo na Meta: <Badge tone={status.tone}>{status.label}</Badge></>}
+        <span className="font-medium text-white">{state.headline}</span>{" "}
+        {finished ? "Enviada para" : "Vai para"} {people(total)}.
       </p>
+      {!finished && state.template && (
+        <p className="text-sm text-white/85">
+          Modelo na Meta: <Badge tone={state.template.tone}>{state.template.label}</Badge>
+        </p>
+      )}
       {paused ? (
         <Alert tone="warn">{paused.error ?? "O envio está pausado."} Abra o disparo para retomar.</Alert>
       ) : (
-        !finished && templateStatus !== "APPROVED" && (
+        !finished && !state.template?.label.startsWith("Aprovado") && (
           <Alert tone="warn">
             A mensagem só sai se a Meta aprovar o modelo antes do horário. Se não aprovar, o envio pausa e ninguém recebe.
           </Alert>
@@ -119,7 +126,7 @@ function ActiveHoliday({ holidayKey, label, active, templateStatus }: {
           <ConfirmButton
             confirm={{
               title: `Desativar a mensagem de ${label}?`,
-              description: "Quem ainda não recebeu não vai receber. Você pode ativar de novo depois.",
+              description: "Antes do horário, cancela tudo. Durante o envio, cancela só quem ainda não recebeu. Você pode ativar de novo depois.",
               confirmLabel: "Desativar",
               tone: "danger",
             }}
@@ -155,7 +162,7 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
   const [review, setReview] = useState<Review | null>(null);
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [consent, setConsent] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
@@ -172,6 +179,22 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
     }
   }
 
+  // Carrega a lista ao abrir o cartão, para o custo aparecer antes de ativar.
+  useEffect(() => {
+    let current = true;
+    loadHolidayContacts()
+      .then((result) => {
+        if (!current) return;
+        if (result.ok) setReview({ contacts: result.contacts, recent: result.recent });
+        else setError(result.error);
+      })
+      .catch(() => current && setError("Não foi possível carregar os contatos. Tente de novo."))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, []);
+
   const chosen = review?.contacts.filter((c) => !removed.has(c.phone)) ?? [];
 
   async function activate() {
@@ -186,6 +209,9 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
     );
     if (result.ok) router.refresh();
   }
+
+  const markAll = () => setRemoved(new Set());
+  const unmarkAll = () => setRemoved(new Set(review?.contacts.map((c) => c.phone)));
 
   function toggle(phone: string) {
     setRemoved((current) => {
@@ -233,25 +259,34 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
             </Field>
           </div>
           <p className="text-xs text-white/65">
-            Quem falar com a clínica de 28/12 até esse horário também vê a frase de {label} no fim da resposta do agente.
-            O disparo pula quem já recebeu a frase.
+            A frase de {label} também aparece no fim da resposta do agente, de 28/12 até o horário do disparo. Dentro da
+            conversa, não tem custo extra. O disparo pula quem já recebeu a frase.
           </p>
-          {review && chosen.length > 0 && (
-            <SendCost sendOptions={sendOptions} day={sendDay} time={sendTime} contacts={chosen.length} />
-          )}
         </div>
       )}
       {error && <Alert tone="danger">{error}</Alert>}
       {!review ? (
-        <Button variant="outline" loading={loading} onClick={() => void load()}>Revisar contatos</Button>
+        <Button variant="outline" loading={loading} onClick={() => void load()}>
+          {error ? "Tentar de novo" : "Carregar contatos"}
+        </Button>
       ) : review.contacts.length === 0 ? (
         <Alert tone="info">Nenhum contato já escreveu para a empresa e pode receber.</Alert>
       ) : (
         <>
+          <p className="text-sm text-white/85">
+            Recebe quem já escreveu para a empresa. Ficam de fora contatos bloqueados, quem pediu para parar e quem foi
+            desqualificado.
+          </p>
+          <SendCost contacts={chosen.length} />
           <fieldset disabled={save.saving}>
             <legend className="text-sm font-medium text-white">
-              {people(chosen.length)} {chosen.length === 1 ? "vai" : "vão"} receber
+              {chosen.length} de {people(review.contacts.length)} marcados
             </legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={markAll}>Marcar todos</Button>
+              <Button type="button" variant="outline" onClick={unmarkAll}>Desmarcar todos</Button>
+            </div>
+            <p className="mt-2 text-xs text-white/65">Para testar, deixe só 2 ou 3 contatos marcados.</p>
             <ul className="mt-2 max-h-64 divide-y divide-white/5 overflow-auto rounded-control border border-white/10">
               {review.contacts.map((c) => (
                 <li key={c.phone}>
@@ -282,7 +317,7 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
               disabled={save.saving}
               onChange={(e) => setConsent(e.target.checked)}
             />
-            Estes contatos autorizaram receber mensagens da minha empresa pelo WhatsApp. A Meta cobra cada envio como Marketing.
+            Estes contatos autorizaram receber mensagens da minha empresa pelo WhatsApp. A Meta cobra cada mensagem entregue como Marketing.
           </label>
           <Button
             variant="cta"
@@ -298,26 +333,14 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
   );
 }
 
-/** Custo e duração no pior caso: todos os contatos revisados recebem pelo disparo. */
-function SendCost({ sendOptions, day, time, contacts }: { sendOptions: SendOptions; day: number; time: string; contacts: number }) {
-  const [h, m] = time.split(":").map(Number);
-  const end = holidayWindowEnd(h * 60 + m);
-  const clock = (v: number) => `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
-  const estimate = Number.isFinite(h) && Number.isFinite(m)
-    ? estimateBroadcast({
-        total: contacts,
-        today: "",
-        nowTime: "00:00",
-        scheduled: { date: `${sendOptions.monthKey}-${String(day).padStart(2, "0")}`, time },
-        windowStart: time,
-        windowEnd: clock(end),
-      })
-    : null;
+/** Custo no pior caso: todos os marcados recebem e a Meta cobra cada um. */
+function SendCost({ contacts }: { contacts: number }) {
   return (
-    <p className="text-sm text-white/85" aria-live="polite">
-      Custo estimado: até {formatBRL(holidayCostCents(contacts))} para {people(contacts)}, se todos receberem pelo disparo.
-      Quem já tiver recebido a frase não entra na conta.
-      {estimate && <> Envio {durationLabel(estimate.sendingMinutes)}.</>}
+    <p className="rounded-control border border-white/10 px-3 py-2 text-sm text-white/85" aria-live="polite">
+      <span className="font-medium text-white">Custo estimado: até {totalCostLabel(contacts)}</span> para {people(contacts)}
+      {" "}({messageCostLabel()} por mensagem entregue, como Marketing). Quem não receber, por número inativo, não é
+      cobrado.
+      {contacts > 0 && <> O envio leva {sendDurationLabel(contacts)}, a partir do horário marcado.</>}
     </p>
   );
 }
