@@ -1,6 +1,6 @@
 import { optedOutLead } from "@/modules/contacts/opt-out";
 import { recordMessageContext } from "@/modules/report-events/message-purpose";
-import type { BroadcastCampaign, BroadcastRecipient } from "@prisma/client";
+import type { BroadcastCampaign, BroadcastRecipient, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canonicalPhone } from "@/modules/whatsapp/blocklist";
 import { isContactSuppressed } from "@/modules/whatsapp/contact-suppression";
@@ -13,19 +13,15 @@ import { reconcileBroadcastReceipts } from "./receipts";
 import { BLOCKED_SKIP_ERROR } from "./unblock";
 import { recipientTemplate } from "@/modules/whatsapp/template";
 import { canRepeatBroadcastAttempt } from "./retry-policy";
+import { releaseHolidayReservation, reserveHolidayGreeting } from "./holiday-skip";
+import type { HolidayClaim } from "./holiday-claims";
 
-/** O mesmo caminho protegido atende o worker e o botão explícito de teste. */
-export async function sendBroadcastRecipient(
+/** Bloqueio, pedido para parar ou supressão: o destinatário é pulado antes do claim. */
+async function skipSuppressedRecipient(
   campaign: BroadcastCampaign,
   recipient: BroadcastRecipient,
-  connection: NonNullable<Awaited<ReturnType<typeof getBroadcastConnection>>>,
-) {
-  const campaignStatus = recipient.isTest ? "draft" : "queued";
-  const scope = {
-    id: recipient.id,
-    status: "pending",
-    campaign: { tenantId: campaign.tenantId, status: campaignStatus },
-  };
+  scope: Prisma.BroadcastRecipientWhereInput,
+): Promise<boolean> {
   const [blocked, stopped] = await Promise.all([
     prisma.whatsappBlockedNumber.findUnique({
       where: {
@@ -56,8 +52,24 @@ export async function sendBroadcastRecipient(
           : "Contato pediu para não receber mensagens.",
       },
     });
-    return false;
+    return true;
   }
+  return false;
+}
+
+/** O mesmo caminho protegido atende o worker e o botão explícito de teste. */
+export async function sendBroadcastRecipient(
+  campaign: BroadcastCampaign,
+  recipient: BroadcastRecipient,
+  connection: NonNullable<Awaited<ReturnType<typeof getBroadcastConnection>>>,
+) {
+  const campaignStatus = recipient.isTest ? "draft" : "queued";
+  const scope = {
+    id: recipient.id,
+    status: "pending",
+    campaign: { tenantId: campaign.tenantId, status: campaignStatus },
+  };
+  if (await skipSuppressedRecipient(campaign, recipient, scope)) return false;
   const template = recipientTemplate(campaign, recipient);
   // Mensagem com mídia sem arquivo nunca chega à Meta: recusa antes do claim.
   if (template.mediaFormat && !recipient.mediaUrl) {
@@ -76,6 +88,7 @@ export async function sendBroadcastRecipient(
   });
   if (!claim.count) return false;
   let requestStarted = false;
+  let holidayClaim: HolidayClaim | "skipped" | null = null;
   try {
     const { lead, conversation } = await getOrCreateConversation(
       campaign.tenantId,
@@ -142,6 +155,8 @@ export async function sendBroadcastRecipient(
         return false;
       }
     }
+    holidayClaim = await reserveHolidayGreeting(campaign, recipient);
+    if (holidayClaim === "skipped") return false;
     requestStarted = true;
     const messageId = await fresh.provider.sendBroadcastTemplate(
       recipient.phone,
@@ -184,6 +199,7 @@ export async function sendBroadcastRecipient(
     return true;
   } catch (error) {
     const rejected = error instanceof MetaBroadcastRejected;
+    await releaseHolidayReservation(holidayClaim, !requestStarted || rejected);
     await prisma.broadcastRecipient.updateMany({
       where: { id: recipient.id, status: "sending" },
       data: {

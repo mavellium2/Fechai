@@ -920,6 +920,14 @@ model BroadcastRecipient {
   retryOfRecipientId  String?             @unique
   retryOfRecipient    BroadcastRecipient? @relation("BroadcastRetry", fields: [retryOfRecipientId], references: [id], onDelete: SetNull)
   retryRecipient      BroadcastRecipient? @relation("BroadcastRetry")
+  /// Cobrança informada pela Meta (`pricing.category` e `pricing.type`), de qualquer
+  /// aviso do envio. O custo só é gravado quando há entrega e cobrança.
+  pricingCategory     String?
+  pricingType         String?
+  /// Custo em milionésimos de real (R$ 0,3217 = 321700). Null = sem custo registrado;
+  /// 0 = mensagem gratuita. Gravado uma vez (`broadcasts/cost.ts`).
+  costMicros          Int?
+  costedAt            DateTime?
 
   @@unique([campaignId, phone, isTest])
   @@index([campaignId, status])
@@ -941,10 +949,26 @@ model BroadcastReceipt {
   error          String?
   receivedAt     DateTime  @default(now())
   appliedAt      DateTime?
+  /// Cobrança do aviso (`pricing`); a Meta pode omiti-la em um dos avisos.
+  pricingCategory String?
+  pricingType     String?
 
   @@unique([tenantId, messageId, status, occurredAt])
   @@index([tenantId, messageId])
   @@index([appliedAt, receivedAt])
+}
+
+/// Tabela de preços da Meta. Vale para todas as contas, sem tenantId. Mudança de
+/// preço é uma linha nova (maior `validFrom` anterior à entrega), nunca edição.
+model MessagePrice {
+  id          String   @id @default(cuid())
+  country     String // "BR"
+  category    String // marketing | utility | authentication
+  priceMicros Int
+  validFrom   DateTime
+  createdAt   DateTime @default(now())
+
+  @@unique([country, category, validFrom])
 }
 
 model WorkerHeartbeat {

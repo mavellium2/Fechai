@@ -6,17 +6,15 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { PageHeader } from "@/components/ui/page-header";
+import type { CostPeriod } from "@/modules/broadcasts/cost-period";
+import type { CampaignCostSummary as CostSummary } from "@/modules/campaigns/cost";
 import type { CampaignStatusFilter } from "@/modules/campaigns/status";
 import { CampaignList, type ListedCampaign } from "./CampaignList";
 import { EMPTY_FILTER, FILTER_LABEL, FILTER_ORDER } from "./labels";
 import { NewCampaignButton } from "./NewCampaignButton";
 import { CampaignGuideButton, CampaignIntro } from "./CampaignGuide";
-import { PeriodSelect } from "./PeriodSelect";
+import { CampaignCostSummary } from "./CampaignCostSummary";
 import { Term } from "@/components/vocabulary";
-
-export type PeriodFilter = "todos" | "mes" | "trimestre" | "ano";
-
-const PERIOD_LABEL: Record<PeriodFilter, string> = { todos: "Qualquer período", mes: "Este mês", trimestre: "Últimos 3 meses", ano: "Este ano" };
 
 export type RunningCampaign = { id: string; name: string; until: string | null; specialRules: boolean };
 
@@ -34,25 +32,35 @@ export function CampaignsOverview({
   running,
   status,
   period,
+  de,
+  ate,
+  summary,
   canEdit,
 }: {
   campaigns: ListedCampaign[];
   running: RunningCampaign[];
   status: CampaignStatusFilter;
-  period: PeriodFilter;
+  period: CostPeriod;
+  de?: string;
+  ate?: string;
+  summary: CostSummary;
   canEdit: boolean;
 }) {
-  const query = (next: { status?: CampaignStatusFilter; period?: PeriodFilter }) => {
+  // As abas mantêm o período escolhido (`periodo`, `de`, `ate`).
+  const query = (next: CampaignStatusFilter) => {
     const params = new URLSearchParams();
-    const s = next.status ?? status;
-    const p = next.period ?? period;
-    if (s !== "all") params.set("status", s);
-    if (p !== "todos") params.set("periodo", p);
+    if (next !== "all") params.set("status", next);
+    if (period.key !== "this_month") params.set("periodo", period.key);
+    if (period.key === "custom" && de && ate) {
+      params.set("de", de);
+      params.set("ate", ate);
+    }
     return params.size ? `/campanhas?${params}` : "/campanhas";
   };
   const special = running.filter((campaign) => campaign.specialRules);
   // Lista vazia sem nenhum filtro: a conta ainda não tem campanha.
-  const noneYet = campaigns.length === 0 && status === "all" && period === "todos";
+  const allTime = period.from === null && period.toExcl === null;
+  const noneYet = campaigns.length === 0 && status === "all" && allTime;
 
   return (
     <div className="w-full space-y-6">
@@ -113,13 +121,9 @@ export function CampaignsOverview({
         label="Filtrar campanhas por situação"
         options={FILTER_ORDER.map((key) => ({ key, label: FILTER_LABEL[key] }))}
         active={status}
-        href={(key) => query({ status: key as CampaignStatusFilter })}
+        href={(key) => query(key as CampaignStatusFilter)}
       />
-      <PeriodSelect
-        value={period}
-        options={(Object.keys(PERIOD_LABEL) as PeriodFilter[]).map((key) => ({ value: key, label: PERIOD_LABEL[key] }))}
-        hrefFor={Object.fromEntries((Object.keys(PERIOD_LABEL) as PeriodFilter[]).map((key) => [key, query({ period: key })]))}
-      />
+      <CampaignCostSummary summary={summary} period={period} de={de} ate={ate} showArchived={status === "all"} />
 
       {noneYet ? (
         <Card>
@@ -138,8 +142,8 @@ export function CampaignsOverview({
         <Card>
           <EmptyState
             icon={Megaphone}
-            title={EMPTY_FILTER[status].title}
-            description={EMPTY_FILTER[status].description}
+            title={allTime ? EMPTY_FILTER[status].title : `${EMPTY_FILTER[status].title} em ${period.label.toLowerCase()}`}
+            description={allTime ? EMPTY_FILTER[status].description : "Escolha outro período para ver campanhas mais antigas."}
             action={
               status === "all" ? (
                 <ButtonLink href="/campanhas?status=archived" variant="outline">

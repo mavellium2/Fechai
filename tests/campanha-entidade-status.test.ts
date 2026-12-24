@@ -327,7 +327,7 @@ describe("período — do dia da tela ao instante UTC", () => {
 describe("formulário — o que a tela pode mandar", () => {
   const ok = { name: "Black Friday", objective: "Encher a agenda de novembro", startsOn: "2026-11-01", endsOn: "2026-11-30" };
   /** O que os campos opcionais novos devolvem quando vêm vazios. */
-  const blank = { objectiveType: null, description: null, goalValue: null, goalType: null, budget: null, messageCost: null, keywords: [] };
+  const blank = { objectiveType: null, description: null, goalValue: null, goalType: null, budget: null, keywords: [] };
 
   it("aceita o preenchimento completo e tira os espaços das pontas", () => {
     const parsed = parseCampaignForm({ ...ok, name: "  Black Friday  " });
@@ -339,7 +339,7 @@ describe("formulário — o que a tela pode mandar", () => {
     expect(parsed).toEqual({ ok: true, data: { name: "Rascunho", objective: null, startsOn: null, endsOn: null, ...blank } });
   });
 
-  it("dados gerais da spec: tipo de objetivo, meta, investimento, custo por mensagem e palavras-chave", () => {
+  it("dados gerais da spec: tipo de objetivo, meta, investimento e palavras-chave", () => {
     const parsed = parseCampaignForm({
       ...ok,
       objectiveType: "evento",
@@ -347,7 +347,6 @@ describe("formulário — o que a tela pode mandar", () => {
       goalValue: "40",
       goalType: "agendamentos",
       budget: "1.500,50",
-      messageCost: "0,35",
       keywords: "IMPLANTE, implante; evento implante",
     });
     expect(parsed).toEqual({
@@ -359,7 +358,6 @@ describe("formulário — o que a tela pode mandar", () => {
         goalValue: 40,
         goalType: "agendamentos",
         budget: 150050,
-        messageCost: 35,
         keywords: ["IMPLANTE", "evento implante"],
       },
     });
@@ -430,7 +428,6 @@ describe("formulário — o que a tela pode mandar", () => {
         "goalType",
         "goalValue",
         "keywords",
-        "messageCost",
         "name",
         "objective",
         "objectiveType",
@@ -446,7 +443,7 @@ describe("formulário — o que a tela pode mandar", () => {
   });
 
   it("o schema é o mesmo que a action usa (sem segunda cópia da regra)", () => {
-    const empty = { objectiveType: "", description: "", goalValue: "", goalType: "", budget: "", messageCost: "", keywords: "" };
+    const empty = { objectiveType: "", description: "", goalValue: "", goalType: "", budget: "", keywords: "" };
     expect(campaignFormSchema.safeParse({ name: "ab", objective: "", startsOn: "", endsOn: "", ...empty }).success).toBe(true);
   });
 });
@@ -523,7 +520,6 @@ describe("textos da tela — o que cada status diz", () => {
       goalType: null,
       budget: "",
       budgetCents: null,
-      messageCost: "",
       messageCostCents: null,
       keywords: "",
     });

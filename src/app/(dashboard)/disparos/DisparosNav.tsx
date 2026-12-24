@@ -5,7 +5,8 @@ import { actionFocus } from "@/components/ui/action";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/disparos", label: "Disparos", match: (p: string) => !p.startsWith("/disparos/modelos") },
+  { href: "/disparos", label: "Disparos", match: (p: string) => !p.startsWith("/disparos/modelos") && p !== "/disparos/datas" },
+  { href: "/disparos/datas", label: "Datas comemorativas", match: (p: string) => p === "/disparos/datas" },
   { href: "/disparos/modelos", label: "Modelos de mensagem", match: (p: string) => p.startsWith("/disparos/modelos") },
 ];
 
