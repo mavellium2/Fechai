@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 /**
@@ -9,9 +11,12 @@ import { ImageResponse } from "next/og";
  * Tailwind nem as CSS custom properties do @theme.
  */
 
-export const alt = "fechai — agente de IA que atende e vende pelo seu WhatsApp";
+export const alt = "fechai, agente de IA para WhatsApp. A mensagem das 21h47 já foi respondida.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+/** O mesmo check 3D da página, em PNG: o gerador não lê WebP. */
+const check = await readFile(join(process.cwd(), "public/landing/sinal-check.png"), "base64");
 
 export default function OpengraphImage() {
   return new ImageResponse(
@@ -27,19 +32,13 @@ export default function OpengraphImage() {
           padding: "72px",
         }}
       >
-        {/* brilho de marca no canto */}
-        <div
-          style={{
-            position: "absolute",
-            top: -180,
-            right: -140,
-            width: 560,
-            height: 560,
-            borderRadius: 9999,
-            background: "#4B3CF0",
-            opacity: 0.35,
-            filter: "blur(140px)",
-          }}
+        {/* eslint-disable-next-line @next/next/no-img-element -- aqui não existe next/image */}
+        <img
+          alt=""
+          src={`data:image/png;base64,${check}`}
+          width={560}
+          height={560}
+          style={{ position: "absolute", right: 24, top: 40 }}
         />
 
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -65,43 +64,33 @@ export default function OpengraphImage() {
             style={{
               display: "flex",
               flexDirection: "column",
-              fontSize: 82,
+              fontSize: 76,
               fontWeight: 700,
               color: "white",
               lineHeight: 1.04,
               letterSpacing: "-0.035em",
-              maxWidth: 940,
             }}
           >
-            <span>Enquanto você dorme,</span>
-            <span style={{ display: "flex" }}>
-              ele&nbsp;<span style={{ color: "#FF6B4A" }}>vende</span>.
-            </span>
+            <span>A mensagem</span>
+            <span>das 21h47 já</span>
+            <span>foi respondida.</span>
           </div>
           <div
             style={{
               display: "flex",
               marginTop: 28,
               fontSize: 30,
-              color: "rgba(255,255,255,0.62)",
-              maxWidth: 860,
+              color: "rgba(255,255,255,0.7)",
+              maxWidth: 560,
               lineHeight: 1.4,
             }}
           >
-            Agente de IA que atende, qualifica e agenda pelo WhatsApp do seu negócio — 24h por dia.
+            Agente de IA que atende o WhatsApp do seu negócio a qualquer hora.
           </div>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            fontSize: 22,
-            color: "rgba(255,255,255,0.45)",
-            letterSpacing: "0.16em",
-            textTransform: "uppercase",
-          }}
-        >
-          fechai · comece grátis, sem cartão
+        <div style={{ display: "flex", fontSize: 26, color: "rgba(255,255,255,0.6)" }}>
+          Comece grátis, sem cartão
         </div>
       </div>
     ),

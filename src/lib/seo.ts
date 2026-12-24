@@ -42,7 +42,7 @@ export const SITE_TITLE = `${SITE_NAME} | Agente de IA para WhatsApp`;
  * produto faz — o alvo da busca por "fechai".
  */
 export const SITE_DESCRIPTION =
-  "O fechai é um agente de IA que atende, qualifica e agenda pelo WhatsApp do seu negócio 24 horas por dia. Você define a persona, o que ele sabe e o que ele pode fazer — sem programar. Comece grátis, sem cartão.";
+  "O fechai é um agente de IA que atende o WhatsApp do seu negócio 24 horas por dia: tira dúvidas, marca horários, volta a falar com quem sumiu e chama a sua equipe quando precisa. Sem programar. Comece grátis, sem cartão.";
 
 /** Termos-alvo. Ordem importa: marca primeiro, depois categoria e cauda longa. */
 export const SITE_KEYWORDS = [

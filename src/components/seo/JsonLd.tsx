@@ -43,8 +43,11 @@ function LdScript({ data }: { data: unknown }) {
   );
 }
 
-/** Organization + WebSite + SoftwareApplication. Vai no layout de marketing. */
-export function OrganizationJsonLd() {
+/**
+ * Organization + WebSite + SoftwareApplication. Vai no layout de marketing, que passa
+ * os recursos com o mesmo texto que a página mostra.
+ */
+export function OrganizationJsonLd({ recursos }: { recursos: readonly string[] }) {
   const graph = [
     {
       "@type": "Organization",
@@ -94,16 +97,7 @@ export function OrganizationJsonLd() {
       description: SITE_DESCRIPTION,
       inLanguage: ORGANIZATION.language,
       publisher: { "@id": ORG_ID },
-      featureList: [
-        "Agente de IA que responde no WhatsApp 24 horas por dia",
-        "Base de conhecimento própria por PDF ou texto (RAG)",
-        "Qualificação automática de leads",
-        "Agendamento integrado ao Google Calendar",
-        "Follow-up automático de conversas paradas",
-        "Transferência para atendimento humano",
-        "Widget de chat para site",
-        "Painel com todas as conversas e relatórios",
-      ],
+      featureList: recursos,
       // Ofertas reais, derivadas da fonte única de planos.
       offers: PLANS.map((plan) => ({
         "@type": "Offer",

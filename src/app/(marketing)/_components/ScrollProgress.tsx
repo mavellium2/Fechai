@@ -1,14 +1,20 @@
 "use client";
 
-import { motion, useScroll, useSpring, useReducedMotion } from "motion/react";
+import { usePathname } from "next/navigation";
+import { motion, useScroll, useSpring } from "motion/react";
+import { useCalmo } from "./useCalmo";
 
-/** Barra de progresso de leitura no topo da landing (scroll nativo, Motion só observa). */
+/**
+ * Barra de progresso de leitura das páginas de texto (scroll nativo, Motion só observa).
+ * A home fica sem ela: a própria jornada já mostra o andamento.
+ */
 export function ScrollProgress() {
-  const reduced = useReducedMotion();
+  const calmo = useCalmo();
+  const naHome = usePathname() === "/";
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
-  if (reduced) return null;
+  if (calmo || naHome) return null;
   return (
     <motion.div
       aria-hidden

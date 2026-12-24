@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
-import { LandingMotion } from "./_components/LandingMotion";
-import { Hero } from "./_components/Hero";
-import { Problema } from "./_components/Problema";
-import { OQueE } from "./_components/OQueE";
-import { ComoFunciona } from "./_components/ComoFunciona";
-import { AcoesExemplos } from "./_components/AcoesExemplos";
-import { Planos } from "./_components/Planos";
-import { AfiliadosTeaser } from "./_components/AfiliadosTeaser";
-import { ProvaSocial } from "./_components/ProvaSocial";
-import { FAQ } from "./_components/FAQ";
-import { CTAFinal } from "./_components/CTAFinal";
-import { PERGUNTAS, PASSOS } from "./_components/content";
 import { FaqJsonLd, HowToJsonLd } from "@/components/seo/JsonLd";
 import { SITE_TITLE } from "@/lib/seo";
+import { FRASE_TESTE, PASSOS, PERGUNTAS } from "./_components/content";
+import { Faq } from "./_home/Faq";
+import { Final } from "./_home/Final";
+import { Funciona } from "./_home/funciona/Funciona";
+import { Hero } from "./_home/hero/Hero";
+import { Jornada } from "./_home/jornada/Jornada";
+import { Planos } from "./_home/Planos";
+import { Recursos } from "./_home/Recursos";
 
 export const metadata: Metadata = {
   // `absolute` ignora o template "%s · fechai" do root layout — sem ele o
@@ -22,28 +18,23 @@ export const metadata: Metadata = {
   title: {
     absolute: SITE_TITLE,
   },
-  description:
-    "O fechai coloca um agente de IA para atender, qualificar e agendar pelo WhatsApp do seu negócio 24h por dia. Você define a persona e o que ele sabe — sem programar. Plano grátis, sem cartão.",
+  description: `O fechai é um agente de IA que atende o WhatsApp do seu negócio a qualquer hora: tira dúvidas, marca na agenda e chama a equipe quando precisa. ${FRASE_TESTE}, sem cartão.`,
   alternates: { canonical: "/" },
 };
 
+/** Uma noite, uma conversa, um mês. Ver docs/plataforma/site-publico/_index.md. */
 export default function LandingPage() {
   return (
     <>
       <FaqJsonLd items={PERGUNTAS} />
       <HowToJsonLd steps={PASSOS} />
-      <LandingMotion>
-        <Hero />
-        <Problema />
-        <OQueE />
-        <ComoFunciona />
-        <AcoesExemplos />
-        <Planos />
-        <AfiliadosTeaser />
-        <ProvaSocial />
-        <FAQ />
-        <CTAFinal />
-      </LandingMotion>
+      <Hero />
+      <Jornada />
+      <Funciona />
+      <Recursos />
+      <Planos />
+      <Faq />
+      <Final />
     </>
   );
 }

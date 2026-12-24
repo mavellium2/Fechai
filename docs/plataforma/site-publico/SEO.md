@@ -32,8 +32,8 @@ mudar só o `.env` do runtime, o HTML continua publicado com o domínio antigo.
 | `src/app/icon.tsx` | Ícone 512×512 (favicon + logo do JSON-LD) |
 | `src/app/manifest.ts` | Web app manifest |
 | `src/components/seo/JsonLd.tsx` | JSON-LD: Organization, WebSite, SoftwareApplication, FAQPage, HowTo, Breadcrumb |
-| `src/app/(marketing)/_components/content.ts` | FAQ e passos — **mesma fonte** do texto visível e do JSON-LD |
-| `src/app/(marketing)/_components/OQueE.tsx` | Seção definicional "o que é o fechai" |
+| `src/app/(marketing)/_components/content.ts` | FAQ, passos, recursos e definição — **mesma fonte** do texto visível, do JSON-LD e do `/llms.txt` |
+| `src/app/(marketing)/_home/Recursos.tsx` | Parágrafo que define "o que é o fechai" e a lista de recursos |
 
 Páginas privadas (`(dashboard)`, `(admin)`, `/planos`, onboarding) declaram
 `robots: { index: false }`.
@@ -98,8 +98,8 @@ Motores de resposta citam o que conseguem ler e verificar. O que foi feito:
 - Crawlers de IA explicitamente liberados no `robots.txt` (GPTBot, PerplexityBot,
   ClaudeBot, OAI-SearchBot, Google-Extended e outros).
 - JSON-LD rico — LLM prefere dado já desambiguado a adivinhar do HTML.
-- Parágrafos-resposta autossuficientes (seção "o que é", intro do "como
-  funciona", respostas do FAQ): frases que fazem sentido citadas fora de
+- Parágrafos-resposta autossuficientes (definição na seção de recursos, passos do
+  "como funciona", respostas do FAQ): frases que fazem sentido citadas fora de
   contexto, que é como um LLM as usa.
 - Preços e limites escritos por extenso, vindos de `PLANS` — se mudar o plano,
   o `/llms.txt` acompanha sozinho.

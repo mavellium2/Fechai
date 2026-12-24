@@ -1,0 +1,10 @@
+# Site público: histórico
+
+### 2026-12-24 — Página inicial refeita
+
+- A página passou a contar o produto de hoje como uma história única, da mensagem das 21h47 ao relatório do mês. Antes ela descrevia só atendimento, agenda e retomada.
+- Entraram o objeto 3D da marca, a jornada em seis momentos e os vídeos do painel. Saíram o telefone animado do topo, o parallax e as seções Problema, O que é, Prova social e Afiliados. O programa de afiliados virou uma linha nos planos.
+- Menu e rodapé acompanham o tom da página e servem também a `/afiliados`, `/privacidade` e `/termos`.
+- JSON-LD, `/llms.txt`, descrição e imagem de compartilhamento usam os mesmos textos da página. O `/llms.txt` citava um plano gratuito permanente. O correto é o teste de 7 dias.
+
+[Página inicial](telas.md)

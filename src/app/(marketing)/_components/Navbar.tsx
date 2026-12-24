@@ -1,225 +1,161 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  CircleHelp,
-  HandCoins,
-  Layers,
-  LogIn,
-  Menu,
-  UserPlus,
-  Users,
-  Workflow,
-  X,
-  Zap,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Menu, X } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useSecaoAtiva } from "./useSecaoAtiva";
+import { useSobreClaro } from "./useTom";
 
-type NavLink = { href: string; id: string | null; label: string; icon: typeof Workflow };
+/** `id` só em âncora da própria página: rota de verdade nunca acende no scrollspy. */
+type NavLink = { href: string; id?: string; label: string };
 
 const HOME_LINKS: NavLink[] = [
-  { href: "#como-funciona", id: "como-funciona", label: "Como funciona", icon: Workflow },
-  { href: "#acoes", id: "acoes", label: "Ações", icon: Zap },
-  { href: "#planos", id: "planos", label: "Planos", icon: Layers },
-  { href: "#faq", id: "faq", label: "FAQ", icon: CircleHelp },
-  // Rota de verdade, não âncora: o scrollspy só observa as seções da home, e
-  // um id inexistente nunca acende — por isso `id: null`.
-  { href: "/afiliados", id: null, label: "Afiliados", icon: HandCoins },
+  { href: "#acoes", id: "acoes", label: "O que ele faz" },
+  { href: "#como-funciona", id: "como-funciona", label: "Como funciona" },
+  { href: "#planos", id: "planos", label: "Planos" },
+  { href: "#faq", id: "faq", label: "Perguntas" },
+  { href: "/afiliados", label: "Afiliados" },
 ];
 
-// Seções da própria página de afiliados. Usar os ids da home aqui não
-// funciona: essas âncoras só existem na home, então na página de afiliados
-// o clique não scrollava (elemento inexistente) e o link nunca acendia.
+// Seções da própria página de afiliados: as âncoras da home não existem lá.
 const AFILIADOS_LINKS: NavLink[] = [
-  {
-    href: "#como-funciona-afiliados",
-    id: "como-funciona-afiliados",
-    label: "Como funciona",
-    icon: Workflow,
-  },
-  { href: "#niveis", id: "niveis", label: "Níveis", icon: Layers },
-  { href: "#quanto-ganha", id: "quanto-ganha", label: "Simulador", icon: HandCoins },
-  { href: "#para-quem", id: "para-quem", label: "Para quem", icon: Users },
-  { href: "#faq-afiliados", id: "faq-afiliados", label: "FAQ", icon: CircleHelp },
-  { href: "/", id: null, label: "Produto", icon: Zap },
+  { href: "#como-funciona-afiliados", id: "como-funciona-afiliados", label: "Como funciona" },
+  { href: "#niveis", id: "niveis", label: "Níveis" },
+  { href: "#quanto-ganha", id: "quanto-ganha", label: "Simulador" },
+  { href: "#para-quem", id: "para-quem", label: "Para quem" },
+  { href: "#faq-afiliados", id: "faq-afiliados", label: "Perguntas" },
+  { href: "/", label: "Produto" },
 ];
 
+// Páginas de texto (termos, privacidade) não têm seções: os links voltam para a home.
+const FORA_DA_HOME: NavLink[] = HOME_LINKS.map((link) => (link.id ? { href: `/${link.href}`, label: link.label } : link));
+
+const idsDe = (links: NavLink[]) => links.flatMap((link) => (link.id ? [link.id] : []));
+const IDS = new Map([HOME_LINKS, AFILIADOS_LINKS, FORA_DA_HOME].map((links) => [links, idsDe(links)]));
+
+function linksDe(pathname: string | null) {
+  if (pathname?.startsWith("/afiliados")) return AFILIADOS_LINKS;
+  return pathname === "/" ? HOME_LINKS : FORA_DA_HOME;
+}
+
+const FOCO = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-iris";
+
+function Marca({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link href="/" onClick={onClick} className={cn("rounded-control font-display text-xl font-bold tracking-tight", FOCO)}>
+      fechai<span className="text-signal">.</span>
+    </Link>
+  );
+}
+
+/** Âncora da própria página usa `<a>` (rolagem nativa); rota usa `<Link>`. */
+function ItemDoMenu({ link, ativo, className, onClick }: { link: NavLink; ativo: boolean; className: string; onClick?: () => void }) {
+  const Tag = link.id ? "a" : Link;
+  return (
+    <Tag href={link.href} onClick={onClick} aria-current={ativo ? "true" : undefined} className={cn("rounded-control transition-colors", FOCO, className)}>
+      {link.label}
+    </Tag>
+  );
+}
+
+/** Menu do site público. Na home ele acompanha a seção de trás: escuro à noite, claro de dia. */
 export function Navbar() {
   const pathname = usePathname();
-  const links = pathname?.startsWith("/afiliados") ? AFILIADOS_LINKS : HOME_LINKS;
-  const [active, setActive] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDialogElement>(null);
-
-  /**
-   * Troca de rota zera o destaque — as seções da página anterior não existem
-   * mais. Derivado durante o render (o padrão do React para "estado que muda
-   * quando uma prop muda") em vez de `setActive(null)` dentro do efeito, que
-   * pintava a barra com o item errado por um quadro antes de corrigir.
-   */
-  const [rotaAnterior, setRotaAnterior] = useState(pathname);
-  if (rotaAnterior !== pathname) {
-    setRotaAnterior(pathname);
-    setActive(null);
-  }
-
-  // Scrollspy: acende o link da seção visível (IntersectionObserver, scroll nativo).
-  useEffect(() => {
-    const sections = links.map((l) => (l.id ? document.getElementById(l.id) : null)).filter(
-      (el): el is HTMLElement => Boolean(el),
-    );
-    if (sections.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id);
-        }
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    sections.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, [links]);
+  const links = linksDe(pathname);
+  const ativa = useSecaoAtiva(IDS.get(links)!, pathname);
+  const claro = useSobreClaro(pathname);
+  const menu = useRef<HTMLDialogElement>(null);
+  const fecha = () => menu.current?.close();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link
-          href="/"
-          className="rounded-sm font-display text-lg font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-        >
-          fechai<span className="text-signal">.</span>
-        </Link>
-        <nav className="hidden gap-7 md:flex">
-          {links.map((l) => {
-            // Âncora da própria home continua <a> (scroll nativo); rota de
-            // verdade usa <Link> para navegar sem recarregar a página.
-            const Tag = l.id ? "a" : Link;
-            const on = Boolean(l.id) && active === l.id;
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b backdrop-blur-md transition-colors duration-500",
+        claro ? "border-ink/10 bg-paper/85 text-ink" : "border-white/10 bg-ink/85 text-white",
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4">
+        <Marca />
+        <nav aria-label="Principal" className="hidden items-center gap-8 lg:flex">
+          {links.map((link) => {
+            const ativo = Boolean(link.id) && link.id === ativa;
             return (
-              <Tag
-                key={l.href}
-                href={l.href}
-                aria-current={on ? "true" : undefined}
+              <ItemDoMenu
+                key={link.href}
+                link={link}
+                ativo={ativo}
                 className={cn(
-                  "relative -mx-1 inline-flex items-center gap-1.5 rounded-sm px-1 font-mono text-micro uppercase tracking-[0.15em] transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
-                  on ? "text-white" : "text-white/60 hover:text-white",
+                  "text-sm font-medium",
+                  claro ? "hover:text-ink" : "hover:text-white",
+                  ativo ? "text-current" : claro ? "text-neutral" : "text-white/65",
                 )}
-              >
-                <l.icon size={14} aria-hidden />
-                {l.label}
-                <span
-                  className={cn(
-                    "absolute -bottom-[15px] left-0 h-px w-full bg-signal transition-opacity duration-300",
-                    on ? "opacity-100" : "opacity-0",
-                  )}
-                />
-              </Tag>
+              />
             );
           })}
         </nav>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="hidden items-center gap-1.5 rounded-sm text-sm text-white/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink md:inline-flex"
-          >
-            <LogIn size={14} aria-hidden />
+        <div className="flex items-center gap-5">
+          <Link href="/login" className={cn("hidden rounded-control text-sm font-medium lg:inline", FOCO)}>
             Entrar
           </Link>
-          <Link href="/cadastro" className="hidden md:block">
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-white/25 bg-transparent text-white enabled:hover:bg-white/10 enabled:hover:text-white"
-            >
-              <UserPlus size={14} aria-hidden />
-              Criar conta
-            </Button>
-          </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-white hover:bg-white/10 md:hidden"
-            aria-label="Abrir menu"
-            onClick={() => menuRef.current?.showModal()}
+          <ButtonLink
+            href="/cadastro"
+            variant="outline"
+            className={cn(
+              "hidden transition-colors duration-500 lg:inline-flex",
+              claro ? "border-ink/20 bg-transparent text-ink" : "border-white/30 bg-transparent text-white",
+            )}
           >
-            <Menu size={20} aria-hidden />
-          </Button>
+            Criar conta
+          </ButtonLink>
+          <button
+            type="button"
+            aria-label="Abrir menu"
+            onClick={() => menu.current?.showModal()}
+            className={cn("-mr-2 flex size-11 items-center justify-center rounded-control lg:hidden", FOCO)}
+          >
+            <Menu size={22} aria-hidden />
+          </button>
         </div>
       </div>
 
       <dialog
-        ref={menuRef}
-        aria-label="Menu de navegação"
-        className="m-0 ml-auto h-full max-h-none w-72 max-w-[85vw] border-l border-white/10 bg-ink p-0 backdrop:bg-ink/70 md:hidden"
+        ref={menu}
+        aria-label="Menu"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-ink p-0 text-white lg:hidden"
       >
-        <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between px-5 pt-5 pb-5">
-            <Link
-              href="/"
-              className="rounded-sm font-display text-lg font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-              onClick={() => menuRef.current?.close()}
-            >
-              fechai<span className="text-signal">.</span>
-            </Link>
-            <Button
+        <div className="flex h-full flex-col px-4 pb-8">
+          <div className="flex h-16 items-center justify-between">
+            <Marca onClick={fecha} />
+            <button
               type="button"
-              variant="ghost"
-              size="icon"
-              className="text-white hover:bg-white/10"
               aria-label="Fechar menu"
-              onClick={() => menuRef.current?.close()}
+              onClick={fecha}
+              className={cn("-mr-2 flex size-11 items-center justify-center rounded-control", FOCO)}
             >
-              <X size={20} aria-hidden />
-            </Button>
+              <X size={22} aria-hidden />
+            </button>
           </div>
-
-          <nav className="flex flex-col gap-1 px-3" aria-label="Seções da página">
-            {links.map((l) => {
-              const Tag = l.id ? "a" : Link;
-              const on = Boolean(l.id) && active === l.id;
-              return (
-                <Tag
-                  key={l.href}
-                  href={l.href}
-                  aria-current={on ? "true" : undefined}
-                  onClick={() => menuRef.current?.close()}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-control px-3 py-3 font-mono text-micro uppercase tracking-[0.15em] transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
-                    on ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white",
-                  )}
-                >
-                  <l.icon size={16} aria-hidden />
-                  {l.label}
-                </Tag>
-              );
-            })}
+          <nav aria-label="Principal" className="mt-6 flex flex-col">
+            {links.map((link) => (
+              <ItemDoMenu
+                key={link.href}
+                link={link}
+                ativo={Boolean(link.id) && link.id === ativa}
+                onClick={fecha}
+                className="rounded-none border-b border-white/10 py-4 font-display text-2xl font-semibold"
+              />
+            ))}
           </nav>
-
-          <div className="mt-auto flex flex-col gap-3 border-t border-white/10 px-5 py-5">
-            <Link
-              href="/login"
-              onClick={() => menuRef.current?.close()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-sm text-sm text-white/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-            >
-              <LogIn size={14} aria-hidden />
+          <div className="mt-auto grid gap-3 pt-8">
+            <ButtonLink href="/cadastro" onClick={fecha} variant="cta" size="lg" className="text-ink">
+              Criar minha conta grátis
+            </ButtonLink>
+            <ButtonLink href="/login" onClick={fecha} variant="outline" size="lg" className="border-white/30 bg-transparent text-white">
               Entrar
-            </Link>
-            <Link href="/cadastro" onClick={() => menuRef.current?.close()}>
-              <Button
-                variant="outline"
-                className="w-full border-white/25 bg-transparent text-white enabled:hover:bg-white/10 enabled:hover:text-white"
-              >
-                <UserPlus size={14} aria-hidden />
-                Criar conta
-              </Button>
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </dialog>

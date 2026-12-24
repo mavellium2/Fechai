@@ -1,0 +1,66 @@
+# Página inicial
+
+Rota `/`, pública e estática. Conta uma história só: uma mensagem chega às 21h47, é respondida, vira compromisso, lembrete, atendimento da equipe, retomada e, no fim do mês, resultado. A página começa de noite, amanhece no meio e volta à noite no convite final.
+
+## Seções
+
+| Ordem | Âncora | Arquivo | O que mostra |
+| --- | --- | --- | --- |
+| 1 | | [Hero](../../../src/app/(marketing)/_home/hero/Hero.tsx) | Promessa, convite e a conversa de exemplo com o objeto 3D |
+| 2 | `#acoes` | [Jornada](../../../src/app/(marketing)/_home/jornada/Jornada.tsx) | Um contato em seis momentos, com seletor de tipo de negócio |
+| 3 | `#como-funciona` | [Funciona](../../../src/app/(marketing)/_home/funciona/Funciona.tsx) | Quatro passos com vídeos curtos do painel |
+| 4 | `#recursos` | [Recursos](../../../src/app/(marketing)/_home/Recursos.tsx) | Definição do produto e lista completa de recursos |
+| 5 | `#planos` | [Planos](../../../src/app/(marketing)/_home/Planos.tsx) | Preços e limites lidos de `PLANS`, e o convite para afiliados |
+| 6 | `#faq` | [Faq](../../../src/app/(marketing)/_home/Faq.tsx) | Perguntas em `<details>`, com a resposta no HTML mesmo fechada |
+| 7 | | [Final](../../../src/app/(marketing)/_home/Final.tsx) | Convite final. Diz "Amanhã" depois das 21h47 de quem lê |
+
+Os textos ficam em [content.ts](../../../src/app/(marketing)/_components/content.ts), que também alimenta o JSON-LD e o `/llms.txt`. As conversas de exemplo ficam em [segmentos.ts](../../../src/app/(marketing)/_home/jornada/segmentos.ts), com nomes e números fictícios.
+
+## Cores e menu
+
+- Cada seção informa o próprio tom em `data-tom` (`noite` ou `dia`). O menu lê o tom da seção que está atrás dele e troca de cor. Página sem `data-tom` é escura.
+- A jornada muda o próprio tom no momento `AMANHECE` de [momentos.ts](../../../src/app/(marketing)/_home/jornada/momentos.ts). As cores dela são variáveis em [jornada.css](../../../src/app/(marketing)/_home/jornada/jornada.css).
+- Existe um CTA laranja preenchido por seção, no máximo. [Cor de ação](../interface/cores-acao.md)
+
+## Objeto 3D
+
+As três bolas do "digitando" e o check são a mesma forma, desenhada em WebGL2 sem biblioteca, em [sinal/](../../../src/app/(marketing)/_home/sinal).
+
+| Arquivo | Papel |
+| --- | --- |
+| `shader.ts` | Forma, luz e cores |
+| `pose.ts` | Onde fica cada bola entre "digitando" e "check" |
+| `motor.ts` | Laço de desenho. Para quando o check está pronto ou fora da tela e reduz a resolução se o aparelho não acompanhar |
+| `Sinal3D.tsx` | Imagem parada do servidor com o canvas por cima |
+
+A imagem parada continua valendo sem JavaScript, sem WebGL2 e com menos movimento. Mudou a forma ou a luz? Rode `npx tsx scripts/landing-imagens.ts` para refazer `sinal-pontos.webp`, `sinal-check.webp` e `sinal-check.png` com o mesmo shader. O PNG é usado na [imagem de compartilhamento](../../../src/app/opengraph-image.tsx).
+
+## Jornada
+
+- São seis momentos, um por face do tambor. Ao acrescentar ou tirar um momento, ajuste `MOMENTOS`, `FACES` e `GRAUS_POR_FACE` juntos.
+- A rolagem é a nativa. `usePosicao` só observa em que ponto da lista a pessoa está.
+- No computador o palco fica ao lado do texto. No celular ele fica preso embaixo do menu, e o texto da vez, embaixo dele. Com o celular deitado nada fica preso.
+- O tambor é ilustração, com `aria-hidden`. O texto conta a história inteira sozinho.
+
+## Vídeos
+
+Um clipe por passo, na ordem de `FILMES`, em `public/landing/`:
+
+| Versão | Tamanho | Arquivos |
+| --- | --- | --- |
+| Tela larga | 1440×900 | `<nome>.mp4` e `<nome>.webp` |
+| Celular | 720×900 | `<nome>-m.mp4` e `<nome>-m.webp` |
+
+São MP4 (H.264) sem áudio, de 5 a 10 segundos e até cerca de 550 KB. O vídeo só é baixado quando chega a vez dele e só na versão da tela da pessoa. As gravações usam uma clínica fictícia em base local. Ao trocar uma, grave de novo com dados inventados, nunca de um cliente. O WebP é um quadro do próprio clipe, o que melhor resume o passo.
+
+## Menos movimento e sem JavaScript
+
+- Com `prefers-reduced-motion`, o check aparece pronto, as faces trocam sem girar e os vídeos esperam o clique.
+- Use [`useCalmo`](../../../src/app/(marketing)/_components/useCalmo.ts) em vez de `useReducedMotion` quando a preferência mudar o HTML. O segundo responde já na primeira renderização e quebra a hidratação.
+- Sem JavaScript, os textos, planos e perguntas continuam na página.
+
+## O que conferir ao mudar
+
+- `npx vitest run tests/landing-home.test.ts` cobre preços no FAQ, arquivos dos vídeos, ordem da jornada e a pose do check.
+- Larguras de 360, 390, 768, 1024, 1440 e 1920 px, sem rolagem lateral.
+- `/afiliados`, `/privacidade` e `/termos`, que usam o mesmo menu e rodapé, e o login, que usa o `HeroChat`.

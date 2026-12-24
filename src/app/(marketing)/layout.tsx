@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RECURSOS } from "./_components/content";
 import { Navbar } from "./_components/Navbar";
 import { Footer } from "./_components/Footer";
 import { ScrollProgress } from "./_components/ScrollProgress";
@@ -9,7 +10,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
   return (
     <div className="marketing-shell flex min-h-screen flex-col bg-ink">
       {/* Entidade da marca: vale para todas as páginas públicas. */}
-      <OrganizationJsonLd />
+      <OrganizationJsonLd recursos={RECURSOS.flatMap(({ itens }) => itens)} />
       {/* `useSearchParams` obriga um limite de Suspense; o componente não
           renderiza nada, então o fallback é vazio. */}
       <Suspense fallback={null}>

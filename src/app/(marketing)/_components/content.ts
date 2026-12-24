@@ -1,66 +1,152 @@
+import { PLANS } from "@/modules/billing/plans";
+
 /**
- * Conteúdo da landing que também vira dado estruturado (JSON-LD).
+ * Conteúdo da landing que também vira dado estruturado (JSON-LD) e `/llms.txt`.
  *
  * Fica num módulo separado por uma razão de SEO, não de organização: o Google
  * exige que o FAQ/HowTo marcado no JSON-LD seja o MESMO texto visível na
  * página. Duas cópias divergentes = rich result removido. Com uma fonte só,
- * não há como divergir.
+ * não há como divergir. Preço e limite saem de `PLANS`, nunca escritos à mão.
  */
 
-export const PERGUNTAS = [
+/** WhatsApp de quem vende o fechai: rodapé e "ainda tem dúvida?". */
+export const WHATSAPP_CONTATO =
+  "https://wa.me/5514991779502?text=Olá!%20Estava%20navegando%20no%20site%20do%20fechai%20e%20gostaria%20de%20tirar%20algumas%20dúvidas.";
+
+const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" });
+
+export const TESTE = PLANS.find((plano) => plano.priceCents === 0)!;
+export const PLANOS_PAGOS = PLANS.filter((plano) => plano.priceCents > 0);
+
+/** "7 dias grátis, com 100 mensagens e 1 agente": a mesma frase no hero, nos planos e no FAQ. */
+export const FRASE_TESTE = `${TESTE.trialDays} dias grátis, com ${TESTE.messagesPerMonth} mensagens e ${TESTE.maxAgents} agente`;
+
+/** Parágrafo-definição: responde "o que é o fechai" fora de contexto, para buscadores e IAs. */
+export const DEFINICAO =
+  "O fechai é um agente de inteligência artificial que atende o WhatsApp do seu negócio. Ele conversa com as informações que você deu, marca horários, volta a falar com quem sumiu e chama a sua equipe quando precisa. Junto vem um painel com as conversas, a agenda, as vendas e os resultados.";
+
+export const PERGUNTAS: readonly { q: string; a: string }[] = [
   {
     q: "O que é o fechai?",
-    a: "O fechai é uma plataforma brasileira que cria um agente de inteligência artificial para atender pelo WhatsApp do seu negócio. Ele responde clientes 24 horas por dia, tira dúvidas com base nas informações que você fornece, qualifica leads e agenda compromissos automaticamente — sem você precisar programar nada.",
+    a: "É um agente de inteligência artificial que atende o WhatsApp do seu negócio a qualquer hora. O fechai é brasileiro e foi feito para quem recebe dúvidas, pedidos e marcações por mensagem: clínicas, imobiliárias, academias, escolas, prestadores de serviço e lojas.",
   },
   {
     q: "Quanto custa o fechai?",
-    a: "Você começa com 7 dias grátis para testar, com 100 mensagens e 1 agente, sem cartão de crédito. Depois do período de teste, os planos são R$ 199/mês (Starter, 3.000 mensagens), R$ 399/mês (Pro, 9.000 mensagens) e R$ 899/mês (Business, 30.000 mensagens). Mensagem é cada resposta que a IA envia.",
+    a: `Você começa com ${FRASE_TESTE}, sem cartão de crédito. Depois, os planos custam ${lista.format(
+      PLANOS_PAGOS.map(
+        (plano) =>
+          `${plano.priceLabel} por mês (${plano.name}, ${plano.messagesPerMonth.toLocaleString("pt-BR")} mensagens)`,
+      ),
+    )}. Mensagem é cada resposta que a IA envia.`,
   },
   {
     q: "Preciso saber programar?",
-    a: "Não. Todo o processo é guiado no painel: você define a persona do agente, sobe a base de conhecimento, escolhe as ações permitidas e conecta o WhatsApp. Nenhuma linha de código e nenhum prompt escrito à mão.",
+    a: "Não. Você configura conversando: o painel pergunta sobre o seu negócio e monta o agente com as respostas. Depois, para mudar alguma coisa, é só pedir em português.",
   },
   {
-    q: "Como o agente aprende sobre o meu negócio?",
-    a: "Você sobe um documento (PDF ou texto) com preços, horários, serviços e regras. O agente responde com base nesse material usando busca semântica (RAG), então ele não inventa informação que você não forneceu.",
+    q: "Como ele aprende sobre o meu negócio?",
+    a: "Você conta na conversa de configuração ou manda o que já tem: o endereço do site, um PDF, uma foto do cardápio ou da tabela, um áudio. Ele responde com base nesse material. Quando não sabe, avisa a equipe em vez de inventar.",
   },
   {
-    q: "Funciona com meu número atual do WhatsApp?",
-    a: "Você conecta um número escaneando um QR code, como no WhatsApp Web. Recomendamos usar um número dedicado ao atendimento para manter o histórico organizado.",
+    q: "Funciona com o meu número atual do WhatsApp?",
+    a: "Sim. Você conecta o número lendo um QR code, como no WhatsApp Web, e continua usando o aparelho normalmente. Quem precisa de disparos em massa usa a API oficial da Meta, que ativamos na sua conta.",
   },
   {
-    q: "E se o agente não souber responder?",
-    a: "Você pode ativar a ação 'transferir para humano'. A conversa é marcada como 'precisa de atenção' no painel e você assume o atendimento de onde ele parou.",
+    q: "E se ele não souber responder?",
+    a: "Ele chama a equipe com um resumo da conversa e a pessoa continua dali. A dúvida também fica registrada em Perguntas: quando alguém responde, a resposta passa a fazer parte do que ele sabe.",
   },
   {
-    q: "O fechai agenda compromissos sozinho?",
-    a: "Sim. Com a ação de agendamento ativada e o Google Calendar conectado, o agente consulta os horários livres, confirma com o cliente e cria o evento na sua agenda durante a própria conversa.",
+    q: "Ele marca horário sozinho?",
+    a: "Sim. Ele consulta os horários livres, combina com a pessoa e grava o compromisso. A agenda conversa com Google Agenda, Apple e Clinicorp, e os lembretes saem sozinhos antes da hora.",
   },
   {
-    q: "Em quanto tempo consigo colocar no ar?",
-    a: "Em poucos minutos. Criar a conta, definir a persona, subir a base de conhecimento e conectar o WhatsApp é um fluxo guiado — a maioria dos negócios coloca o agente para rodar na primeira sessão.",
+    q: "Posso testar antes de ligar?",
+    a: "Pode. O teste é uma conversa dentro do painel, em que você escreve como se fosse um cliente. Ele não envia nada no WhatsApp e não ocupa a agenda.",
   },
-] as const;
+  {
+    q: "Minha equipe continua atendendo pelo celular?",
+    a: "Continua. Quando alguém assume uma conversa, o agente fica em silêncio nela até ser chamado de volta. O aviso chega no grupo da equipe, e responder “assumo” já basta.",
+  },
+  {
+    q: "Os dados dos meus clientes ficam protegidos?",
+    a: "Cada conta enxerga apenas as próprias conversas e contatos. Dentro dela, você define o que cada pessoa da equipe pode ver e fazer. As senhas de integrações ficam cifradas.",
+  },
+];
 
 export const PASSOS = [
   {
     n: "01",
-    title: "Crie a conta e a persona",
-    desc: "Perguntas guiadas montam o comportamento do agente — tom de voz, o que oferecer, o que evitar. Sem escrever prompt.",
+    title: "Conte sobre o seu negócio",
+    desc: "Uma conversa guiada pergunta o que falta. Se preferir, mande o site, um PDF, uma foto ou um áudio.",
   },
   {
     n: "02",
-    title: "Ensine o que ele sabe",
-    desc: "Suba um PDF ou cole o texto com preços, horários e regras. Ele responde só com base nisso — não inventa.",
+    title: "Teste antes de ligar",
+    desc: "Escolha o que ele pode fazer e converse como se fosse um cliente. O teste não envia nada no WhatsApp.",
   },
   {
     n: "03",
-    title: "Ligue as ações permitidas",
-    desc: "Agendar, registrar lead, marcar quente, follow-up, transferir pra você. Cada uma é um interruptor.",
+    title: "Conecte o seu número",
+    desc: "Leia um QR code com o celular, como no WhatsApp Web, ou use a API oficial da Meta.",
   },
   {
     n: "04",
-    title: "Conecte e deixe rodar",
-    desc: "QR code no WhatsApp, snippet no site. Cada mensagem atendida na hora, tudo visível no seu painel.",
+    title: "Acompanhe e assuma quando quiser",
+    desc: "Toda conversa fica no painel, com resumo. Um clique e a sua equipe continua de onde ele parou.",
   },
 ] as const;
+
+/** O que vem na conta. Alimenta a seção de recursos, o `featureList` do JSON-LD e o `/llms.txt`. */
+export const RECURSOS: readonly { grupo: string; itens: readonly string[] }[] = [
+  {
+    grupo: "Conversas",
+    itens: [
+      "WhatsApp por QR code ou pela API oficial da Meta",
+      "Instagram Direct e chat no seu site",
+      "Entende áudio e responde em áudio",
+      "Mais de um agente e mais de um número na mesma conta",
+    ],
+  },
+  {
+    grupo: "Agenda",
+    itens: [
+      "Google Agenda, Apple e Clinicorp",
+      "Lembrete antes da hora, com confirmação de presença",
+      "Novo convite para quem faltou",
+    ],
+  },
+  {
+    grupo: "Equipe",
+    itens: [
+      "Aviso no grupo com o resumo da conversa",
+      "Dúvida sem resposta vira conhecimento novo",
+      "Permissões por pessoa e por unidade",
+    ],
+  },
+  {
+    grupo: "Vendas",
+    itens: [
+      "Quadro de vendas que avança junto com a conversa",
+      "Retomada em etapas de quem parou de responder",
+      "Etiquetas, tarefas e motivo de cada perda",
+      "Envio dos contatos para o Bitrix24",
+    ],
+  },
+  {
+    grupo: "Campanhas",
+    itens: [
+      "De qual anúncio veio cada contato",
+      "Regras próprias para cada campanha",
+      "Disparos com modelos aprovados pela Meta e o custo de cada um",
+      "Mensagem de aniversário, de Natal e de Ano Novo",
+    ],
+  },
+  {
+    grupo: "Resultados",
+    itens: [
+      "Atendimento, vendas e origem dos contatos",
+      "Pesquisa de satisfação depois do atendimento",
+      "Relatório do mês em PDF",
+    ],
+  },
+];

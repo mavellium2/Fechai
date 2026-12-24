@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { ORGANIZATION } from "@/lib/seo";
+import { WHATSAPP_CONTATO } from "./content";
 
 // URLs de redes sociais — adapte conforme seus perfis oficiais
 const REDES_SOCIAIS = [
-  {
-    nome: "WhatsApp",
-    href: "https://wa.me/5514991779502?text=Olá!%20Estava%20navegando%20no%20site%20do%20fechai%20e%20gostaria%20de%20tirar%20algumas%20dúvidas.",
-    icon: "whatsapp",
-  },
+  { nome: "WhatsApp", href: WHATSAPP_CONTATO, icon: "whatsapp" },
   { nome: "LinkedIn", href: "https://linkedin.com/company/fechai", icon: "linkedin" },
   { nome: "Instagram", href: "https://instagram.com/fechai", icon: "instagram" },
 ];
@@ -49,7 +46,7 @@ function ColunaLinks({
 }) {
   return (
     <div>
-      <h3 className="font-mono text-micro uppercase tracking-[0.2em] text-white/40">{titulo}</h3>
+      <h3 className="text-sm font-semibold text-white">{titulo}</h3>
       <ul className="mt-4 space-y-2.5">
         {links.map((link) => (
           <li key={link.href}>
@@ -96,18 +93,18 @@ export function Footer() {
 
   return (
     <footer
-      className="border-t border-white/10 bg-ink px-4 pb-10 pt-16"
+      className="border-t border-white/10 bg-ink pb-10 pt-16"
       itemScope
       itemType="https://schema.org/Organization"
     >
-      <div className="mx-auto max-w-6xl">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
           {/* Marca + descrição da entidade */}
-          <div className="max-w-sm">
+          <div className="col-span-2 max-w-sm md:col-span-1">
             <Link
               href="/"
               className="inline-flex items-center gap-2.5 rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-iris"
-              aria-label="fechai — página inicial"
+              aria-label="fechai, página inicial"
             >
               {/* Check estático da marca — o rodapé é server component de
                   propósito (rastreável sem JS), então nada de TypingToCheck. */}
@@ -129,16 +126,15 @@ export function Footer() {
                 fechai<span className="text-signal">.</span>
               </span>
             </Link>
-            <p className="mt-4 leading-relaxed text-sm text-white/55" itemProp="description">
-              O fechai é a plataforma brasileira que coloca um agente de IA para atender, qualificar
-              e agendar pelo WhatsApp do seu negócio — 24 horas por dia, sem você precisar
-              programar.
+            <p className="mt-4 text-sm leading-relaxed text-white/65" itemProp="description">
+              O fechai é um agente de IA brasileiro que atende o WhatsApp do seu negócio a qualquer
+              hora, sem você precisar programar.
             </p>
 
             <div className="mt-6">
               <a
                 href={`mailto:${ORGANIZATION.email}`}
-                className="inline-flex items-center gap-2 rounded-control text-sm text-white/55 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-iris"
+                className="inline-flex items-center gap-2 rounded-control text-sm text-white/65 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-iris"
               >
                 <Mail size={15} aria-hidden />
                 <span itemProp="email">{ORGANIZATION.email}</span>
@@ -152,9 +148,7 @@ export function Footer() {
 
           {/* Redes sociais */}
           <div>
-            <h3 className="font-mono text-micro uppercase tracking-[0.2em] text-white/40">
-              Conecte-se
-            </h3>
+            <h3 className="text-sm font-semibold text-white">Conecte-se</h3>
             <ul className="mt-4 space-y-2.5">
               {REDES_SOCIAIS.map((rede) => (
                 <li key={rede.href}>
@@ -176,16 +170,14 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
-          <p className="font-mono text-micro uppercase tracking-[0.2em] text-white/35">
-            © {ano} fechai · agente de whatsapp com ia
-          </p>
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-white/60">© {ano} fechai. Agente de IA para WhatsApp.</p>
+          <p className="text-sm text-white/60">
             Powered by{" "}
             <a
               href="https://www.mavellium.com.br/"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-white/70 hover:text-white transition-colors"
+              className="rounded-control font-semibold text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-iris"
             >
               Mavellium
             </a>

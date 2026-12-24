@@ -1,0 +1,274 @@
+/*
+ * A jornada começa de noite e amanhece no meio. As cores são variáveis da seção,
+ * então texto, faces do tambor e linhas mudam juntos. `@property` deixa a troca
+ * animar; navegador sem suporte troca de uma vez.
+ */
+@property --j-txt {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+@property --j-txt2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+@property --j-linha {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --j-face {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --j-bolha {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.jornada {
+  --j-txt: #fff;
+  --j-txt2: rgb(255 255 255 / 0.7);
+  --j-linha: rgb(255 255 255 / 0.14);
+  --j-face: color-mix(in srgb, var(--color-ink) 94%, #fff);
+  --j-bolha: rgb(255 255 255 / 0.11);
+  /* Altura de uma face, letra dentro dela e espaço que a fala ocupa embaixo do palco. */
+  --alto: clamp(13rem, 38svh, 19rem);
+  --letra: clamp(0.75rem, 1.7svh, 0.875rem);
+  --fala: 12rem;
+  position: relative;
+  background: var(--color-ink);
+  color: var(--j-txt);
+  transition:
+    --j-txt 0.35s ease 0.5s,
+    --j-txt2 0.35s ease 0.5s,
+    --j-linha 0.35s ease 0.5s,
+    --j-face 0.35s ease 0.5s,
+    --j-bolha 0.35s ease 0.5s;
+}
+.jornada[data-ceu="dia"] {
+  --j-txt: var(--color-ink);
+  --j-txt2: var(--color-neutral);
+  --j-linha: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  --j-face: #fff;
+  --j-bolha: color-mix(in srgb, var(--color-ink) 7%, #fff);
+}
+
+/*
+ * Céu preso atrás da seção inteira: a aurora sobe, depois clareia. O `sticky` mora
+ * dentro de uma caixa do tamanho da seção para não passar por cima da seguinte.
+ */
+.jornada-ceu {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.jornada-horizonte {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  max-height: 100%;
+  overflow: hidden;
+}
+.jornada-aurora,
+.jornada-papel {
+  position: absolute;
+  inset: 0;
+}
+.jornada-aurora {
+  inset-block-start: -60%;
+  background: linear-gradient(to top, var(--color-signal) 0%, #ee6466 14%, #a64fb4 36%, var(--color-iris) 56%, transparent 92%);
+  transform: translateY(101%);
+  transition: transform 0.95s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.jornada-papel {
+  background: var(--color-paper);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+[data-ceu="dia"] > .jornada-ceu .jornada-aurora {
+  transform: none;
+}
+[data-ceu="dia"] > .jornada-ceu .jornada-papel {
+  opacity: 1;
+  transition: opacity 0.6s ease 0.5s;
+}
+
+/*
+ * No celular o palco fica preso embaixo do menu e a fala da vez, embaixo do palco: uma
+ * troca pela outra no mesmo lugar. A margem de baixo do palco, devolvida pela lista, faz
+ * os dois se soltarem juntos no fim. No computador o palco fica ao lado do texto.
+ */
+.jornada-palco {
+  position: sticky;
+  top: 4rem;
+  margin-bottom: var(--fala);
+}
+.jornada-leitura {
+  margin-top: calc(var(--fala) * -1);
+}
+.jornada-momento {
+  min-height: 58svh;
+}
+.jornada-fala {
+  position: sticky;
+  /* Menu, palco (cena + trilho) e um respiro. */
+  top: calc(4rem + var(--alto) + 1.5rem + 3.5rem);
+  padding-top: 1.25rem;
+}
+.jornada-cena,
+.jornada-trilho,
+.jornada-leitura {
+  width: 100%;
+  max-width: 31rem;
+  margin-inline: auto;
+}
+.jornada-cena {
+  height: calc(var(--alto) + 1.5rem);
+  perspective: 1100px;
+  mask-image: linear-gradient(to bottom, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent);
+}
+.jornada-tambor {
+  position: relative;
+  top: 0.75rem;
+  height: var(--alto);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.jornada-tambor,
+.jornada-face {
+  /* Apótema do hexágono de lado `--alto`, com uma folga para as quinas não se tocarem. */
+  --raio: calc(var(--alto) * 0.866 + 0.75rem);
+}
+.jornada-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  border: 1px solid var(--j-linha);
+  border-radius: var(--radius-surface);
+  background: var(--j-face);
+  color: var(--j-txt);
+  font-size: var(--letra);
+  line-height: 1.375;
+  transform: rotateX(calc(var(--i) * -60deg)) translateZ(var(--raio));
+}
+
+/* O detalhe que conta a história de cada face entra quando ela fica de frente. */
+.jornada-face [data-passo] {
+  transition:
+    opacity 0.35s ease-out,
+    transform 0.35s ease-out;
+}
+.jornada[data-viva="true"] .jornada-face[data-ativo="false"] [data-passo] {
+  opacity: 0;
+  transform: translateY(0.625rem);
+}
+.jornada-face[data-ativo="true"] [data-passo] {
+  transition-delay: calc(var(--p) * 260ms + 240ms);
+}
+.jornada-face [data-barra] {
+  transform-origin: left;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.jornada[data-viva="true"] .jornada-face[data-ativo="false"] [data-barra] {
+  transform: scaleX(0);
+}
+.jornada-face[data-ativo="true"] [data-barra] {
+  transition-delay: calc(var(--p) * 90ms + 200ms);
+}
+
+/* Um momento por vez: no celular os outros somem, no computador só recuam. */
+.jornada-momento {
+  transition: opacity 0.25s ease;
+}
+.jornada[data-viva="true"] .jornada-momento[data-ativo="false"] {
+  opacity: 0;
+}
+
+@media (min-width: 64rem) {
+  .jornada {
+    --alto: min(24rem, 50vh);
+    --letra: 1rem;
+    --fala: 0px;
+  }
+  .jornada-cena,
+  .jornada-trilho {
+    margin-inline: auto 0;
+  }
+  .jornada-leitura {
+    max-width: none;
+  }
+  .jornada-momento {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 60vh;
+  }
+  .jornada-fala {
+    position: static;
+    padding-top: 0;
+  }
+  .jornada-palco {
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .jornada-cena {
+    height: calc(var(--alto) * 1.6);
+    perspective: 1500px;
+    mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent);
+  }
+  .jornada-tambor {
+    top: calc(var(--alto) * 0.3);
+  }
+  .jornada[data-viva="true"] .jornada-momento[data-ativo="false"] {
+    opacity: 0.26;
+  }
+}
+
+/* Celular deitado: não cabe palco preso e texto ao mesmo tempo, então nada fica preso. */
+@media (max-width: 63.99rem) and (orientation: landscape) and (max-height: 35rem) {
+  .jornada {
+    --fala: 0px;
+  }
+  .jornada-palco,
+  .jornada-fala {
+    position: static;
+  }
+  .jornada-momento {
+    min-height: 0;
+    padding-block: 1.5rem;
+  }
+  .jornada[data-viva="true"] .jornada-momento[data-ativo="false"] {
+    opacity: 1;
+  }
+}
+
+/* Menos movimento: o tambor não gira, só a face da vez aparece no lugar. */
+@media (prefers-reduced-motion: reduce) {
+  .jornada,
+  .jornada-aurora,
+  .jornada-papel,
+  .jornada[data-ceu="dia"] > .jornada-ceu .jornada-papel,
+  .jornada-face [data-passo],
+  .jornada-face [data-barra] {
+    transition: none;
+  }
+  .jornada-tambor {
+    transform: none !important;
+  }
+  .jornada-face {
+    transform: none;
+    opacity: 0;
+  }
+  .jornada-face[data-ativo="true"] {
+    opacity: 1;
+  }
+}
