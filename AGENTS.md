@@ -21,6 +21,8 @@ Use [docs/README.md](docs/README.md) para localizar a área e abra o `_index.md`
 
 - Antes de criar, alterar ou refatorar código em `src/` ou `workers/`, siga a [skill de manutenção](.claude/skills/manutencao/SKILL.md). Regra e consulta ficam em `src/modules/`, função grande não cresce e módulos não ganham ciclos novos. Confira com `node .claude/skills/manutencao/scripts/medir.mjs --base origin/main`. [Padrões](docs/plataforma/padroes-de-codigo/_index.md) · [Plano](docs/plans/2026-12-22-manutencao-do-codigo.md)
 
+- **Antes de subir (push ou PR), rode as mesmas checagens do CI** (`.github/workflows/security.yml`) e só suba se todas passarem: `npm audit --omit=dev --audit-level=high`, `npx tsc --noEmit`, `npm run lint` nos arquivos tocados, `npm test` e `node .claude/skills/manutencao/scripts/medir.mjs --base origin/main` (o medidor também reprova no CI). Não leve segredo, `.env` nem arquivo fora da tarefa para o commit. Depois do push, confira `gh pr checks <número> --repo <dono>/Fechai` e corrija o que falhar antes de dar o trabalho por pronto. "Nada piorou" no medidor é obrigatório: aviso do medidor não é aceitável.
+
 ## Antes de editar uma área
 
 | Área | Leitura |

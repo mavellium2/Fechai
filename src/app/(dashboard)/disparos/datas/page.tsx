@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
 import { logProtectedFailure } from "@/lib/protected-log";
 import { formatInZone } from "@/lib/time";
 import { requireBroadcastAccess } from "@/modules/broadcasts/access";
 import { getBroadcastConnection } from "@/modules/broadcasts/connection";
-import { holidayCampaigns } from "@/modules/broadcasts/holiday-greetings";
-import { cleanSignature, HOLIDAY_TIMEZONE, HOLIDAYS, holidaySendChoice, nextHolidayDate, SIGNATURE_LIMIT } from "@/modules/broadcasts/holidays";
+import { defaultHolidaySignature, holidayCampaigns } from "@/modules/broadcasts/holiday-greetings";
+import { HOLIDAY_TIMEZONE, HOLIDAYS, holidaySendChoice, nextHolidayDate } from "@/modules/broadcasts/holidays";
 import type { ManagedTemplate } from "@/modules/whatsapp/template-draft";
 import { ConnectMetaCard } from "../ConnectMetaCard";
 import { DisparosNav } from "../DisparosNav";
@@ -15,9 +14,9 @@ export const metadata: Metadata = { title: "Datas comemorativas" };
 
 export default async function DatasPage() {
   const tenantId = await requireBroadcastAccess();
-  const [connection, tenant] = await Promise.all([
+  const [connection, signature] = await Promise.all([
     getBroadcastConnection(tenantId),
-    prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } }),
+    defaultHolidaySignature(tenantId),
   ]);
   if (!connection)
     return (
@@ -63,7 +62,7 @@ export default async function DatasPage() {
             when={formatInZone(startsAt, HOLIDAY_TIMEZONE)}
             active={active}
             templateStatus={templateStatus}
-            defaultSignature={cleanSignature(tenant?.name).slice(0, SIGNATURE_LIMIT)}
+            defaultSignature={signature}
             sendOptions={
               choice
                 ? {

@@ -23,6 +23,8 @@ import {
   holidayBody,
   holidayCampaignPrefix,
   nextHolidayDate,
+  cleanSignature,
+  SIGNATURE_LIMIT,
   resolveHolidaySend,
   type Holiday,
 } from "./holidays";
@@ -145,6 +147,12 @@ export async function holidayCampaigns(tenantId: string, holiday: Holiday, now =
       templateId: (r.template as BroadcastTemplate).id,
     }));
   return { active, total: rows.length };
+}
+
+/** Sugestão de assinatura: o nome da conta, no limite da mensagem. */
+export async function defaultHolidaySignature(tenantId: string): Promise<string> {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } });
+  return cleanSignature(tenant?.name).slice(0, SIGNATURE_LIMIT);
 }
 
 export async function holidayPreview(tenantId: string) {
