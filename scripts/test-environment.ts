@@ -3,6 +3,7 @@ import "dotenv/config";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { runDevServer } from "./dev-server";
 
 const mode = process.argv[2] ?? "dev";
 const productionUrl = process.env.DATABASE_URL?.trim();
@@ -42,7 +43,7 @@ async function main() {
   } else if (mode === "studio") {
     run("prisma", ["studio"]);
   } else if (mode === "dev") {
-    run("next", ["dev", "-p", "3002"]);
+    await runDevServer(3002, childEnv);
   } else {
     fail(`Modo desconhecido: ${mode}`);
   }
@@ -94,7 +95,6 @@ async function ensureDatabase(url: URL, name: string) {
 
 function run(command: string, args: string[]) {
   const entrypoints = {
-    next: path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next"),
     prisma: path.join(process.cwd(), "node_modules", "prisma", "build", "index.js"),
   } as const;
   const entrypoint = entrypoints[command as keyof typeof entrypoints];

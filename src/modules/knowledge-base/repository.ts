@@ -20,7 +20,12 @@ export async function ingestDocument(input: {
   content: string;
   fileUrl?: string;
   fileName?: string;
+  reusable?: boolean;
+  sourceKind?: "manual" | "file" | "knowledge_gap" | "campaign_merge" | "clone" | "onboarding";
 }) {
+  const sourceKind = input.sourceKind ?? (input.fileUrl || input.fileName ? "file" : "manual");
+  // Documentos derivados de perguntas reais nunca nascem reutilizáveis.
+  const reusable = sourceKind === "knowledge_gap" ? false : Boolean(input.reusable);
   const doc = await prisma.knowledgeDocument.create({
     data: {
       tenantId: input.tenantId,
@@ -29,6 +34,8 @@ export async function ingestDocument(input: {
       content: input.content,
       fileUrl: input.fileUrl,
       fileName: input.fileName,
+      reusable,
+      sourceKind,
       status: "pending",
     },
   });

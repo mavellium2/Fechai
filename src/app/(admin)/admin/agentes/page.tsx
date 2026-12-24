@@ -1,73 +1,35 @@
-﻿import { Bot, KeyRound } from "lucide-react";
+import { Bot, KeyRound } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { requireSuperadmin } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
-import { planOf } from "@/modules/billing/plans";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { AdminAgentReplicator } from "./AdminAgentReplicator";
+import { requireSuperadmin } from "@/lib/session";
+import { loadAdminAgentHubData } from "@/modules/agent-intelligence/fleet";
+import { AdminAgentsHub, type HubTab } from "./_components/AdminAgentsHub";
 
-export const metadata = { title: "Copiar agente" };
+export const metadata = { title: "Agentes" };
 
-export default async function AdminAgentsPage() {
+type SearchParams = Promise<{ aba?: string | string[]; clone?: string | string[] }>;
+
+const tabOf = (value: unknown): HubTab => (value === "copiar" || value === "historico" ? value : "agentes");
+
+export default async function AdminAgentsPage({ searchParams }: { searchParams: SearchParams }) {
   await requireSuperadmin();
-  const tenants = await prisma.tenant.findMany({
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      planKey: true,
-      status: true,
-      agents: {
-        where: { archived: false },
-        orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
-        select: { id: true, name: true, enabled: true, isPrimary: true },
-      },
-    },
-  });
-
-  const sources = tenants.flatMap((tenant) =>
-    tenant.agents.map((agent) => ({
-      id: agent.id,
-      tenantId: tenant.id,
-      name: agent.name,
-      tenantName: tenant.name,
-      primary: agent.isPrimary,
-      enabled: agent.enabled,
-    })),
-  );
-  const destinations = tenants.map((tenant) => ({
-    id: tenant.id,
-    label: tenant.name,
-    status: tenant.status,
-    used: tenant.agents.length,
-    limit: planOf(tenant.planKey).maxAgents,
-  }));
+  const [data, params] = await Promise.all([loadAdminAgentHubData(), searchParams]);
 
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        eyebrow="agentes"
-        title="Copiar agente entre empresas"
-        description="Aproveite um agente pronto em outra conta, sem refazer a configuração."
-        actions={
-          <ButtonLink href="/admin/agentes/mcp" variant="outline" size="sm">
-            <KeyRound size={14} aria-hidden />
-            Acesso MCP
-          </ButtonLink>
-        }
+        eyebrow="admin"
+        title="Agentes"
+        description="Veja o que cada agente sabe e copie um agente pronto para outra empresa."
+        actions={<ButtonLink href="/admin/agentes/mcp" variant="action" size="sm"><KeyRound size={14} aria-hidden />Acesso MCP</ButtonLink>}
       />
-
-      {sources.length === 0 ? (
-        <div className="rounded-surface border border-white/10 bg-white/5">
-          <EmptyState
-            icon={Bot}
-            title="Nenhum agente disponível"
-            description="Crie uma conta com agente para poder copiá-lo para outra empresa."
-          />
+      {data.agents.length === 0 ? (
+        <div className="rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5">
+          <EmptyState icon={Bot} title="Nenhum agente ainda" description="Quando uma empresa criar o primeiro agente, ele aparece aqui." />
         </div>
       ) : (
-        <AdminAgentReplicator sources={sources} destinations={destinations} />
+        <AdminAgentsHub data={data} initialTab={tabOf(params.aba)} initialCloneAgentId={typeof params.clone === "string" ? params.clone : null} />
       )}
     </div>
   );

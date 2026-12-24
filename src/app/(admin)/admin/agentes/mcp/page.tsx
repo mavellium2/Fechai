@@ -1,112 +1,58 @@
-import { ArrowLeft, KeyRound } from "lucide-react";
-import { requireSuperadmin } from "@/lib/session";
+import { DetailHeader } from "@/components/ui/detail-header";
+import { appBaseUrl } from "@/lib/app-url";
+import { relativeTime } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { listAllMcpTokens, mcpTokenState, MCP_TOKEN_PREFIX } from "@/modules/agent-mcp/tokens";
-import { McpTokenIssuer } from "./McpTokenIssuer";
-import { RevokeMcpTokenButton } from "./RevokeMcpTokenButton";
+import { requireSuperadmin } from "@/lib/session";
+import { listAllProposals, type ProposalAdminRow } from "@/modules/agent-mcp/proposal-list";
+import { listAllMcpTokens, MCP_TOKEN_PREFIX, mcpTokenState, type McpTokenAdminRow } from "@/modules/agent-mcp/tokens";
+import type { ProposalRow, TokenRow } from "./mcp-list";
+import { McpHub, type McpTab } from "./McpHub";
 
-const STATE = {
-  active: { label: "ativo", tone: "success" },
-  revoked: { label: "revogado", tone: "danger" },
-  expired: { label: "vencido", tone: "warn" },
-} as const;
+export const metadata = { title: "Acesso MCP" };
 
-const dateTime = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Sao_Paulo",
+const SOON_MS = 7 * 24 * 60 * 60 * 1000;
+const tabOf = (value: unknown): McpTab => (value === "novo" || value === "propostas" ? value : "tokens");
+
+function toTokenRow(token: McpTokenAdminRow, now: Date): TokenRow {
+  const state = mcpTokenState(token, now);
+  const expiry = {
+    active: `Vence ${relativeTime(token.expiresAt, now)}`,
+    expired: `Venceu ${relativeTime(token.expiresAt, now)}`,
+    revoked: `Revogado ${token.revokedAt ? relativeTime(token.revokedAt, now) : ""}`,
+  }[state];
+  return {
+    id: token.id, tenantId: token.tenantId, tenantName: token.tenantName, tenantActive: token.tenantActive, label: token.label,
+    prefix: `${MCP_TOKEN_PREFIX}${token.tokenPrefix}`, scopes: token.scopes, createdBy: token.createdByEmail, state, expiry,
+    expiresSoon: state === "active" && token.expiresAt.getTime() - now.getTime() <= SOON_MS,
+    lastUse: token.lastUsedAt ? `Usado ${relativeTime(token.lastUsedAt, now)}` : "Nunca usado",
+  };
+}
+
+const toProposalRow = ({ createdAt, expiresAt, decidedAt, ...row }: ProposalAdminRow, now: Date): ProposalRow => ({
+  ...row,
+  when: decidedAt ? `Decidida ${relativeTime(decidedAt, now)}` : `Criada ${relativeTime(createdAt, now)}`,
+  deadline: row.status === "pending" ? `Vence ${relativeTime(expiresAt, now)}` : null,
 });
 
-export default async function AdminMcpPage() {
+export default async function AdminMcpPage({ searchParams }: { searchParams: Promise<{ aba?: string | string[] }> }) {
   await requireSuperadmin();
-  const [tenants, tokens] = await Promise.all([
-    prisma.tenant.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+  const now = new Date();
+  const [params, baseUrl, tenants, tokens, proposals] = await Promise.all([
+    searchParams,
+    appBaseUrl(),
+    // Conta suspensa é recusada na autenticação: um token dela nasceria sem funcionar.
+    prisma.tenant.findMany({ where: { status: "active" }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     listAllMcpTokens(),
+    listAllProposals(now),
   ]);
 
   return (
-    <div className="w-full space-y-6">
-      <PageHeader
-        eyebrow="admin"
-        title="Acesso MCP aos agentes"
-        description="Tokens para uma ferramenta de IA (Claude Code, por exemplo) ler a configuração dos agentes de uma conta. Cada token vale para uma só conta e vence sozinho."
-        actions={
-          <ButtonLink href="/admin/agentes" variant="outline" size="sm">
-            <ArrowLeft size={14} aria-hidden />
-            Copiar agente
-          </ButtonLink>
-        }
+    <div className="w-full space-y-4">
+      <DetailHeader back={{ href: "/admin/agentes", label: "Agentes" }} title="Acesso MCP" description="Conecte uma ferramenta de IA, como o Claude Code, aos agentes de uma empresa." />
+      <McpHub
+        tenants={tenants} tokens={tokens.map((token) => toTokenRow(token, now))} proposals={proposals.map((proposal) => toProposalRow(proposal, now))}
+        serverUrl={`${baseUrl}/api/mcp`} now={now.toISOString()} initialTab={tabOf(params.aba)}
       />
-
-      {tenants.length === 0 ? (
-        <div className="rounded-surface border border-white/10 bg-white/5">
-          <EmptyState icon={KeyRound} title="Nenhuma conta" description="Crie uma conta antes de emitir um token." />
-        </div>
-      ) : (
-        <McpTokenIssuer tenants={tenants} />
-      )}
-
-      <section className="rounded-surface border border-white/10 bg-white/5 p-6">
-        <h2 className="font-display text-lg font-semibold text-white">Tokens emitidos</h2>
-        {tokens.length === 0 ? (
-          <p className="mt-3 text-sm text-white/60">Nenhum token emitido ainda.</p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-white/10 font-mono text-micro uppercase tracking-wide text-white/50">
-                  <th scope="col" className="py-2 pr-4 font-normal">Nome</th>
-                  <th scope="col" className="py-2 pr-4 font-normal">Conta</th>
-                  <th scope="col" className="py-2 pr-4 font-normal">Token</th>
-                  <th scope="col" className="py-2 pr-4 font-normal">Permissões</th>
-                  <th scope="col" className="py-2 pr-4 font-normal">Situação</th>
-                  <th scope="col" className="py-2 pr-4 font-normal">Vence</th>
-                  <th scope="col" className="py-2 pr-4 font-normal">Último uso</th>
-                  <th scope="col" className="py-2 font-normal"><span className="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {tokens.map((token) => {
-                  const state = mcpTokenState(token);
-                  return (
-                    <tr key={token.id} className="border-b border-white/5 align-top text-white/80">
-                      <td className="py-3 pr-4">
-                        <p className="font-medium text-white">{token.label}</p>
-                        {token.createdByEmail && (
-                          <p className="text-xs text-white/50">por {token.createdByEmail}</p>
-                        )}
-                      </td>
-                      <td className="py-3 pr-4">{token.tenantName}</td>
-                      <td className="py-3 pr-4 font-mono text-xs">{MCP_TOKEN_PREFIX}{token.tokenPrefix}…</td>
-                      <td className="py-3 pr-4 text-xs">{token.scopes.join(", ")}</td>
-                      <td className="py-3 pr-4">
-                        <Badge tone={STATE[state].tone}>{STATE[state].label}</Badge>
-                      </td>
-                      <td className="py-3 pr-4 text-xs">{dateTime.format(token.expiresAt)}</td>
-                      <td className="py-3 pr-4 text-xs">
-                        {token.lastUsedAt ? dateTime.format(token.lastUsedAt) : "nunca"}
-                      </td>
-                      <td className="py-3 text-right">
-                        {state === "active" && (
-                          <RevokeMcpTokenButton
-                            tenantId={token.tenantId}
-                            tokenId={token.id}
-                            label={token.label}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
   );
 }

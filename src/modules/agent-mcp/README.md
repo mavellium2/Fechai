@@ -20,9 +20,10 @@ e quem aplica é um superadmin, no painel.
 - `read.ts` — a leitura filtrada da configuração.
 - `simulate.ts` — simulação de conversa (`run_simulation`, `get_simulation`), limite de turnos por token e máscara da saída.
 - `proposals.ts` — criar (`createProposal`) e ler (`getProposalStatus`) propostas, diff por campo e por linha, e o prompt da variante `proposal`. **Não aplica nada.**
+- `proposal-list.ts` — `listAllProposals`: propostas de todas as contas para a tela do superadmin.
 - `proposal-decision.ts` — aprovar (aplica) e recusar. Só chamado pelas actions do superadmin.
 - `errors.ts` — `McpToolError` (vira `isError: true`) e `McpRateLimitedError` (vira 429).
-- Rota: `src/app/api/mcp/route.ts` (só POST, runtime Node). Admin: `src/app/(admin)/admin/agentes/mcp/` (tokens) e `src/app/(admin)/admin/agentes/propostas/[id]/` (aprovação).
+- Rota: `src/app/api/mcp/route.ts` (só POST, runtime Node). Admin: `src/app/(admin)/admin/agentes/mcp/` (tokens, criação e lista de propostas) e `src/app/(admin)/admin/agentes/propostas/[id]/` (aprovação).
 - Exemplo de cliente: `.mcp.json.example` na raiz (sem token; o valor vem da variável `FECHAI_MCP_TOKEN`).
 - Testes: `tests/agent-mcp.test.ts`, `tests/agent-mcp-simulacao.test.ts` (parte B), `tests/agent-mcp-propostas.test.ts` (parte C), mais `tests/autorizacao.test.ts` (rota com autenticação antes do corpo).
 

@@ -81,9 +81,10 @@ ninguém: o evento `unanswered` só contava no relatório mensal.
 
 ### Mavellium — Admin › **Perguntas** (`/admin/perguntas`)
 
-- Tabela de contas ativas: na fila, **Quem responde** (Clínica · Mavellium ·
-  As duas, salvo na hora) e *Abrir fila* quando a Mavellium responde.
-  Ordenação: contas em que a Mavellium responde, depois as com mais perguntas.
+- Lista por empresa, com busca, filtro, tamanho da fila e as perguntas mais
+  repetidas. Ordenação: filas que esperam a Mavellium, depois as maiores.
+- **Quem responde** (Clínica · Mavellium · As duas, salvo na hora) fica no topo
+  da fila da empresa. Onde só a clínica responde, a fila aparece para leitura.
 - Fila da conta com as mesmas ações da clínica, **sempre mascarada**: nome em
   iniciais, telefone só com os dois últimos dígitos, texto da pergunta e do
   trecho sem nomes, números e e-mails. Sem link para a conversa. A resposta

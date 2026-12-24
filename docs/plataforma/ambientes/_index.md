@@ -13,6 +13,12 @@ npm run db:seed
 npm run dev
 ```
 
+O comando mantém o servidor no ar enquanto o código muda. Quando `prisma/schema.prisma` ou `package-lock.json` muda, ele para o Next, atualiza o client do Prisma e os pacotes e sobe de novo. Assim ninguém precisa reiniciar na mão.
+
+- **Banco local:** recebe sozinho só o que acrescenta, como tabela, coluna ou índice comum. O que pode perder dados aparece como aviso e fica para você decidir. Isso só vale para banco em `localhost`. `DEV_DB_SYNC=0` desliga.
+- **Schema com erro:** o servidor continua no ar com a versão anterior até o arquivo ser corrigido.
+- **Queda do Next:** ele sobe de novo, no máximo três vezes por minuto.
+
 O painel local usa a porta `3001`. Veja as variáveis em [`.env.example`](../../../.env.example) e os scripts no [README do projeto](../../../README.md).
 
 ## Laboratório administrativo

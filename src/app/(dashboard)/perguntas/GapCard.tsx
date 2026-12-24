@@ -9,6 +9,7 @@ import { dateTimeLabel, relativeTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Field, fieldProps } from "@/components/ui/field";
 import { FormFeedback } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
@@ -103,11 +104,7 @@ export function GapCard({
       </div>
 
       {gap.excerpt.length > 0 && (
-        <details className="group rounded-control border border-ink/10 panel:border-white/10">
-          <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/85">
-            <MessageSquareText size={14} aria-hidden />
-            Trecho da conversa
-          </summary>
+        <Disclosure variant="panel" icon={MessageSquareText} label="Trecho da conversa">
           <ol className="space-y-2 border-t border-ink/10 px-3 py-3 panel:border-white/10" aria-label="Trecho da conversa mais recente">
             {gap.excerpt.map((line) => {
               const fromContact = line.role === "user";
@@ -128,49 +125,10 @@ export function GapCard({
               );
             })}
           </ol>
-        </details>
+        </Disclosure>
       )}
 
-      <details className="rounded-control border border-ink/10 panel:border-white/10">
-        <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/85">
-          <Users size={14} aria-hidden />
-          Quem perguntou ({gap.askedCount})
-        </summary>
-        <ul className="divide-y divide-ink/10 border-t border-ink/10 panel:divide-white/10 panel:border-white/10">
-          {gap.occurrences.map((o) => {
-            const resume = o.resumeStatus ? RESUME_LABEL[o.resumeStatus] : null;
-            return (
-              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <p className="text-ink panel:text-white/85">
-                    {o.contactName} <span className="font-mono text-xs text-neutral panel:text-white/55">{o.contactPhone}</span>
-                  </p>
-                  <p className="text-xs text-neutral panel:text-white/55">
-                    {dateTimeLabel(new Date(o.askedAt))}
-                    {o.resumeNote && <> · {o.resumeNote}</>}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {resume && <Badge tone={resume.tone}>{resume.label}</Badge>}
-                  {linkConversations && (
-                    <Link
-                      href={`/conversas?status=all&id=${o.conversationId}`}
-                      className="rounded-control text-sm text-iris underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/80"
-                    >
-                      Abrir conversa
-                    </Link>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        {gap.askedCount > gap.occurrences.length && (
-          <p className="border-t border-ink/10 px-3 py-2 text-xs text-neutral panel:border-white/10 panel:text-white/55">
-            Mostrando os {gap.occurrences.length} mais recentes.
-          </p>
-        )}
-      </details>
+      <GapAskers gap={gap} linkConversations={linkConversations} />
 
       {answered && !editing && (
         <div className="space-y-2 border-l-2 border-success pl-3">
@@ -303,6 +261,49 @@ export function GapCard({
 
       <FormFeedback error={feedback && !feedback.ok ? feedback.error : null} info={feedback?.ok ? feedback.info : null} />
     </Card>
+  );
+}
+
+/** Contatos que fizeram a pergunta e o que houve com a retomada de cada um. */
+function GapAskers({ gap, linkConversations }: { gap: GapView; linkConversations: boolean }) {
+  if (gap.occurrences.length === 0) return null;
+  return (
+    <Disclosure variant="panel" icon={Users} label={`Quem perguntou (${gap.askedCount})`}>
+      <ul className="divide-y divide-ink/10 border-t border-ink/10 panel:divide-white/10 panel:border-white/10">
+        {gap.occurrences.map((o) => {
+          const resume = o.resumeStatus ? RESUME_LABEL[o.resumeStatus] : null;
+          return (
+            <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+              <div className="min-w-0">
+                <p className="text-ink panel:text-white/85">
+                  {o.contactName} <span className="font-mono text-xs text-neutral panel:text-white/55">{o.contactPhone}</span>
+                </p>
+                <p className="text-xs text-neutral panel:text-white/55">
+                  {dateTimeLabel(new Date(o.askedAt))}
+                  {o.resumeNote && <> · {o.resumeNote}</>}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {resume && <Badge tone={resume.tone}>{resume.label}</Badge>}
+                {linkConversations && (
+                  <Link
+                    href={`/conversas?status=all&id=${o.conversationId}`}
+                    className="rounded-control text-sm text-iris underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/80"
+                  >
+                    Abrir conversa
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {gap.askedCount > gap.occurrences.length && (
+        <p className="border-t border-ink/10 px-3 py-2 text-xs text-neutral panel:border-white/10 panel:text-white/55">
+          Mostrando os {gap.occurrences.length} mais recentes.
+        </p>
+      )}
+    </Disclosure>
   );
 }
 

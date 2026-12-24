@@ -610,8 +610,13 @@ não é, porque compartilhar o mesmo modelo faria excluir/regravar em um agente
 quebrar o outro e transferiria uma voz pessoal para outra empresa.
 
 O cliente duplica e exporta em `/agentes/[id]`, importa em `/agentes`. O
-superadmin replica entre tenants em `/admin/agentes`; o limite de agentes e de
-ações do plano de destino continua valendo.
+superadmin replica entre tenants em `/admin/agentes` via clonagem personalizada
+(`modules/agent-intelligence/clone-*.ts`), mantendo `buildAgentPackage` e
+`createAgentFromPackage` para duplicação/exportação/importação do painel do cliente.
+O limite de agentes e de ações do plano de destino continua valendo.
+
+Métricas de uso real de documentos (RAG) e habilidades em atendimentos fora de teste
+são incrementadas em `usage-metrics.ts` (best-effort no fim do turno).
 
 ## O que NÃO faz
 

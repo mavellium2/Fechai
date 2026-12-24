@@ -263,6 +263,7 @@ model Tenant {
   knowledgeItems            KnowledgeItem[]
   clinicorpRecords          ClinicorpRecord[]
   patients                  Patient[]
+  agentCloneRecords         AgentCloneRecord[]
 }
 
 /// Pergunta que o agente não soube responder (P-87), agrupada por semelhança.
@@ -1225,6 +1226,9 @@ model Agent {
   /// catálogo, é comportamento do agente — mesmo lugar de `speakReplies` e
   /// `voiceId`.
   speechBlocklist        String               @default("")
+  /// Agente de origem quando esta cópia nasceu de uma clonagem inteligente.
+  /// Sem Cascade: apagar o original preserva o agente clonado e o registro.
+  clonedFromAgentId   String?
   archived               Boolean              @default(false)
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
@@ -1236,8 +1240,40 @@ model Agent {
   conversations       Conversation[]
   appointments        Appointment[]
   changeProposals     AgentChangeProposal[]
+  clonesCreatedFrom   AgentCloneRecord[]   @relation("AgentCloneSource")
+  cloneOriginRecords  AgentCloneRecord[]   @relation("AgentCloneTarget")
 
   @@index([tenantId])
+  @@index([clonedFromAgentId])
+}
+
+/// Registro estruturado de clonagem personalizada de agente entre contas ou
+/// dentro da mesma empresa. Guarda apenas o resumo das categorias transferidas,
+/// sanitizadas e bloqueadas — nunca conteúdo privado de conversas ou clientes.
+model AgentCloneRecord {
+  id                 String   @id @default(cuid())
+  /// Empresa do agente criado (escopo multi-tenant do destino).
+  tenantId           String
+  tenant             Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sourceTenantId     String?
+  sourceTenantName   String
+  sourceAgentId      String?
+  sourceAgent        Agent?   @relation("AgentCloneSource", fields: [sourceAgentId], references: [id], onDelete: SetNull)
+  sourceAgentName    String
+  targetAgentId      String?
+  targetAgent        Agent?   @relation("AgentCloneTarget", fields: [targetAgentId], references: [id], onDelete: SetNull)
+  targetAgentName    String
+  selectedCategories String[] @default([])
+  selectedSummary    Json?
+  blockedSummary     Json?
+  warnings           String[] @default([])
+  actorId            String?
+  actorEmail         String?
+  createdAt          DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([sourceAgentId, createdAt])
+  @@index([targetAgentId])
 }
 
 model KnowledgeDocument {
@@ -1256,6 +1292,15 @@ model KnowledgeDocument {
   // arquivo em si só existia em memória até aqui e nunca era persistido.
   fileUrl   String?
   fileName  String?
+  /// Governança de clonagem: por padrão `false` (exclusivo da empresa).
+  /// Apenas documentos genéricos aprovados (e nunca derivados de interações
+  /// reais / KnowledgeGap) podem ser marcados como reutilizáveis.
+  reusable        Boolean   @default(false)
+  /// Origem real do documento: manual | file | knowledge_gap | campaign_merge | clone | onboarding.
+  sourceKind      String    @default("manual")
+  /// Contagem real de recuperações em atendimentos (RAG, fora de testes).
+  retrievalCount  Int       @default(0)
+  lastRetrievedAt DateTime?
   chunks    KnowledgeChunk[]
   createdAt DateTime         @default(now())
 
@@ -1290,9 +1335,12 @@ model TenantAction {
   tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   agentId  String
   agent    Agent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
-  key      String // schedule_meeting | mark_hot_lead | register_lead | follow_up | handoff_human
-  enabled  Boolean @default(false)
-  config   Json?
+  key        String // schedule_meeting | mark_hot_lead | register_lead | follow_up | handoff_human
+  enabled    Boolean   @default(false)
+  config     Json?
+  /// Quantas vezes esta habilidade foi executada pelo agente em atendimentos reais.
+  usageCount Int       @default(0)
+  lastUsedAt DateTime?
 
   @@unique([agentId, key])
   @@index([tenantId])

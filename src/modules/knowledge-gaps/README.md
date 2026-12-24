@@ -31,6 +31,7 @@ contato pergunta ─► agente não acha na base ─► report_unanswered(questi
 - `text.ts` — puro. `cleanQuestion`, `normalizeQuestion`, `GROUP_MAX_DISTANCE`, `formatDuration`, título/conteúdo do documento, `formatGapTime(Short)` do relatório mensal.
 - `mask.ts` — puro. `maskName`, `maskPhone`, `maskText` (LGPD).
 - `register.ts` — `getGapSettings` e `registerKnowledgeGap` (chamado pelas tools, **nunca lança**).
+- `accounts.ts` — `listGapAccounts` (contas ativas, tamanho da fila e perguntas mascaradas) e `findGapAccount`. Só superadmin.
 - `queue.ts` — leitura: `listGaps` (com máscara), `countGaps`, `gapStats`.
 - `answer.ts` — `saveGapDraft`, `approveGapAnswer`, `dismissGap`, `reopenGap`, `resumeAnsweredGap`.
 - `resume.ts` — `resumeGapContacts`: manda a resposta aprovada a quem perguntou.

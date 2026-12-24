@@ -12,7 +12,7 @@ export function RespondersControl({ tenantId, tenantName, value }: { tenantId: s
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1">
       <SegmentedControl
         label={`Quem responde a fila de ${tenantName}`}
         value={current}

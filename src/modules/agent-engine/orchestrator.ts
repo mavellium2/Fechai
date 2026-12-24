@@ -18,6 +18,7 @@ import type { AgentTurn, AgentTurnInput, TurnStatus } from "./turn-types";
 import { loadConversationVariables } from "@/modules/crm/variables";
 import { supersededAfterSettling, supersededNow } from "./turn-guards";
 import { isInstagramPhone } from "@/modules/instagram/identity";
+import { recordTurnIntelligenceUsage } from "./usage-metrics";
 
 export { resolveAgent } from "./agent-resolver";
 export type { AgentTurn, TurnStatus } from "./turn-types";
@@ -158,6 +159,14 @@ async function finishTurn(
   if (!input.dryRunScheduling) {
     await moveLeadToStage(tenantId, leadId, "ai", "ai", { reason: "agent_reply", conversationId, key: replyMsg.id, at: replyMsg.createdAt });
   }
+  await recordTurnIntelligenceUsage({
+    tenantId,
+    agentId: scope.agent.id,
+    isTest: scope.isTest,
+    dryRun: input.dryRunScheduling,
+    retrievedDocumentIds: (turn.retrieved?.sources ?? []).filter((s) => !s.draft).map((s) => s.documentId),
+    toolsUsed,
+  });
   return { reply: finalReply, toolsUsed, status: "ok", replyMessageId: replyMsg.id, recessTemplate,
     ...(ctx.outgoingMedia?.length ? { media: ctx.outgoingMedia } : {}),
     ...(input.inspect ? { inspection: { sources: turn.retrieved?.sources ?? [], searched: turn.retrieved?.searched ?? false, instructions: personaPromptOf(scope), tools: toolsUsed } } : {}) };

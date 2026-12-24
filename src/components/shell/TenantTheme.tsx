@@ -41,6 +41,12 @@ export function TenantThemeProvider({ children, scope = "tenant" }: { children: 
   );
 }
 
+/** Retorna o tema ativo (`light` ou `dark`) do painel atual. */
+export function useTenantTheme(): Theme {
+  const context = useContext(ThemeContext);
+  return context?.theme ?? "dark";
+}
+
 /** Kept visible in the rail, and repeated inside the mobile navigation drawer. */
 export function TenantThemeToggle({ compact = false }: { compact?: boolean }) {
   const context = useContext(ThemeContext);

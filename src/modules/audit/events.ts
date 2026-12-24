@@ -445,11 +445,9 @@ export const AUDIT_EVENTS = {
   "admin.support_audio_viewed": { label: "Abriu um áudio pelo suporte", kind: "access", group: "admin" },
   "admin.support_write_enabled": { label: "Liberou edição de suporte com justificativa", kind: "access", group: "admin" },
   "admin.support_clinic_name_updated": { label: "Atualizou o nome da clínica pelo suporte", kind: "update", group: "admin" },
-  "admin.agent_replicated": {
-    label: "Replicou um agente entre empresas",
-    kind: "create",
-    group: "admin",
-  },
+  "admin.agent_replicated": { label: "Replicou um agente entre empresas", kind: "create", group: "admin" },
+  "admin.agent_intelligence_viewed": { label: "Explorou o mapa de inteligência de um agente", kind: "access", group: "admin" },
+  "admin.knowledge_reusability_changed": { label: "Alterou a classificação de reutilização de um documento", kind: "update", group: "admin" },
   "admin.ai_model_changed": { label: "Trocou o modelo de IA", kind: "update", group: "admin" },
   "admin.ai_credential_added": {
     label: "Adicionou uma credencial de IA",

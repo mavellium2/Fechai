@@ -4,9 +4,9 @@ Oferece manutenção de agentes entre contas, acesso controlado pelo MCP e propo
 
 | Aspecto | Onde |
 | --- | --- |
-| Entrada | `/admin/agentes`, `/admin/agentes/mcp`, `/admin/agentes/propostas/[id]` e `/api/mcp` |
-| Acesso | Superadmin no painel. A API usa token com escopo de conta, agente e operação. |
-| Código | [Módulo agent-mcp](../../../src/modules/agent-mcp), [rota da API](../../../src/app/api/mcp/route.ts) |
+| Entrada | `/admin/agentes`, `/admin/agentes/[id]/inteligencia`, `/admin/agentes/mcp`, `/admin/agentes/propostas/[id]`, `/api/admin/agents/[id]/*` e `/api/mcp` |
+| Acesso | Superadmin no painel e nas APIs administrativas. A API MCP usa token com escopo de conta, agente e operação. |
+| Código | [Módulo agent-intelligence](../../../src/modules/agent-intelligence), [Módulo agent-mcp](../../../src/modules/agent-mcp), [rota da API](../../../src/app/api/mcp/route.ts) |
 
 ## Arquivos desta pasta
 
@@ -24,5 +24,6 @@ Oferece manutenção de agentes entre contas, acesso controlado pelo MCP e propo
 
 ## Referências
 
+- [Arquitetura do módulo agent-intelligence](../../../src/modules/agent-intelligence/README.md)
 - [Guia técnico do MCP](../../../src/modules/agent-mcp/README.md)
 - [Agentes no painel do cliente](../../atendimento/agentes/_index.md)

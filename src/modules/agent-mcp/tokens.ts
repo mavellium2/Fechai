@@ -178,7 +178,7 @@ export async function listMcpTokens(tenantId: string): Promise<McpTokenSummary[]
   });
 }
 
-export type McpTokenAdminRow = McpTokenSummary & { tenantId: string; tenantName: string };
+export type McpTokenAdminRow = McpTokenSummary & { tenantId: string; tenantName: string; tenantActive: boolean };
 
 /**
  * Todos os tokens, com o nome da conta — só para a tela do superadmin. As
@@ -198,10 +198,10 @@ export async function listAllMcpTokens(): Promise<McpTokenAdminRow[]> {
       expiresAt: true,
       revokedAt: true,
       lastUsedAt: true,
-      tenant: { select: { name: true } },
+      tenant: { select: { name: true, status: true } },
     },
   }));
-  return rows.map(({ tenant, ...row }) => ({ ...row, tenantName: tenant.name }));
+  return rows.map(({ tenant, ...row }) => ({ ...row, tenantName: tenant.name, tenantActive: tenant.status === "active" }));
 }
 
 /**

@@ -8,7 +8,10 @@
 
 ## `/admin/perguntas`
 
-- Seleção de conta e seletor de responsáveis em `RespondersControl`. Na área administrativa, a lista e os controles da fila aparecem quando a Mavellium pode responder pela conta.
+- Segue o [padrão de lista e detalhe](../../plataforma/interface/_index.md#lista-e-detalhe-no-admin) da tela de agentes.
+- **Lista:** um bloco por empresa, com quem responde, o total na fila e até cinco perguntas mascaradas. Busca por pergunta, empresa ou agente (nas perguntas listadas), ordenação e os filtros **Todas**, **Com perguntas** e **Mavellium responde**. Abre em **Com perguntas** quando há alguma.
+- **Fila da empresa** (`?conta=<id>&status=`): abas **Na fila**, **Respondidas** e **Descartadas**, e `RespondersControl` no cabeçalho. Clicar em uma pergunta da lista leva direto a ela.
+- A fila aparece para toda conta. Onde só a clínica responde, a Mavellium lê sem os botões.
 - Dados da conversa são mascarados e o card fica sem link para a conversa. A mesma apresentação vale para personificação em `/perguntas`.
 
 [Página da conta](../../../src/app/(dashboard)/perguntas/page.tsx) · [Página do admin](../../../src/app/(admin)/admin/perguntas/page.tsx)

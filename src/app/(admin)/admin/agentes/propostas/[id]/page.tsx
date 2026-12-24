@@ -1,12 +1,10 @@
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { requireSuperadmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { systemScope } from "@/lib/tenant-scope";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
+import { DetailHeader } from "@/components/ui/detail-header";
 import { PERSONA_FIELDS } from "@/modules/agent-engine/persona";
 import { agentBaseHash } from "@/modules/agent-engine/persona-apply";
 import {
@@ -59,16 +57,10 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader
-        eyebrow="admin"
-        title="Proposta de mudança do agente"
-        description={`${proposal.tenant.name} · agente ${proposal.agent.name}`}
-        actions={
-          <ButtonLink href="/admin/agentes/mcp" variant="outline" size="sm">
-            <ArrowLeft size={14} aria-hidden />
-            Acesso MCP
-          </ButtonLink>
-        }
+      <DetailHeader
+        back={{ href: "/admin/agentes/mcp?aba=propostas", label: "Propostas" }}
+        title={`Mudança para ${proposal.agent.name}`}
+        description={proposal.tenant.name}
       />
 
       <section className="rounded-surface border border-white/10 bg-white/5 p-6">

@@ -8,17 +8,17 @@
  *
  * `max` já deve ser o valor arredondado do eixo (não o pico bruto) — cada
  * gráfico decide o arredondamento porque a escala de "conversas" e "R$" pedem
- * passos diferentes.
+ * passos diferentes. `ticks` troca as três linhas pelos valores informados.
  */
-export function ChartAxisY({ max, formatValue = String }: { max: number; formatValue?: (v: number) => string }) {
-  const steps = [max, max / 2, 0];
+export function ChartAxisY({ max, ticks, formatValue = String }: { max: number; ticks?: readonly number[]; formatValue?: (v: number) => string }) {
+  const steps = ticks ?? [max, max / 2, 0];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
-      {steps.map((v, i) => (
+      {steps.map((v) => (
         <div
-          key={i}
+          key={v}
           className="absolute inset-x-0 flex -translate-y-1/2 items-center"
-          style={{ top: `${(i / (steps.length - 1)) * 100}%` }}
+          style={{ top: `${(1 - v / max) * 100}%` }}
         >
           <span className="pr-2 font-mono text-[10px] tabular-nums text-neutral panel:text-white/40">
             {formatValue(v)}

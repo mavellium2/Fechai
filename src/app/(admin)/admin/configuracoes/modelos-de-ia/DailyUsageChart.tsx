@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Table2 } from "lucide-react";
 import { ChartAxisY, niceAxisMax } from "@/components/charts/ChartAxisY";
 import { ChartTooltip } from "@/components/charts/ChartTooltip";
 import { DataTable } from "@/components/ui/data-table";
+import { Disclosure } from "@/components/ui/disclosure";
 import type { DailyUsage } from "@/modules/ai/usage";
 import { formatTokens } from "./format-tokens";
 import { formatUsd } from "./format-usd";
@@ -93,10 +95,7 @@ function Columns({ title, days, value, format, labels, active, onActive }: Colum
 function UsageTable({ days, hasCost }: { days: DailyUsage[]; hasCost: boolean }) {
   const used = days.filter((day) => day.tokens > 0).reverse();
   return (
-    <details className="text-sm">
-      <summary className="w-fit cursor-pointer rounded-control font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris">
-        Ver em tabela
-      </summary>
+    <Disclosure label="Ver em tabela" openLabel="Ocultar tabela" icon={Table2}>
       <div className="mt-4">
         <DataTable
           caption="Uso por dia"
@@ -112,7 +111,7 @@ function UsageTable({ days, hasCost }: { days: DailyUsage[]; hasCost: boolean })
           }))}
         />
       </div>
-    </details>
+    </Disclosure>
   );
 }
 

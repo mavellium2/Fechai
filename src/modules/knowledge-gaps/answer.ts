@@ -93,7 +93,14 @@ export async function approveGapAnswer(input: {
         select: { id: true },
       });
       if (!target) return { ok: false, error: "Crie um agente antes de aprovar respostas." };
-      const doc = await ingestDocument({ tenantId: input.tenantId, agentId: target.id, title, content });
+      const doc = await ingestDocument({
+        tenantId: input.tenantId,
+        agentId: target.id,
+        title,
+        content,
+        sourceKind: "knowledge_gap",
+        reusable: false,
+      });
       documentId = doc.id;
       docStatus = doc.status;
     }

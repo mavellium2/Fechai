@@ -16,6 +16,7 @@ const idSchema = z.string().min(1).max(64);
 
 function revalidate(proposalId: string) {
   revalidatePath(`/admin/agentes/propostas/${proposalId}`);
+  revalidatePath("/admin/agentes/mcp");
   revalidatePath("/admin/configuracoes/historico");
   revalidatePath("/agentes");
 }
