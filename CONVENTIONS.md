@@ -89,6 +89,8 @@ E o `globals.css` declara a variante que os primitivos consomem:
 
 Num componente novo, escreva o estilo claro e adicione a variante escura no mesmo lugar: `text-ink panel:text-white`, `border-ink/10 panel:border-white/10`. **Nunca** `className="border-white/20 bg-transparent text-white/70"` no local de uso.
 
+Telas migradas para a paleta por papéis (hoje, só `/inicio`) usam uma classe só para os dois temas: `text-fg`, `text-muted`, `bg-surface`, `border-line`. No escuro delas, o menu é neutro e só o item ativo tem cor, em `iris`. Papéis, regras e como migrar: [`docs/plataforma/interface/paleta.md`](docs/plataforma/interface/paleta.md).
+
 ## Regras de interação (não negociáveis)
 
 1. **Ação assíncrona dá retorno**: `<Button loading={pending}>`, `Switch loading`, `SegmentedControl loading`. Botão não trava mudo.

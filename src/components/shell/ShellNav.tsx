@@ -38,7 +38,7 @@ export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
 
 /**
  * Navegação lateral dos painéis e da gaveta mobile. O estilo compartilhado
- * `tenant` vem de `tenant-shell.css` e usa a barra laranja para indicar a página.
+ * `tenant` vem de `tenant-shell.css` e usa uma barra colorida para indicar a página.
  */
 export function ShellNav({
   items,

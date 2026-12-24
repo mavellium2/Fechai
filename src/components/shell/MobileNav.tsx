@@ -88,7 +88,7 @@ export function MobileNav({
           <div className="flex-1 overflow-y-auto px-3">
             <ShellNav items={items} variant={variant} onNavigate={() => ref.current?.close()} />
             {usage && (
-              <div className="mt-1 border-t border-white/10 pt-3">
+              <div className="mt-1 border-t border-line pt-3">
                 <UsageNav
                   {...usage}
                   onNavigate={() => ref.current?.close()}

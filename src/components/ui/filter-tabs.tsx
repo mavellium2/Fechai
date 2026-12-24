@@ -31,10 +31,10 @@ export function FilterTabs({
 }) {
   const onStyle = accent === "signal"
     ? cn(actionText, actionBorder, "border bg-signal/10")
-    : "bg-iris text-white";
+    : "bg-iris-solid text-white";
   const offStyle = accent === "signal"
     ? cn("border border-transparent bg-transparent hover:bg-signal/10", actionText)
-    : "bg-ink/5 text-neutral hover:text-ink panel:bg-white/10 panel:text-white/60 panel:hover:text-white";
+    : "bg-raised text-muted hover:text-fg";
   return (
     <nav aria-label={label} className={cn("flex flex-wrap gap-2", className)}>
       {options.map((o) => {

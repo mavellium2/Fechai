@@ -28,9 +28,9 @@ export const actionFocus = "focus-visible:ring-signal-ink panel:focus-visible:ri
  * cor forte da seção.
  */
 export const actionSurface = [
-  "text-ink panel:text-white",
-  "border border-ink/15 panel:border-white/20",
+  "text-ink panel:text-fg",
+  "border border-line-strong",
   actionFocus,
-  "bg-transparent enabled:hover:bg-ink/5 panel:enabled:hover:bg-white/10",
+  "bg-transparent enabled:hover:bg-raised",
   "[&_svg]:text-signal-ink panel:[&_svg]:text-signal",
 ].join(" ");

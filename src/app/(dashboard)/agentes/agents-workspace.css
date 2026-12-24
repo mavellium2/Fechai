@@ -26,7 +26,7 @@
 .agents-layout :is([class~="text-neutral"], [class~="text-white/75"], [class~="text-white/70"], [class~="text-white/65"], [class~="text-white/60"], [class~="text-white/55"], [class~="text-white/50"], [class~="text-white/45"], [class~="text-white/40"], [class~="text-white/35"]) {
   color: var(--agent-on-fill, var(--tenant-muted));
 }
-.agents-layout :is([class~="bg-iris"], [class~="bg-danger"]) { --agent-on-fill: #fff; }
+.agents-layout :is([class~="bg-iris"], [class~="bg-iris-solid"], [class~="bg-danger"], [class~="bg-danger-solid"]) { --agent-on-fill: #fff; }
 .agents-layout [class~="bg-signal"] { --agent-on-fill: var(--color-ink); }
 .agents-layout [class~="text-iris"] { color: var(--tenant-accent); }
 .agents-layout [class~="text-success"] { color: var(--agent-success); }

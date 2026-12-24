@@ -58,11 +58,11 @@ export function UsageNav({
       ? `teste · ${trialDaysLeft ?? 0} dia${trialDaysLeft === 1 ? "" : "s"}`
       : null;
 
-  const neutralTone = "text-ink/65 panel:text-white/60";
+  const neutralTone = "text-ink/65 panel:text-muted";
   const dangerTone = "text-danger panel:text-red-400";
   const tone = stopped ? dangerTone : warning ? "text-amber-800 panel:text-warn" : neutralTone;
-  const iconTone = stopped || warning ? tone : "text-signal-ink panel:text-signal";
-  const fill = stopped ? "bg-danger" : warning ? "bg-amber-700 panel:bg-warn" : "bg-neutral panel:bg-white/60";
+  const iconTone = stopped || warning ? tone : "text-[var(--tenant-nav-icon)]";
+  const fill = stopped ? "bg-danger" : warning ? "bg-amber-700 panel:bg-warn" : "bg-muted";
   const full = [label, trialLabel].filter(Boolean).join(" · ");
 
   return (
@@ -74,7 +74,7 @@ export function UsageNav({
       className={cn(
         "flex items-center gap-2.5 rounded-control px-3 py-2 font-mono text-micro uppercase tracking-[0.15em] transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
-        "text-ink panel:text-white hover:bg-ink/5 panel:hover:bg-white/10",
+        "text-fg hover:bg-raised",
         collapsed && "justify-center px-0",
       )}
     >
@@ -85,7 +85,7 @@ export function UsageNav({
           <span className={cn("block truncate", tone)}>{label}</span>
           <span
             aria-hidden
-            className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-ink/10 panel:bg-white/10"
+            className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-fg/10"
           >
             <span className={cn("block h-full rounded-full", fill)} style={{ width: `${pct}%` }} />
           </span>

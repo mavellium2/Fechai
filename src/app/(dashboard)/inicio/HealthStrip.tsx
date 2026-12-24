@@ -87,7 +87,7 @@ export function HealthStrip({
           {item.href && item.fix && (
             <Link
               href={item.href}
-              className="rounded-control font-mono text-micro uppercase tracking-wide text-iris underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+              className="rounded-control font-mono text-micro uppercase tracking-wide text-iris underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
             >
               {item.fix}
             </Link>

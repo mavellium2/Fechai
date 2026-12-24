@@ -18,7 +18,7 @@ export function ChartTable({
   return (
     <table className="mt-4 w-full border-collapse text-sm">
       <thead>
-        <tr className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+        <tr className="font-mono text-micro uppercase tracking-wide text-muted">
           {head.map((h) => (
             <th key={h} className="pb-2 text-left font-medium">
               {h}
@@ -28,13 +28,13 @@ export function ChartTable({
       </thead>
       <tbody className="font-mono text-xs">
         {rows.map((r) => (
-          <tr key={r[0]} className="border-t border-ink/5 panel:border-white/5">
+          <tr key={r[0]} className="border-t border-fg/5">
             {r.map((c, i) => (
               <td
                 key={i}
                 className={cn(
                   "py-1.5 tabular-nums",
-                  i === 0 ? "text-neutral panel:text-white/55" : "text-ink panel:text-white",
+                  i === 0 ? "text-muted" : "text-fg",
                 )}
               >
                 {c}
@@ -42,9 +42,9 @@ export function ChartTable({
             ))}
           </tr>
         ))}
-        <tr className="border-t border-ink/10 font-semibold panel:border-white/15">
+        <tr className="border-t border-line font-semibold">
           {foot.map((c, i) => (
-            <td key={i} className="py-1.5 tabular-nums text-ink panel:text-white">
+            <td key={i} className="py-1.5 tabular-nums text-fg">
               {c}
             </td>
           ))}

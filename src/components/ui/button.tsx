@@ -28,30 +28,30 @@ const buttonVariants = cva(
         // ação discreta: tom claro da marca, borda e texto coloridos, sem bloco cheio
         soft: [
           "border border-iris/25 bg-iris/10 text-iris enabled:hover:bg-iris/15",
-          "panel:border-iris/50 panel:bg-iris/25 panel:text-white panel:enabled:hover:bg-iris/35",
+          "panel:border-iris-solid/50 panel:bg-iris-solid/25 panel:text-fg panel:enabled:hover:bg-iris-solid/35",
         ],
         // primária de marca
-        default: "bg-iris text-white enabled:hover:bg-iris/90",
+        default: "bg-iris-solid text-white enabled:hover:bg-iris-solid/90",
         // conversão (signup/assinar) e ação principal da seção — 1 por tela, no máximo
         cta: "bg-signal text-white enabled:hover:bg-signal/90",
         // cor de ação: tudo que é clicável. Laranja no texto e na borda, sem
         // preencher, para não competir com o único CTA preenchido da tela.
         action: actionSurface,
         outline: [
-          "border border-ink/15 bg-white text-ink enabled:hover:bg-paper",
-          "panel:border-white/20 panel:bg-transparent panel:text-white/80",
-          "panel:enabled:hover:bg-white/10 panel:enabled:hover:text-white",
+          "border border-line-strong bg-white text-ink enabled:hover:bg-paper",
+          "panel:bg-transparent panel:text-fg-soft",
+          "panel:enabled:hover:bg-raised panel:enabled:hover:text-fg",
         ],
         ghost: [
-          "text-ink enabled:hover:bg-ink/5",
-          "panel:text-white/70 panel:enabled:hover:bg-white/10 panel:enabled:hover:text-white",
+          "text-ink enabled:hover:bg-raised",
+          "panel:text-fg-soft panel:enabled:hover:text-fg",
         ],
         destructive: [
           "border border-danger/40 text-danger enabled:hover:bg-danger/10",
           "panel:border-danger/50",
         ],
         /** Destrutivo cheio — só para confirmação final dentro de um diálogo. */
-        destructiveSolid: "bg-danger text-white enabled:hover:bg-danger/90",
+        destructiveSolid: "bg-danger-solid text-white enabled:hover:bg-danger-solid/90",
       },
       size: {
         default: "h-10 px-4 py-2",

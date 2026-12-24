@@ -22,12 +22,12 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
       {Icon && (
-        <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-ink/5 text-neutral panel:bg-white/5 panel:text-white/50">
+        <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-fg/5 text-subtle">
           <Icon size={20} aria-hidden />
         </span>
       )}
-      <p className="font-display text-base font-semibold text-ink panel:text-white">{title}</p>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-neutral panel:text-white/60">
+      <p className="font-display text-base font-semibold text-fg">{title}</p>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted">
         {description}
       </p>
       {action && <div className="mt-6">{action}</div>}

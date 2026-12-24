@@ -53,7 +53,7 @@ export function Switch({
         "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
         accent === "signal" ? actionFocus : "focus-visible:ring-iris",
         "disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? (accent === "signal" ? "bg-signal" : "bg-iris") : "bg-neutral/40 panel:bg-white/20",
+        checked ? (accent === "signal" ? "bg-signal" : "bg-iris-solid") : "bg-neutral/40 panel:bg-line-strong",
         className,
       )}
     >

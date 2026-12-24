@@ -51,13 +51,12 @@ export function ChartActions({
   const infoId = `info-${uid}`;
 
   const iconBtn =
-    "shrink-0 rounded-control p-1.5 text-neutral transition-colors " +
-    "hover:bg-ink/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris " +
-    "panel:text-white/60 panel:hover:bg-white/10 panel:hover:text-white";
+    "shrink-0 rounded-control p-1.5 text-muted transition-colors " +
+    "hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris";
 
   const dialogBase =
     "m-auto w-[calc(100%-2rem)] max-w-3xl rounded-surface border p-6 backdrop:bg-ink/70 " +
-    "border-ink/10 bg-white text-ink panel:border-white/15 panel:bg-ink panel:text-white";
+    "border-line bg-overlay text-fg panel:border-line-strong";
 
   return (
     <>
@@ -88,7 +87,7 @@ export function ChartActions({
             <h2 id={fullId} className="font-display text-lg font-semibold">
               {title}
             </h2>
-            <p className="mt-1 text-sm text-neutral panel:text-white/55">{hint}</p>
+            <p className="mt-1 text-sm text-muted">{hint}</p>
           </div>
           <button type="button" onClick={() => fullRef.current?.close()} aria-label="Fechar" className={iconBtn}>
             <X size={18} aria-hidden />
@@ -103,7 +102,7 @@ export function ChartActions({
             <h2 id={infoId} className="font-display text-lg font-semibold">
               {title}
             </h2>
-            <p className="mt-1 text-sm text-neutral panel:text-white/55">Como este resultado é calculado</p>
+            <p className="mt-1 text-sm text-muted">Como este resultado é calculado</p>
           </div>
           <button type="button" onClick={() => infoRef.current?.close()} aria-label="Fechar" className={iconBtn}>
             <X size={18} aria-hidden />
@@ -114,18 +113,18 @@ export function ChartActions({
           antes do detalhe: primeiro o que o gráfico mostra, depois como é
           apurado. Quem abriu quer os dois, e nessa ordem.
         */}
-        <p className="text-sm font-medium leading-relaxed text-ink panel:text-white">{hint}</p>
-        <p className="mt-2 text-sm leading-relaxed text-neutral panel:text-white/65">
+        <p className="text-sm font-medium leading-relaxed text-fg">{hint}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           {description}
         </p>
         <dl className="mt-4 space-y-2">
           {sources.map(([name, value]) => (
             <div
               key={name}
-              className="flex items-baseline justify-between gap-4 rounded-control bg-ink/5 px-3 py-2 text-sm panel:bg-white/5"
+              className="flex items-baseline justify-between gap-4 rounded-control bg-fg/5 px-3 py-2 text-sm"
             >
-              <dt className="text-neutral panel:text-white/60">{name}</dt>
-              <dd className="text-right font-mono text-xs tabular-nums text-ink panel:text-white">
+              <dt className="text-muted">{name}</dt>
+              <dd className="text-right font-mono text-xs tabular-nums text-fg">
                 {value}
               </dd>
             </div>

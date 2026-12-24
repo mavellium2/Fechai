@@ -44,7 +44,7 @@ export function Sparkline({
         <div
           key={d.day.toISOString()}
           title={`${SHORT_DATE.format(d.day)}: ${d.count}`}
-          className="flex-1 rounded-t-sm bg-iris/70"
+          className="flex-1 rounded-t-sm bg-iris/70 panel:bg-[var(--chart-1)]"
           // altura mínima visível para o dia zerado não sumir da série
           style={{ height: `${Math.max(4, (d.count / max) * 100)}%` }}
         />
@@ -57,7 +57,7 @@ export function Sparkline({
   return (
     <figure className={className}>
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+        <span className="font-mono text-micro uppercase tracking-wide text-muted">
           {label}
         </span>
         <ChartActions
@@ -89,7 +89,7 @@ export function Sparkline({
 
       {bars(false)}
 
-      <figcaption className="mt-2 flex justify-between font-mono text-micro uppercase tracking-wide text-white/40">
+      <figcaption className="mt-2 flex justify-between font-mono text-micro uppercase tracking-wide text-subtle">
         <span>{data.length <= 7 ? WEEKDAY.format(data[0].day) : SHORT_DATE.format(data[0].day)}</span>
         <span>hoje</span>
       </figcaption>

@@ -27,11 +27,11 @@ const TONES: Record<
   }
 > = {
   // Ícone escuro sobre verde/âmbar e claro sobre íris/vermelho: contraste ≥ 3:1 nos quatro.
-  loading: { icon: Check, chip: "bg-iris text-white", border: "border-iris/60", bar: "bg-iris", role: "status", live: "polite" },
+  loading: { icon: Check, chip: "bg-iris-solid text-white", border: "border-iris/60", bar: "bg-iris", role: "status", live: "polite" },
   success: { icon: Check, chip: "bg-success text-ink", border: "border-success/60", bar: "bg-success", role: "status", live: "polite" },
-  info: { icon: Info, chip: "bg-iris text-white", border: "border-iris/60", bar: "bg-iris", role: "status", live: "polite" },
+  info: { icon: Info, chip: "bg-iris-solid text-white", border: "border-iris/60", bar: "bg-iris", role: "status", live: "polite" },
   warning: { icon: TriangleAlert, chip: "bg-warn text-ink", border: "border-warn/70", bar: "bg-warn", role: "alert", live: "assertive" },
-  error: { icon: CircleAlert, chip: "bg-danger text-white", border: "border-danger/70", bar: "bg-danger", role: "alert", live: "assertive" },
+  error: { icon: CircleAlert, chip: "bg-danger-solid text-white", border: "border-danger/70", bar: "bg-danger", role: "alert", live: "assertive" },
 };
 
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string) => void }) {
@@ -81,8 +81,8 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
       onBlur={() => setPaused(false)}
       onKeyDown={onKeyDown}
       className={cn(
-        "pointer-events-auto relative w-full list-none overflow-hidden rounded-surface border bg-white text-ink shadow-lg",
-        "panel:bg-[color-mix(in_srgb,var(--color-ink),white_9%)] panel:text-white",
+        "pointer-events-auto relative w-full list-none overflow-hidden rounded-surface border bg-overlay text-fg shadow-lg",
+        "panel:bg-[var(--toast)]",
         border,
       )}
     >
@@ -108,7 +108,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
         <div className="min-w-0 flex-1">
           <p className="break-words text-sm font-medium leading-snug">{toast.title}</p>
           {toast.description && (
-            <p className="mt-1 break-words text-sm leading-snug text-ink/70 panel:text-white/70">{toast.description}</p>
+            <p className="mt-1 break-words text-sm leading-snug text-ink/70 panel:text-fg-soft">{toast.description}</p>
           )}
           {toast.action && <ToastActionButton toast={toast} onDismiss={onDismiss} />}
         </div>
@@ -121,7 +121,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
             className={cn(
               // -my: a área de clique continua 36px sem esticar a altura do cartão.
               "-my-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-ink/60 transition-colors",
-              "hover:bg-ink/5 hover:text-ink panel:text-white/60 panel:hover:bg-white/10 panel:hover:text-white",
+              "hover:bg-raised hover:text-fg panel:text-muted",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
             )}
           >
@@ -156,8 +156,8 @@ function ToastActionButton({ toast, onDismiss }: { toast: Toast; onDismiss: (id:
   const action = toast.action;
   if (!action) return null;
   const className = cn(
-    "mt-2 inline-flex h-8 items-center rounded-control border border-ink/15 px-3 text-xs font-medium transition-colors",
-    "hover:bg-ink/5 panel:border-white/20 panel:hover:bg-white/10",
+    "mt-2 inline-flex h-8 items-center rounded-control border border-line-strong px-3 text-xs font-medium transition-colors",
+    "hover:bg-raised",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
   );
   if (action.href) {

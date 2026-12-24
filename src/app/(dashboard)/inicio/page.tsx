@@ -68,21 +68,21 @@ function ConversationRow({ c }: { c: RowConversation }) {
     <li>
       <Link
         href={`/conversas?status=all&id=${c.id}`}
-        className="flex items-center gap-3 rounded-surface px-3 py-2.5 transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+        className="flex items-center gap-3 rounded-surface px-3 py-2.5 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
       >
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-medium text-white">
+            <span className="truncate text-sm font-medium text-fg">
               {c.lead.name ?? c.lead.phone}
             </span>
             <time
               dateTime={c.updatedAt.toISOString()}
-              className="shrink-0 font-mono text-micro text-white/45"
+              className="shrink-0 font-mono text-micro text-subtle"
             >
               {shortAge(c.updatedAt)}
             </time>
           </span>
-          <span className="mt-0.5 block truncate text-xs text-white/60">
+          <span className="mt-0.5 block truncate text-xs text-muted">
             {c.messages[0]?.content ?? "Sem mensagens"}
           </span>
           <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -330,7 +330,7 @@ export default async function InicioPage({
             </CardTitle>
 
             {needsHuman.length === 0 ? (
-              <p className="text-sm leading-relaxed text-white/55">
+              <p className="text-sm leading-relaxed text-muted">
                 Quando o agente não souber responder ou o cliente pedir uma pessoa, a conversa
                 aparece aqui.
               </p>
@@ -361,10 +361,10 @@ export default async function InicioPage({
                   <li key={r.id} className="flex items-center justify-between gap-3 rounded-surface px-3 py-2">
                     <Link
                       href={`/conversas?status=all&id=${r.conversationId}`}
-                      className="min-w-0 text-sm text-white/80 underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                      className="min-w-0 text-sm text-fg-soft underline-offset-4 hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                     >
                       Nota {r.rating} · {shortAge(r.ratedAt)}
-                      {r.agentName && <span className="text-white/50"> · {r.agentName}</span>}
+                      {r.agentName && <span className="text-subtle"> · {r.agentName}</span>}
                     </Link>
                     <ReviewSurveyButton surveyId={r.id} />
                   </li>
@@ -388,9 +388,9 @@ export default async function InicioPage({
                 <li key={s.label}>
                   <Link
                     href={s.href}
-                    className="flex items-center gap-3 rounded-surface px-3 py-2 text-sm text-white/75 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                    className="flex items-center gap-3 rounded-surface px-3 py-2 text-sm text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                   >
-                    <s.icon size={15} aria-hidden className="shrink-0 text-white/45" />
+                    <s.icon size={15} aria-hidden className="shrink-0 text-subtle" />
                     <span className="min-w-0">{s.label}</span>
                   </Link>
                 </li>

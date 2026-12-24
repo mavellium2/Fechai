@@ -16,13 +16,13 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        neutral: "bg-ink/8 text-neutral panel:bg-white/10 panel:text-white/70",
-        iris: "bg-iris/15 text-iris panel:bg-iris/25 panel:text-white",
+        neutral: "bg-ink/8 text-neutral panel:bg-fg/10 panel:text-fg-soft",
+        iris: "bg-iris/15 text-iris-ink panel:bg-iris-solid/25",
         // signal puro reprova AA sobre paper; a variante escurecida é a mesma cor de ação
         signal: "bg-signal/15 text-signal-ink panel:text-signal",
         success: "bg-success/15 text-success",
         warn: "bg-warn/15 text-warn",
-        danger: "bg-danger/15 text-danger",
+        danger: "bg-danger-solid/15 text-danger",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -57,13 +57,13 @@ export function StatusDot({
     success: "bg-success",
     warn: "bg-warn",
     danger: "bg-danger",
-    neutral: "bg-neutral/50 panel:bg-white/30",
+    neutral: "bg-neutral/50 panel:bg-subtle/60",
   }[tone];
 
   return (
     <span className="inline-flex items-center gap-2">
       <span aria-hidden className={cn("inline-block h-2.5 w-2.5 rounded-full", dot)} />
-      <span className="font-mono text-micro uppercase tracking-[0.15em] text-ink panel:text-white/80">
+      <span className="font-mono text-micro uppercase tracking-[0.15em] text-fg-soft">
         {children}
       </span>
     </span>

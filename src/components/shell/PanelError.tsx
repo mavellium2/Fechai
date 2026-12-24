@@ -19,8 +19,8 @@ export function PanelError({
 }) {
   return (
     <div className="mx-auto max-w-md py-16 text-center">
-      <h1 className="font-display text-xl font-semibold text-white">Algo deu errado</h1>
-      <p className="mt-2 text-sm text-white/65">
+      <h1 className="font-display text-xl font-semibold text-fg">Algo deu errado</h1>
+      <p className="mt-2 text-sm text-[var(--tenant-muted)] panel:text-muted">
         Não conseguimos carregar esta tela. Tente de novo — se continuar, nos avise que a gente
         investiga.
       </p>
@@ -36,7 +36,7 @@ export function PanelError({
       </div>
 
       {error.digest && (
-        <p className="mt-6 font-mono text-micro uppercase tracking-[0.15em] text-white/50">
+        <p className="mt-6 font-mono text-micro uppercase tracking-[0.15em] text-[var(--tenant-muted)] panel:text-subtle">
           código do erro · {error.digest}
         </p>
       )}

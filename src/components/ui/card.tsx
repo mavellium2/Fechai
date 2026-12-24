@@ -6,7 +6,7 @@ import { InfoHint } from "./info-hint";
  * Superfície de conteúdo. Borda sutil OU sombra — nunca as duas (skill
  * design-ui, §5). Raio vem do token `rounded-surface` — nunca valor solto.
  *
- * Adapta-se à superfície: branca no fundo `paper`, translúcida no painel escuro.
+ * Adapta-se ao tema pelo papel `surface` (src/app/paleta.css).
  */
 export function Card({
   className,
@@ -16,7 +16,7 @@ export function Card({
   return (
     <section
       className={cn(
-        "rounded-surface border border-ink/10 bg-white p-6 panel:border-white/10 panel:bg-white/5",
+        "rounded-surface border border-ink/10 bg-surface p-6 panel:border-line",
         className,
       )}
       {...props}
@@ -61,12 +61,12 @@ export function CardTitle({
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <Heading className="font-display flex items-center gap-1.5 text-lg font-semibold text-ink panel:text-white">
+        <Heading className="font-display flex items-center gap-1.5 text-lg font-semibold text-fg">
           {children}
           {hint && !hintInline && <InfoHint label={label}>{hint}</InfoHint>}
         </Heading>
         {hint && hintInline && (
-          <p className="mt-1 max-w-prose text-sm text-neutral panel:text-white/55">{hint}</p>
+          <p className="mt-1 max-w-prose text-sm text-muted">{hint}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

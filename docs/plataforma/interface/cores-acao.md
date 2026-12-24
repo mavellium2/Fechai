@@ -29,7 +29,7 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
 ## Como aplicar
 
 - **Botão/link secundário:** `variant="action"` (`Button`/`ButtonLink`). Texto e
-  borda neutros (`text-ink panel:text-white`, borda `ink/15`/`white/20`), fundo
+  borda neutros (`text-ink panel:text-fg`, borda `line-strong`), fundo
   transparente, **ícone laranja** (`actionSurface` já aplica
   `[&_svg]:text-signal-ink panel:[&_svg]:text-signal`) e anel de foco laranja.
   Use em "Filtros", "Voltar", "Cancelar", "Limpar", "Mover", "Carregar mais" e
@@ -56,6 +56,8 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
   valem para os ícones dos controles de menu, perfil e tema. As regras de cor
   ficam em `src/components/shell/tenant-shell.css`. Os avisos de cota usam
   âmbar e vermelho, e o indicador do agente segue `success`/`warn`.
+  Nas telas com a [paleta escura nova](paleta.md#menu), o menu não usa laranja:
+  os ícones são neutros e só o item ativo tem cor, em `iris`.
 
 ### Exemplo
 
@@ -82,7 +84,7 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
 ## Checklist da página
 
 - [ ] Ícone de ação, CTA, filtros, aba, busca e interruptor ligado usam `signal`.
-- [ ] Nome de lead/card e rótulo de botão secundário continuam neutros. No menu principal, o laranja fica nos ícones e na barra do item ativo.
+- [ ] Nome de lead/card e rótulo de botão secundário continuam neutros. No menu principal, o laranja fica nos ícones e na barra do item ativo. Na paleta escura nova, só o item ativo tem cor, em `iris`.
 - [ ] Há no máximo um `cta` preenchido por seção; o resto é `action`.
 - [ ] `text-signal` não aparece em fundo `paper`; ícones sobre `paper` usam `signal-ink`.
 - [ ] `focus-visible` continua visível e com contraste; `disabled`/`loading` intactos.

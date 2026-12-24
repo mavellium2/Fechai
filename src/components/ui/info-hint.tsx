@@ -84,8 +84,8 @@ export function InfoHint({
         onBlur={() => setOpen(false)}
         className={cn(
           "rounded-full p-0.5 text-neutral/70 transition-colors",
-          "hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
-          "panel:text-white/45 panel:hover:text-white",
+          "hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
+          "panel:text-subtle panel:hover:text-fg",
         )}
       >
         <HelpCircle size={14} aria-hidden />
@@ -100,8 +100,8 @@ export function InfoHint({
             // O balão pode nascer dentro de um título: reseta a tipografia
             // herdada (versalete, tracking largo, peso do display).
             "font-sans text-sm font-normal normal-case leading-relaxed tracking-normal",
-            "border border-ink/10 bg-white text-neutral shadow-lg",
-            "panel:border-white/15 panel:bg-ink panel:text-white/75",
+            "border border-line bg-overlay text-muted shadow-lg",
+            "panel:border-line-strong panel:text-fg-soft",
             alignEnd ? "right-0" : "left-0",
           )}
         >

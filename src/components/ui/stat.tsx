@@ -38,18 +38,18 @@ export function Stat({
   return (
     <div
       className={cn(
-        "rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5",
+        "rounded-surface border border-line bg-surface",
         compact ? "p-4" : "p-6",
       )}
     >
-      <p className="flex items-center gap-1.5 font-sans text-sm font-medium leading-snug text-neutral panel:text-white/65">
+      <p className="flex items-center gap-1.5 font-sans text-sm font-medium leading-snug text-muted">
         {label}
         {about && <InfoHint label={label}>{about}</InfoHint>}
       </p>
       {/* tabular-nums: os números não "pulam" de largura quando o valor muda */}
       <p
         className={cn(
-          "font-display mt-2 font-semibold leading-tight tabular-nums text-ink panel:text-white",
+          "font-display mt-2 font-semibold leading-tight tabular-nums text-fg",
           compact ? "text-2xl" : "text-3xl",
         )}
       >
@@ -63,14 +63,14 @@ export function Stat({
               ? "text-success"
               : delta < 0
                 ? "text-warn"
-                : "text-neutral panel:text-white/55",
+                : "text-muted",
           )}
         >
           <span aria-hidden>{delta > 0 ? "↑" : delta < 0 ? "↓" : "="}</span>{" "}
           {delta === 0 ? "igual ao período anterior" : `${Math.abs(delta)} vs. período anterior`}
         </p>
       )}
-      {hint && <p className="mt-1 text-xs text-neutral panel:text-white/55">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
       {footer}
     </div>
   );

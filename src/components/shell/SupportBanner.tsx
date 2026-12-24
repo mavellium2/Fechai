@@ -23,7 +23,7 @@ export function SupportBanner({ tenantName, conversations }: { tenantName: strin
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-signal/30 bg-signal/10 px-4 py-3 md:px-5">
-      <div className="flex min-w-0 items-start gap-2 text-sm text-ink panel:text-white/85">
+      <div className="flex min-w-0 items-start gap-2 text-sm text-fg-soft">
         <Eye size={16} aria-hidden className="mt-0.5 shrink-0" />
         <p className="min-w-0 break-words">
           Você está no painel de <span className="font-semibold">{tenantName}</span>.{" "}

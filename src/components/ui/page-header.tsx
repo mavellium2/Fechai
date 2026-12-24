@@ -37,7 +37,7 @@ export function PageHeader({
         <div className="min-w-0">
           {showEyebrow && <p className="mb-2 font-mono text-micro uppercase tracking-[0.3em] text-signal">{eyebrow}</p>}
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl font-semibold leading-tight tracking-tight text-ink panel:text-white">
+            <h1 className="font-display text-2xl font-semibold leading-tight tracking-tight text-fg">
               {title}
             </h1>
             {hint && <InfoHint label={title}>{hint}</InfoHint>}
@@ -47,7 +47,7 @@ export function PageHeader({
       </div>
       {/* Largura inteira, abaixo da linha do título e das ações: cabe numa linha e poupa altura. */}
       {description && (
-        <p className="text-sm leading-relaxed text-neutral panel:text-white/60">{description}</p>
+        <p className="text-sm leading-relaxed text-muted">{description}</p>
       )}
     </div>
   );
