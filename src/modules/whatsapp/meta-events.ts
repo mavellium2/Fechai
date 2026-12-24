@@ -122,7 +122,23 @@ export type MetaDeliveryReceipt = {
   status: "sent" | "delivered" | "read" | "failed";
   occurredAt: Date;
   error: string | null;
+  /** Cobrança informada pela Meta (`pricing`); pode faltar em um dos avisos. */
+  pricingCategory: string | null;
+  pricingType: string | null;
 };
+
+/**
+ * `pricing.type` vence. Só sem ele usa-se `billable`, de forma conservadora:
+ * `true` vira "regular" (cobrada) e `false` vira "free" (gratuita, nunca cobrada).
+ * Sem nenhum dos dois, o tipo fica null e nada é cobrado nem inventado.
+ */
+function parsePricing(raw: unknown): { pricingCategory: string | null; pricingType: string | null } {
+  const p = object(raw);
+  const category = text(p.category).trim().toLowerCase() || null;
+  const type = text(p.type).trim().toLowerCase();
+  const billable = typeof p.billable === "boolean" ? (p.billable ? "regular" : "free") : null;
+  return { pricingCategory: category, pricingType: type || billable };
+}
 export function parseMetaStatuses(payload: unknown): MetaDeliveryReceipt[] {
   return values(payload).flatMap((value) =>
     array(value.statuses).flatMap((raw) => {
@@ -152,6 +168,7 @@ export function parseMetaStatuses(payload: unknown): MetaDeliveryReceipt[] {
             status === "failed"
               ? `Falha de entrega informada pela Meta${typeof code === "number" ? ` (código ${code})` : ""}.`
               : null,
+          ...parsePricing(s.pricing),
         },
       ];
     }),

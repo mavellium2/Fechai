@@ -34,7 +34,6 @@ export type CampaignField =
   | "goalValue"
   | "goalType"
   | "budget"
-  | "messageCost"
   | "keywords";
 export type CampaignFieldErrors = Partial<Record<CampaignField, string>>;
 
@@ -48,7 +47,6 @@ const FIELDS: readonly CampaignField[] = [
   "goalValue",
   "goalType",
   "budget",
-  "messageCost",
   "keywords",
 ];
 
@@ -138,13 +136,6 @@ export const campaignFormSchema = z
       .refine((value) => value === null || (Number.isFinite(value) && value >= 0 && value <= BUDGET_MAX_CENTS), {
         message: "Informe o investimento em reais, como 1.500,00.",
       }),
-    messageCost: z
-      .string()
-      .trim()
-      .transform((value) => parseMoneyToCents(value))
-      .refine((value) => value === null || (Number.isFinite(value) && value >= 0 && value <= 10_000), {
-        message: "Informe o custo por mensagem em reais, como 0,35.",
-      }),
     keywords: z
       .string()
       .transform((value) => parseKeywords(value))
@@ -190,7 +181,6 @@ export function parseCampaignForm(raw: Partial<Record<CampaignField, unknown>>):
     goalValue: text(raw.goalValue),
     goalType: text(raw.goalType),
     budget: text(raw.budget),
-    messageCost: text(raw.messageCost),
     keywords: text(raw.keywords),
   });
   if (result.success) return { ok: true, data: result.data };

@@ -1,6 +1,9 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { MetaDeliveryReceipt } from "@/modules/whatsapp/meta-events";
 import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
+import { logProtectedFailure } from "@/lib/protected-log";
+import { settleRecipientCost } from "./cost";
 
 /** Inbox durável: o callback pode chegar antes de o worker gravar o wamid. */
 export async function receiveBroadcastReceipt(
@@ -48,6 +51,15 @@ export async function reconcileBroadcastReceipts(
       continue;
     }
     // Atualizações condicionais são monotônicas mesmo com callbacks concorrentes/fora de ordem.
+    // A cobrança vem em qualquer um dos avisos; nunca é apagada por um aviso sem ela.
+    if (r.pricingCategory || r.pricingType)
+      await prisma.broadcastRecipient.updateMany({
+        where,
+        data: {
+          ...(r.pricingCategory ? { pricingCategory: r.pricingCategory } : {}),
+          ...(r.pricingType ? { pricingType: r.pricingType } : {}),
+        },
+      });
     if (r.status === "read")
       await prisma.broadcastRecipient.updateMany({
         where: { ...where, readAt: null },
@@ -81,9 +93,29 @@ export async function reconcileBroadcastReceipts(
         where: { ...where, deliveryStatus: null },
         data: { deliveryStatus: "sent" },
       });
+    await settleMatchedCosts(tenantId, where);
     await prisma.broadcastReceipt.update({
       where: { tenantId, id: r.id },
       data: { appliedAt: new Date() },
     });
+  }
+}
+
+/**
+ * Grava o custo das mensagens do aviso, em qualquer ordem de chegada. Falha aqui
+ * nunca impede o registro da entrega: o script de recálculo resolve depois.
+ */
+async function settleMatchedCosts(
+  tenantId: string,
+  where: Prisma.BroadcastRecipientWhereInput,
+) {
+  try {
+    const rows = await prisma.broadcastRecipient.findMany({
+      where: { ...where, costMicros: null },
+      select: { id: true },
+    });
+    for (const row of rows) await settleRecipientCost(tenantId, row.id);
+  } catch {
+    logProtectedFailure("[disparos] custo não calculado no recibo de entrega");
   }
 }

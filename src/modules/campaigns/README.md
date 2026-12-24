@@ -143,7 +143,31 @@ antigos (`?aba=regras`…) caem no passo certo.
 Mesmas regras de Relatórios › Campanhas: `leadOutcome`, `attendanceOf`,
 `broadcastFunnel`. Funil por etapa mais avançada (lead → em conversa →
 qualificado → agendado → compareceu); **fechamento não é medido** pelo Fechai.
-Custo = investimento informado + enviadas × custo por mensagem. Teste fica fora.
+Teste fica fora. Custo = investimento informado + custo gravado dos disparos
+(`broadcasts/cost.ts`, o mesmo da lista de Disparos; cada disparo já chega
+arredondado e a campanha soma esses valores). Campanha antiga com
+`messageCostCents` preenchido e **nenhuma entrega com custo gravado** mantém
+`enviadas × valor` só no detalhe, rotulado "Valor informado manualmente" e fora
+do total do topo (`broadcastCostOf`). O formulário não pede mais o custo por
+mensagem; a coluna continua no banco e nenhuma edição a apaga.
+
+## Custo dos disparos na lista (`cost.ts`, SDD custo-de-disparos)
+
+- Topo "Custo das campanhas" (`CampaignCostSummary.tsx`): soma dos disparos do
+  período ligados a campanhas, com o período visível (`CostPeriodSelect`, padrão
+  "Este mês", dias de Brasília), "Estimado pela tabela de preços da Meta", "Não
+  inclui o gasto com anúncios" e "N disparos sem custo registrado não entram na
+  soma". `loadCampaignCostSummary`: a aba "Todas" soma também as arquivadas e
+  mostra "Inclui R$ X de campanhas arquivadas"; as outras abas somam só a própria
+  situação.
+- Linha da campanha (`loadCampaignCosts`, uma passada para a página): total da
+  campanha e, abaixo, "Gasto no período" quando difere. Sem disparo, traço.
+- Quem aparece (`campaignPeriodWhere` em `queries.ts`): datas que cruzam o
+  período, **ou** disparo no período (data do disparo = `broadcastPeriodWhere`),
+  **ou** rascunho criado nele. "Todo o período" não filtra. Arquivadas só na aba
+  Arquivadas.
+- Detalhe: a aba Disparos mostra o custo de cada disparo com `broadcastCostText`
+  (o texto da lista de Disparos). Investimento em mídia segue em linha separada.
 
 ## Auditoria e permissão
 
