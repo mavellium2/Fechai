@@ -1,5 +1,6 @@
-import type { Campaign } from "@prisma/client";
+import type { Campaign, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { broadcastPeriodWhere, type CostPeriod } from "@/modules/broadcasts/cost-period";
 import { statusWhere, type CampaignStatusFilter } from "./status";
 
 /**
@@ -12,22 +13,45 @@ import { statusWhere, type CampaignStatusFilter } from "./status";
  */
 
 /**
+ * Quem aparece num período (SDD custo-de-disparos): a campanha cujas datas
+ * cruzam o período, a que teve disparo nele, ou o rascunho criado nele
+ * (assim o rascunho sem data aparece logo após ser criado). Sem limites
+ * ("Todo o período") não filtra nada.
+ */
+export function campaignPeriodWhere(tenantId: string, period: Pick<CostPeriod, "from" | "toExcl">): Prisma.CampaignWhereInput | null {
+  const { from, toExcl } = period;
+  if (!from && !toExcl) return null;
+  const created = { ...(from ? { gte: from } : {}), ...(toExcl ? { lt: toExcl } : {}) };
+  return {
+    OR: [
+      // Datas que cruzam o período (sem data de início não cruza nada).
+      {
+        AND: [
+          toExcl ? { startsAt: { lt: toExcl } } : { startsAt: { not: null } },
+          from ? { OR: [{ endsAt: null }, { endsAt: { gte: from } }] } : {},
+        ],
+      },
+      { broadcasts: { some: { AND: [{ tenantId }, broadcastPeriodWhere(period)] } } },
+      { OR: [{ activatedAt: null }, { startsAt: null }], createdAt: created },
+    ],
+  };
+}
+
+/**
  * Campanhas da conta, mais recentes primeiro. O filtro de status roda no banco
- * (`statusWhere`) com o `now` do servidor.
+ * (`statusWhere`) com o `now` do servidor. A aba "Todas" não traz arquivadas.
  */
 export async function listCampaigns(
   tenantId: string,
-  options: { status?: CampaignStatusFilter; now?: Date; period?: { from: Date; to: Date } | null } = {},
+  options: { status?: CampaignStatusFilter; now?: Date; period?: CostPeriod | null } = {},
 ): Promise<Campaign[]> {
   const { status = "all", now = new Date(), period } = options;
+  const inPeriod = period ? campaignPeriodWhere(tenantId, period) : null;
   return prisma.campaign.findMany({
     where: {
       tenantId,
       ...statusWhere(status, now),
-      // Período: campanhas cujo período cruza a janela (sem data não cruza nada).
-      ...(period
-        ? { AND: [{ startsAt: { lte: period.to } }, { OR: [{ endsAt: null }, { endsAt: { gte: period.from } }] }] }
-        : {}),
+      ...(inPeriod ? { AND: [inPeriod] } : {}),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });

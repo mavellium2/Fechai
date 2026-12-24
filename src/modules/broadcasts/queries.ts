@@ -3,31 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { getBroadcastWorkerHealth } from "./health";
 import { broadcastFunnel, broadcastFunnelSelect, loadBroadcastAttendance } from "./funnel";
 import type { BroadcastTemplate } from "@/modules/whatsapp/template";
-import { parseLocalDateTime } from "@/lib/time";
+import { broadcastPeriodWhere, resolveCostPeriod } from "./cost-period";
+import { loadBroadcastCosts, sumBroadcastCosts, type BroadcastCost } from "./cost";
 
 export type BroadcastFilter = {
   query?: string;
   status?: string;
-  /** Período de criação, dias `YYYY-MM-DD` no horário de Brasília (inclusive). */
-  from?: string;
-  to?: string;
+  /** Período do custo (`periodo`, `de`, `ate`); padrão: este mês. */
+  period?: { periodo?: string; de?: string; ate?: string };
   page?: number;
 };
-
-const ZONE = "America/Sao_Paulo";
-
-/** Intervalo `[gte, lt)` em UTC; dia inválido é ignorado, nunca lança. */
-export function periodRange(from?: string, to?: string) {
-  const day = (value?: string) =>
-    value && /^\d{4}-\d{2}-\d{2}$/.test(value)
-      ? parseLocalDateTime(value, "00:00", ZONE)
-      : null;
-  const start = day(from);
-  const endDay = day(to);
-  const end = endDay ? new Date(endDay.getTime() + 24 * 60 * 60 * 1000) : null;
-  if (!start && !end) return undefined;
-  return { ...(start ? { gte: start } : {}), ...(end ? { lt: end } : {}) };
-}
 
 const CAMPAIGN_STATUSES = ["draft", "queued", "paused", "completed", "cancelled"];
 
@@ -80,10 +65,8 @@ function summarize({
   };
 }
 
-export async function listBroadcastPage(
-  tenantId: string,
-  filter: BroadcastFilter = {},
-) {
+/** O filtro inteiro da lista; o total de custo usa exatamente este `where`. */
+function listWhere(tenantId: string, filter: BroadcastFilter, period: Prisma.BroadcastCampaignWhereInput) {
   const status = CAMPAIGN_STATUSES.includes(filter.status ?? "")
     ? filter.status
     : undefined;
@@ -97,22 +80,29 @@ export async function listBroadcastPage(
           },
         }
       : {}),
-    ...(periodRange(filter.from, filter.to)
-      ? { createdAt: periodRange(filter.from, filter.to) }
-      : {}),
+    ...period,
     // Rascunho descartado (cancelado sem nunca ter sido confirmado) só aparece
     // quando a pessoa filtra por cancelados.
     ...(status
       ? { status }
       : { NOT: { status: "cancelled", confirmedAt: null } }),
   };
+  return where;
+}
+
+export async function listBroadcastPage(
+  tenantId: string,
+  filter: BroadcastFilter = {},
+) {
+  const period = resolveCostPeriod(filter.period);
+  const where = listWhere(tenantId, filter, broadcastPeriodWhere(period));
   const total = await prisma.broadcastCampaign.count({ where });
   const pages = Math.max(1, Math.ceil(total / 20));
   const page = Math.min(
     pages,
     Math.max(1, Number.isInteger(filter.page) ? filter.page! : 1),
   );
-  const [campaigns, health, active] = await Promise.all([
+  const [campaigns, health, active, costs] = await Promise.all([
     prisma.broadcastCampaign.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -122,9 +112,25 @@ export async function listBroadcastPage(
     }),
     getBroadcastWorkerHealth(),
     prisma.broadcastCampaign.count({ where: { tenantId, status: "queued" } }),
+    // Um agrupamento no banco para o filtro inteiro: serve ao card e ao total.
+    loadBroadcastCosts(tenantId, where),
   ]);
-  return { items: campaigns.map((campaign) => summarize(campaign)), page, pages, total, health, active };
+  return {
+    items: campaigns.map((campaign) => withCost(summarize(campaign), costs.get(campaign.id))),
+    page,
+    pages,
+    total,
+    health,
+    active,
+    period: { key: period.key, label: period.label },
+    costTotal: sumBroadcastCosts(costs.values()),
+  };
 }
+
+const withCost = <T extends object>(item: T, cost: BroadcastCost | undefined) => ({
+  ...item,
+  cost,
+});
 
 /** Um disparo da conta, com as mesmas contagens da lista. */
 export async function getBroadcastSummary(tenantId: string, id: string) {
@@ -133,7 +139,11 @@ export async function getBroadcastSummary(tenantId: string, id: string) {
     select: summarySelect,
   });
   if (!campaign) return null;
-  return summarize(campaign, await loadBroadcastAttendance(tenantId, campaign.recipients));
+  const [attended, costs] = await Promise.all([
+    loadBroadcastAttendance(tenantId, campaign.recipients),
+    loadBroadcastCosts(tenantId, { id, tenantId }),
+  ]);
+  return withCost(summarize(campaign, attended), costs.get(id));
 }
 
 export async function listBroadcasts(tenantId: string) {

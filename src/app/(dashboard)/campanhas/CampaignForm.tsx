@@ -36,7 +36,6 @@ export type EditableCampaign = Pick<
   | "goalValue"
   | "goalType"
   | "budget"
-  | "messageCost"
 >;
 
 const OBJECTIVE_OPTIONS = [
@@ -150,7 +149,6 @@ function CampaignForm({
     goalValue: `${base}-meta`,
     goalType: `${base}-meta-tipo`,
     budget: `${base}-orcamento`,
-    messageCost: `${base}-custo-mensagem`,
   };
   const [objectiveType, setObjectiveType] = useState(campaign?.objectiveType ?? "");
   const [goalType, setGoalType] = useState(campaign?.goalType ?? "");
@@ -313,24 +311,6 @@ function CampaignForm({
           defaultValue={campaign?.budget ?? ""}
         />
       </Field>
-
-      <Field
-        label="Custo por mensagem de disparo (R$)"
-        htmlFor={ids.messageCost}
-        optional
-        error={fieldErrors.messageCost}
-        hint="O valor que a Meta cobra por mensagem de marketing. O custo dos disparos é enviadas × este valor."
-      >
-        <Input
-          {...fieldProps(ids.messageCost, { error: fieldErrors.messageCost })}
-          className="max-sm:h-11"
-          name="messageCost"
-          inputMode="decimal"
-          placeholder="Ex.: 0,35"
-          defaultValue={campaign?.messageCost ?? ""}
-        />
-      </Field>
-
 
       <FormFeedback error={generalError} />
 

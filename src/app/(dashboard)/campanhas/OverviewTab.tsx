@@ -26,12 +26,20 @@ export function formatMinutes(minutes: number | null): string {
 
 const money = (cents: number | null) => (cents === null ? DASH : formatBRL(cents));
 
+/** Custo dos disparos: o gravado, ou o valor digitado à mão em campanha antiga (rotulado). */
+function broadcastsCostText(cost: CampaignResults["cost"]): string {
+  if (cost.broadcastsSource === "none") return DASH;
+  if (cost.broadcastsSource === "manual") return `${money(cost.broadcasts)} (Valor informado manualmente)`;
+  const n = cost.broadcastsWithoutCost;
+  return n > 0 ? `${money(cost.broadcasts)} · ${n} ${n === 1 ? "disparo sem custo registrado" : "disparos sem custo registrado"}` : money(cost.broadcasts);
+}
+
 /**
  * Visão geral: números principais, funil, progresso da meta, custos e tempos.
  * Os componentes são os de Relatórios (`ReportKpis`, `ReportFunnel`) e as
  * regras de contagem são as mesmas de Relatórios › Campanhas.
  */
-export function OverviewTab({ campaign, results }: { campaign: CampaignView; results: CampaignResults }) {
+export function OverviewTab({ results }: { campaign: CampaignView; results: CampaignResults }) {
   const { funnel, cost, goal, broadcastTotals } = results;
   const empty = funnel.new === 0;
 
@@ -90,15 +98,7 @@ export function OverviewTab({ campaign, results }: { campaign: CampaignView; res
             head={["Item", "Valor"]}
             rows={[
               { id: "budget", cells: ["Investimento em mídia", money(cost.budget)] },
-              {
-                id: "broadcasts",
-                cells: [
-                  "Disparos",
-                  campaign.messageCostCents === null && results.broadcasts.length
-                    ? "Informe o custo por mensagem"
-                    : money(cost.broadcasts),
-                ],
-              },
+              { id: "broadcasts", cells: ["Disparos", broadcastsCostText(cost)] },
               { id: "total", cells: ["Total", money(cost.total)] },
               { id: "lead", cells: ["Por lead", money(cost.perLead)] },
               { id: "scheduled", cells: ["Por agendamento", money(cost.perScheduled)] },

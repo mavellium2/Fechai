@@ -61,6 +61,9 @@ vi.mock("@/lib/prisma", () => ({
     tenant: { findUnique: mocks.tenantFind },
     // A aba Histórico só lê a trilha da campanha.
     auditLog: { findMany: async () => [] },
+    // O custo dos disparos (topo da lista) agrupa no banco; aqui não há disparo.
+    broadcastRecipient: { groupBy: async () => [] },
+    broadcastCampaign: { findMany: async () => [] },
   },
 }));
 
@@ -111,7 +114,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 const DRAFT = { activatedAt: null, startsAt: null, endsAt: null };
 
 /** Os campos de dados gerais da spec que o formulário de teste deixa em branco. */
-const EXTRA_NULLS = { objectiveType: null, description: null, goalValue: null, goalType: null, budgetCents: null, messageCostCents: null };
+const EXTRA_NULLS = { objectiveType: null, description: null, goalValue: null, goalType: null, budgetCents: null };
 /** O que a edição grava além dos campos do formulário antigo. */
 const EXTRA_DATA = { ...EXTRA_NULLS, keywords: [] };
 /** O estado lido que a edição confere na escrita. */
@@ -831,7 +834,7 @@ describe("páginas — guarda do produto e conta da sessão", () => {
 
   it("filtro inválido na URL cai em 'todas' (sem arquivadas), nunca num erro", async () => {
     await ListPage({ searchParams: Promise.resolve({ status: "qualquer-coisa" }) });
-    expect(mocks.findMany.mock.calls[0][0].where).toEqual({ tenantId: "tenant-a", archivedAt: null });
+    expect(mocks.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "tenant-a", archivedAt: null });
   });
 
   it("o detalhe de campanha de OUTRA conta é 404, igual a um id que não existe", async () => {
