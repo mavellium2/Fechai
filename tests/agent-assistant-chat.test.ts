@@ -96,7 +96,7 @@ describe("turno do assistente", () => {
   it("erro inesperado ao propor mostra o tipo, sem o texto do erro", async () => {
     const { deps, service } = setup([tool(call("propor", { key: "follow_up", params: { avoid: "" } })), say("Não consegui.")]);
     const error = Object.assign(new Error("dado do paciente João 123"), { name: "PrismaClientKnownRequestError", code: "P2022" });
-    service.proposeChange.mockRejectedValueOnce(error);
+    vi.mocked(service.proposeChange).mockRejectedValueOnce(error);
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { runAssistantTool, errorKind } = await import("@/modules/agent-assistant/chat/tools");
     const outcome = await runAssistantTool(actor, call("propor", { key: "follow_up", params: { avoid: "" } }), { service: deps.service, getCapability: deps.getCapability });
