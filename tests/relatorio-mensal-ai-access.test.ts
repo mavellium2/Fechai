@@ -41,7 +41,9 @@ describe("autorização e isolamento do assistente de ROI", () => {
     expect(mocks.db.agent.findMany.mock.calls[0][0].where).toEqual({ tenantId: "own", id: { in: ["a"] } });
     expect(mocks.compute.mock.calls[0].slice(0, 3)).toEqual(["own", "2026-09", false]);
     // O assistente recebe as ferramentas de leitura deste relatório.
-    const toolbox = mocks.answer.mock.calls[0][2];
+    // O gasto da IA entra na conta do cliente do relatório.
+    expect(mocks.answer.mock.calls[0][0]).toBe("own");
+    const toolbox = mocks.answer.mock.calls[0][3];
     expect(toolbox.tools.map((t: { name: string }) => t.name)).toEqual(["list_appointments", "list_conversations", "list_events", "get_conversation", "get_configuration", "get_integrations"]);
     expect(mocks.db.monthlyRoiReport.updateMany).not.toHaveBeenCalled(); expect(mocks.db.monthlyRoiReport.create).not.toHaveBeenCalled(); expect(mocks.db.message.create).not.toHaveBeenCalled();
   });
@@ -85,7 +87,8 @@ describe("análise do mês (etapa 4)", () => {
     const result = await generateMonthlyRoiAnalysis("own", "2026-09", request(["a"]));
     expect(result.ok).toBe(true);
     expect(mocks.db.auditLog.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "own", createdAt: { gte: new Date("2026-09-01T03:00:00Z"), lt: new Date("2026-10-01T03:00:00Z") } });
-    const [messages, guard] = mocks.analysis.mock.calls[0];
+    const [spentBy, messages, guard] = mocks.analysis.mock.calls[0];
+    expect(spentBy).toBe("own");
     const facts = JSON.parse(String(messages[0].content).split("FATOS: ")[1]);
     expect(facts.agentChanges).toEqual([
       { label: "Aprovou a resposta de uma pergunta sem resposta", target: null, count: 1, lastAt: "2026-09-13T12:00:00.000Z" },
@@ -98,9 +101,9 @@ describe("análise do mês (etapa 4)", () => {
   it("sem alteração, nota ou texto, avisa a trava de que melhoria não é inventada", async () => {
     mocks.db.auditLog.findMany.mockResolvedValue([]);
     await generateMonthlyRoiAnalysis("own", "2026-09", request());
-    expect(mocks.analysis.mock.calls[0][1].hasFacts).toBe(false);
+    expect(mocks.analysis.mock.calls[0][2].hasFacts).toBe(false);
     await generateMonthlyRoiAnalysis("own", "2026-09", request([], "Revisamos o tom"));
-    expect(mocks.analysis.mock.calls[1][1].hasFacts).toBe(true);
+    expect(mocks.analysis.mock.calls[1][2].hasFacts).toBe(true);
   });
   it("recusa revisão fechada, agente de outro cliente e excesso de chamadas antes da IA", async () => {
     mocks.db.monthlyRoiReport.findUnique.mockResolvedValueOnce({ status: "ready" }); expect((await generateMonthlyRoiAnalysis("own", "2026-09", request())).ok).toBe(false);

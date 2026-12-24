@@ -38,6 +38,7 @@ export async function runToolLoop(
       toolSchemas,
       chain,
       attempted,
+      ctx.tenantId,
     );
     state.llm = completion.llm;
     let result = completion.result;
@@ -51,7 +52,7 @@ export async function runToolLoop(
       const retry = await completeWithFallback([
         { role: "system", content: systemPrompt + "\nUse apenas ferramentas estruturadas habilitadas. Nunca escreva comandos na resposta. Confira o ano solicitado e só confirme alterações comprovadas pela agenda." },
         ...messages.slice(1),
-      ], retryTools, chain, attempted);
+      ], retryTools, chain, attempted, ctx.tenantId);
       state.llm = retry.llm;
       result = retry.result;
       if (hasToolMarkup(result.content) || (!retryTools.length && result.toolCalls.length)) return HAND_OVER;
@@ -87,7 +88,7 @@ export async function runToolLoop(
       // Última iteração: força uma resposta em texto sem mais tools. Passa
       // pela cadeia como as outras chamadas: um soluço do provedor aqui, com
       // as ferramentas já executadas, não pode virar mensagem de erro.
-      const closing = await completeWithFallback(messages, [], chain, attempted);
+      const closing = await completeWithFallback(messages, [], chain, attempted, ctx.tenantId);
       state.llm = closing.llm;
       return reply(closing.result.content);
     }

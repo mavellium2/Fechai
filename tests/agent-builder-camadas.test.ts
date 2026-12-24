@@ -105,10 +105,10 @@ describe("base de conhecimento por nicho", () => {
 
   it("rascunho do nicho outro: pela IA ou, sem IA, o texto estruturado a confirmar", async () => {
     m.ai.mockResolvedValueOnce({ ok: true, data: { rascunho: "Padaria: a pessoa chega querendo encomendar bolos e salgados." } });
-    expect(await draftOtherNicheKnowledge({ ao1: "padaria <b>", ao4: ["Tem bolo de aniversário?"] })).toMatchObject({ source: "ia", needsOwnerConfirmation: true });
+    expect(await draftOtherNicheKnowledge({ ao1: "padaria <b>", ao4: ["Tem bolo de aniversário?"] }, "conta-1")).toMatchObject({ source: "ia", needsOwnerConfirmation: true });
     expect(m.ai.mock.calls[0][1]).not.toContain("<b>");
     m.ai.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
-    const stub = await draftOtherNicheKnowledge({ ao1: "padaria", ao4: ["Tem bolo?"] });
+    const stub = await draftOtherNicheKnowledge({ ao1: "padaria", ao4: ["Tem bolo?"] }, "conta-1");
     expect(stub).toMatchObject({ source: "modelo", needsOwnerConfirmation: true });
     expect(stub.text).toContain("padaria");
     expect(stub.text).toContain("Tem bolo?");

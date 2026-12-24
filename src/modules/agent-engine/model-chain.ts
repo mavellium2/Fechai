@@ -18,13 +18,14 @@ import { recordUsage } from "@/modules/ai/usage";
  * Chama `complete` no provider atual; se falhar com `AiError`, tenta os
  * modelos da chain de fallback em ordem (ex.: Gemini → Grok → Groq). Devolve
  * o provider que respondeu junto do resultado, para o turno seguir com ele.
- * Se todos falharem, propaga o último erro.
+ * Se todos falharem, propaga o último erro. O gasto entra na conta de `tenantId`.
  */
 export async function completeWithFallback(
   messages: LlmMessage[],
   toolSchemas: LlmToolSchema[],
   chain: ChainStep[],
   attempted: Set<string>,
+  tenantId: string,
 ): Promise<{ llm: LLMProvider; result: LlmResult }> {
   let lastErr: AiError | null = null;
 
@@ -51,7 +52,7 @@ export async function completeWithFallback(
       const result = await provider.complete(messages, toolSchemas);
       // Registrado no provider que RESPONDEU — é o que dá atribuição de uso
       // confiável, e o que o painel usa para dizer quem está atendendo.
-      recordUsage(provider.provider, result.usage).catch(() => {});
+      recordUsage(provider.provider, result.usage, tenantId).catch(() => {});
       if (step.credentialId) markCredentialOk(step.credentialId).catch(() => {});
       return { llm: provider, result };
     } catch (err) {

@@ -40,37 +40,54 @@ function startOfUtcDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
+/** Começo dos últimos 30 dias, hoje incluído: a janela da aba Uso e do gasto por cliente. */
+export function last30Days(now: Date): Date {
+  return new Date(startOfUtcDay(now).getTime() - 29 * 86_400_000);
+}
+
 /**
- * Grava o consumo de uma chamada bem-sucedida. Fire-and-forget por design —
- * quem chama nunca deve `await` isso de um jeito que travaria o turno do
- * agente; ver uso em `orchestrator.ts` (`.catch(() => {})`).
+ * Grava o consumo de uma chamada bem-sucedida: no total da plataforma e na conta
+ * do cliente. `tenantId` é obrigatório para que toda chamada nova diga de quem é
+ * o gasto; `null` é uso da própria plataforma (o teste de modelo do admin).
+ *
+ * Fire-and-forget por design — quem chama nunca deve `await` isso de um jeito
+ * que travaria o turno do agente; ver uso em `model-chain.ts` (`.catch(() => {})`).
  */
-export async function recordUsage(provider: ProviderKey, usage: LlmUsage | undefined): Promise<void> {
+export async function recordUsage(provider: ProviderKey, usage: LlmUsage | undefined, tenantId: string | null): Promise<void> {
   if (!usage) return;
   const day = startOfUtcDay(new Date());
   const costMicros = usage.costMicros ?? 0;
   const costedTokens = usage.costMicros === undefined ? 0 : usage.totalTokens;
-  await prisma.aiUsageDaily.upsert({
-    where: { provider_day: { provider, day } },
-    create: {
-      provider,
-      day,
-      promptTokens: usage.promptTokens,
-      completionTokens: usage.completionTokens,
-      totalTokens: usage.totalTokens,
-      requests: 1,
-      costMicros,
-      costedTokens,
-    },
-    update: {
-      promptTokens: { increment: usage.promptTokens },
-      completionTokens: { increment: usage.completionTokens },
-      totalTokens: { increment: usage.totalTokens },
-      requests: { increment: 1 },
-      costMicros: { increment: costMicros },
-      costedTokens: { increment: costedTokens },
-    },
-  });
+  const first = {
+    provider,
+    day,
+    promptTokens: usage.promptTokens,
+    completionTokens: usage.completionTokens,
+    totalTokens: usage.totalTokens,
+    requests: 1,
+    costMicros,
+    costedTokens,
+  };
+  const more = {
+    promptTokens: { increment: usage.promptTokens },
+    completionTokens: { increment: usage.completionTokens },
+    totalTokens: { increment: usage.totalTokens },
+    requests: { increment: 1 },
+    costMicros: { increment: costMicros },
+    costedTokens: { increment: costedTokens },
+  };
+  // Sem transação de propósito: a falha de um lado (conta excluída no meio da
+  // resposta) não pode apagar o gasto do outro.
+  await Promise.all([
+    prisma.aiUsageDaily.upsert({ where: { provider_day: { provider, day } }, create: first, update: more }),
+    tenantId === null
+      ? undefined
+      : prisma.aiTenantUsageDaily.upsert({
+          where: { tenantId_day_provider: { tenantId, day, provider } },
+          create: { tenantId, ...first },
+          update: more,
+        }),
+  ]);
 }
 
 /**
@@ -241,7 +258,7 @@ export async function getUsageOverview(): Promise<{
   historicalEstimateTokens: number;
 }> {
   const today = startOfUtcDay(new Date());
-  const since30d = new Date(today.getTime() - 29 * 86_400_000);
+  const since30d = last30Days(today);
 
   const [last30dRows, historicalEstimateTokens, deepSeekModel] = await Promise.all([
     prisma.aiUsageDaily.findMany({ where: { day: { gte: since30d } } }),

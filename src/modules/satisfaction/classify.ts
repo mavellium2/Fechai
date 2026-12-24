@@ -43,13 +43,13 @@ export function parseTopics(raw: string): SurveyTopicKey[] | null {
 }
 
 /** Uma chamada de IA para um comentário. `null` = não deu para classificar agora. */
-export async function classifyComment(comment: string, rating: number | null): Promise<SurveyTopicKey[] | null> {
+export async function classifyComment(comment: string, rating: number | null, tenantId: string): Promise<SurveyTopicKey[] | null> {
   const messages: LlmMessage[] = [
     { role: "system", content: SYSTEM },
     { role: "user", content: `Nota dada: ${rating ?? "não informada"} de 5.\nComentário:\n"""\n${comment.slice(0, 1500)}\n"""` },
   ];
   try {
-    return parseTopics(await completeBackgroundText(messages));
+    return parseTopics(await completeBackgroundText(messages, tenantId));
   } catch (err) {
     if (!isAiError(err)) logProtectedFailure("[satisfaction] falha ao classificar");
     return null;
@@ -63,12 +63,12 @@ export async function classifyPendingSurveys(now: Date = new Date()): Promise<nu
     where: { isTest: false, comment: { not: null }, classifiedAt: null, ratedAt: { gte: since } },
     orderBy: { ratedAt: "asc" },
     take: BATCH,
-    select: { id: true, comment: true, rating: true },
+    select: { id: true, tenantId: true, comment: true, rating: true },
   });
   let done = 0;
   for (const s of pending) {
     if (!s.comment?.trim()) continue;
-    const topics = await classifyComment(s.comment, s.rating);
+    const topics = await classifyComment(s.comment, s.rating, s.tenantId);
     if (!topics) continue;
     const res = await prisma.satisfactionSurvey.updateMany({
       // Condição no WHERE: se uma pessoa corrigiu enquanto a IA pensava, vale a pessoa.

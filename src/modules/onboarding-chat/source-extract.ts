@@ -128,9 +128,9 @@ export function parseProposals(args: unknown, niche: Niche = "odontologia"): Pro
   });
 }
 
-export async function extractFields(content: SourceContent, niche: Niche): Promise<{ proposals: Proposal[]; tokens: number }> {
+export async function extractFields(content: SourceContent, niche: Niche, tenantId: string): Promise<{ proposals: Proposal[]; tokens: number }> {
   const tool = extractTool(niche);
-  const result = await completeOnboarding(extractionMessages(content, niche), [tool]);
+  const result = await completeOnboarding(extractionMessages(content, niche), [tool], tenantId);
   const call = result.toolCalls.find((c) => c.name === tool.name);
   return { proposals: parseProposals(call?.arguments, niche), tokens: result.usage?.totalTokens ?? 0 };
 }

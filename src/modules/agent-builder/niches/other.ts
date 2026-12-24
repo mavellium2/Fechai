@@ -33,14 +33,14 @@ function templateDraft({ ao1, ao4 }: OtherNicheInput): string {
 }
 
 /** Rascunho para o cartão de confirmação. Nunca lança: sem IA, devolve o texto estruturado. */
-export async function draftOtherNicheKnowledge(input: OtherNicheInput): Promise<OtherNicheDraft> {
+export async function draftOtherNicheKnowledge(input: OtherNicheInput, tenantId: string): Promise<OtherNicheDraft> {
   const fallback: OtherNicheDraft = { text: templateDraft(input), source: "modelo", needsOwnerConfirmation: true };
   const userMessage = [
     `<o_que_a_empresa_faz>\n${cleanOwnerText(input.ao1)}\n</o_que_a_empresa_faz>`,
     `<perguntas_dos_clientes>\n${input.ao4.map((t) => cleanOwnerText(t)).filter(Boolean).join("\n")}\n</perguntas_dos_clientes>`,
     input.material ? `<material>\n${cleanOwnerText(input.material).slice(0, 6000)}\n</material>` : "",
   ].filter(Boolean).join("\n\n");
-  const out = await callJson(DRAFT_INSTRUCTIONS, userMessage, draftSchema);
+  const out = await callJson(DRAFT_INSTRUCTIONS, userMessage, draftSchema, tenantId);
   if (!out.ok) return fallback;
   return { text: cleanOwnerText(out.data.rascunho, { keepLines: true }), source: "ia", needsOwnerConfirmation: true };
 }

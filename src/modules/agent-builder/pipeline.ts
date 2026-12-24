@@ -43,6 +43,7 @@ export type BuildResult =
   | { ok: false; error: "not_found" | "save_failed"; source: PromptSource | null };
 
 type Loaded = {
+  tenantId: string;
   brief: AgentBrief;
   niche: Niche;
   facts: BusinessFacts;
@@ -73,7 +74,7 @@ async function load(tenantId: string, agentId: string): Promise<Loaded | null> {
     ramo: str(draft.sector),
     toneText: str(draft.tone),
   };
-  return { brief, niche, facts, identity, agentName: agent.name, systemPrompt: agent.systemPrompt };
+  return { tenantId, brief, niche, facts, identity, agentName: agent.name, systemPrompt: agent.systemPrompt };
 }
 
 function defaultContext(loaded: Loaded): DefaultContext {
@@ -104,7 +105,7 @@ type Attempt =
 async function runRound(loaded: Loaded, limites: string, problems: ReviewProblem[], opts: BuildOptions, alerts: string[]): Promise<Attempt> {
   const message = builderMessage({ ...loaded, limits: limites, corrections: opts.corrections ?? [], problems });
   alerts.push(...message.alerts);
-  const built = await callJson(BUILDER_INSTRUCTIONS.text, message.text, builderOutputSchema);
+  const built = await callJson(BUILDER_INSTRUCTIONS.text, message.text, builderOutputSchema, loaded.tenantId);
   if (!built.ok) {
     if (built.reason === "unavailable") return { kind: "failed", reason: "ia_indisponivel", problems, builder: null, stop: true };
     const invalid = [{ camada: "entrega", motivo: "A resposta não seguiu o JSON pedido.", correcao: "Responda somente com o JSON do formato combinado." }];
@@ -115,7 +116,7 @@ async function runRound(loaded: Loaded, limites: string, problems: ReviewProblem
   if (leaks.length) return { kind: "failed", reason: "vazamento_de_fatos", problems: leaks, builder: built.data, stop: false };
 
   const layers = layersFromBuilder(built.data, limites);
-  const review = await callJson(REVIEWER_INSTRUCTIONS.text, reviewerMessage(assemblePrompt(layers), loaded.facts), reviewerOutputSchema);
+  const review = await callJson(REVIEWER_INSTRUCTIONS.text, reviewerMessage(assemblePrompt(layers), loaded.facts), reviewerOutputSchema, loaded.tenantId);
   if (!review.ok) return { kind: "failed", reason: "revisora_indisponivel", problems, builder: built.data, stop: true };
   if (review.data.aprovado) return { kind: "approved", layers, builder: built.data, problems: [] };
   return { kind: "failed", reason: "revisora_reprovou", problems: review.data.problemas, builder: built.data, stop: false };

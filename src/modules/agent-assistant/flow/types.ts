@@ -35,7 +35,7 @@ export type FlowDeps = {
   /** Roda uma fala simulada no motor, em conversa de teste. Nunca envia ao contato. */
   runSandbox: (tenantId: string, agentId: string, userMessage: string) => Promise<QuickRun>;
   /** Frase de cliente criada pela IA (função "outra" e campanha). */
-  generateSituation: (description: string) => Promise<string | null>;
+  generateSituation: (tenantId: string, description: string) => Promise<string | null>;
 };
 
 /** Frases curtas de "o que a função faz", no jeito de falar do cliente. */

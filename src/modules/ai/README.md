@@ -12,6 +12,8 @@
 - `catalog.ts` — `AI_MODELS`: id, provedor, tier free/pago, limites, custo/1M, env var exigida. É o que o admin lista.
 - `settings.ts` — modelo ativo lido/gravado em `AiSetting` (linha única, id `singleton`), cache de 30s. Banco fora do ar → cai no padrão do catálogo, não derruba o agente.
 - `embeddings.ts` — RAG. Gemini (`gemini-embedding-001`, `outputDimensionality: 1536`, normalizado) ou OpenAI (`text-embedding-3-small`). **1536 dims é fixo** — é a largura da coluna `KnowledgeChunk.embedding`.
+- `usage.ts` — grava o consumo de cada resposta (`recordUsage`) no total da plataforma (`AiUsageDaily`) e na conta do cliente (`AiTenantUsageDaily`), e lê o total para o admin.
+- `tenant-usage.ts` — lê o gasto por cliente nos últimos 30 dias.
 - `index.ts` — `getLLMProvider()` (async: lê o modelo ativo) e `createProvider(model)`.
 
 ## Contratos expostos
@@ -20,14 +22,15 @@
 getLLMProvider(): Promise<LLMProvider>        // modelo ativo, definido em /admin/configuracoes/modelos-de-ia
 setActiveModelId(id, updatedBy?): Promise<AiModelInfo>
 embedTexts(texts): Promise<number[][] | null> // null = nenhum provedor configurado
+recordUsage(provider, usage, tenantId | null) // null = uso da própria plataforma, não de um cliente
 isAiError(e): e is AiError
 ```
 
 Consumidores: `agent-engine/orchestrator` (turno do agente), `knowledge-base` (via ponte em `knowledge-base/embeddings.ts`), `app/(admin)/admin/configuracoes/modelos-de-ia`, `lib/health`.
 O assistente de ROI (`modules/reports/monthly-ai-service.ts`) também usa
 `getUsableChain()` + `resolveSecret()` + `createProvider()`, respeitando
-provedores personalizados e fallback. Registra tokens por provedor, sem
-alterar a cota de mensagens do tenant nem colocar credencial em quarentena
+provedores personalizados e fallback. Registra tokens por provedor e na conta do
+cliente do relatório, sem alterar a cota de mensagens do tenant nem colocar credencial em quarentena
 por uma falha da ajuda administrativa. Prompts e validação ficam no módulo
 de relatórios. `LLMProvider.complete(messages, tools, { signal })` aceita
 cancelamento opcional; Gemini e adapters compatíveis propagam o sinal à

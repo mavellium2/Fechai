@@ -131,7 +131,7 @@ export async function summarizeConversation(
 
   let text: string;
   try {
-    text = await completeBackgroundText(messages);
+    text = await completeBackgroundText(messages, tenantId);
   } catch (err) {
     if (!isAiError(err)) throw err;
     const { code, userMessage } = err;
@@ -194,9 +194,10 @@ export async function summarizeConversation(
  * por causa dele penalizaria o atendimento, que é o que importa.
  *
  * Exportada porque o follow-up escrito pela IA (`modules/follow-up/compose.ts`)
- * é o mesmo tipo de chamada: uma frase, fora do turno de atendimento.
+ * é o mesmo tipo de chamada: uma frase, fora do turno de atendimento. O gasto
+ * entra na conta de `tenantId`.
  */
-export async function completeBackgroundText(messages: LlmMessage[]): Promise<string> {
+export async function completeBackgroundText(messages: LlmMessage[], tenantId: string): Promise<string> {
   const chain = await getUsableChain();
   let lastErr: unknown = null;
 
@@ -206,7 +207,7 @@ export async function completeBackgroundText(messages: LlmMessage[]): Promise<st
     if (!provider.isConfigured()) continue;
     try {
       const result = await provider.complete(messages, []);
-      recordUsage(provider.provider, result.usage).catch(() => {});
+      recordUsage(provider.provider, result.usage, tenantId).catch(() => {});
       return result.content;
     } catch (e) {
       if (!isAiError(e)) throw e;

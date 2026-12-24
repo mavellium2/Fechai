@@ -6,9 +6,8 @@ import { ChartAxisY, niceAxisMax } from "@/components/charts/ChartAxisY";
 import { ChartTooltip } from "@/components/charts/ChartTooltip";
 import { DataTable } from "@/components/ui/data-table";
 import { Disclosure } from "@/components/ui/disclosure";
+import { formatTokens, formatUsd } from "@/lib/format";
 import type { DailyUsage } from "@/modules/ai/usage";
-import { formatTokens } from "./format-tokens";
-import { formatUsd } from "./format-usd";
 
 type ColumnsProps = {
   title: string;

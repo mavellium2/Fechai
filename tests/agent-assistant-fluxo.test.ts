@@ -296,6 +296,7 @@ describe("teste rápido, reconstrução e fechamento", () => {
     mockOf(deps.brief.getBrief).mockResolvedValue(brief);
     const result = await quickTest(actor, deps);
     expect(result.ok && result.situacao).toBe("Oi, queria saber da campanha");
+    expect(deps.generateSituation).toHaveBeenCalledWith(actor.tenantId, expect.any(String));
   });
 });
 

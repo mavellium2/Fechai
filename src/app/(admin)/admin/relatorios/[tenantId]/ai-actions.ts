@@ -51,7 +51,7 @@ export async function assistMonthlyRoi(tenantId: string, month: string, form: Fo
     const messages = monthlyAiMessages(report, request.data, agents.map(monthlyAgentSource));
     // Ferramentas só de leitura, presas a este tenant, competência e escopo de agentes.
     const toolbox = createMonthlyAiToolbox({ tenantId, report, agents });
-    const response = await answerMonthlyAi(messages, request.data.draft, toolbox);
+    const response = await answerMonthlyAi(tenantId, messages, request.data.draft, toolbox);
     // Guardar o histórico é conveniência: falha aqui não pode perder a resposta que a IA já deu.
     const at = new Date().toISOString();
     await appendMonthlyAiChat(tenantId, month, session.user.id, [
@@ -117,7 +117,7 @@ export async function generateMonthlyRoiAnalysis(tenantId: string, month: string
     // O motor de dados já calculou e validou; a IA só redige a partir disto, e
     // as travas conferem depois o que ela escreveu contra os mesmos fatos.
     const facts = monthlyAnalysisFacts(report, draft.data, changes);
-    const analysis = await draftMonthlyAnalysis(monthlyAnalysisMessages(report, draft.data, changes, request.data.context), {
+    const analysis = await draftMonthlyAnalysis(tenantId, monthlyAnalysisMessages(report, draft.data, changes, request.data.context), {
       limitations: limitations.length, incidents: facts.incidents.length, hasContext: Boolean(request.data.context),
       hasFacts: changes.length > 0 || Boolean(request.data.context) || Boolean(draft.data.adjustments.trim()),
       validated: `${JSON.stringify(facts)} ${request.data.context}`,

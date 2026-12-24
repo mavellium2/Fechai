@@ -13,19 +13,20 @@ import { recordUsage } from "@/modules/ai/usage";
 /**
  * Mesma cadeia de modelos do atendimento (/admin/configuracoes/modelos-de-ia), sem pôr credencial em
  * quarentena: configuração de conta não pode deixar o atendimento sem chave.
+ * O gasto entra na conta de `tenantId`.
  */
-export async function completeOnboarding(messages: LlmMessage[], tools: LlmToolSchema[]): Promise<LlmResult> {
+export async function completeOnboarding(messages: LlmMessage[], tools: LlmToolSchema[], tenantId: string): Promise<LlmResult> {
   try {
-    return await tryChain(messages, tools);
+    return await tryChain(messages, tools, tenantId);
   } catch (error) {
     // Pico de demanda do provedor costuma passar em segundos. Cota e credencial não.
     if (!isAiError(error) || error.code !== "provider") throw error;
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    return tryChain(messages, tools);
+    return tryChain(messages, tools, tenantId);
   }
 }
 
-async function tryChain(messages: LlmMessage[], tools: LlmToolSchema[]): Promise<LlmResult> {
+async function tryChain(messages: LlmMessage[], tools: LlmToolSchema[], tenantId: string): Promise<LlmResult> {
   const chain = await getUsableChain();
   let lastError: unknown = null;
 
@@ -34,7 +35,7 @@ async function tryChain(messages: LlmMessage[], tools: LlmToolSchema[]): Promise
     if (!provider.isConfigured()) continue;
     try {
       const result = await provider.complete(messages, tools, { signal: AbortSignal.timeout(45_000) });
-      recordUsage(provider.provider, result.usage).catch(() => {});
+      recordUsage(provider.provider, result.usage, tenantId).catch(() => {});
       return result;
     } catch (error) {
       if (!isAiError(error)) throw error;

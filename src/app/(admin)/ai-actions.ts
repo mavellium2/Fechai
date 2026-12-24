@@ -128,7 +128,7 @@ export async function testAiModel(): Promise<AiTestResult> {
 
       // Contabiliza como qualquer outra chamada: o teste gasta tokens de
       // verdade e some do relatório de uso seria mentir sobre o consumo.
-      await recordUsage(provider.provider, result.usage).catch(() => {});
+      await recordUsage(provider.provider, result.usage, null).catch(() => {});
 
       return {
         ok: true,

@@ -46,6 +46,7 @@ model Tenant {
   prices                              TenantPrice[]
   suppliers                           ClientSupplier[]
   usageHits                           UsageHit[]
+  aiUsage                             AiTenantUsageDaily[]
   name                                String
   planKey                             PlanKey                      @default(FREE)
   status                              String                       @default("active") // active | suspended
@@ -2723,6 +2724,28 @@ model AiUsageDaily {
   costedTokens     Int      @default(0)
 
   @@unique([provider, day])
+}
+
+/// A parte de `AiUsageDaily` que é de um cliente: uma linha por conta, dia e
+/// provedor, com os mesmos contadores. O total da plataforma continua em
+/// `AiUsageDaily`, que também soma o teste de modelo do admin e as contas já
+/// excluídas. Não há histórico anterior à criação desta tabela: antes dela, o
+/// gasto não dizia de quem era.
+model AiTenantUsageDaily {
+  id               String   @id @default(cuid())
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider         String
+  /// Meia-noite UTC do dia, como em `AiUsageDaily`.
+  day              DateTime
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  requests         Int      @default(0)
+  costMicros       Int      @default(0)
+  costedTokens     Int      @default(0)
+
+  @@unique([tenantId, day, provider])
 }
 
 /// Quanto um lead fechado vale para o dono — definido manualmente na visão

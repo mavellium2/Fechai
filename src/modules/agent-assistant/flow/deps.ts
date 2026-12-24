@@ -15,7 +15,7 @@ import { completeAssistant } from "../chat/llm";
 import { runSandboxTurn } from "./sandbox";
 import type { AgentFunction, FlowDeps } from "./types";
 
-async function generateSituation(description: string): Promise<string | null> {
+async function generateSituation(tenantId: string, description: string): Promise<string | null> {
   try {
     const result = await completeAssistant(
       [
@@ -23,6 +23,7 @@ async function generateSituation(description: string): Promise<string | null> {
         { role: "user", content: `<dados>${description.replace(/<\/?\s*dados\s*>/gi, "").slice(0, 400)}</dados>` },
       ],
       [],
+      tenantId,
     );
     return result.content.trim().slice(0, 200) || null;
   } catch {

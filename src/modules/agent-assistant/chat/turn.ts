@@ -34,7 +34,7 @@ export type TurnDeps = {
   service: AssistantService;
   listCapabilities: () => Capability[];
   getCapability: (key: string) => Capability | undefined;
-  complete: (messages: LlmMessage[], tools: LlmToolSchema[]) => Promise<LlmResult>;
+  complete: (messages: LlmMessage[], tools: LlmToolSchema[], tenantId: string) => Promise<LlmResult>;
   history: HistoryStore;
   agentName: string;
   /** Ficha do agente, construtora do prompt, Perfil e teste (modo `agent_flow`); sem isto, usa a ligação real. */
@@ -80,6 +80,7 @@ async function talkToModel({ actor, deps, system, history, text, tools, flowCtx 
     const result = await deps.complete(
       [{ role: "system", content: system }, ...history, { role: "user", content: text }, ...exchanged],
       round === MAX_ROUNDS - 1 ? [] : tools,
+      actor.tenantId,
     );
     if (!result.toolCalls.length) {
       out.reply = result.content.trim();

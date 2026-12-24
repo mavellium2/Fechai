@@ -70,22 +70,22 @@ describe("contexto e provedor do assistente", () => {
     const usage = { promptTokens: 10, completionTokens: 5, totalTokens: 15 };
     ai.provider.mockReturnValueOnce({ isConfigured: () => true, complete: vi.fn().mockRejectedValue(new AiError("rate_limit", "erro privado", { provider: "gemini", model: "m1" })) })
       .mockReturnValueOnce({ isConfigured: () => true, provider: "custom", complete: vi.fn().mockResolvedValue({ content: '{"reply":"Expliquei o campo.","changes":[]}', usage }) });
-    const response = await answerMonthlyAi([{ role: "user", content: "Ajude" }], draft());
+    const response = await answerMonthlyAi("conta-1", [{ role: "user", content: "Ajude" }], draft());
     expect(response.providerLabel).toBe("Modelo 2"); expect(response.reply).toBe("Expliquei o campo.");
     expect(ai.secret.mock.calls).toEqual([["gemini", "cred-1"], ["custom", "cred-2"]]);
     expect(ai.provider.mock.calls[1][1]).toBe("server-secret"); expect(JSON.stringify(response)).not.toContain("server-secret");
-    expect(ai.usage).toHaveBeenCalledWith("custom", usage);
+    expect(ai.usage).toHaveBeenCalledWith("custom", usage, "conta-1");
   });
   it("sem chave devolve erro de configuração, nunca uma resposta de demonstração", async () => {
     ai.chain.mockResolvedValue([{ model: { label: "Modelo", provider: "gemini" }, credentialId: null }]);
     const complete = vi.fn(); ai.provider.mockReturnValue({ isConfigured: () => false, complete });
-    await expect(answerMonthlyAi([], draft())).rejects.toThrow("Nenhum provedor"); expect(complete).not.toHaveBeenCalled();
+    await expect(answerMonthlyAi("conta-1", [], draft())).rejects.toThrow("Nenhum provedor"); expect(complete).not.toHaveBeenCalled();
   });
   it("não entrega propostas inválidas ou mensagens de erro privadas do provedor", async () => {
     ai.chain.mockResolvedValue([{ model: { provider: "custom" }, credentialId: null }]);
     ai.provider.mockReturnValue({ isConfigured: () => true, complete: vi.fn().mockResolvedValue({ content: '{"reply":"Retorno","changes":[{"field":"current.roiPercent","value":999,"reason":"Inventado"}]}' }) });
-    await expect(answerMonthlyAi([], draft())).rejects.toThrow("resposta válida");
+    await expect(answerMonthlyAi("conta-1", [], draft())).rejects.toThrow("resposta válida");
     ai.provider.mockReturnValue({ isConfigured: () => true, complete: vi.fn().mockRejectedValue(new Error("API key segredo")) });
-    await expect(answerMonthlyAi([], draft())).rejects.toThrow("Não foi possível consultar");
+    await expect(answerMonthlyAi("conta-1", [], draft())).rejects.toThrow("Não foi possível consultar");
   });
 });

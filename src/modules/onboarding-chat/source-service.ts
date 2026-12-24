@@ -82,7 +82,7 @@ export async function processSource(tenantId: string, sessionId: string, input: 
   try {
     const niche = await nicheOfTenant(tenantId);
     const content = await load(input);
-    const { proposals, tokens } = await extractFields(content, niche);
+    const { proposals, tokens } = await extractFields(content, niche, tenantId);
     if (tokens) {
       await prisma.onboardingSession.updateMany({ where: { id: sessionId, tenantId }, data: { llmTokens: { increment: tokens } } });
     }

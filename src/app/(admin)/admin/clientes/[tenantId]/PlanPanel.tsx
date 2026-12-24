@@ -1,7 +1,8 @@
 import { calendarDateLabel } from "@/lib/calendar-date";
-import { dateTimeLabel, formatBRL } from "@/lib/format";
+import { dateTimeLabel, formatBRL, formatTokens, formatUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TenantAccount } from "@/modules/admin/service";
+import { usageCountedFrom, usageOfTenant } from "@/modules/ai/tenant-usage";
 import { messagesByMonth, planChanges } from "@/modules/billing/account-history";
 import { planOf } from "@/modules/billing/plans";
 import { nextPrice, priceOn } from "@/modules/billing/price";
@@ -14,8 +15,9 @@ import { PriceTimeline } from "./PriceTimeline";
 
 /** Plano e limites: quanto paga (e vai pagar), quanto usa e o que já mudou. */
 export async function PlanPanel({ account }: { account: TenantAccount }) {
-  const [rows, usage, limits, months, changes] = await Promise.all([
+  const [rows, usage, limits, months, changes, ai, aiCountedFrom] = await Promise.all([
     listPrices(account.id), getUsageSummary(account.id), teamLimits(account.id), messagesByMonth(account.id, account.createdAt), planChanges(account.id),
+    usageOfTenant(account.id), usageCountedFrom(),
   ]);
   const today = todayInBrazil();
   const source = { planKey: account.planKey, priceCentsOverride: account.priceCentsOverride, prices: rows };
@@ -30,6 +32,7 @@ export async function PlanPanel({ account }: { account: TenantAccount }) {
     { label: "Paga hoje", value: formatBRL(current.priceCents), detail: current.agreed ? `desde ${calendarDateLabel(current.agreed.startsOn)}` : current.negotiated ? "valor negociado" : "preço de tabela" },
     { label: "Próximo valor", value: next ? formatBRL(next.priceCents) : "Sem mudança", detail: next ? `em ${calendarDateLabel(next.startsOn)}, daqui a ${days} ${days === 1 ? "dia" : "dias"}` : "nenhum reajuste agendado" },
     { label: "Mensagens no mês", value: `${Math.round((usage.used / Math.max(usage.limit, 1)) * 100)}%`, detail: `${usage.used.toLocaleString("pt-BR")} de ${usage.limit.toLocaleString("pt-BR")}` },
+    { label: "Custo de IA", value: ai.costMicros === null ? "Sem preço" : formatUsd(ai.costMicros), detail: `${formatTokens(ai.tokens)} tokens ${aiCountedFrom ? `desde ${calendarDateLabel(aiCountedFrom)}` : "em 30 dias"}` },
   ];
   const meters = [
     { label: "Mensagens da IA neste mês", used: usage.used, limit: usage.limit },
@@ -40,7 +43,7 @@ export async function PlanPanel({ account }: { account: TenantAccount }) {
 
   return (
     <div className="space-y-6">
-      <dl className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {tiles.map((tile) => (
           <div key={tile.label} className="rounded-control border border-white/10 bg-white/5 p-4">
             <dt className="text-xs text-white/55">{tile.label}</dt>

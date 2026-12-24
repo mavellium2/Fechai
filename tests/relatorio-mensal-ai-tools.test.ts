@@ -87,7 +87,7 @@ describe("assistente investigando antes de responder", () => {
     mocks.chain.mockResolvedValue([{ model: { provider: "openai", label: "Modelo" }, credentialId: null }]);
     mocks.provider.mockReturnValue({ provider: "openai", isConfigured: () => true, complete });
     const toolbox = createMonthlyAiToolbox({ tenantId: "own", report: r, agents });
-    const answer = await answerMonthlyAi([{ role: "user", content: "Por que oito estão sem tipo?" }], draft(r), toolbox);
+    const answer = await answerMonthlyAi("conta-1", [{ role: "user", content: "Por que oito estão sem tipo?" }], draft(r), toolbox);
     expect(complete.mock.calls[0][1]).toBe(MONTHLY_AI_TOOLS);
     expect(complete.mock.calls[1][0].at(-1)).toMatchObject({ role: "tool", toolCallId: "c1" });
     expect(answer.consulted.map((c) => c.label)).toEqual(["8 registros de agendamento sem tipo"]);
@@ -98,7 +98,7 @@ describe("assistente investigando antes de responder", () => {
     const complete = vi.fn().mockResolvedValue({ content: JSON.stringify({ reply: "Ok", changes: [] }), toolCalls: [] });
     mocks.chain.mockResolvedValue([{ model: { provider: "openai", label: "Modelo" }, credentialId: null }]);
     mocks.provider.mockReturnValue({ provider: "openai", isConfigured: () => true, complete });
-    const answer = await answerMonthlyAi([{ role: "user", content: "Oi" }], draft(report()));
+    const answer = await answerMonthlyAi("conta-1", [{ role: "user", content: "Oi" }], draft(report()));
     expect(complete.mock.calls[0][1]).toEqual([]); expect(answer.consulted).toEqual([]); expect(answer.review).toBeUndefined();
   });
 });

@@ -1,5 +1,9 @@
 # Gestão de contas — Histórico
 
+## 2026-12-24 — Custo de IA na ficha
+
+**Plano e limites** mostra o **Custo de IA** do cliente em 30 dias, o mesmo número de **Modelos de IA › Uso**. [Regras](../ia/domain.md)
+
 ## 2026-12-22 — Painel do cliente com um clique
 
 O formulário de acesso de suporte (motivo e chamado) e a área `/admin/suporte` saíram. O botão abre o painel do cliente direto, com registro na trilha e aviso ao Dono. Conversas, Contatos e CRM continuam fechados quando a clínica exige aprovação. [Regras](suporte.md)

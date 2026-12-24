@@ -55,9 +55,10 @@ export type MonthlyAiAnswer = MonthlyAiResponse & {
 /**
  * Resposta do assistente. Com `toolbox`, a IA investiga os registros pelas
  * ferramentas de leitura antes de responder; sem ele, só o resumo (contexto).
+ * O gasto entra na conta do cliente do relatório.
  */
-export async function answerMonthlyAi(messages: LlmMessage[], draft: MonthlyAiRequest["draft"], toolbox?: MonthlyAiToolbox): Promise<MonthlyAiAnswer> {
-  const answer = await completeMonthlyAi(messages, (content) => {
+export async function answerMonthlyAi(tenantId: string, messages: LlmMessage[], draft: MonthlyAiRequest["draft"], toolbox?: MonthlyAiToolbox): Promise<MonthlyAiAnswer> {
+  const answer = await completeMonthlyAi(tenantId, messages, (content) => {
     const response = parseMonthlyAiResponse(content);
     applyMonthlyAiChanges(draft, response.changes);
     return response;
@@ -70,15 +71,15 @@ export async function answerMonthlyAi(messages: LlmMessage[], draft: MonthlyAiRe
 }
 
 /** Rascunho da análise do mês (etapa 4 do fechamento), com as travas aplicadas. */
-export async function draftMonthlyAnalysis(messages: LlmMessage[], guard: MonthlyAnalysisGuard): Promise<MonthlyAnalysis & { providerLabel: string }> {
-  return completeMonthlyAi(messages, (content) => guardMonthlyAnalysis(parseMonthlyAnalysis(content), guard));
+export async function draftMonthlyAnalysis(tenantId: string, messages: LlmMessage[], guard: MonthlyAnalysisGuard): Promise<MonthlyAnalysis & { providerLabel: string }> {
+  return completeMonthlyAi(tenantId, messages, (content) => guardMonthlyAnalysis(parseMonthlyAnalysis(content), guard));
 }
 
 /**
  * Percorre a cadeia de IA configurada até uma resposta que `parse` aceite.
  * Resposta fora do formato tenta o próximo modelo; 60 s no total.
  */
-async function completeMonthlyAi<T extends object>(messages: LlmMessage[], parse: (content: string) => T, toolbox?: MonthlyAiToolbox): Promise<T & { providerLabel: string }> {
+async function completeMonthlyAi<T extends object>(tenantId: string, messages: LlmMessage[], parse: (content: string) => T, toolbox?: MonthlyAiToolbox): Promise<T & { providerLabel: string }> {
   const chain = await getUsableChain();
   // Investigar leva algumas voltas: um pouco mais de prazo com ferramentas.
   const signal = AbortSignal.timeout(toolbox ? 90_000 : 60_000);
@@ -95,7 +96,7 @@ async function completeMonthlyAi<T extends object>(messages: LlmMessage[], parse
       for (let round = 0; ; round++) {
         const last = !toolbox || round >= MAX_TOOL_ROUNDS;
         const result = await provider.complete(convo, last ? [] : toolbox.tools, { signal });
-        recordUsage(provider.provider, result.usage).catch(() => {});
+        recordUsage(provider.provider, result.usage, tenantId).catch(() => {});
         if (last || !result.toolCalls.length) return { ...parse(result.content), providerLabel: step.model.label };
         convo.push({ role: "assistant", content: result.content, toolCalls: result.toolCalls });
         for (const call of result.toolCalls.slice(0, MAX_CALLS_PER_ROUND)) {

@@ -2,9 +2,10 @@ import type { ProviderKey } from "@/modules/ai/types";
 import type { DailyUsage, ProviderUsage } from "@/modules/ai/usage";
 import { InfoHint } from "@/components/ui/info-hint";
 import { MeterChart } from "@/components/charts/MeterChart";
+import { formatTokens, formatUsd } from "@/lib/format";
+import type { AiCosts } from "@/modules/admin/ai-cost";
+import { ClientCosts } from "./ClientCosts";
 import { DailyUsageChart } from "./DailyUsageChart";
-import { formatTokens } from "./format-tokens";
-import { formatUsd } from "./format-usd";
 import { PROVIDER_LABEL } from "./provider-labels";
 
 /**
@@ -36,7 +37,7 @@ function NoQuotaNote({ reason }: { reason: NonNullable<ProviderUsage["noQuotaRea
 }
 
 /**
- * Saldo, uso por dia e uso por provedor. Três tratamentos de cota, um por dado
+ * Saldo, uso por dia, gasto por cliente e uso por provedor. Três tratamentos de cota, um por dado
  * disponível (ver `src/modules/ai/usage.ts` para a razão de cada um):
  *
  * - **Groq**: teto real (headers de rate-limit) → medidor com %.
@@ -51,6 +52,7 @@ export function UsagePanel({
   keyConfigured,
   customLabel,
   balances,
+  costs,
 }: {
   providers: ProviderUsage[];
   daily: DailyUsage[];
@@ -60,6 +62,7 @@ export function UsagePanel({
   customLabel: string | null;
   /** Cartões de saldo, já prontos: cada um consulta o serviço por conta própria. */
   balances: React.ReactNode[];
+  costs: AiCosts;
 }) {
   const labels: Record<string, string> = { ...PROVIDER_LABEL, custom: customLabel ?? PROVIDER_LABEL.custom };
   const today = providers.reduce((sum, p) => sum + p.tokensToday, 0);
@@ -89,6 +92,8 @@ export function UsagePanel({
           </div>
         </section>
       )}
+
+      <ClientCosts {...costs} />
 
       <section aria-labelledby="uso-titulo">
         <h3 id="uso-titulo" className="font-display text-lg font-semibold text-white">Uso por provedor</h3>

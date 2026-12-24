@@ -84,6 +84,22 @@ export function formatBRLWhole(cents: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(cents / 100);
 }
 
+/** Milionésimos de dólar em "US$ 0,084". Abaixo de dez centavos entra a terceira casa, senão valores diferentes parecem iguais. */
+export function formatUsd(micros: number): string {
+  if (micros > 0 && micros < 1000) return "menos de US$ 0,001";
+  const value = micros / 1_000_000;
+  const digits = value > 0 && value < 0.1 ? 3 : 2;
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/** "1.234" / "12,3 mil" / "1,2 mi": compacto o bastante para caber num cartão. */
+export function formatTokens(n: number): string {
+  const short = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  if (n < 10_000) return n.toLocaleString("pt-BR");
+  if (n < 1_000_000) return `${short(n / 1_000)} mil`;
+  return `${short(n / 1_000_000)} mi`;
+}
+
 /**
  * Início do dia ("meia-noite") no fuso do painel, como instante UTC.
  *

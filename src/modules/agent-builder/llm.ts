@@ -6,12 +6,13 @@ import { recordUsage } from "@/modules/ai/usage";
  * Chamada de IA das construtora e revisora: mesma cadeia de modelos do
  * atendimento, resposta em JSON (sem ferramentas), validada com Zod.
  * Nunca lança. `unavailable` = sem IA utilizável; `invalid` = resposta fora do contrato.
+ * O gasto entra na conta de `tenantId`.
  */
 export type JsonCall<T> = { ok: true; data: T } | { ok: false; reason: "unavailable" | "invalid" };
 
 const TIMEOUT_MS = 60_000;
 
-async function complete(messages: LlmMessage[]): Promise<string> {
+async function complete(messages: LlmMessage[], tenantId: string): Promise<string> {
   const chain = await getUsableChain();
   let lastError: unknown = null;
   for (const step of chain) {
@@ -19,7 +20,7 @@ async function complete(messages: LlmMessage[]): Promise<string> {
     if (!provider.isConfigured()) continue;
     try {
       const result = await provider.complete(messages, [], { signal: AbortSignal.timeout(TIMEOUT_MS) });
-      recordUsage(provider.provider, result.usage).catch(() => {});
+      recordUsage(provider.provider, result.usage, tenantId).catch(() => {});
       return result.content;
     } catch (error) {
       if (!isAiError(error)) throw error;
@@ -41,10 +42,10 @@ export function extractJson(text: string): unknown {
   }
 }
 
-export async function callJson<T>(system: string, user: string, schema: z.ZodType<T>): Promise<JsonCall<T>> {
+export async function callJson<T>(system: string, user: string, schema: z.ZodType<T>, tenantId: string): Promise<JsonCall<T>> {
   let content: string;
   try {
-    content = await complete([{ role: "system", content: system }, { role: "user", content: user }]);
+    content = await complete([{ role: "system", content: system }, { role: "user", content: user }], tenantId);
   } catch {
     return { ok: false, reason: "unavailable" };
   }

@@ -16,6 +16,7 @@ Gestão da plataforma pelo SUPERADMIN: **criar contas**, listar/inspecionar tena
   - `setTenantStatus(tenantId, "active"|"suspended")`.
   - `adminSetPlan(tenantId, planKey)`.
   - `adminCreateAccount({tenantName, email, password?, role, planKey})` — cria tenant + usuário com **qualquer papel e plano**. Sem `password`, gera uma provisória e a devolve em `tempPassword` (única vez que ela existe em texto). Delega o provisionamento a `createTenantWithOwner`.
+- `ai-cost.ts` — `loadAiCosts()`: gasto de IA de cada cliente em 30 dias ao lado do que ele paga. A contagem é de `ai/tenant-usage.ts`.
 
 ## Contratos expostos
 

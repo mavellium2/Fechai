@@ -52,9 +52,9 @@ export type QuickTestOptions = { variant?: number; situation?: string };
 
 const FAIL = { ok: false, error: "Não consegui rodar o teste agora." } as const;
 
-async function pickSituation(role: AgentFunction, brief: AgentBrief, profile: FlowProfile, deps: FlowDeps, opts: QuickTestOptions): Promise<string | null> {
+async function pickSituation(tenantId: string, role: AgentFunction, brief: AgentBrief, profile: FlowProfile, deps: FlowDeps, opts: QuickTestOptions): Promise<string | null> {
   if (opts.situation) return opts.situation.slice(0, 300);
-  if (AI_ROLES.includes(role)) return (await deps.generateSituation(describe(brief))) ?? "Oi, queria saber mais.";
+  if (AI_ROLES.includes(role)) return (await deps.generateSituation(tenantId, describe(brief))) ?? "Oi, queria saber mais.";
   const list = situationsFor(role, profile);
   return list.length ? list[(opts.variant ?? 0) % list.length]! : null;
 }
@@ -65,7 +65,7 @@ export async function quickTest(actor: Actor, deps: FlowDeps, opts: QuickTestOpt
   const role = brief.role.value;
   if (!role) return FAIL;
   const profile = await deps.profile(actor.tenantId);
-  const situacao = await pickSituation(role, brief, profile, deps, opts);
+  const situacao = await pickSituation(actor.tenantId, role, brief, profile, deps, opts);
   if (!situacao) return FAIL;
   const run = await deps.runSandbox(actor.tenantId, actor.agentId, situacao);
   return run.ok ? { ok: true, situacao, resposta: run.reply } : FAIL;

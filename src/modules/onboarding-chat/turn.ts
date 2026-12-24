@@ -128,7 +128,7 @@ export async function runOnboardingTurn(
       });
       // Na última rodada a IA fica sem funções, para não terminar sem resposta.
       const tools = round === MAX_ROUNDS - 1 ? [] : onboardingTools(niche);
-      const result = await completeOnboarding([{ role: "system", content: prompt }, ...history, ...exchanged], tools);
+      const result = await completeOnboarding([{ role: "system", content: prompt }, ...history, ...exchanged], tools, tenantId);
       tokens += result.usage?.totalTokens ?? 0;
 
       if (!result.toolCalls.length) {

@@ -1,5 +1,6 @@
 ﻿import { Suspense } from "react";
 import { requireSuperadmin } from "@/lib/session";
+import { loadAiCosts } from "@/modules/admin/ai-cost";
 import { AI_MODELS, getActiveModel, getAiSettingMeta } from "@/modules/ai";
 import { activeEmbeddingModel } from "@/modules/ai/embeddings";
 import type { ProviderKey } from "@/modules/ai/types";
@@ -40,7 +41,7 @@ type Tab = (typeof TABS)[number]["key"];
  *
  * - **Quem responde** — quem atende agora, com teste, a ordem e a espera.
  * - **Chaves** — as credenciais dos provedores.
- * - **Uso** — saldo da DeepSeek e consumo de tokens por dia e por provedor.
+ * - **Uso** — saldo da DeepSeek e consumo por dia, por cliente e por provedor.
  * - **Catálogo** — os modelos disponíveis e o padrão de quem não montou uma ordem.
  */
 export default async function AdminIaPage({
@@ -54,13 +55,14 @@ export default async function AdminIaPage({
     ? (aba as Tab)
     : "resposta";
 
-  const [active, meta, usage, credentials, chainRows, cooldownMinutes] = await Promise.all([
+  const [active, meta, usage, credentials, chainRows, cooldownMinutes, costs] = await Promise.all([
     getActiveModel(),
     getAiSettingMeta(),
     getUsageOverview(),
     listCredentials(),
     listChainForAdmin(),
     getCooldownMinutes(),
+    tab === "uso" ? loadAiCosts() : null,
   ]);
 
   // A chave vive só no servidor — mandamos ao client apenas "existe ou não".
@@ -140,7 +142,7 @@ export default async function AdminIaPage({
 
       {tab === "chaves" && <CredentialsManager credentials={credentials} serverKeys={keyConfigured} />}
 
-      {tab === "uso" && (
+      {costs && (
         <UsagePanel
           providers={usage.providers}
           daily={usage.daily}
@@ -150,6 +152,7 @@ export default async function AdminIaPage({
               <DeepSeekBalance credential={{ id: c.id, label: c.label }} />
             </Suspense>
           ))}
+          costs={costs}
           historicalEstimateTokens={usage.historicalEstimateTokens}
           keyConfigured={keyConfigured}
         />
