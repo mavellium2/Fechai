@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   updateReceipt: vi.fn(),
   count: vi.fn(),
   update: vi.fn(),
+  recipients: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -18,6 +19,7 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: mocks.candidate,
       count: mocks.count,
       updateMany: mocks.update,
+      findMany: mocks.recipients,
     },
   },
 }));
@@ -35,12 +37,15 @@ const receipt = (
   occurredAt: new Date(),
   status,
   error: status === "failed" ? "falha" : null,
+  pricingCategory: null,
+  pricingType: null,
 });
 let state: Record<string, unknown>;
 beforeEach(() => {
   vi.resetAllMocks();
   state = { readAt: null, deliveredAt: null, deliveryStatus: null };
   mocks.count.mockResolvedValue(1);
+  mocks.recipients.mockResolvedValue([]);
   mocks.candidate.mockResolvedValue({ id: "r" });
   mocks.find.mockResolvedValue([]);
   mocks.update.mockImplementation(async ({ where, data }) => {
@@ -116,5 +121,22 @@ describe("retornos de entrega", () => {
     mocks.candidate.mockResolvedValue(null);
     await receiveBroadcastReceipt("other", receipt("read"));
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("custo no recibo", () => {
+  it("falha no cálculo do custo não impede a entrega", async () => {
+    mocks.recipients.mockRejectedValue(new Error("banco fora"));
+    await apply("delivered");
+    expect(state.deliveryStatus).toBe("delivered");
+    expect(mocks.updateReceipt).toHaveBeenCalled();
+  });
+  it("guarda a cobrança sem sobrescrever com null", async () => {
+    mocks.find.mockResolvedValue([
+      { ...receipt("sent"), pricingCategory: "marketing", pricingType: null, id: "r", tenantId: "t", receivedAt: new Date() },
+    ]);
+    await reconcileBroadcastReceipts("t", "wa");
+    const call = mocks.update.mock.calls.find(([a]) => "pricingCategory" in a.data);
+    expect(call?.[0].data).toEqual({ pricingCategory: "marketing" });
   });
 });

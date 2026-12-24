@@ -11,25 +11,28 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { useSaveFeedback } from "@/components/ui/toast/use-save-feedback";
 import type { BroadcastPage, BroadcastSummary } from "@/modules/broadcasts/queries";
+import { CostSummary } from "./CostSummary";
 import { CampaignStats } from "./CampaignStats";
 import { DisparosNav } from "./DisparosNav";
 import { CAMPAIGN_FILTERS, campaignStatus, formatDate } from "./labels";
 
 const FILTERS: FilterField[] = [
   { type: "select", key: "status", label: "Situação", options: [...CAMPAIGN_FILTERS] },
-  { type: "period", from: "from", to: "to", label: "Período de criação" },
 ];
-const NO_FILTERS: FilterValues = { status: "", from: "", to: "" };
+const NO_FILTERS: FilterValues = { status: "" };
 import { FilterPopover, type FilterField, type FilterValues } from "@/components/ui/filter-popover";
 import { discardBroadcastDraft, pauseBroadcast, resumeBroadcast } from "./actions";
 import { refreshBroadcasts } from "./detail-actions";
 
 export function BroadcastList({
   initial,
+  period,
   connected,
   banner,
 }: {
   initial: BroadcastPage;
+  /** Parâmetros `periodo`, `de` e `ate` da URL; a página troca a `key` ao mudar. */
+  period: { periodo?: string; de?: string; ate?: string };
   connected: boolean;
   /** Aviso logo abaixo das abas (ex.: conectar a Meta). */
   banner?: React.ReactNode;
@@ -47,7 +50,7 @@ export function BroadcastList({
     const current = ++version.current;
     if (!silent) setLoading(true);
     try {
-      const next = await refreshBroadcasts({ query, ...filters, page });
+      const next = await refreshBroadcasts({ query, status: filters.status, period, page });
       if (current === version.current) setData(next);
     } catch {
       // A próxima volta tenta de novo; a lista atual continua na tela.
@@ -84,7 +87,7 @@ export function BroadcastList({
 
   const healthProblem =
     data.active > 0 && (!data.health.online || data.health.error);
-  const filtered = Boolean(query || filters.status || filters.from || filters.to);
+  const filtered = Boolean(query || filters.status);
 
   return (
     <div className="space-y-4">
@@ -129,6 +132,7 @@ export function BroadcastList({
         }
       />
       {banner}
+      <CostSummary data={data} period={period} />
       {healthProblem && (
         <Alert tone="warn" title="Os envios estão parados no momento">
           Seus disparos confirmados estão guardados e continuam quando o serviço

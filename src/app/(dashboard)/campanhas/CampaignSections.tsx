@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { formatBRL } from "@/lib/format";
+import { broadcastCostText } from "@/modules/broadcasts/cost-label";
 import { GOAL_TYPE_LABEL, OBJECTIVE_TYPE_LABEL, type GoalType, type ObjectiveType } from "@/modules/campaigns/limits";
 import { describeAllowedSlots, restrictsSchedule } from "@/modules/campaigns/rules";
 import { cn } from "@/lib/utils";
@@ -260,7 +261,7 @@ function StepEditor(props: Props & { editable: boolean; stepId: StepId }) {
               editable={editable}
               metaEnabled={props.metaEnabled}
               timezone={props.timezone}
-              broadcasts={props.results.broadcasts.map((b) => ({ ...b, confirmedAt: b.confirmedAt?.toISOString() ?? null }))}
+              broadcasts={props.results.broadcasts.map(({ cost, ...b }) => ({ ...b, confirmedAt: b.confirmedAt?.toISOString() ?? null, costText: broadcastCostText(cost, b.status) }))}
               totals={props.results.broadcastTotals}
               available={(props.availableBroadcasts ?? []).map((b) => ({ id: b.id, name: b.name, status: b.status, createdAt: b.createdAt.toISOString() }))}
             />

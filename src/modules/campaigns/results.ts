@@ -1,6 +1,7 @@
 import { optedOutLead } from "@/modules/contacts/opt-out";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { loadBroadcastCosts, sumBroadcastCosts, type BroadcastCost } from "@/modules/broadcasts/cost";
 import { broadcastFunnel, broadcastFunnelSelect, loadBroadcastAttendance } from "@/modules/broadcasts/funnel";
 import { broadcastPhoneVariants } from "@/modules/whatsapp/phone";
 import { leadOutcome, type LeadOutcome } from "@/modules/lead-insights/summary";
@@ -51,6 +52,8 @@ export type BroadcastLine = {
   name: string;
   status: string;
   confirmedAt: Date | null;
+  /** Custo gravado do disparo (a mesma conta da lista de Disparos); undefined = sem entregas. */
+  cost?: BroadcastCost;
 } & ReturnType<typeof broadcastFunnel>;
 
 export type CampaignResults = {
@@ -60,10 +63,17 @@ export type CampaignResults = {
   bySource: Record<AttributionSource, number>;
   broadcasts: BroadcastLine[];
   broadcastTotals: ReturnType<typeof broadcastFunnel> & { stopped: number; blocked: number };
-  /** Centavos; null = não informado. */
+  /**
+   * Centavos; null = não informado. `broadcasts` é o custo gravado dos disparos
+   * (`recorded`) ou, em campanha antiga sem nenhum custo gravado, o valor digitado
+   * à mão × enviadas (`manual`, mostrado como "Valor informado manualmente").
+   */
   cost: {
     budget: number | null;
     broadcasts: number | null;
+    broadcastsSource: "recorded" | "manual" | "none";
+    /** Disparos da campanha com entregas sem custo registrado. */
+    broadcastsWithoutCost: number;
     total: number | null;
     perLead: number | null;
     perScheduled: number | null;
@@ -93,6 +103,47 @@ async function firstResponses(conversationIds: string[], since: Date) {
        AND u."createdAt" >= ${since}
      GROUP BY u."conversationId"`;
   return new Map(rows.map((row) => [row.conversationId, { firstIn: row.firstIn, firstOut: row.firstOut }]));
+}
+
+/**
+ * Custo dos disparos da campanha. Usa o custo gravado (somando os disparos já
+ * arredondados). Campanha antiga com valor por mensagem digitado e NENHUM custo
+ * gravado mantém a conta antiga (enviadas × valor), marcada como manual.
+ */
+export function broadcastCostOf(
+  costs: Map<string, BroadcastCost>,
+  broadcastCount: number,
+  sent: number,
+  manualCents: number | null,
+): { cents: number | null; source: "recorded" | "manual" | "none"; withoutCost: number } {
+  if (!broadcastCount) return { cents: null, source: "none", withoutCost: 0 };
+  const sum = sumBroadcastCosts(costs.values());
+  const recorded = [...costs.values()].some((c) => c.delivered - c.uncosted > 0);
+  if (!recorded && manualCents !== null) return { cents: sent * manualCents, source: "manual", withoutCost: sum.withoutCost };
+  return { cents: sum.totalCents, source: "recorded", withoutCost: sum.withoutCost };
+}
+
+/** Os custos da visão geral: investimento, disparos (gravado ou manual) e custo por etapa. */
+function campaignCostOf(
+  campaign: { budgetCents: number | null; messageCostCents: number | null },
+  costs: Map<string, BroadcastCost>,
+  broadcastCount: number,
+  sent: number,
+  funnel: Record<LeadStage, number>,
+): CampaignResults["cost"] {
+  const { cents, source, withoutCost } = broadcastCostOf(costs, broadcastCount, sent, campaign.messageCostCents);
+  const total = campaign.budgetCents === null && cents === null ? null : (campaign.budgetCents ?? 0) + (cents ?? 0);
+  const per = (count: number) => (total !== null && count > 0 ? Math.round(total / count) : null);
+  return {
+    budget: campaign.budgetCents,
+    broadcasts: cents,
+    broadcastsSource: source,
+    broadcastsWithoutCost: withoutCost,
+    total,
+    perLead: per(funnel.new),
+    perScheduled: per(funnel.scheduled),
+    perAttended: per(funnel.attended),
+  };
 }
 
 export async function loadCampaignResults(
@@ -157,6 +208,8 @@ export async function loadCampaignResults(
     }),
   ]);
 
+  // Custo gravado de cada disparo: a mesma função da lista de Disparos.
+  const broadcastCosts = await loadBroadcastCosts(tenantId, { campaignId: campaign.id });
   const conversationIds = links.flatMap((link) => (link.lead.conversation ? [link.lead.conversation.id] : []));
   const responses = await firstResponses(conversationIds, since);
 
@@ -230,6 +283,7 @@ export async function loadCampaignResults(
   const attendedIds = await loadBroadcastAttendance(tenantId, allRecipients);
   const broadcasts: BroadcastLine[] = broadcastRows.map(({ recipients, ...row }) => ({
     ...row,
+    cost: broadcastCosts.get(row.id),
     ...broadcastFunnel(recipients, attendedIds),
   }));
   const sentPhones = [...new Set(allRecipients.filter((r) => r.status === "sent").map((r) => r.phone))];
@@ -253,11 +307,7 @@ export async function loadCampaignResults(
     blocked: blockedNumbers.size,
   };
 
-  const broadcastCost =
-    campaign.messageCostCents !== null && broadcastRows.length ? broadcastTotals.sent * campaign.messageCostCents : null;
-  const total =
-    campaign.budgetCents === null && broadcastCost === null ? null : (campaign.budgetCents ?? 0) + (broadcastCost ?? 0);
-  const per = (count: number) => (total !== null && count > 0 ? Math.round(total / count) : null);
+  const cost = campaignCostOf(campaign, broadcastCosts, broadcastRows.length, broadcastTotals.sent, funnelAt);
 
   const reachedBy: Record<string, number> = {
     leads: funnelAt.new,
@@ -281,14 +331,7 @@ export async function loadCampaignResults(
     bySource,
     broadcasts,
     broadcastTotals,
-    cost: {
-      budget: campaign.budgetCents,
-      broadcasts: broadcastCost,
-      total,
-      perLead: per(funnelAt.new),
-      perScheduled: per(funnelAt.scheduled),
-      perAttended: per(funnelAt.attended),
-    },
+    cost,
     goal,
     medianFirstResponseMinutes: median(responseMinutes),
     medianToScheduleMinutes: median(scheduleMinutes),
