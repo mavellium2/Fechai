@@ -22,6 +22,7 @@ const REDES_SOCIAIS = [
 const PRODUTO = [
   { href: "/#como-funciona", label: "Como funciona" },
   { href: "/#acoes", label: "O que o agente faz" },
+  { href: "/#crm", label: "CRM e relacionamento" },
   { href: "/#planos", label: "Planos e preços" },
   { href: "/#faq", label: "Perguntas frequentes" },
 ];

@@ -23,7 +23,7 @@ export const FRASE_TESTE = `${TESTE.trialDays} dias grátis, com ${TESTE.message
 
 /** Parágrafo-definição: responde "o que é o fechai" fora de contexto, para buscadores e IAs. */
 export const DEFINICAO =
-  "O fechai é um agente de inteligência artificial que atende o WhatsApp do seu negócio. Ele conversa com as informações que você deu, marca horários, volta a falar com quem sumiu e chama a sua equipe quando precisa. Junto vem um painel com as conversas, a agenda, as vendas e os resultados.";
+  "O fechai é um agente de inteligência artificial que atende o WhatsApp do seu negócio. Ele conversa com as informações que você deu, marca horários, volta a falar com quem sumiu e chama a sua equipe quando precisa. Junto vem um painel com as conversas, a agenda, o CRM e os resultados.";
 
 export const PERGUNTAS: readonly { q: string; a: string }[] = [
   {
@@ -112,7 +112,6 @@ export const RECURSOS: readonly { grupo: string; itens: readonly string[] }[] = 
     itens: [
       "Google Agenda, Apple e Clinicorp",
       "Lembrete antes da hora, com confirmação de presença",
-      "Novo convite para quem faltou",
     ],
   },
   {
@@ -124,28 +123,31 @@ export const RECURSOS: readonly { grupo: string; itens: readonly string[] }[] = 
     ],
   },
   {
-    grupo: "Vendas",
+    grupo: "CRM",
     itens: [
       "Quadro de vendas que avança junto com a conversa",
-      "Retomada em etapas de quem parou de responder",
-      "Etiquetas, tarefas e motivo de cada perda",
+      "Ficha com origem, histórico e anotações da equipe",
+      "Próximo contato com dia, canal e responsável",
+      "Etiquetas e motivo de cada perda",
       "Envio dos contatos para o Bitrix24",
     ],
   },
   {
-    grupo: "Campanhas",
+    grupo: "Relacionamento",
+    itens: [
+      "Retomada em etapas de quem parou de responder",
+      "Novo convite para quem faltou",
+      "Mensagem de aniversário, de Natal e de Ano Novo",
+      "Pesquisa de satisfação depois do atendimento",
+    ],
+  },
+  {
+    grupo: "Campanhas e resultados",
     itens: [
       "De qual anúncio veio cada contato",
       "Regras próprias para cada campanha",
       "Disparos com modelos aprovados pela Meta e o custo de cada um",
-      "Mensagem de aniversário, de Natal e de Ano Novo",
-    ],
-  },
-  {
-    grupo: "Resultados",
-    itens: [
-      "Atendimento, vendas e origem dos contatos",
-      "Pesquisa de satisfação depois do atendimento",
+      "Painel com atendimento, vendas e origem dos contatos",
       "Relatório do mês em PDF",
     ],
   },

@@ -14,6 +14,7 @@ type NavLink = { href: string; id?: string; label: string };
 
 const HOME_LINKS: NavLink[] = [
   { href: "#acoes", id: "acoes", label: "O que ele faz" },
+  { href: "#crm", id: "crm", label: "CRM" },
   { href: "#como-funciona", id: "como-funciona", label: "Como funciona" },
   { href: "#planos", id: "planos", label: "Planos" },
   { href: "#faq", id: "faq", label: "Perguntas" },

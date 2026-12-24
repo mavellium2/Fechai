@@ -1,0 +1,282 @@
+/*
+ * O quadro de vendas da seção de CRM. No computador as etapas são colunas, com a ficha ao
+ * lado; no celular são linhas, com a ficha embaixo. O cartão é o mesmo elemento nos dois.
+ */
+.crm-eixo,
+.crm-quadro {
+  --ficha: 26rem;
+}
+.crm-quadro {
+  --linha: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* A moldura aparece junto com a ordem: antes dela só existem mensagens soltas. */
+.crm-quadro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--linha);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.crm-raias {
+  --rodape: 2.75rem;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+.crm-fundo {
+  position: absolute;
+  inset: 0 0 var(--rodape);
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+}
+.crm-raia {
+  display: flex;
+  align-items: center;
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.crm-raia + .crm-raia {
+  border-top: 1px solid var(--linha);
+}
+.crm-lista {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.75rem repeat(3, max-content);
+  grid-template-rows: repeat(4, minmax(3.5rem, 1fr));
+  flex: 1;
+  align-items: center;
+  gap: 0 0.25rem;
+  padding-inline: 1rem 0.75rem;
+}
+.crm-carta {
+  grid-row: calc(var(--coluna) + 1);
+  grid-column: calc(var(--vaga) + 2);
+}
+.crm-frente {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.375rem;
+  backface-visibility: hidden;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+.crm-dica {
+  display: flex;
+  align-items: center;
+  height: var(--rodape);
+  margin-top: auto;
+  padding-inline: 1rem;
+  border-top: 1px solid var(--linha);
+}
+.crm-fichas {
+  display: grid;
+  border-top: 1px solid var(--linha);
+  background: #fff;
+}
+
+/* Mensagem de um lado, ficha do outro. A lista de funções é a mesma nos dois estados para o giro animar. */
+.crm-giro {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: translate(0, 0) rotate(0deg) perspective(60rem) rotateY(0deg);
+  transition: transform 0.8s cubic-bezier(0.3, 0.8, 0.25, 1) calc(var(--i) * 70ms + 0.3s);
+}
+.crm-quadro[data-solto="true"] .crm-giro {
+  transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--giro, 0deg)) perspective(60rem) rotateY(180deg);
+  transition: none;
+}
+.crm-bolha {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--radius-surface) var(--radius-surface) var(--radius-surface) 0.125rem;
+  background: #fff;
+  font-size: 1rem;
+  line-height: 1.375;
+  white-space: pre;
+  backface-visibility: hidden;
+  transform: translate(-50%, -50%) rotateY(180deg);
+}
+.crm-quadro::before,
+.crm-fundo,
+.crm-dica,
+.crm-fichas {
+  transition: opacity 0.5s ease 0.5s;
+}
+.crm-quadro[data-solto="true"]::before,
+.crm-quadro[data-solto="true"] .crm-fundo,
+.crm-quadro[data-solto="true"] .crm-dica,
+.crm-quadro[data-solto="true"] .crm-fichas {
+  opacity: 0;
+  transition: none;
+}
+
+/* O cartão que está andando pelo quadro sai do papel e volta quando chega. */
+.crm-carta[data-na-mao="true"] {
+  z-index: 1;
+}
+.crm-carta[data-na-mao="true"] .crm-frente {
+  box-shadow: 0 1rem 1.75rem -0.75rem color-mix(in srgb, var(--color-ink) 40%, transparent);
+  transform: scale(1.05) rotate(-2deg);
+}
+
+/* As fichas dividem o mesmo lugar: a mais longa define a altura e a troca não empurra a página. */
+.crm-ficha {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.crm-ficha[data-aberta="true"] {
+  visibility: visible;
+}
+.crm-fato {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  column-gap: 1.5rem;
+  align-items: baseline;
+  padding-bottom: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+/* Linha do tempo: contínua até hoje, pontilhada até o que está marcado. */
+.crm-fato::before,
+.crm-fato::after {
+  content: "";
+  position: absolute;
+  left: 4.25rem;
+  transform: translateX(-50%);
+}
+.crm-fato::before {
+  top: 0.4375rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.crm-fato:not(:last-child)::after {
+  top: 0.65rem;
+  height: 100%;
+  border-left: 1px solid color-mix(in srgb, var(--color-ink) 25%, transparent);
+}
+.crm-espera {
+  flex: 1;
+  min-height: 1.25rem;
+  margin: -0.75rem 0 0.25rem calc(4.25rem - 0.5px);
+  border-left: 1px dashed color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+.crm-proximo {
+  padding-bottom: 0;
+}
+.crm-proximo::before {
+  top: 0.25rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--color-signal);
+}
+.crm-proximo::after {
+  content: none;
+}
+
+/* Cada acontecimento é escrito por vez, na abertura e ao trocar de pessoa. */
+.crm-fato,
+.crm-espera {
+  transition: opacity 0.3s ease-out;
+}
+[data-escrito="false"] {
+  opacity: 0;
+}
+.crm-ficha[data-aberta="true"] [data-escrito="true"] {
+  animation: crm-escreve 0.3s ease-out calc(var(--p) * 55ms) backwards;
+}
+@keyframes crm-escreve {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+
+/* Abaixo disso, três pessoas na mesma etapa só cabem com o cartão mais justo. */
+@media (min-width: 22.5rem) {
+  .crm-lista {
+    grid-template-columns: 6.25rem repeat(3, max-content);
+  }
+  .crm-frente {
+    padding-inline: 0.625rem;
+  }
+}
+
+/* Tablet: ainda em linhas, com a ficha ao lado. */
+@media (min-width: 48rem) {
+  .crm-quadro {
+    grid-template-columns: 22rem minmax(0, 1fr);
+  }
+  .crm-fichas {
+    border-top: 0;
+    border-left: 1px solid var(--linha);
+  }
+}
+
+@media (min-width: 64rem) {
+  .crm-eixo {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) var(--ficha);
+    column-gap: 3rem;
+  }
+  .crm-quadro {
+    grid-template-columns: minmax(0, 1fr) var(--ficha);
+  }
+  .crm-raias {
+    --rodape: 3.25rem;
+  }
+  .crm-bolha {
+    font-size: 1.125rem;
+  }
+  .crm-fundo {
+    grid-template-rows: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .crm-raia {
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 1.25rem 1rem 0;
+  }
+  .crm-raia + .crm-raia {
+    border-top: 0;
+    border-left: 1px solid var(--linha);
+  }
+  .crm-lista {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 3.5rem;
+    grid-auto-rows: 4.75rem;
+    align-items: start;
+    gap: 0;
+    padding-inline: 0;
+  }
+  .crm-carta {
+    grid-row: calc(var(--vaga) + 2);
+    grid-column: calc(var(--coluna) + 1);
+    padding-inline: 0.625rem;
+  }
+  .crm-frente {
+    padding: 0.625rem 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-ficha[data-aberta="true"] [data-escrito="true"] {
+    animation: none;
+  }
+}

@@ -8,11 +8,12 @@ Rota `/`, pública e estática. Conta uma história só: uma mensagem chega às 
 | --- | --- | --- | --- |
 | 1 | | [Hero](../../../src/app/(marketing)/_home/hero/Hero.tsx) | Promessa, convite e a conversa de exemplo com o objeto 3D |
 | 2 | `#acoes` | [Jornada](../../../src/app/(marketing)/_home/jornada/Jornada.tsx) | Um contato em seis momentos, com seletor de tipo de negócio |
-| 3 | `#como-funciona` | [Funciona](../../../src/app/(marketing)/_home/funciona/Funciona.tsx) | Quatro passos com vídeos curtos do painel |
-| 4 | `#recursos` | [Recursos](../../../src/app/(marketing)/_home/Recursos.tsx) | Definição do produto e lista completa de recursos |
-| 5 | `#planos` | [Planos](../../../src/app/(marketing)/_home/Planos.tsx) | Preços e limites lidos de `PLANS`, e o convite para afiliados |
-| 6 | `#faq` | [Faq](../../../src/app/(marketing)/_home/Faq.tsx) | Perguntas em `<details>`, com a resposta no HTML mesmo fechada |
-| 7 | | [Final](../../../src/app/(marketing)/_home/Final.tsx) | Convite final. Diz "Amanhã" depois das 21h47 de quem lê |
+| 3 | `#crm` | [Crm](../../../src/app/(marketing)/_home/crm/Crm.tsx) | O quadro de vendas e a ficha de cada pessoa, da primeira mensagem ao retorno |
+| 4 | `#como-funciona` | [Funciona](../../../src/app/(marketing)/_home/funciona/Funciona.tsx) | Quatro passos com vídeos curtos do painel |
+| 5 | `#recursos` | [Recursos](../../../src/app/(marketing)/_home/Recursos.tsx) | Definição do produto e lista completa de recursos |
+| 6 | `#planos` | [Planos](../../../src/app/(marketing)/_home/Planos.tsx) | Preços e limites lidos de `PLANS`, e o convite para afiliados |
+| 7 | `#faq` | [Faq](../../../src/app/(marketing)/_home/Faq.tsx) | Perguntas em `<details>`, com a resposta no HTML mesmo fechada |
+| 8 | | [Final](../../../src/app/(marketing)/_home/Final.tsx) | Convite final. Diz "Amanhã" depois das 21h47 de quem lê |
 
 Os textos ficam em [content.ts](../../../src/app/(marketing)/_components/content.ts), que também alimenta o JSON-LD e o `/llms.txt`. As conversas de exemplo ficam em [segmentos.ts](../../../src/app/(marketing)/_home/jornada/segmentos.ts), com nomes e números fictícios.
 
@@ -42,6 +43,15 @@ A imagem parada continua valendo sem JavaScript, sem WebGL2 e com menos moviment
 - No computador o palco fica ao lado do texto. No celular ele fica preso embaixo do menu, e o texto da vez, embaixo dele. Com o celular deitado nada fica preso.
 - O tambor é ilustração, com `aria-hidden`. O texto conta a história inteira sozinho.
 
+## CRM e relacionamento
+
+A jornada termina na linha "No quadro de vendas", e a seção seguinte abre esse quadro. As pessoas, datas e histórias ficam em [pessoas.ts](../../../src/app/(marketing)/_home/crm/pessoas.ts) e são fictícias. Cada história só usa o que o produto faz: recuperação de faltas, pesquisa de satisfação, aniversário, indicação, anotação da equipe e próximo contato com dia, canal e responsável.
+
+- **Abertura:** seis mensagens soltas viram cartões, e a Duda anda até "Fechado" enquanto a ficha dela é escrita. Acontece uma vez, quando o quadro chega à tela, e termina em menos de cinco segundos. Acrescentou acontecimentos à história dela? O teste avisa se passar desse tempo.
+- **Uso:** clicar em alguém abre a ficha. As seis fichas dividem o mesmo lugar, então a altura do quadro não muda. Clicar durante a abertura a encerra.
+- **Um cartão, três arrumações:** colunas com a ficha ao lado no computador, linhas com a ficha ao lado no tablet e linhas com a ficha embaixo no celular. O elemento é o mesmo, e por isso o foco do teclado acompanha o cartão que anda.
+- **Só a equipe fecha:** no CRM, a conversa e a agenda mudam a etapa sozinhas até "Compareceu". Não escreva que "Fechado" é automático. [Movimento automático](../../painel/crm/domain.md#movimento-automático)
+
 ## Vídeos
 
 Um clipe por passo, na ordem de `FILMES`, em `public/landing/`:
@@ -55,12 +65,12 @@ São MP4 (H.264) sem áudio, de 5 a 10 segundos e até cerca de 550 KB. O vídeo
 
 ## Menos movimento e sem JavaScript
 
-- Com `prefers-reduced-motion`, o check aparece pronto, as faces trocam sem girar e os vídeos esperam o clique.
+- Com `prefers-reduced-motion`, o check aparece pronto, as faces trocam sem girar, o quadro do CRM já vem montado e os vídeos esperam o clique.
 - Use [`useCalmo`](../../../src/app/(marketing)/_components/useCalmo.ts) em vez de `useReducedMotion` quando a preferência mudar o HTML. O segundo responde já na primeira renderização e quebra a hidratação.
 - Sem JavaScript, os textos, planos e perguntas continuam na página.
 
 ## O que conferir ao mudar
 
-- `npx vitest run tests/landing-home.test.ts` cobre preços no FAQ, arquivos dos vídeos, ordem da jornada e a pose do check.
+- `npx vitest run tests/landing-home.test.ts` cobre preços no FAQ, arquivos dos vídeos, ordem da jornada, o quadro do CRM e a pose do check.
 - Larguras de 360, 390, 768, 1024, 1440 e 1920 px, sem rolagem lateral.
 - `/afiliados`, `/privacidade` e `/termos`, que usam o mesmo menu e rodapé, e o login, que usa o `HeroChat`.

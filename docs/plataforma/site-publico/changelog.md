@@ -1,5 +1,10 @@
 # Site público: histórico
 
+### 2026-12-24 — Seção de CRM e relacionamento
+
+- A página citava o quadro de vendas só como uma linha embaixo da jornada, e não mostrava o que acontece depois da venda. A seção nova mostra o quadro, a ficha e o próximo contato de seis pessoas de exemplo, com link no menu e no rodapé.
+- A lista de recursos trocou "Vendas" por "CRM" e ganhou "Relacionamento". Campanhas e Resultados viraram um grupo só. O JSON-LD e o `/llms.txt` acompanham.
+
 ### 2026-12-24 — Página inicial refeita
 
 - A página passou a contar o produto de hoje como uma história única, da mensagem das 21h47 ao relatório do mês. Antes ela descrevia só atendimento, agenda e retomada.

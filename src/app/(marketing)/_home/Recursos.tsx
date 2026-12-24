@@ -6,7 +6,7 @@ import { COLUNA_PRESA, DUAS_COLUNAS, Secao, Titulo } from "./Secao";
 const MARCAS: Record<string, SimpleIcon[]> = {
   Conversas: [siWhatsapp, siInstagram],
   Agenda: [siGooglecalendar, siApple],
-  Campanhas: [siMeta],
+  "Campanhas e resultados": [siMeta],
 };
 
 function Marca({ icone }: { icone: SimpleIcon }) {
@@ -49,7 +49,7 @@ export function Recursos() {
           ))}
         </dl>
         <p className="mt-10 max-w-prose text-sm leading-relaxed text-neutral lg:mt-14">
-          O quadro de vendas e a API oficial da Meta são ativados na sua conta a pedido.
+          O CRM e a API oficial da Meta são ativados na sua conta a pedido.
         </p>
       </div>
     </Secao>

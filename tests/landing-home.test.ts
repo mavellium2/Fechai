@@ -8,6 +8,8 @@ import {
   PLANOS_PAGOS,
   TESTE,
 } from "@/app/(marketing)/_components/content";
+import { COLUNAS, ESTREIA, PESSOAS, colunaEm, quadroEm } from "@/app/(marketing)/_home/crm/pessoas";
+import { PASSO, VOO } from "@/app/(marketing)/_home/crm/useAbertura";
 import { FILMES } from "@/app/(marketing)/_home/funciona/filmes";
 import { PASSO_PARADO, ROTEIRO, conversaDo } from "@/app/(marketing)/_home/hero/roteiro";
 import { GRAUS_POR_FACE, patamar, posicaoNaLista } from "@/app/(marketing)/_home/jornada/geometria";
@@ -72,6 +74,36 @@ describe("landing: jornada", () => {
     expect(patamar(2.2)).toBe(2);
     expect(patamar(2.5)).toBeCloseTo(2.5);
     expect(patamar(2.8)).toBe(3);
+  });
+});
+
+describe("landing: quadro do CRM", () => {
+  /** Tudo escrito: cada acontecimento e o próximo contato. */
+  const total = ESTREIA.historia.length + 1;
+
+  it("dá uma vaga só para cada pessoa, em todos os passos da abertura", () => {
+    for (let passo = -1; passo <= total; passo++) {
+      const lugares = quadroEm(passo).map(({ coluna, vaga }) => `${coluna}:${vaga}`);
+      expect(new Set(lugares).size).toBe(PESSOAS.length);
+    }
+  });
+
+  it("leva a estreia da primeira à última coluna, sem voltar", () => {
+    const colunas = ESTREIA.historia.map((_, i) => colunaEm(ESTREIA, i + 1));
+    expect(colunaEm(ESTREIA, -1)).toBe(0);
+    expect(colunas[0]).toBe(0);
+    expect(colunas).toEqual([...colunas].sort((a, b) => a - b));
+    expect(colunas.at(-1)).toBe(COLUNAS.length - 1);
+  });
+
+  it("deixa as outras pessoas paradas enquanto a estreia anda", () => {
+    const paradas = (passo: number) =>
+      quadroEm(passo).flatMap(({ pessoa, coluna }) => (pessoa === ESTREIA ? [] : [`${pessoa.id}:${coluna}`]));
+    expect(paradas(0)).toEqual(paradas(total));
+  });
+
+  it("termina a abertura em menos de cinco segundos, porque ela não tem botão de pausa", () => {
+    expect(VOO + total * PASSO).toBeLessThan(5000);
   });
 });
 

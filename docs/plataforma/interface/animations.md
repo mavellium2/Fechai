@@ -18,7 +18,7 @@
 - `src/app/(marketing)/_components/HeroChat.tsx` — demonstração do painel lateral de login e cadastro: **conversa sequencial auto-atendida** (máquina de estados + Motion/AnimatePresence, sem cenas absolutas sobrepostas — o antigo `HeroShowcase` GSAP foi removido por bugs de sobreposição). Loop com pausa; reduced-motion → conversa completa estática.
 - `src/app/(marketing)/_components/LandingMotion.tsx` — wrapper de `/afiliados`: IntersectionObserver adiciona `.is-revealed` aos elementos `.reveal` (CSS em `globals.css`, seção `[data-animate]`). Sem JS ou com reduced-motion, tudo fica visível e nada é inicializado.
 - `src/components/ui/FadeIn.tsx` — entrada de página/bloco (Motion). Usado em `/planos` e no form do auth.
-- `src/app/(marketing)/_home/` — página inicial: objeto 3D (`sinal/`), jornada com tambor girado pela rolagem (`jornada/`) e vídeos do painel (`funciona/`). [Como cada peça funciona](../site-publico/telas.md)
+- `src/app/(marketing)/_home/` — página inicial: objeto 3D (`sinal/`), jornada com tambor girado pela rolagem (`jornada/`), quadro do CRM que se monta ao chegar à tela (`crm/`) e vídeos do painel (`funciona/`). [Como cada peça funciona](../site-publico/telas.md)
 - `src/app/(marketing)/_components/ScrollProgress.tsx` — barra de progresso de leitura no topo das outras páginas públicas (Motion `useScroll` + spring; só observa o scroll nativo).
 - `Navbar.tsx` — destaque da seção em leitura (`useSecaoAtiva`) e cor conforme a seção de trás (`useTom`).
 - Âncoras do menu: `html { scroll-behavior: smooth; scroll-padding-top: 76px }` em `globals.css` — suave e sem cortar o topo da seção sob o header fixo.

@@ -70,7 +70,7 @@ ${planos}
 
 ${recursos}
 
-O quadro de vendas e a API oficial da Meta são ativados na conta a pedido.
+O CRM e a API oficial da Meta são ativados na conta a pedido.
 
 ## Tecnologia
 
@@ -84,6 +84,7 @@ ${faq}
 ## Links
 
 - Página inicial: ${SITE_URL}/
+- CRM e relacionamento: ${SITE_URL}/#crm
 - Planos e preços: ${SITE_URL}/#planos
 - Criar conta grátis: ${SITE_URL}/cadastro
 - Entrar: ${SITE_URL}/login
