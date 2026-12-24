@@ -19,6 +19,7 @@ Cérebro do produto: recebe uma mensagem, monta o contexto (persona + RAG + hist
   - `tool-loop.ts` — conversa com o modelo e executa ferramentas (máx 3 voltas), com a recuperação de comando escrito em texto.
   - `model-chain.ts` — cadeia de fallback entre provedores. `knowledge-context.ts` — busca na base. `tool-markup.ts` — detecta comando em texto. `turn-types.ts` — entrada e saída do turno.
   - Contrato em `tests/agente-turno-contrato.test.ts`.
+  - `holiday-phrase-turn.ts` — `maybeAppendHolidayPhrase`: frase fixa de data comemorativa (Ano Novo 2026/2027) no fim da resposta, chamada por `finishTurn` depois do aviso de recesso e antes de gravar. Mesma mensagem, sem mensagem extra, follow-up nem mudança de `Conversation.purpose`. Sai sem fazer nada em teste/simulação, fora da temporada ou quando as regras de `broadcasts/holiday-phrase.ts` não permitem; reserva a pessoa (`claimHolidayGreeting`) antes do envio. Qualquer erro devolve a resposta original. Testes: `tests/agente-frase-ano-novo.test.ts`.
 - `reply-sanitizer.ts` — última barreira antes de persistir/enviar: remove variáveis de template não resolvidas (`[Nome]`, `{{push_name}}` etc.) e recompõe a pontuação.
 - `crm/variables.ts` — definições por agente e valores por conversa. Nome, número e endereço existem por padrão; as demais são opcionais e configuradas em Agentes › Variáveis.
 - `summary.ts` — `summarizeConversation(tenantId, conversationId)`: resumo em texto da conversa, sob demanda, com cache no banco. Ver seção abaixo.

@@ -7,6 +7,7 @@ import { moveLeadToStage } from "@/modules/crm/automatic-stage";
 import { appendMessage, getOrCreateConversation } from "@/modules/crm/conversation";
 import { closeHandoffNoticesTimed, markHandoffFirstReply } from "@/modules/crm/handoff-notice";
 import { resolveAgent, runAgentTurn } from "@/modules/agent-engine/orchestrator";
+import { CONTACT_SETTLE_MS } from "@/modules/agent-engine/turn-guards";
 import { getUserProfile } from "@/modules/instagram/graph";
 import { instagramPhone, isInstagramPhone } from "@/modules/instagram/identity";
 import { deliverInstagramText, instagramMessageKey } from "@/modules/instagram/send";
@@ -204,6 +205,8 @@ async function handleInbound(input: {
     agentId: conversation.agentId ?? unitAgent ?? undefined,
     userMessage: content,
     incomingMessageKeyId: key,
+    // Várias mensagens seguidas do contato geram uma única resposta, como no WhatsApp.
+    settleMs: CONTACT_SETTLE_MS,
   });
   if (status !== "ok" || !reply) return { status: "recorded", conversationId: conversation.id, reason: status };
 

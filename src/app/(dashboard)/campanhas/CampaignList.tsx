@@ -2,9 +2,33 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { GOAL_TYPE_LABEL, type GoalType } from "@/modules/campaigns/limits";
+import { formatBRL } from "@/lib/format";
+import type { CampaignCost } from "@/modules/campaigns/cost";
 import type { CampaignView } from "@/modules/campaigns/view";
 
-export type ListedCampaign = CampaignView & { numbers: { leads: number; scheduled: number; attended: number } };
+export type ListedCampaign = CampaignView & {
+  numbers: { leads: number; scheduled: number; attended: number };
+  cost: CampaignCost;
+};
+
+/**
+ * Custo dos disparos da campanha: o total dela e, abaixo, o gasto do período
+ * quando os dois diferem. Campanha sem disparo mostra um traço.
+ */
+function CostCell({ cost }: { cost: CampaignCost }) {
+  if (!cost.broadcasts) return <span className="text-neutral panel:text-white/55">—</span>;
+  return (
+    <span className="block whitespace-nowrap">
+      <span className="block">{formatBRL(cost.totalCents)}</span>
+      {cost.periodCents !== cost.totalCents && (
+        <span className="block text-sm text-neutral panel:text-white/60">Gasto no período: {formatBRL(cost.periodCents)}</span>
+      )}
+      {cost.withoutCost > 0 && <span className="block text-sm text-neutral panel:text-white/60">{withoutCostShort(cost.withoutCost)}</span>}
+    </span>
+  );
+}
+
+const withoutCostShort = (count: number) => `${count} ${count === 1 ? "disparo sem custo registrado" : "disparos sem custo registrado"}`;
 
 /** Progresso da meta da linha, ou null sem meta. */
 function goalProgress(campaign: ListedCampaign): { text: string; percent: number } | null {
@@ -57,9 +81,9 @@ export function CampaignList({ campaigns }: { campaigns: ListedCampaign[] }) {
       <Card className="hidden md:block">
         <DataTable
           caption="Campanhas da conta"
-          head={["Nome", "Situação", "Período", "Leads", "Agendados", "Compareceram", "Meta"]}
+          head={["Nome", "Situação", "Período", "Leads", "Agendados", "Compareceram", "Custo dos disparos", "Meta"]}
           headerAlign="left"
-          columnAlign={["left", "left", "left", "left", "left", "left", "left"]}
+          columnAlign={["left", "left", "left", "left", "left", "left", "left", "left"]}
           rows={campaigns.map((campaign) => ({
             id: campaign.id,
             cells: [
@@ -74,6 +98,7 @@ export function CampaignList({ campaigns }: { campaigns: ListedCampaign[] }) {
               String(campaign.numbers.leads),
               String(campaign.numbers.scheduled),
               String(campaign.numbers.attended),
+              <CostCell key="custo" cost={campaign.cost} />,
               <GoalBar key="meta" campaign={campaign} />,
             ],
           }))}
@@ -102,6 +127,17 @@ export function CampaignList({ campaigns }: { campaigns: ListedCampaign[] }) {
               <p className="mt-1 text-sm text-ink panel:text-white/85">
                 {campaign.numbers.leads} leads · {campaign.numbers.scheduled} agendados · {campaign.numbers.attended} compareceram
               </p>
+              {campaign.cost.broadcasts > 0 && (
+                <p className="mt-1 text-sm text-ink panel:text-white/85">
+                  Custo dos disparos: {formatBRL(campaign.cost.totalCents)}
+                  {campaign.cost.periodCents !== campaign.cost.totalCents && (
+                    <span className="block text-neutral panel:text-white/60">Gasto no período: {formatBRL(campaign.cost.periodCents)}</span>
+                  )}
+                  {campaign.cost.withoutCost > 0 && (
+                    <span className="block text-neutral panel:text-white/60">{withoutCostShort(campaign.cost.withoutCost)}</span>
+                  )}
+                </p>
+              )}
               {goalProgress(campaign) && (
                 <div className="mt-2">
                   <GoalBar campaign={campaign} />
