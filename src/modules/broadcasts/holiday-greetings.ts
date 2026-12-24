@@ -124,6 +124,8 @@ export type HolidayCampaign = {
   error: string | null;
   contacts: number;
   templateId: string;
+  /** Dia e horário marcados do envio. */
+  scheduledAt: Date | null;
 };
 
 /** Os disparos ativos da próxima ocorrência; cancelado não conta. */
@@ -133,7 +135,7 @@ export async function holidayCampaigns(tenantId: string, holiday: Holiday, now =
     where: { tenantId, id: { startsWith: holidayCampaignPrefix(tenantId, holiday, year) } },
     orderBy: { id: "asc" },
     select: {
-      id: true, status: true, error: true, template: true,
+      id: true, status: true, error: true, template: true, scheduledAt: true,
       _count: { select: { recipients: { where: { isTest: false } } } },
     },
   });
@@ -145,6 +147,7 @@ export async function holidayCampaigns(tenantId: string, holiday: Holiday, now =
       error: r.error,
       contacts: r._count.recipients,
       templateId: (r.template as BroadcastTemplate).id,
+      scheduledAt: r.scheduledAt,
     }));
   return { active, total: rows.length };
 }
