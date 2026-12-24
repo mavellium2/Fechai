@@ -2,6 +2,7 @@
  * Funções que o modelo pode chamar. Ele nunca grava: `propor` cria uma proposta
  * pendente no serviço. Conta e agente vêm do `actor` (sessão), nunca dos argumentos.
  */
+import { logProtectedFailure } from "@/lib/protected-log";
 import type { LlmToolCall, LlmToolSchema } from "@/modules/ai";
 import type { Actor, AssistantService, Capability, CapabilityKey, ChangeView, Json } from "../types";
 import { impactNote } from "../capabilities/shared";
@@ -53,6 +54,16 @@ export function assistantTools(keys: string[], flow = false): LlmToolSchema[] {
 
 const fail = (erro: string): ToolOutcome => ({ result: { ok: false, erro } });
 
+/**
+ * Tipo do erro, sem a mensagem (ela pode trazer dado do cliente): "PrismaClientKnownRequestError P2022".
+ * Vai para o modelo (que o repassa ao cliente) e não para o log, para a falha deixar de ser muda.
+ */
+export function errorKind(error: unknown): string {
+  if (!(error instanceof Error)) return "erro desconhecido";
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && /^[A-Z0-9_]{2,20}$/.test(code) ? `${error.name} ${code}` : error.name;
+}
+
 export async function runAssistantTool(actor: Actor, call: LlmToolCall, deps: ToolDeps, flow?: FlowToolCtx): Promise<ToolOutcome> {
   const args = call.arguments ?? {};
   // Ferramentas do roteiro só existem no modo `agent_flow`.
@@ -89,7 +100,10 @@ export async function runAssistantTool(actor: Actor, call: LlmToolCall, deps: To
       };
     }
     return fail("Função desconhecida.");
-  } catch {
-    return fail("Não consegui executar agora.");
+  } catch (error) {
+    const kind = errorKind(error);
+    // O log só aceita rótulo fixo (regra de privacidade); o tipo do erro vai na resposta ao modelo.
+    logProtectedFailure("[assistente] ferramenta falhou");
+    return fail(`Falha interna (${kind}). Diga isso ao cliente, sem tentar de novo mais de uma vez, e sugira ajustar pela tela ao lado.`);
   }
 }
