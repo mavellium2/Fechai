@@ -9,6 +9,7 @@ import type { ManagedTemplate } from "@/modules/whatsapp/template-draft";
 import { ConnectMetaCard } from "../ConnectMetaCard";
 import { DisparosNav } from "../DisparosNav";
 import { HolidayCard } from "./HolidayCard";
+import { HowItWorks } from "./HowItWorks";
 
 export const metadata: Metadata = { title: "Datas comemorativas" };
 
@@ -49,9 +50,7 @@ export default async function DatasPage() {
   return (
     <>
       <DisparosNav />
-      <p className="text-sm text-white/65">
-        Ative uma data e o fechai cria a mensagem, pede a aprovação da Meta e envia sozinho no dia.
-      </p>
+      <HowItWorks />
       <div className="grid gap-4 lg:grid-cols-2">
         {cards.map(({ holiday, year, startsAt, active, templateStatus }) => {
           const choice = holidaySendChoice(holiday);

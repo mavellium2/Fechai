@@ -100,6 +100,7 @@ texto e datas (sem banco); `holiday-greetings.ts` escolhe os contatos e grava.
   Depois da aprovação, a pessoa retoma pelo disparo.
 - Só entra quem já escreveu para a empresa, sem bloqueio, pedido de parada ou
   desqualificação. A lista é recalculada no servidor ao ativar.
+- Tela (`/disparos/datas`): `HowItWorks.tsx` diz no topo que é disparo pela API oficial da Meta (Marketing), não pelo QR, com passos, custo e o que acontece depois. A lista de contatos carrega ao abrir o cartão, para o custo total (`R$ 0,3217` × marcados) aparecer antes de ativar, com "Marcar todos"/"Desmarcar todos" para testes. `holiday-copy.ts` (puro) tem horário marcado, custo, tempo (60/min) e o estado do cartão: Não agendada, Agendada para dd/mm às hh:mm, Pausada, Concluída. A resposta automática de cortesia a quem responde ainda não existe: a tela não a promete.
 - O id (`data-<data>-<ano>-<conta>-<tentativa>-<parte>`) impede envio em dobro.
 - A ativação vale só para a próxima ocorrência; não se repete no ano seguinte.
 
