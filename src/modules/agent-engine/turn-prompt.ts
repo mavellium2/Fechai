@@ -2,6 +2,7 @@ import { campaignRulesPrompt } from "@/modules/campaigns/rules";
 import { leadInsightRule } from "@/modules/lead-insights/tool";
 import { stripBusinessInfoBlock } from "./company-facts";
 import { INJECTION_GUARD } from "./injection-guard";
+import { NATURAL_CONVERSATION_RULE } from "./natural-conversation";
 import { INSTAGRAM_CHANNEL_RULE } from "@/modules/instagram/channel-rule";
 import type { TurnContext, TurnScope } from "./turn-context";
 import { unansweredRule } from "./unanswered-rule";
@@ -34,6 +35,8 @@ export function buildSystemPrompt(scope: TurnScope, turn: TurnContext): string {
     // Depois da persona: a regra de datas precisa valer sobre os exemplos dela
     // ("Te esperamos amanhã às 10h" como modelo a repetir).
     turn.timeContext,
+    // Depois da persona, para vencer exemplo de menu; antes de agenda e campanha, que decidem o conteúdo.
+    NATURAL_CONVERSATION_RULE,
     turn.scheduleContext,
     // Depois da agenda geral: a regra da campanha vence o expediente normal.
     campaignContext,

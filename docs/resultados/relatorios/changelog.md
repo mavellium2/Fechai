@@ -1,5 +1,9 @@
 # Relatórios Operacional e Financeiro — Histórico
 
+### 2026-12-24 — Naturalidade das conversas
+
+- O Operacional mostra a parcela das respostas do agente sem sinal de conversa robótica e quantos contatos disseram que não foram entendidos.
+
 ### 2026-12-15 — Desde o início
 
 - O gráfico operacional inclui leads e consultas anteriores à primeira mensagem. A leitura do histórico reaproveita a primeira mensagem por conversa e o cálculo de respostas dos grupos de atendimento.
