@@ -97,15 +97,15 @@ export function FinancialView({ summary }: { summary: FinancialSummary }) {
         />
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-surface border border-ink/10 bg-white p-4 panel:border-white/10 panel:bg-white/5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-surface border border-line bg-surface p-4 sm:p-6">
         <div className="min-w-0">
-          <p className="font-mono text-micro uppercase tracking-[0.2em] text-neutral panel:text-white/55">
+          <p className="font-mono text-micro uppercase tracking-[0.2em] text-muted">
             Retorno estimado
           </p>
-          <p className="mt-2 font-display text-3xl font-bold tabular-nums text-ink panel:text-white">
+          <p className="mt-2 font-display text-3xl font-bold tabular-nums text-fg">
             {summary.returnCents === null ? "—" : formatBRL(summary.returnCents)}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral panel:text-white/55">
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             <Badge tone={roiTone}>{roi === null ? "ROI —" : `ROI ${roi > 0 ? "+" : ""}${roi}%`}</Badge>
             {!hasValue ? (
               <span>Defina o valor do seu lead para ver seu retorno financeiro.</span>
@@ -123,16 +123,16 @@ export function FinancialView({ summary }: { summary: FinancialSummary }) {
         </div>
 
         <div className="shrink-0 text-right">
-          <p className="text-sm text-neutral panel:text-white/55">Valor do lead</p>
+          <p className="text-sm text-muted">Valor do lead</p>
           {hasValue ? (
-            <p className="font-display text-xl font-bold tabular-nums text-ink panel:text-white">
+            <p className="font-display text-xl font-bold tabular-nums text-fg">
               {formatBRL(summary.valuePerLeadCents!)}
             </p>
           ) : (
-            <p className="text-sm text-neutral panel:text-white/55">não definido</p>
+            <p className="text-sm text-muted">não definido</p>
           )}
           {summary.valueStartsAt && (
-            <p className="text-xs text-neutral panel:text-white/55">desde {dateLabel(summary.valueStartsAt)}</p>
+            <p className="text-xs text-muted">desde {dateLabel(summary.valueStartsAt)}</p>
           )}
           <Button type="button" size="sm" variant="outline" className="mt-2" onClick={openValueDialog}>
             <Pencil size={14} aria-hidden />
@@ -168,14 +168,14 @@ export function FinancialView({ summary }: { summary: FinancialSummary }) {
         ref={dialog}
         onCancel={(event) => { event.preventDefault(); close(); }}
         aria-labelledby="valor-do-lead-titulo"
-        className="m-auto w-[min(28rem,92vw)] rounded-surface border border-white/15 bg-ink p-6 text-white backdrop:bg-ink/70"
+        className="m-auto w-[min(28rem,92vw)] rounded-surface border border-line-strong bg-overlay p-6 text-fg backdrop:bg-ink/70"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id="valor-do-lead-titulo" className="font-display text-lg font-semibold">
               Valor do lead
             </h2>
-            <p className="mt-1 text-sm text-white/55">
+            <p className="mt-1 text-sm text-muted">
               Quanto vale para você um lead que agendou um horário.
             </p>
           </div>
@@ -183,7 +183,7 @@ export function FinancialView({ summary }: { summary: FinancialSummary }) {
             type="button"
             onClick={close}
             aria-label="Fechar"
-            className="shrink-0 rounded-control p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="shrink-0 rounded-control p-1 text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             <X size={18} aria-hidden />
           </button>
@@ -214,7 +214,7 @@ export function FinancialView({ summary }: { summary: FinancialSummary }) {
             />
           </Field>
 
-          <p className="text-sm text-white/65">{canCorrect && mode === "correct"
+          <p className="text-sm text-muted">{canCorrect && mode === "correct"
             ? `Corrige a vigência de ${dateLabel(summary.valueStartsAt!)} e recalcula todos os períodos que usam esse valor, inclusive o exibido. Relatórios mensais aprovados mantêm o snapshot entregue.`
             : hasValue ? "Cria uma nova vigência a partir de agora. Períodos iniciados antes continuam usando o valor anterior."
               : "Define a primeira estimativa por lead. Períodos sem uma vigência anterior também usam este valor."}</p>

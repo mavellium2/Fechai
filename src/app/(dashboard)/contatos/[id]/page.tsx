@@ -106,11 +106,11 @@ export default async function ContatoPage({ params, searchParams }: {
           )}
         </>} />
 
-      <nav aria-label="Abas do contato" className="flex gap-1 border-b border-ink/10 panel:border-white/10">
+      <nav aria-label="Abas do contato" className="flex gap-1 border-b border-line">
         {tabs.map((item) => (
           <Link key={item.key} href={item.key === "resumo" ? base : `${base}?aba=${item.key}`} aria-current={tab === item.key ? "page" : undefined}
             className={cn("-mb-px flex min-h-11 items-center border-b-2 px-4 text-sm font-medium",
-              tab === item.key ? "border-signal-ink text-white panel:border-signal" : "border-transparent text-white/70 hover:text-white")}>
+              tab === item.key ? "border-signal-ink text-fg panel:border-signal" : "border-transparent text-muted hover:text-fg")}>
             {item.label}
           </Link>
         ))}

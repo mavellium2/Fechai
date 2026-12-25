@@ -24,7 +24,7 @@ export function WizardStepper({ step, busy, canOpen, onGo }: {
           const canGo = !current && !busy && canOpen(s.n);
           return (
             <li key={s.n} className="flex items-center gap-1">
-              {i > 0 && <span className="h-px w-4 bg-white/20" aria-hidden />}
+              {i > 0 && <span className="h-px w-4 bg-line-strong" aria-hidden />}
               <button
                 type="button"
                 disabled={!canGo}
@@ -34,17 +34,17 @@ export function WizardStepper({ step, busy, canOpen, onGo }: {
                   "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
                   current
-                    ? "bg-iris/15 font-medium text-white"
+                    ? "bg-iris/15 font-medium text-fg"
                     : done
-                      ? "text-white/75 enabled:hover:bg-white/5"
-                      : "text-white/45",
+                      ? "text-muted enabled:hover:bg-raised"
+                      : "text-subtle",
                   canGo ? "cursor-pointer" : "cursor-default",
                 )}
               >
                 <span
                   className={cn(
                     "flex h-5 w-5 items-center justify-center rounded-full font-mono text-xs",
-                    done ? "bg-success/20 text-success" : current ? "bg-iris text-white" : "bg-white/10",
+                    done ? "bg-success/20 text-success" : current ? "bg-iris-solid text-white" : "bg-raised",
                   )}
                   aria-hidden
                 >

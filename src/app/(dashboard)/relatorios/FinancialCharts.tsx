@@ -56,7 +56,7 @@ export function FinancialCharts({ summary }: { summary: FinancialSummary }) {
                     labelA="Retorno acumulado"
                     labelB="Investido acumulado"
                     colorA="text-success"
-                    colorB="text-neutral"
+                    colorB="text-muted"
                     empty="Nenhum agendamento efetivado no período."
                     formatValue={formatBRL}
                     className="h-64"
@@ -78,7 +78,7 @@ export function FinancialCharts({ summary }: { summary: FinancialSummary }) {
           labelA="Retorno acumulado"
           labelB="Investido acumulado"
           colorA="text-success"
-          colorB="text-neutral"
+          colorB="text-muted"
           empty="Nenhum agendamento efetivado no período."
           formatValue={formatBRL}
         />

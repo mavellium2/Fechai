@@ -126,7 +126,7 @@
 .panel :global(.sandbox-composer) form:focus-within { border-color: var(--accent); }
 .panel :global(.sandbox-composer) form input:not([type]) { background: transparent; border: 0; padding: 6px 10px; min-height: 36px; font-size: 14px; }
 .panel :global(.sandbox-composer) button { display: grid; place-items: center; margin: 0; width: 36px; height: 36px; flex: none; border-radius: 10px; }
-.panel :global(.sandbox-composer) form button { background: var(--accent); color: white; }
+.panel :global(.sandbox-composer) form button { background: var(--iris-solid); color: white; }
 @container (max-width: 600px) {
   .panel .live .row > p, .panel .live .icon { display: none; }
   .panel .live .row > .inline { flex-wrap: nowrap; }

@@ -56,17 +56,17 @@ export function Field({
       <label
         id={labelId}
         htmlFor={htmlFor}
-        className="flex items-center gap-1.5 text-sm font-medium text-ink panel:text-white/85"
+        className="flex items-center gap-1.5 text-sm font-medium text-fg-soft"
       >
         {label}
         {optional && (
-          <span className="font-normal text-neutral panel:text-white/50">(opcional)</span>
+          <span className="font-normal text-subtle">(opcional)</span>
         )}
         {about && <InfoHint label={label}>{about}</InfoHint>}
       </label>
 
       {hint && (
-        <p id={`${htmlFor}-hint`} className="mt-1 text-sm text-neutral panel:text-white/55">
+        <p id={`${htmlFor}-hint`} className="mt-1 text-sm text-muted">
           {hint}
         </p>
       )}
@@ -123,8 +123,8 @@ export function Fieldset({
 }) {
   return (
     <fieldset className={cn("min-w-0", className)}>
-      <legend className="text-sm font-medium text-ink panel:text-white/85">{legend}</legend>
-      {hint && <p className="mt-1 text-sm text-neutral panel:text-white/55">{hint}</p>}
+      <legend className="text-sm font-medium text-fg-soft">{legend}</legend>
+      {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
       <div className="mt-2">{children}</div>
     </fieldset>
   );

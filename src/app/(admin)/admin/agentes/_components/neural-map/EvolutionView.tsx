@@ -12,15 +12,15 @@ import { EvolutionChart } from "./EvolutionChart";
 import { EVOLUTION_SERIES, monthKeyOf, monthTitle } from "./evolution-chart";
 
 const PAGE = 15;
-const card = "rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5";
-const heading = "font-display text-base font-semibold text-ink panel:text-white";
-const muted = "text-neutral panel:text-white/60";
+const card = "rounded-surface border border-line bg-surface";
+const heading = "font-display text-base font-semibold text-fg";
+const muted = "text-muted";
 
 function EventRow({ event, onOpen }: { event: EvolutionEvent; onOpen: (() => void) | null }) {
   const body = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-sm font-medium text-ink panel:text-white">{event.title}</span>
+        <span className="block break-words text-sm font-medium text-fg">{event.title}</span>
         <span className={cn("mt-1 block break-words text-sm", muted)}>{event.description}</span>
         <span className={cn("mt-1 block text-xs tabular-nums", muted)}>{dateTimeLabel(new Date(event.occurredAt))}{event.actor && `, por ${event.actor}`}</span>
       </span>
@@ -30,8 +30,8 @@ function EventRow({ event, onOpen }: { event: EvolutionEvent; onOpen: (() => voi
   // Só vira botão o que está no mapa: link que não leva a lugar nenhum frustra.
   if (!onOpen) return <div className={row}>{body}</div>;
   return (
-    <button type="button" onClick={onOpen} className={cn(row, "transition-colors hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset panel:hover:bg-white/5", actionFocus)}>
-      {body}<ChevronRight size={16} aria-hidden className="mt-0.5 shrink-0 text-neutral panel:text-white/45" />
+    <button type="button" onClick={onOpen} className={cn(row, "transition-colors hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset", actionFocus)}>
+      {body}<ChevronRight size={16} aria-hidden className="mt-0.5 shrink-0 text-subtle" />
     </button>
   );
 }
@@ -73,14 +73,14 @@ export function EvolutionView({ series, events, generatedAt, nodeIds, onOpenNode
             </div>
             {month && <Button type="button" variant="action" size="sm" onClick={clearMonth}>Ver todos os meses</Button>}
           </div>
-          {listed.length === 0 && <p className={cn("border-t border-ink/10 px-4 py-6 text-sm panel:border-white/10 sm:px-6", muted)}>{counted === 0 ? "Nada mudou neste mês." : "Os detalhes deste mês não estão nesta lista, que traz só parte dos registros. A contagem do gráfico está completa."}</p>}
+          {listed.length === 0 && <p className={cn("border-t border-line px-4 py-6 text-sm sm:px-6", muted)}>{counted === 0 ? "Nada mudou neste mês." : "Os detalhes deste mês não estão nesta lista, que traz só parte dos registros. A contagem do gráfico está completa."}</p>}
           {listed.length > 0 && (
-            <ol className="divide-y divide-ink/10 border-t border-ink/10 panel:divide-white/10 panel:border-white/10">
+            <ol className="divide-y divide-line border-t border-line">
               {listed.slice(0, shown).map((event) => <li key={event.id}><EventRow event={event} onOpen={nodeIds.has(event.nodeId) ? () => onOpenNode(event.nodeId) : null} /></li>)}
             </ol>
           )}
           {listed.length > shown && (
-            <div className="border-t border-ink/10 p-4 text-center panel:border-white/10"><Button type="button" variant="action" size="sm" onClick={() => setShown((count) => count + PAGE)}>Mostrar mais</Button></div>
+            <div className="border-t border-line p-4 text-center"><Button type="button" variant="action" size="sm" onClick={() => setShown((count) => count + PAGE)}>Mostrar mais</Button></div>
           )}
         </section>
       )}

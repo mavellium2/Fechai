@@ -69,8 +69,8 @@ export function WhatsappStep({ onState }: Props) {
   }
 
   return (
-    <section aria-labelledby="etapa-whatsapp" className="space-y-4 rounded-xl border border-ink/10 bg-white p-4">
-      <h2 id="etapa-whatsapp" className="font-display text-xl font-semibold text-ink">
+    <section aria-labelledby="etapa-whatsapp" className="space-y-4 rounded-xl border border-line bg-surface p-4">
+      <h2 id="etapa-whatsapp" className="font-display text-xl font-semibold text-fg">
         {connected ? "WhatsApp conectado" : "Conectar o WhatsApp"}
       </h2>
 
@@ -86,7 +86,7 @@ export function WhatsappStep({ onState }: Props) {
         <>
           {connected && (
             <div className="space-y-3">
-              <p className="flex items-start gap-2 text-base text-ink">
+              <p className="flex items-start gap-2 text-base text-fg">
                 <CircleCheck aria-hidden className="mt-1 size-4 shrink-0 text-success" />
                 O número está pronto, e o agente ainda está desligado. Falta ativar, no passo seguinte.
               </p>
@@ -107,8 +107,8 @@ export function WhatsappStep({ onState }: Props) {
         </>
       )}
 
-      <details className="text-sm text-neutral">
-        <summary className="cursor-pointer rounded-lg font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris">
+      <details className="text-sm text-muted">
+        <summary className="cursor-pointer rounded-lg font-medium text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris">
           O número já é usado no aplicativo WhatsApp Business?
         </summary>
         <p className="mt-2 max-w-prose">
@@ -118,7 +118,7 @@ export function WhatsappStep({ onState }: Props) {
         </p>
       </details>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <a href={HELP_URL} target="_blank" rel="noreferrer" onClick={askHelp} className={buttonVariants({ variant: "outline", size: "sm" })}>
           Quero ajuda da Mavellium
         </a>
@@ -135,7 +135,7 @@ function ConnectOptions({ state }: { state: ConnectionState }) {
   }
   return (
     <ToastProvider>
-      <div data-surface="dark" className="space-y-6 rounded-xl bg-ink p-4">
+      <div data-surface="dark" className="space-y-6 rounded-xl bg-overlay p-4">
         {meta.enabled && <MetaEmbeddedSignup config={meta.signup} hasCredentials={meta.hasCredentials} />}
         {qr.enabled && qr.configured && (
           // `autoStart` desligado: o código só é gerado quando a pessoa pede.

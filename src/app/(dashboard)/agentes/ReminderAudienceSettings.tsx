@@ -91,7 +91,7 @@ export function ReminderAudienceSettings({
               <Download size={14} aria-hidden /> Atualizar tipos do Clinicorp
             </Button>
           )}
-          {notice && <p role="status" className="text-sm text-white/60">{notice}</p>}
+          {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
           <Field label="Tipos que recebem lembrete" htmlFor={`${idPrefix}-types`} labelId={`${idPrefix}-types-label`}>
             <SelectMenu
               multiple
@@ -104,7 +104,7 @@ export function ReminderAudienceSettings({
               options={options.map((type) => ({ value: type, label: type }))}
             />
           </Field>
-          {types.length > 0 && <p className="text-sm text-white/85">Selecionados: {types.join(", ")}</p>}
+          {types.length > 0 && <p className="text-sm text-fg-soft">Selecionados: {types.join(", ")}</p>}
           <Field label="Adicionar outro tipo" htmlFor={`${idPrefix}-new-type`} hint="Use o mesmo nome cadastrado na agenda ou na categoria do Clinicorp.">
             <div className="flex flex-wrap items-center gap-2">
               <Input id={`${idPrefix}-new-type`} value={newType} maxLength={60} placeholder="Ex.: Avaliação"
@@ -116,7 +116,7 @@ export function ReminderAudienceSettings({
               </Button>
             </div>
           </Field>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-muted">
             Somente os tipos selecionados recebem os lembretes, inclusive nas consultas marcadas
             direto no Clinicorp e nas que têm lembretes próprios. Consultas sem tipo identificado ficam de fora.
           </p>

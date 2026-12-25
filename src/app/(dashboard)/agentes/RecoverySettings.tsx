@@ -49,11 +49,11 @@ export function RecoverySettings({ agentId, initial }: { agentId: string; initia
         <label className="block">Mensagem pelo QR
           <Textarea required maxLength={300} value={draft.text} onChange={e => update({ ...draft, text: e.target.value })} />
         </label>
-        <p className="whitespace-pre-line rounded-control bg-ink/5 p-3 text-sm panel:bg-white/5">{recoveryText(draft, false).replaceAll("{{nome}}", "Maria")}</p>
+        <p className="whitespace-pre-line rounded-control bg-raised p-3 text-sm">{recoveryText(draft, false).replaceAll("{{nome}}", "Maria")}</p>
         <p className="agent-help">Na Meta, o primeiro envio usa exatamente o modelo aprovado. Escolha um que corresponda às opções acima. Sem modelo, só o QR envia.</p>
         <Button type="button" variant="outline" size="sm" onClick={load}>Carregar modelos da Meta</Button>
         {error && <p role="alert">{error}</p>}
-        <select aria-label="Modelo para faltas" className="w-full rounded-control bg-white p-2 text-ink" value={channel.metaTemplate?.id ?? ""}
+        <select aria-label="Modelo para faltas" className="w-full rounded-control border border-line-strong bg-surface p-2 text-fg" value={channel.metaTemplate?.id ?? ""}
           onChange={e => {
             const t = templates.find(item => item.id === e.target.value) ?? null;
             update({ ...draft, channel: { ...channel, metaTemplate: t, metaConsentConfirmed: false, metaParameters: t?.parameterCount ? ["nome"] : [] } });

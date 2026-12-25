@@ -48,9 +48,9 @@ export function MemberModal(props: Props) {
 
 function ReadOnly({ member }: { member: MemberData }) {
   return (
-    <p className="text-sm text-white/70">
+    <p className="text-sm text-muted">
       {member.isSelf
-        ? <>Este é o seu usuário. Nome, foto e senha mudam em <Link href="/configuracoes" className="font-medium text-iris underline panel:text-white">Perfil</Link>; o cargo só outra pessoa da gestão muda.</>
+        ? <>Este é o seu usuário. Nome, foto e senha mudam em <Link href="/configuracoes" className="font-medium text-iris underline">Perfil</Link>; o cargo só outra pessoa da gestão muda.</>
         : "Só um Dono pode mudar os dados ou o acesso de um Dono."}
     </p>
   );
@@ -87,7 +87,7 @@ function EditMember({ member, onClose, roleOptions, units, actor }: Props) {
   return (
     <form onSubmit={submit} className="space-y-5">
       {!member.active && (
-        <p className="rounded-lg border border-white/10 p-3 text-sm text-white/70">
+        <p className="rounded-lg border border-line p-3 text-sm text-muted">
           Desativado em {member.deactivatedAt ?? "data não registrada"}{member.deactivationReason ? ` · ${member.deactivationReason}` : ""}
         </p>
       )}
@@ -110,18 +110,18 @@ function EditMember({ member, onClose, roleOptions, units, actor }: Props) {
         )}
       </div>
 
-      <div className="space-y-3 border-t border-white/10 pt-4">
+      <div className="space-y-3 border-t border-line pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-white">Permissões</h3>
-          <RolesHelp className="text-xs font-medium text-iris panel:text-white">Entenda os cargos</RolesHelp>
+          <h3 className="text-sm font-semibold text-fg">Permissões</h3>
+          <RolesHelp className="text-xs font-medium text-iris">Entenda os cargos</RolesHelp>
         </div>
         {role && role !== "OWNER"
           ? <MemberPermissions teamRole={role} chosen={permissions} onChange={setPermissions} actor={actor} disabled={save.saving} />
-          : <p className="text-sm text-white/60">{role === "OWNER" ? `${TEAM_ROLE_LABELS.OWNER} pode tudo.` : "Sem permissões para este cargo."}</p>}
+          : <p className="text-sm text-muted">{role === "OWNER" ? `${TEAM_ROLE_LABELS.OWNER} pode tudo.` : "Sem permissões para este cargo."}</p>}
       </div>
 
       <FormFeedback error={error} />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         {!member.active && <Button type="button" size="sm" variant="outline" disabled={save.saving} onClick={reactivate}>Reativar</Button>}
         <Button type="submit" variant="soft" className="ml-auto" loading={save.saving}>Salvar alterações</Button>
       </div>
@@ -154,7 +154,7 @@ function Deactivate({ member, onClose, successors }: Props) {
   const [successorId, setSuccessorId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  if (!ties) return loadError ? <FormFeedback error={loadError} /> : <p role="status" className="text-sm text-white/60">Conferindo o CRM…</p>;
+  if (!ties) return loadError ? <FormFeedback error={loadError} /> : <p role="status" className="text-sm text-muted">Conferindo o CRM…</p>;
   const hasWork = ties.conversations > 0 || ties.tasks > 0;
 
   async function submit(event: React.FormEvent) {
@@ -167,10 +167,10 @@ function Deactivate({ member, onClose, successors }: Props) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <p className="text-sm text-white/70">A pessoa deixa de entrar e as sessões abertas caem. O nome continua no histórico, e dá para reativar depois.</p>
+      <p className="text-sm text-muted">A pessoa deixa de entrar e as sessões abertas caem. O nome continua no histórico, e dá para reativar depois.</p>
       {hasWork ? (
-        <div className="space-y-3 rounded-lg border border-white/10 p-4">
-          <p className="text-sm font-medium text-white">
+        <div className="space-y-3 rounded-lg border border-line p-4">
+          <p className="text-sm font-medium text-fg">
             No CRM com {member.name}: {[
               ties.conversations ? plural(ties.conversations, "atendimento", "atendimentos") : null,
               ties.tasks ? plural(ties.tasks, "tarefa aberta", "tarefas abertas") : null,
@@ -181,7 +181,7 @@ function Deactivate({ member, onClose, successors }: Props) {
           </Field>
         </div>
       ) : (
-        <p className="text-sm text-white/70">Não há atendimento nem tarefa aberta no CRM para transferir.</p>
+        <p className="text-sm text-muted">Não há atendimento nem tarefa aberta no CRM para transferir.</p>
       )}
       <Field label="Motivo" htmlFor={reasonId} about="Fica no histórico da pessoa.">
         <Input {...fieldProps(reasonId)} value={reason} onChange={(e) => setReason(e.currentTarget.value)} minLength={3} maxLength={300} placeholder={`Ex.: saiu da ${v.business}`} required />
@@ -202,7 +202,7 @@ function Remove({ member, onView, onClose }: Props) {
   const { ties, error: loadError } = useTies(member.id);
   const [error, setError] = useState<string | null>(null);
 
-  if (!ties) return loadError ? <FormFeedback error={loadError} /> : <p role="status" className="text-sm text-white/60">Conferindo os vínculos…</p>;
+  if (!ties) return loadError ? <FormFeedback error={loadError} /> : <p role="status" className="text-sm text-muted">Conferindo os vínculos…</p>;
   const linked = ties.links.length > 0;
 
   async function remove() {
@@ -216,13 +216,13 @@ function Remove({ member, onView, onClose }: Props) {
     <div className="space-y-4">
       {linked ? (
         <>
-          <p className="text-sm text-white/70">Não dá para excluir: {member.name} tem vínculos nesta conta.{member.active ? " Desative o acesso para a pessoa deixar de entrar sem perder o histórico." : ""}</p>
-          <ul className="space-y-1 rounded-lg border border-white/10 p-4 text-sm text-white/80">
+          <p className="text-sm text-muted">Não dá para excluir: {member.name} tem vínculos nesta conta.{member.active ? " Desative o acesso para a pessoa deixar de entrar sem perder o histórico." : ""}</p>
+          <ul className="space-y-1 rounded-lg border border-line p-4 text-sm text-fg-soft">
             {ties.links.map((link) => <li key={link.label} className="flex justify-between gap-4"><span>{link.label}</span><span className="tabular-nums">{link.count}</span></li>)}
           </ul>
         </>
       ) : (
-        <p className="text-sm text-white/70">Esta pessoa não está vinculada a nada. A exclusão é definitiva e não dá para desfazer.</p>
+        <p className="text-sm text-muted">Esta pessoa não está vinculada a nada. A exclusão é definitiva e não dá para desfazer.</p>
       )}
       <FormFeedback error={error} />
       <div className="flex flex-wrap justify-end gap-2">

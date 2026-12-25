@@ -16,10 +16,10 @@ function RecentContacts({ contacts }: { contacts: RecentContact[] }) {
   return (
     <Card className="p-4">
       <div className="mb-2.5 flex items-center justify-between gap-3">
-        <h2 className="font-display text-sm font-semibold text-white">Contatos recentes</h2>
+        <h2 className="font-display text-sm font-semibold text-fg">Contatos recentes</h2>
         <Link
           href="/contatos"
-          className="shrink-0 font-mono text-micro uppercase tracking-wide text-iris underline underline-offset-4 hover:text-white"
+          className="shrink-0 font-mono text-micro uppercase tracking-wide text-iris underline underline-offset-4 hover:text-fg"
         >
           Ver todos
         </Link>
@@ -40,14 +40,14 @@ function RecentContacts({ contacts }: { contacts: RecentContact[] }) {
               <li key={c.id}>
                 <Link
                   href={`/contatos?q=${encodeURIComponent(c.phone)}`}
-                  className="flex items-center justify-between gap-2 rounded-control px-2 py-1.5 transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-iris"
+                  className="flex items-center justify-between gap-2 rounded-control px-2 py-1.5 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-iris"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-xs text-white/85">
+                    <span className="block truncate text-xs text-fg-soft">
                       {c.name || c.phone}
                     </span>
                     {c.name && (
-                      <span className="block truncate font-mono text-[10px] text-white/45">
+                      <span className="block truncate font-mono text-[10px] text-subtle">
                         {c.phone}
                       </span>
                     )}
@@ -75,18 +75,18 @@ export function AgendaSupport({ config, agentId, syncItems, contacts }: {
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <Card className="p-4">
-        <h2 className="font-display text-sm font-semibold text-white">
+        <h2 className="font-display text-sm font-semibold text-fg">
           Horário de atendimento
         </h2>
-        <p className="mt-2 flex items-start gap-2 text-xs text-white/65">
-          <Clock size={14} aria-hidden className="mt-0.5 shrink-0 text-white/40" />
+        <p className="mt-2 flex items-start gap-2 text-xs text-muted">
+          <Clock size={14} aria-hidden className="mt-0.5 shrink-0 text-subtle" />
           {describeSchedule(config)}
         </p>
-        <p className="mt-1.5 font-mono text-micro text-white/45">Fuso: {config.timezone}</p>
+        <p className="mt-1.5 font-mono text-micro text-subtle">Fuso: {config.timezone}</p>
         {agentId && (
           <Link
             href={`/agentes/${agentId}`}
-            className="mt-2.5 inline-block font-mono text-micro uppercase tracking-[0.15em] text-signal underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-iris"
+            className="mt-2.5 inline-block font-mono text-micro uppercase tracking-[0.15em] text-signal underline underline-offset-4 hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-iris"
           >
             Mudar em Ações do agente →
           </Link>

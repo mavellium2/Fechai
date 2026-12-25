@@ -60,7 +60,7 @@ export function AvatarPicker({ url, initials, upload, remove, className }: {
         onClick={() => input.current?.click()}
         disabled={photo.saving}
         aria-label={url ? "Trocar foto de perfil" : "Adicionar foto de perfil"}
-        className={cn("group relative h-20 w-20 cursor-pointer overflow-hidden rounded-full bg-iris shadow-md focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60", className)}
+        className={cn("group relative h-20 w-20 cursor-pointer overflow-hidden rounded-full bg-iris-solid shadow-md focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60", className)}
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element

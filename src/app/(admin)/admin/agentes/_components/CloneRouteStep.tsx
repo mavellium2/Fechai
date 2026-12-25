@@ -7,16 +7,16 @@ import { cn } from "@/lib/utils";
 import type { AdminAgentFleetItem, AdminDestinationTenant } from "@/modules/agent-intelligence/types";
 import type { CloneStudioState } from "./useCloneStudio";
 
-const heading = "font-display text-base font-semibold text-ink panel:text-white";
+const heading = "font-display text-base font-semibold text-fg";
 
 function Vacancies({ destination }: { destination: AdminDestinationTenant }) {
   const free = Math.max(0, destination.limit - destination.used);
   return (
     <div className="mt-4 space-y-2">
-      <p className="text-sm text-neutral panel:text-white/65">
+      <p className="text-sm text-muted">
         {free > 0 ? `${free === 1 ? "Resta 1 vaga" : `Restam ${free} vagas`} de agente no plano` : "Sem vaga de agente no plano"} ({destination.used} de {destination.limit} em uso). Até {destination.maxActiveActions} habilidades ligadas.
       </p>
-      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-ink/10 panel:bg-white/10">
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-line">
         <div className={cn("h-full rounded-full", free > 0 ? "bg-success" : "bg-warn")} style={{ width: `${Math.min(100, Math.round((destination.used / Math.max(destination.limit, 1)) * 100))}%` }} />
       </div>
     </div>
@@ -35,15 +35,15 @@ export function CloneRouteStep({
     return { value: item.id, label: item.label, hint: full ? "Sem vaga" : `${item.used} de ${item.limit}`, disabled: full };
   }).sort((a, b) => Number(a.disabled) - Number(b.disabled));
   return (
-    <div className="divide-y divide-ink/10 rounded-surface border border-ink/10 bg-white panel:divide-white/10 panel:border-white/10 panel:bg-white/5">
-      <div className="grid divide-y divide-ink/10 lg:grid-cols-2 lg:divide-x lg:divide-y-0 panel:divide-white/10">
+    <div className="divide-y divide-line rounded-surface border border-line bg-surface">
+      <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         <section className="min-w-0 p-4 sm:p-6">
           <h2 id="clone-source" className={heading}>Qual agente copiar?</h2>
           <SelectMenu
             accent="signal" className="mt-4" label="Agente de origem" labelledBy="clone-source" searchable={sources.length > 8}
             value={source?.id ?? ""} options={sources} placeholder="Escolha um agente" onChange={onSelectSource}
           />
-          {source && <p className="mt-4 line-clamp-2 text-sm text-neutral panel:text-white/65">{source.tenantName}. {source.objective || "Sem objetivo definido."}</p>}
+          {source && <p className="mt-4 line-clamp-2 text-sm text-muted">{source.tenantName}. {source.objective || "Sem objetivo definido."}</p>}
         </section>
         <section className="min-w-0 p-4 sm:p-6">
           <h2 id="clone-target" className={heading}>Para qual empresa?</h2>

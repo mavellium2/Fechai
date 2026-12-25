@@ -34,7 +34,7 @@ export function ContactSearchForm({ path, query, label }: {
       <Search
         size={15}
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
       />
       <Input
         id={id}
@@ -54,7 +54,7 @@ export function ContactSearchForm({ path, query, label }: {
             go("");
           }}
           aria-label="Limpar busca"
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-control p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-control p-1 text-subtle transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         >
           <X size={14} aria-hidden />
         </button>

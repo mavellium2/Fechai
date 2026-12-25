@@ -76,7 +76,7 @@ export default async function LogsPage({
         />
 
         {blocked.length === 0 ? (
-          <div className="rounded-surface border border-white/10 bg-white/5">
+          <div className="rounded-surface border border-line bg-soft">
             <EmptyState
               icon={ShieldBan}
               title="Nenhum IP bloqueado"
@@ -164,7 +164,7 @@ export default async function LogsPage({
       <LogsToolbar filters={filters} />
 
       {rows.length === 0 ? (
-        <div className="rounded-surface border border-white/10 bg-white/5">
+        <div className="rounded-surface border border-line bg-soft">
           <EmptyState
             icon={ScrollText}
             title={

@@ -17,13 +17,13 @@ export function OptionalField({
   return (
     <div>
       <div className="flex items-center justify-between">
-        <label htmlFor={id} className="text-sm text-white/80">
-          {label} <span className="text-white/45">(opcional)</span>
+        <label htmlFor={id} className="text-sm text-fg-soft">
+          {label} <span className="text-subtle">(opcional)</span>
         </label>
         <button
           type="button"
           onClick={onRemove}
-          className="inline-flex items-center gap-1 rounded-control text-xs text-white/55 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+          className="inline-flex items-center gap-1 rounded-control text-xs text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           aria-label={`Remover ${label.toLowerCase()}`}
         >
           <X size={12} aria-hidden />

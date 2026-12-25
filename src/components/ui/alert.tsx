@@ -12,7 +12,7 @@ import { actionFocus, actionText } from "./action";
  * e sucesso/info viram `role="status"` (lido sem interromper).
  */
 const TONES = {
-  info: { icon: Info, box: "border-iris-solid/30 bg-iris-solid/10 text-iris panel:text-fg-soft", role: "status" },
+  info: { icon: Info, box: "border-iris-solid/30 bg-iris-solid/10 text-iris-soft", role: "status" },
   success: { icon: CircleCheck, box: "border-success/30 bg-success/10 text-success", role: "status" },
   warn: { icon: TriangleAlert, box: "border-warn/30 bg-warn/10 text-warn", role: "alert" },
   danger: { icon: CircleAlert, box: "border-danger-solid/30 bg-danger-solid/10 text-danger", role: "alert" },

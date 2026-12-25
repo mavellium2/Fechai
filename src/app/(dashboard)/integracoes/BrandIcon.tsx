@@ -13,7 +13,7 @@ const BRANDS = {
 export function BrandIcon({ brand, size = 22 }: { brand: keyof typeof BRANDS; size?: number }) {
   const entry: { icon: SimpleIcon; color?: string } = BRANDS[brand];
   return (
-    <svg role="img" aria-label={entry.icon.title} viewBox="0 0 24 24" width={size} height={size} fill={entry.color ?? `#${entry.icon.hex}`} className="text-white">
+    <svg role="img" aria-label={entry.icon.title} viewBox="0 0 24 24" width={size} height={size} fill={entry.color ?? `#${entry.icon.hex}`} className="text-fg">
       <path d={entry.icon.path} />
     </svg>
   );

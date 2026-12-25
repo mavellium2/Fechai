@@ -35,9 +35,9 @@ const queueUrl = (accountId: string) => `/admin/perguntas?conta=${accountId}`;
 /** O retrato em uma frase, como na tela de agentes. */
 function Summary({ rows }: { rows: AccountRow[] }) {
   const { open, companies, mavellium } = accountTotals(rows);
-  const strong = "font-medium tabular-nums text-ink panel:text-white";
+  const strong = "font-medium tabular-nums text-fg";
   return (
-    <p className="max-w-prose text-base leading-relaxed text-neutral panel:text-white/70">
+    <p className="max-w-prose text-base leading-relaxed text-muted">
       {open === 0 ? "Nenhuma pergunta esperando resposta." : (
         <>
           <span className={strong}>{plural(open, "pergunta esperando", "perguntas esperando")}</span> em {plural(companies, "empresa", "empresas")}.{" "}
@@ -51,7 +51,7 @@ function Summary({ rows }: { rows: AccountRow[] }) {
 /** Mesmo espaço para a seta e para os pontos: a linha não pula enquanto a fila carrega. */
 function LinkEnd() {
   const { pending } = useLinkStatus();
-  return <span className="absolute right-4 top-1/2 grid w-5 -translate-y-1/2 place-items-center text-neutral sm:right-6 panel:text-white/50">{pending ? <LoadingDots size={3} /> : <ChevronRight size={16} aria-hidden />}</span>;
+  return <span className="absolute right-4 top-1/2 grid w-5 -translate-y-1/2 place-items-center text-subtle sm:right-6">{pending ? <LoadingDots size={3} /> : <ChevronRight size={16} aria-hidden />}</span>;
 }
 
 function Question({ accountId, question }: { accountId: string; question: QuestionRow }) {
@@ -62,9 +62,9 @@ function Question({ accountId, question }: { accountId: string; question: Questi
           <Link href={`${queueUrl(accountId)}#pergunta-${question.id}`} prefetch={false} className={listRowLink}>{question.question}<LinkEnd /></Link>
           {question.hasDraft && <Badge tone="warn">Rascunho</Badge>}
         </div>
-        <p className="mt-1 line-clamp-1 text-sm text-neutral panel:text-white/60">{question.agentName ? `Agente ${question.agentName}` : "Agente excluído"}</p>
+        <p className="mt-1 line-clamp-1 text-sm text-muted">{question.agentName ? `Agente ${question.agentName}` : "Agente excluído"}</p>
       </div>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-neutral panel:text-white/65">
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-muted">
         <span>{plural(question.askedCount, "contato", "contatos")}</span>
         <span>{question.waiting}</span>
       </p>
@@ -111,7 +111,7 @@ export function QuestionList({ rows }: { rows: AccountRow[] }) {
       </div>
       <p role="status" className="sr-only">{plural(visible.length, "empresa encontrada", "empresas encontradas")}</p>
       {visible.length === 0 ? (
-        <div className="rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5">
+        <div className="rounded-surface border border-line bg-surface">
           <EmptyState
             icon={SearchX} title="Nada com esses filtros" description="Tente outro termo ou volte a mostrar todas as empresas."
             action={<Button type="button" variant="action" onClick={() => setFilters(EMPTY_ACCOUNT_FILTERS)}><X size={16} aria-hidden />Limpar filtros</Button>}

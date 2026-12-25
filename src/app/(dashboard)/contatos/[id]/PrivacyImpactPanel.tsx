@@ -60,7 +60,7 @@ export function PrivacyImpactPanel({ base, impact }: { base: string; impact?: Co
   if (impact === undefined) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-white/70">Confira os registros vinculados antes de decidir o que eliminar, anonimizar ou manter.</p>
+        <p className="text-sm text-muted">Confira os registros vinculados antes de decidir o que eliminar, anonimizar ou manter.</p>
         <ButtonLink href={`${query}&impacto=1${anchor}`} prefetch={false} variant="outline" size="sm">
           Ver prévia
         </ButtonLink>
@@ -75,19 +75,19 @@ export function PrivacyImpactPanel({ base, impact }: { base: string; impact?: Co
         <>
           {GROUPS.map(({ label, rows }) => (
             <div key={label} className="space-y-2">
-              <h3 className="text-sm font-medium text-white">{label}</h3>
+              <h3 className="text-sm font-medium text-fg">{label}</h3>
               <dl aria-label={label} className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                 {rows.map(([key, name]) => (
                   <div key={key}>
-                    <dt className="text-xs text-white/60">{name}</dt>
-                    <dd className="text-sm font-medium text-white">{impact.counts[key].toLocaleString("pt-BR")}</dd>
+                    <dt className="text-xs text-muted">{name}</dt>
+                    <dd className="text-sm font-medium text-fg">{impact.counts[key].toLocaleString("pt-BR")}</dd>
                   </div>
                 ))}
               </dl>
             </div>
           ))}
-          <div className="space-y-1 text-sm text-white/70">
-            <h3 className="font-medium text-white">Integrações a conferir</h3>
+          <div className="space-y-1 text-sm text-muted">
+            <h3 className="font-medium text-fg">Integrações a conferir</h3>
             {integrations.length ? (
               <ul className="list-disc pl-5">
                 {integrations.map((name) => <li key={name}>{name}</li>)}

@@ -37,22 +37,22 @@ export function LogItem({ row, ipBlocked, pending, message, onOpen, onBlock }: L
   ].filter(Boolean);
 
   return (
-    <li className="relative flex gap-3 p-4 transition-colors first:rounded-t-surface last:rounded-b-surface hover:bg-white/5 @2xl:gap-4">
+    <li className="relative flex gap-3 p-4 transition-colors first:rounded-t-surface last:rounded-b-surface hover:bg-raised @2xl:gap-4">
       <span aria-hidden className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${tone}`}>
         <Icon size={16} />
       </span>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="min-w-0 wrap-anywhere text-sm font-medium leading-relaxed text-white">
+          <p className="min-w-0 wrap-anywhere text-sm font-medium leading-relaxed text-fg">
             {row.label}
-            {target && target !== row.actorEmail && <span className="font-normal text-white/70"> · {target}</span>}
+            {target && target !== row.actorEmail && <span className="font-normal text-muted"> · {target}</span>}
           </p>
-          <time dateTime={row.createdAt} className="shrink-0 text-sm leading-relaxed tabular-nums text-white/70">
+          <time dateTime={row.createdAt} className="shrink-0 text-sm leading-relaxed tabular-nums text-muted">
             {timeLabel(new Date(row.createdAt))}
           </time>
         </div>
-        <p className="wrap-anywhere text-sm leading-relaxed text-white/60">{origin.join(" · ")}</p>
+        <p className="wrap-anywhere text-sm leading-relaxed text-muted">{origin.join(" · ")}</p>
 
         {(row.impersonated || row.revertedAt || ipBlocked) && (
           <div className="mt-2 flex flex-wrap gap-2">
@@ -81,7 +81,7 @@ export function LogItem({ row, ipBlocked, pending, message, onOpen, onBlock }: L
         )}
 
         {message && (
-          <p role="alert" className={`mt-2 text-sm ${message.ok ? "text-white/80" : "text-danger"}`}>{message.text}</p>
+          <p role="alert" className={`mt-2 text-sm ${message.ok ? "text-fg-soft" : "text-danger"}`}>{message.text}</p>
         )}
       </div>
 
@@ -89,7 +89,7 @@ export function LogItem({ row, ipBlocked, pending, message, onOpen, onBlock }: L
         type="button"
         onClick={onOpen}
         aria-label={`Ver detalhes de: ${row.label}`}
-        className="flex h-6 shrink-0 items-center text-white/60 after:absolute after:inset-0 after:rounded-surface focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-iris"
+        className="flex h-6 shrink-0 items-center text-muted after:absolute after:inset-0 after:rounded-surface focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-iris"
       >
         <ChevronRight size={16} aria-hidden />
       </button>
@@ -107,8 +107,8 @@ function appearance(row: LogRow): { icon: LucideIcon; tone: string } {
   switch (row.kind) {
     case "delete": return { icon: Trash2, tone: "bg-danger/10 text-danger" };
     case "create": return { icon: Plus, tone: "bg-success/15 text-ink panel:text-success" };
-    case "update": return { icon: Pencil, tone: "bg-iris/10 text-iris panel:bg-iris/25 panel:text-white" };
+    case "update": return { icon: Pencil, tone: "bg-iris/10 text-iris panel:bg-iris/25" };
     case "access": return { icon: Eye, tone: "bg-warn/15 text-ink panel:text-warn" };
-    default: return { icon: LogIn, tone: "bg-ink/5 text-white/70 panel:bg-white/10" };
+    default: return { icon: LogIn, tone: "bg-raised text-muted" };
   }
 }

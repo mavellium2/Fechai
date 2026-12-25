@@ -16,8 +16,8 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        neutral: "bg-ink/8 text-neutral panel:bg-fg/10 panel:text-fg-soft",
-        iris: "bg-iris/15 text-iris-ink panel:bg-iris-solid/25",
+        neutral: "bg-ink/8 text-muted panel:bg-fg/10 panel:text-fg-soft",
+        iris: "bg-iris/15 text-iris panel:bg-iris-solid/25",
         // signal puro reprova AA sobre paper; a variante escurecida é a mesma cor de ação
         signal: "bg-signal/15 text-signal-ink panel:text-signal",
         success: "bg-success/15 text-success",

@@ -239,13 +239,13 @@ export function VoiceRecorder({
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-iris/25 text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-iris/25 text-fg"
             >
               <AudioLines size={18} />
             </span>
             <div className="min-w-0">
-              <p className="font-medium text-white">{currentVoice.label ?? "Minha voz"}</p>
-              <p className="text-sm text-white/60">
+              <p className="font-medium text-fg">{currentVoice.label ?? "Minha voz"}</p>
+              <p className="text-sm text-muted">
                 {currentVoice.source === "catalog"
                   ? "Voz pronta"
                   : currentVoice.createdAt
@@ -274,7 +274,7 @@ export function VoiceRecorder({
 
       {/* Duas formas de ter voz, uma decisão só — por isso abas no mesmo card,
           e não dois blocos concorrendo. */}
-      <div role="tablist" aria-label="Origem da voz" className="flex gap-2 border-b border-white/10">
+      <div role="tablist" aria-label="Origem da voz" className="flex gap-2 border-b border-line">
         {([
           { key: "catalog" as const, label: "Vozes prontas" },
           { key: "record" as const, label: "Gravar minha voz" },
@@ -287,8 +287,8 @@ export function VoiceRecorder({
             onClick={() => { if (tab !== t.key) confirmNavigation(() => setTab(t.key)); }}
             className={`-mb-px rounded-t-control border-b-2 px-3 py-2 font-mono text-micro uppercase tracking-[0.15em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris ${
               tab === t.key
-                ? "border-iris text-white"
-                : "border-transparent text-white/50 hover:text-white/80"
+                ? "border-iris text-fg"
+                : "border-transparent text-subtle hover:text-fg-soft"
             }`}
           >
             {t.label}
@@ -308,19 +308,19 @@ export function VoiceRecorder({
         />
       )}
 
-      <div className={tab === "record" ? "rounded-surface border border-white/10 p-4" : "hidden"}>
-        <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/55">
+      <div className={tab === "record" ? "rounded-surface border border-line p-4" : "hidden"}>
+        <p className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
           {currentVoice?.source === "recorded" ? "Regravar" : "Gravar sua voz"}
         </p>
 
-        <p className="mt-2 max-w-prose text-sm text-white/60">
+        <p className="mt-2 max-w-prose text-sm text-muted">
           A gravação é usada só para criar a voz e não fica guardada no fechaí.
         </p>
 
-        <p className="mt-3 text-sm text-white/70">
+        <p className="mt-3 text-sm text-muted">
           Leia este texto em voz alta, do jeito que você falaria com um cliente:
         </p>
-        <blockquote className="mt-2 max-w-prose rounded-control border-l-2 border-iris/60 bg-white/5 px-4 py-3 text-sm leading-relaxed text-white/80">
+        <blockquote className="mt-2 max-w-prose rounded-control border-l-2 border-iris/60 bg-soft px-4 py-3 text-sm leading-relaxed text-fg-soft">
           {SCRIPT}
         </blockquote>
 
@@ -339,7 +339,7 @@ export function VoiceRecorder({
 
           {/* Alternativa ao microfone — rótulo é o próprio input, para o teclado
               chegar nele como em qualquer botão. */}
-          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-control border border-white/20 px-4 text-sm font-medium text-white/80 transition-colors hover:text-white focus-within:ring-2 focus-within:ring-iris">
+          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-4 text-sm font-medium text-fg-soft transition-colors hover:text-fg focus-within:ring-2 focus-within:ring-iris">
             <Upload size={15} aria-hidden />
             Enviar arquivo
             <input
@@ -354,18 +354,18 @@ export function VoiceRecorder({
           {recording && (
             <span
               role="status"
-              className="inline-flex items-center gap-2 font-mono text-sm tabular-nums text-white"
+              className="inline-flex items-center gap-2 font-mono text-sm tabular-nums text-fg"
             >
               <span aria-hidden className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" />
               {formatSeconds(seconds)}
-              <span className="text-white/50">/ {formatSeconds(MAX_SECONDS)}</span>
+              <span className="text-subtle">/ {formatSeconds(MAX_SECONDS)}</span>
             </span>
           )}
         </div>
 
         {recorded && !recording && (
-          <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
-            <p className="text-sm text-white/70">
+          <div className="mt-4 space-y-3 border-t border-line pt-4">
+            <p className="text-sm text-muted">
               Ouça antes de salvar — a voz do agente vai soar assim.
             </p>
             <audio controls src={recorded.url} className="w-full max-w-md" />

@@ -35,7 +35,7 @@ export async function AccountQueue({ account, status }: { account: Pick<GapAccou
         back={{ href: "/admin/perguntas", label: "Perguntas" }} title={account.name} description={WHO[account.responders]}
         actions={
           <div className="space-y-2">
-            <p aria-hidden className="text-sm font-medium text-ink panel:text-white">Quem responde</p>
+            <p aria-hidden className="text-sm font-medium text-fg">Quem responde</p>
             <RespondersControl key={account.id} tenantId={account.id} tenantName={account.name} value={account.responders} />
           </div>
         }
@@ -64,7 +64,7 @@ export async function AccountQueue({ account, status }: { account: Pick<GapAccou
             ))}
           </ul>
         )}
-      {counts[status] > gaps.length && <p className="text-sm text-neutral panel:text-white/60">Mostrando {gaps.length} de {counts[status].toLocaleString("pt-BR")} perguntas.</p>}
+      {counts[status] > gaps.length && <p className="text-sm text-muted">Mostrando {gaps.length} de {counts[status].toLocaleString("pt-BR")} perguntas.</p>}
     </div>
   );
 }

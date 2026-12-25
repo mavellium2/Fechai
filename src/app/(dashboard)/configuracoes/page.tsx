@@ -41,12 +41,12 @@ function CheckRow({ c }: { c: HealthCheck }) {
         <span
           aria-hidden
           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-            c.ok ? "bg-success text-white" : "bg-white/10 text-white/60"
+            c.ok ? "bg-success text-ink" : "bg-raised text-muted"
           }`}
         >
           {c.ok ? <Check size={12} strokeWidth={3} /> : <X size={12} />}
         </span>
-        <span className="truncate text-sm text-white/85">
+        <span className="truncate text-sm text-fg-soft">
           {c.label}
           {/* o ícone é decorativo: o estado precisa existir em texto */}
           <span className="sr-only">{c.ok ? " — pronto" : " — pendente"}</span>
@@ -55,7 +55,7 @@ function CheckRow({ c }: { c: HealthCheck }) {
 
       <div className="flex shrink-0 items-center gap-3">
         {c.detail && (
-          <span className="font-mono text-micro uppercase tracking-wide text-white/55">
+          <span className="font-mono text-micro uppercase tracking-wide text-muted">
             {DETAIL_PT[c.detail] ?? c.detail}
           </span>
         )}
@@ -80,7 +80,7 @@ function UsageBlock({ usage }: { usage: UsageSummary }) {
         action={
           <span
             className={`font-mono text-micro uppercase tracking-[0.15em] ${
-              usage.atLimit ? "text-danger" : "text-white/60"
+              usage.atLimit ? "text-danger" : "text-muted"
             }`}
           >
             {usage.trialExpired
@@ -97,9 +97,9 @@ function UsageBlock({ usage }: { usage: UsageSummary }) {
       {/* Teste em andamento: o prazo pode acabar antes da cota, então ele vem
           antes do número — é a informação que decide o que a pessoa faz agora. */}
       {usage.isTrial && !usage.trialExpired && (
-        <p className="mb-4 rounded-surface border border-white/10 bg-white/5 px-4 py-3 text-sm leading-relaxed text-white/85">
+        <p className="mb-4 rounded-surface border border-line bg-soft px-4 py-3 text-sm leading-relaxed text-fg-soft">
           Você está no período de teste: faltam{" "}
-          <strong className="font-semibold text-white">
+          <strong className="font-semibold text-fg">
             {usage.trialDaysLeft} dia{usage.trialDaysLeft === 1 ? "" : "s"}
           </strong>
           {usage.trialEndsAt && <> (até {usage.trialEndsAt.toLocaleDateString("pt-BR")})</>}. Quando
@@ -109,27 +109,27 @@ function UsageBlock({ usage }: { usage: UsageSummary }) {
       )}
 
       <div>
-        <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/55">
+        <p className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
           Mensagens da IA · este mês
         </p>
         <div className="mt-2 flex items-baseline justify-between gap-2">
-          <p className="font-display text-lg font-semibold text-white">
+          <p className="font-display text-lg font-semibold text-fg">
             {usage.used.toLocaleString("pt-BR")}
-            <span className="text-white/55"> de {usage.limit.toLocaleString("pt-BR")}</span>
+            <span className="text-muted"> de {usage.limit.toLocaleString("pt-BR")}</span>
           </p>
           <span
             className={`font-mono text-micro uppercase tracking-[0.15em] ${
-              usage.outOfMessages ? "text-danger" : "text-white/45"
+              usage.outOfMessages ? "text-danger" : "text-subtle"
             }`}
           >
             {pct}%
           </span>
         </div>
-        <div aria-hidden className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
+        <div aria-hidden className="mt-2 h-2 w-full overflow-hidden rounded-full bg-raised">
           <div className={`h-full rounded-full ${barTone}`} style={{ width: `${pct}%` }} />
         </div>
 
-        <p className="mt-2 text-sm leading-relaxed text-white/85">
+        <p className="mt-2 text-sm leading-relaxed text-fg-soft">
           {usage.trialExpired ? (
             <>
               Seu período de teste terminou e a IA parou de responder. As novas mensagens continuam
@@ -152,9 +152,9 @@ function UsageBlock({ usage }: { usage: UsageSummary }) {
 
         {usage.atLimit ? (
           usage.nextPlan ? (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-white/10 bg-white/5 p-4">
-              <p className="text-sm text-white/75">
-                O plano <span className="font-medium text-white">{usage.nextPlan.name}</span>{" "}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-line bg-soft p-4">
+              <p className="text-sm text-muted">
+                O plano <span className="font-medium text-fg">{usage.nextPlan.name}</span>{" "}
                 oferece {usage.nextPlan.messagesPerMonth.toLocaleString("pt-BR")} mensagens/mês.
               </p>
               <ButtonLink href="/planos" size="sm">
@@ -162,7 +162,7 @@ function UsageBlock({ usage }: { usage: UsageSummary }) {
               </ButtonLink>
             </div>
           ) : (
-            <p className="mt-3 text-sm text-white/55">
+            <p className="mt-3 text-sm text-muted">
               Você está no plano máximo. Fale com o suporte para aumentar o limite.
             </p>
           )
@@ -185,8 +185,8 @@ function Columns({ children }: { children: React.ReactNode }) {
 function Group({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <section className="min-w-0">
-      <h3 className="text-sm font-semibold text-white">{title}</h3>
-      <p className="mb-4 mt-0.5 text-xs text-white/55">{description}</p>
+      <h3 className="text-sm font-semibold text-fg">{title}</h3>
+      <p className="mb-4 mt-0.5 text-xs text-muted">{description}</p>
       {children}
     </section>
   );
@@ -273,12 +273,12 @@ async function ProfileSection({
 
   return (
     <Card className="settings-surface p-5 lg:p-7">
-      <div className="flex items-center gap-4 border-b border-white/10 pb-6">
+      <div className="flex items-center gap-4 border-b border-line pb-6">
         <AvatarPicker url={user.avatarUrl} initials={initials(displayName)} upload={updateAvatar} remove={removeAvatar} />
         <div className="min-w-0">
-          <h2 className="font-display truncate text-xl font-semibold text-white">{displayName}</h2>
-          <p className="truncate text-sm text-white/60">{user.email}</p>
-          <p className="mt-1 text-xs text-white/55">
+          <h2 className="font-display truncate text-xl font-semibold text-fg">{displayName}</h2>
+          <p className="truncate text-sm text-muted">{user.email}</p>
+          <p className="mt-1 text-xs text-muted">
             Clique na foto para alterar.{!savedName && " Preencha seu nome abaixo."}
           </p>
         </div>
@@ -288,7 +288,7 @@ async function ProfileSection({
         <ProfileForm name={user.name ?? ""} email={user.email} />
       </div>
 
-      <div className="mt-6 grid gap-8 border-t border-white/10 pt-6 xl:grid-cols-2">
+      <div className="mt-6 grid gap-8 border-t border-line pt-6 xl:grid-cols-2">
         {teamWhatsapp && (
           <Group title="Seu WhatsApp na equipe" description="Identifica você quando escreve no grupo de transbordo.">
             <TeamWhatsappForm
@@ -323,7 +323,7 @@ async function PlanSection({ tenantId, showTeam }: { tenantId: string; showTeam:
       {limits && (
         <Block>
           <CardTitle hint="Quem entra na conta, com que papel e em que unidades.">Equipe</CardTitle>
-          <ul className="mb-4 space-y-1 text-sm text-white/70">
+          <ul className="mb-4 space-y-1 text-sm text-muted">
             <li>Pessoas: {limits.users.used} de {limits.users.limit}</li>
             <li>Unidades: {limits.units.used} de {limits.units.limit}</li>
             <li>Números de WhatsApp: {limits.whatsappNumbers.used} de {limits.whatsappNumbers.limit}</li>
@@ -378,7 +378,7 @@ async function StatusSection({ tenantId }: { tenantId: string }) {
       <CardTitle
         hint="Complete todos para o agente funcionar 100%."
         action={
-          <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+          <span className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
             {pending === 0 ? "tudo pronto" : `${pending} pendente${pending > 1 ? "s" : ""}`}
           </span>
         }

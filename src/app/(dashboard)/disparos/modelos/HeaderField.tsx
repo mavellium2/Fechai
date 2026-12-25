@@ -75,7 +75,7 @@ function MediaExample({ id, header, format, pending }: { id: string; header: Tem
   const { headerHandle, example, uploadingExample, sendExample } = header;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-white/55">
+      <p className="text-xs text-muted">
         Cada disparo escolhe o próprio arquivo. A Meta só precisa de um exemplo para
         analisar ({MEDIA_RULES[format].hint}). Modelo com arquivo serve só para
         Disparos, não para lembretes.
@@ -107,7 +107,7 @@ function MediaExample({ id, header, format, pending }: { id: string; header: Tem
           {headerHandle ? "Trocar exemplo" : "Enviar arquivo de exemplo"}
         </Button>
         {headerHandle && example && (
-          <span className="flex min-w-0 items-center gap-1 text-xs text-white/70">
+          <span className="flex min-w-0 items-center gap-1 text-xs text-muted">
             <Check size={12} className="shrink-0 text-success" aria-hidden />
             <span className="truncate">{example.name}</span>
           </span>

@@ -59,16 +59,16 @@ export function CalendarMonth({
   );
 
   const navClass =
-    "relative flex h-8 w-8 items-center justify-center rounded-control font-mono text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris";
+    "relative flex h-8 w-8 items-center justify-center rounded-control font-mono text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris";
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-2">
         {/* Na mesma linha do título: embaixo dele, sumir o aviso puxaria a grade para cima. */}
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <h2 className="font-display text-lg font-semibold capitalize text-white">{monthLabel}</h2>
+          <h2 className="font-display text-lg font-semibold capitalize text-fg">{monthLabel}</h2>
           {busy && (
-            <span className="font-mono text-micro uppercase tracking-wider text-white/45 motion-safe:animate-pulse">
+            <span className="font-mono text-micro uppercase tracking-wider text-subtle motion-safe:animate-pulse">
               buscando agendas externas…
             </span>
           )}
@@ -112,7 +112,7 @@ export function CalendarMonth({
         {WEEKDAY_HEADERS.map((label) => (
           <div
             key={label}
-            className="pb-2 text-center font-mono text-xs uppercase tracking-wider text-white/45"
+            className="pb-2 text-center font-mono text-xs uppercase tracking-wider text-subtle"
           >
             {label}
           </div>
@@ -140,8 +140,8 @@ export function CalendarMonth({
                 "group relative flex min-h-[3.75rem] md:min-h-[4.5rem] flex-col justify-between rounded-control border p-2 transition-all duration-150",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
                 isSelected
-                  ? "border-iris bg-iris/20 text-white shadow-sm ring-1 ring-iris/50"
-                  : "border-white/10 text-white/75 hover:border-white/25 hover:bg-white/5 hover:text-white",
+                  ? "border-iris bg-iris/20 text-fg shadow-sm ring-1 ring-iris/50"
+                  : "border-line text-muted hover:border-line-strong hover:bg-raised hover:text-fg",
                 isToday && !isSelected && "border-iris/40 bg-iris/[0.03]",
               )}
             >
@@ -149,13 +149,13 @@ export function CalendarMonth({
                 <span
                   className={cn(
                     "font-mono text-sm tabular-nums",
-                    isToday ? "font-bold text-iris" : isSelected ? "font-bold text-white" : "text-white/80"
+                    isToday ? "font-bold text-iris" : isSelected ? "font-bold text-fg" : "text-fg-soft"
                   )}
                 >
                   {day}
                 </span>
                 {isToday && (
-                  <span className="rounded-full bg-iris/25 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-iris">
+                  <span className="rounded-full bg-iris/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-iris">
                     hoje
                   </span>
                 )}
@@ -163,13 +163,13 @@ export function CalendarMonth({
 
               {count > 0 ? (
                 <div className="mt-1 flex items-center gap-1">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-signal/20 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white/90">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-signal/20 px-1.5 py-0.5 font-mono text-[10px] font-medium text-fg-soft">
                     <span className="h-1.5 w-1.5 rounded-full bg-signal" />
                     {count} {count === 1 ? "marcado" : "marcados"}
                   </span>
                 </div>
               ) : (
-                <span className="font-mono text-[10px] text-transparent select-none group-hover:text-white/20">
+                <span className="font-mono text-[10px] text-transparent select-none group-hover:text-subtle">
                   livre
                 </span>
               )}

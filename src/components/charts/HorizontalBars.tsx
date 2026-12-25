@@ -27,7 +27,7 @@ export function HorizontalBars({
 
   const total = points.reduce((s, p) => s + p.value, 0);
   if (total === 0) {
-    return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">{empty}</p>;
+    return <p className="py-8 text-center text-sm text-muted">{empty}</p>;
   }
 
   const max = Math.max(1, ...points.map((p) => p.value));
@@ -37,8 +37,8 @@ export function HorizontalBars({
       {points.map((p, i) => (
         <li key={p.key} className="relative">
           <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-            <span className="min-w-0 truncate text-ink panel:text-white">{p.label}</span>
-            <span className="shrink-0 font-mono text-xs tabular-nums text-neutral panel:text-white/55">
+            <span className="min-w-0 truncate text-fg">{p.label}</span>
+            <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
               {formatValue(p.value)}
               {p.secondaryLabel && <span className="ml-1.5">· {p.secondaryLabel}</span>}
             </span>
@@ -47,7 +47,7 @@ export function HorizontalBars({
             type="button"
             tabIndex={0}
             aria-label={`${p.label}: ${formatValue(p.value)}`}
-            className="h-2 w-full rounded-full bg-ink/5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:bg-white/10"
+            className="h-2 w-full rounded-full bg-raised text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
             onPointerMove={() => setActive(i)}
             onPointerLeave={() => setActive(null)}
             onFocus={() => setActive(i)}

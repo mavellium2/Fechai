@@ -26,7 +26,7 @@ export function NoteForm({ leadId, patients = [] }: { leadId: string; patients?:
       <Field label="Nova anotação" htmlFor={id}>
         <Textarea id={id} name="text" maxLength={NOTE_MAX} required placeholder="Ex.: ligou pedindo para remarcar; prefere falar à tarde." />
       </Field>
-      <p className="text-xs text-white/55">A anotação fica visível para a equipe.</p>
+      <p className="text-xs text-muted">A anotação fica visível para a equipe.</p>
       <FormFeedback error={state?.error} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         {patients.length > 0 && (

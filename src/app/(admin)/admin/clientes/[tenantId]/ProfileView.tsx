@@ -92,30 +92,30 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
   return (
     <div className="min-w-0 space-y-4">
       <Card className="settings-surface overflow-hidden p-0">
-        <div aria-hidden className="h-28 bg-gradient-to-r from-iris to-iris/40 sm:h-32" />
+        <div aria-hidden className="h-28 bg-gradient-to-r from-iris-solid to-iris-solid/40 sm:h-32" />
         <div className="px-5 pb-5 lg:px-6 lg:pb-6">
           <div>
             {logo ? (
-              <span className="relative -mt-12 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-paper ring-4 ring-white panel:ring-ink">
+              <span className="relative -mt-12 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-raised ring-4 ring-surface">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={logo.url} alt={`Logo de ${name}`} className="max-h-full max-w-full object-contain p-2" />
               </span>
             ) : (
-              <span aria-hidden className="font-display relative -mt-12 flex h-24 w-24 items-center justify-center rounded-full bg-iris text-3xl font-semibold text-paper ring-4 ring-white panel:ring-ink">
+              <span aria-hidden className="font-display relative -mt-12 flex h-24 w-24 items-center justify-center rounded-full bg-iris-solid text-3xl font-semibold text-paper ring-4 ring-surface">
                 {initialsOf(name)}
               </span>
             )}
           </div>
-          <h2 className="font-display mt-3 break-words text-2xl font-semibold leading-tight text-white">{name}</h2>
-          {id.legalName && <p className="break-words text-sm text-white/60">{id.legalName}</p>}
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-white/70">
+          <h2 className="font-display mt-3 break-words text-2xl font-semibold leading-tight text-fg">{name}</h2>
+          {id.legalName && <p className="break-words text-sm text-muted">{id.legalName}</p>}
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
             {nicheName && <span>{nicheName}</span>}
             {place && <span className="inline-flex items-center gap-1"><MapPin size={14} aria-hidden />{place}</span>}
             <Badge>{planName}</Badge>
             <Badge tone={tenant.status === "suspended" ? "danger" : "success"}>{tenant.status === "suspended" ? "Suspenso" : "Ativo"}</Badge>
           </p>
-          <div className="mt-5 border-t border-white/10 pt-5">
-            <h3 className="text-xs text-white/55">Contatos principais, na ordem de abordagem</h3>
+          <div className="mt-5 border-t border-line pt-5">
+            <h3 className="text-xs text-muted">Contatos principais, na ordem de abordagem</h3>
             {contacts.length ? (
               <ol className="mt-3 grid gap-3 sm:grid-cols-2">
                 {contacts.map((person, index) => <Contact key={personKey(person)} person={person} position={index + 1} roles={roles} base={base} />)}
@@ -124,14 +124,14 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
               <Missing href={edit("equipe")} action="Definir na Equipe">Nenhum definido.</Missing>
             )}
           </div>
-          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-5 sm:grid-cols-3 xl:grid-cols-5">
+          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-3 xl:grid-cols-5">
             {numbers.map((item) => (
               <div key={item.label}>
-                <dt className="text-xs text-white/55">{item.label}</dt>
-                <dd className="font-display mt-1 text-xl font-semibold text-white">
-                  {item.value ?? <Link href={item.href!} className="text-sm font-normal text-white/60 underline">Informar</Link>}
+                <dt className="text-xs text-muted">{item.label}</dt>
+                <dd className="font-display mt-1 text-xl font-semibold text-fg">
+                  {item.value ?? <Link href={item.href!} className="text-sm font-normal text-muted underline">Informar</Link>}
                 </dd>
-                {item.detail && <dd className="text-xs text-white/55">{item.detail}</dd>}
+                {item.detail && <dd className="text-xs text-muted">{item.detail}</dd>}
               </div>
             ))}
           </dl>
@@ -140,13 +140,13 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
 
       <Block title="Perfil preenchido">
         <ProfileProgress percent={summary.completeness.percent} />
-        <p className="mt-4 text-sm"><Link href={edit("preenchimento")} className="text-white/70 underline">Ver o que falta saber</Link></p>
+        <p className="mt-4 text-sm"><Link href={edit("preenchimento")} className="text-muted underline">Ver o que falta saber</Link></p>
       </Block>
 
       {usage.attention.length > 0 && (
         <Block title="Pontos de atenção">
           <ul className="space-y-2">
-            {usage.attention.map((point) => <li key={point} className="flex items-start gap-2 text-sm text-white/90"><AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-warn" />{point}</li>)}
+            {usage.attention.map((point) => <li key={point} className="flex items-start gap-2 text-sm text-fg-soft"><AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-warn" />{point}</li>)}
           </ul>
         </Block>
       )}
@@ -158,12 +158,12 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
           <Info label="Quem mais usa">{usage.people[0]?.total ? usage.people[0].name : "Sem uso registrado"}</Info>
           <Info label="Último acesso">{usage.account.lastSeenAt ? relativeTime(usage.account.lastSeenAt) : "Nunca"}</Info>
         </dl>
-        <p className="mt-4 text-sm"><Link href={edit("fechai")} className="text-white/70 underline">Ver uso e resultados</Link></p>
+        <p className="mt-4 text-sm"><Link href={edit("fechai")} className="text-muted underline">Ver uso e resultados</Link></p>
       </Block>
 
       <Block title="Histórico recente">
         <TimelineList items={timeline.slice(0, 5)} names={names} />
-        <p className="mt-4 text-sm"><Link href={edit("historico")} className="text-white/70 underline">Ver o histórico completo ou registrar algo</Link></p>
+        <p className="mt-4 text-sm"><Link href={edit("historico")} className="text-muted underline">Ver o histórico completo ou registrar algo</Link></p>
       </Block>
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -172,9 +172,9 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
             <dl className="space-y-4 text-sm">
               {services.map((service) => (
                 <Info key={service.value} label={service.label}>
-                  {service.current ? <>{supplierName(service.current)} <span className="text-xs text-white/55">{periodLabel(service.current)}</span></> : service.old?.name ?? "Sem atual"}
+                  {service.current ? <>{supplierName(service.current)} <span className="text-xs text-muted">{periodLabel(service.current)}</span></> : service.old?.name ?? "Sem atual"}
                   {service.past.filter((row) => row.company).slice(0, 2).map((row) => (
-                    <span key={row.id} className="block text-xs text-white/60">Antes: {supplierName(row)} {periodLabel(row)}{row.endReason ? ` · ${row.endReason}` : ""}</span>
+                    <span key={row.id} className="block text-xs text-muted">Antes: {supplierName(row)} {periodLabel(row)}{row.endReason ? ` · ${row.endReason}` : ""}</span>
                   ))}
                   {service.current?.company && service.current.company.contacts.length > 0 && <div className="mt-2"><SupplierContacts contacts={service.current.company.contacts} /></div>}
                 </Info>
@@ -247,13 +247,13 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
         )}
         {colors.length > 0 && (
           <ul className="mb-4 flex flex-wrap gap-3" aria-label="Cores da marca">
-            {colors.map((color) => <li key={color} className="flex items-center gap-2 text-xs text-white/70"><span aria-hidden className="h-6 w-6 rounded-control border border-white/20" style={{ background: color }} />{color}</li>)}
+            {colors.map((color) => <li key={color} className="flex items-center gap-2 text-xs text-muted"><span aria-hidden className="h-6 w-6 rounded-control border border-line-strong" style={{ background: color }} />{color}</li>)}
           </ul>
         )}
-        {context.brandFonts && <p className="mb-3 text-sm text-white/90">Fontes: {context.brandFonts}</p>}
+        {context.brandFonts && <p className="mb-3 text-sm text-fg-soft">Fontes: {context.brandFonts}</p>}
         <p className="flex flex-wrap gap-4 text-sm">
-          <Link href={edit("midias")} className="text-white/70 underline">{media.length ? `Ver os ${media.length} arquivos` : "Enviar logo, identidade e fotos"}</Link>
-          {context.mediaFolder && <a href={context.mediaFolder} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-white/70 underline">Pasta de arquivos<ExternalLink size={12} aria-hidden /></a>}
+          <Link href={edit("midias")} className="text-muted underline">{media.length ? `Ver os ${media.length} arquivos` : "Enviar logo, identidade e fotos"}</Link>
+          {context.mediaFolder && <a href={context.mediaFolder} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted underline">Pasta de arquivos<ExternalLink size={12} aria-hidden /></a>}
         </p>
       </Block>
 
@@ -282,7 +282,7 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
           <dl className="space-y-4 text-sm">
             <Info label="Especialidades">
               {specialties.length
-                ? <span className="flex flex-wrap gap-2">{specialties.map((item) => <span key={item.value} className="rounded-full border border-white/10 bg-white/5 px-3 py-1">{item.label}</span>)}</span>
+                ? <span className="flex flex-wrap gap-2">{specialties.map((item) => <span key={item.value} className="rounded-full border border-line bg-soft px-3 py-1">{item.label}</span>)}</span>
                 : <Missing href={edit("negocio")} action="Informar em Negócio" />}
             </Info>
             {serviceModel && <Info label="Atendimento">{serviceModel}</Info>}
@@ -300,7 +300,7 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
             {id.cnaes && (
               <Info label="CNAEs">
                 <ul className="space-y-1">
-                  {id.cnaes.map((item, index) => <li key={item.code}><span className="font-mono text-xs">{maskCnae(item.code)}</span> {item.description}{index === 0 && <span className="text-white/55"> (principal)</span>}</li>)}
+                  {id.cnaes.map((item, index) => <li key={item.code}><span className="font-mono text-xs">{maskCnae(item.code)}</span> {item.description}{index === 0 && <span className="text-muted"> (principal)</span>}</li>)}
                 </ul>
               </Info>
             )}
@@ -310,7 +310,7 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
                 <ul className="max-w-xs space-y-1">
                   {week.map((day) => (
                     <li key={day.value} className="flex justify-between gap-4">
-                      <span className="text-white/60">{day.label}</span>
+                      <span className="text-muted">{day.label}</span>
                       <span>{hours[day.value]!.closed ? "Fechado" : `${hours[day.value]!.open} às ${hours[day.value]!.close}`}</span>
                     </li>
                   ))}
@@ -322,20 +322,20 @@ export function ProfileView({ data, people, roles, planName, base, media, usage,
 
         <Block title="Próximos aniversários">
           {dates.length ? (
-            <ul className="divide-y divide-white/10">
+            <ul className="divide-y divide-line">
               {dates.map((item) => (
                 <li key={`${item.name}-${item.date}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-white/5 text-white/70"><Cake size={16} /></span>
+                  <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-soft text-muted"><Cake size={16} /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm font-medium text-white">{item.name}</span>
-                    <span className="block text-xs text-white/55">{calendarDateLabel(item.date).slice(0, 5)} · faz {item.years} {item.years === 1 ? "ano" : "anos"}</span>
+                    <span className="block break-words text-sm font-medium text-fg">{item.name}</span>
+                    <span className="block text-xs text-muted">{calendarDateLabel(item.date).slice(0, 5)} · faz {item.years} {item.years === 1 ? "ano" : "anos"}</span>
                   </span>
-                  <span className="whitespace-nowrap text-xs text-white/70">{item.inDays === 0 ? "é hoje" : item.inDays === 1 ? "amanhã" : `em ${item.inDays} dias`}</span>
+                  <span className="whitespace-nowrap text-xs text-muted">{item.inDays === 0 ? "é hoje" : item.inDays === 1 ? "amanhã" : `em ${item.inDays} dias`}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-white/60">Nenhum nos próximos 60 dias. Só aparecem datas preenchidas na Equipe e na Identificação.</p>
+            <p className="text-sm text-muted">Nenhum nos próximos 60 dias. Só aparecem datas preenchidas na Equipe e na Identificação.</p>
           )}
         </Block>
       </div>
@@ -348,12 +348,12 @@ function Contact({ person, position, roles, base }: { person: Person; position: 
   const { channel, bestTime, sentiment } = person.relationship;
   const how = [relationshipText("channel", channel), bestTime].filter(Boolean).join(", ");
   return (
-    <li className={cn("flex min-w-0 gap-3 rounded-control border p-4", position === 1 ? "border-iris bg-iris/10" : "border-white/10 bg-white/5")}>
-      <span aria-hidden className={cn("font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold", position === 1 ? "bg-iris text-paper" : "bg-white/10 text-white")}>{position}º</span>
+    <li className={cn("flex min-w-0 gap-3 rounded-control border p-4", position === 1 ? "border-iris bg-iris/10" : "border-line bg-soft")}>
+      <span aria-hidden className={cn("font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold", position === 1 ? "bg-iris-solid text-paper" : "bg-raised text-fg")}>{position}º</span>
       <div className="min-w-0 flex-1">
-        <Link href={personHref(base, person)} className="break-words text-sm font-medium text-white hover:underline">{displayName(person, roles)}</Link>
-        <p className="text-xs text-white/60">{[position === 1 ? "Conquistar primeiro" : null, buying].filter(Boolean).join(" · ") || "Contato principal"}</p>
-        {how && <p className="mt-1 break-words text-xs text-white/80">Prefere: {how}</p>}
+        <Link href={personHref(base, person)} className="break-words text-sm font-medium text-fg hover:underline">{displayName(person, roles)}</Link>
+        <p className="text-xs text-muted">{[position === 1 ? "Conquistar primeiro" : null, buying].filter(Boolean).join(" · ") || "Contato principal"}</p>
+        {how && <p className="mt-1 break-words text-xs text-fg-soft">Prefere: {how}</p>}
         {sentiment && <p className="mt-2"><Badge tone={SENTIMENT_TONES[sentiment] ?? "neutral"}>{relationshipText("sentiment", sentiment)}</Badge></p>}
         <ContactLinks person={person} className="mt-3" />
       </div>
@@ -367,14 +367,14 @@ function PersonCard({ person, roles, today, base }: { person: Person; roles: Job
   const buying = BUYING_ROLES.find((item) => item.value === person.buyingRole)?.label;
   return (
     <li className="min-w-0">
-      <Link href={personHref(base, person)} className="flex h-full gap-3 rounded-control border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-iris">
+      <Link href={personHref(base, person)} className="flex h-full gap-3 rounded-control border border-line bg-soft p-4 transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-iris">
         <Avatar person={person} className="h-12 w-12 text-sm" />
         <span className="min-w-0 flex-1 text-sm">
-          <span className="block break-words font-medium text-white">{name}</span>
-          <span className="block text-white/70">{functions || "Sem função"}</span>
-          {person.birthDate && <span className="block text-xs text-white/55">{yearsBetween(person.birthDate, today)} anos</span>}
-          {person.phone && <span className="block text-xs text-white/55">{maskPhone(person.phone)}</span>}
-          {person.email && <span title={person.email} className="block truncate text-xs text-white/55">{person.email}</span>}
+          <span className="block break-words font-medium text-fg">{name}</span>
+          <span className="block text-muted">{functions || "Sem função"}</span>
+          {person.birthDate && <span className="block text-xs text-muted">{yearsBetween(person.birthDate, today)} anos</span>}
+          {person.phone && <span className="block text-xs text-muted">{maskPhone(person.phone)}</span>}
+          {person.email && <span title={person.email} className="block truncate text-xs text-muted">{person.email}</span>}
           {(person.contactRank || buying) && (
             <span className="mt-2 flex flex-wrap gap-1">
               {person.contactRank && <Badge tone="iris">Contato principal</Badge>}

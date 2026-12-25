@@ -78,7 +78,7 @@ export function CatalogVoicePicker({
 
   return (
     <div className="space-y-3">
-      <p className="max-w-prose text-sm text-white/60">
+      <p className="max-w-prose text-sm text-muted">
         Escolha uma voz pronta — sem precisar gravar nada. Ouça antes de decidir; dá para trocar
         quando quiser.
       </p>
@@ -92,12 +92,12 @@ export function CatalogVoicePicker({
             <li
               key={v.key}
               className={`rounded-surface border p-3 transition-colors ${
-                chosen ? "border-iris/50 bg-iris/10" : "border-white/10"
+                chosen ? "border-iris/50 bg-iris/10" : "border-line"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 font-medium text-white">
+                  <p className="flex items-center gap-1.5 font-medium text-fg">
                     {v.name}
                     {chosen && (
                       <span className="inline-flex items-center gap-1 font-mono text-micro uppercase tracking-[0.15em] text-iris">
@@ -106,7 +106,7 @@ export function CatalogVoicePicker({
                       </span>
                     )}
                   </p>
-                  <p className="mt-0.5 text-sm text-white/60">{v.description}</p>
+                  <p className="mt-0.5 text-sm text-muted">{v.description}</p>
                 </div>
               </div>
 

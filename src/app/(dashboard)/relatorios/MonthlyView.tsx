@@ -64,7 +64,7 @@ function ExecTableView({ table }: { table: ExecTable }) {
     <DataTable caption={table.title} head={table.head} rows={table.rows.map((row, i) => ({ id: String(i), cells: row.cells.map((cell, k) => k === 0
       ? <span key={k} className={row.strong ? "font-medium" : undefined}>{cell}{row.estimate && <> <Badge tone="neutral">Estimativa</Badge></>}</span>
       : <span key={k} className={cn("tabular-nums", row.strong && "font-medium")}>{cell}</span>) }))} />
-    {table.note && <p className="mt-2 text-xs leading-relaxed text-neutral panel:text-white/55">{table.note}</p>}
+    {table.note && <p className="mt-2 text-xs leading-relaxed text-muted">{table.note}</p>}
   </div>;
 }
 const STATUS_TONE: Record<ActionStatus, "success" | "warn" | "danger"> = { worked: "success", partial: "warn", failed: "danger" };
@@ -80,16 +80,16 @@ const STATUS_TONE: Record<ActionStatus, "success" | "warn" | "danger"> = { worke
 export function MonthlyRoiSummary({ report: r }: { report: MonthlyReport }) {
   const exec = executiveSummary(r), f = exec.financial, a = r.current, t = exec.tables;
   const actions = r.nextActions ?? [];
-  const body = "text-sm leading-relaxed text-neutral panel:text-white/75";
+  const body = "text-sm leading-relaxed text-muted";
   const lines = (items: string[]) => <div className={cn("space-y-2", body)}>{items.map((line) => <p key={line}>{line}</p>)}</div>;
   const unverified = unverifiedMetrics(r);
   return <section className="space-y-5" aria-label="Resumo executivo">
-    <div className="rounded-surface bg-ink p-6 text-white panel:border panel:border-white/10 panel:bg-white/5">
-      <p className="font-mono text-micro uppercase tracking-[0.2em] text-white/60">Fechai · relatório mensal</p>
+    <div className="rounded-surface bg-line p-6 text-fg panel:border panel:border-line">
+      <p className="font-mono text-micro uppercase tracking-[0.2em] text-muted">Fechai · relatório mensal</p>
       <h2 className="mt-2 font-display text-2xl font-semibold">Resultados de {r.label.split(" de ")[0]}</h2>
-      <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-sm text-white/70">{r.tenantName} · {r.label}</span>{r.partial && <Badge tone="warn">Mês em andamento</Badge>}
-        {r.approval && <span className="text-sm text-white/55">· versão {r.approval.version}</span>}</div>
-      <p className="mt-4 max-w-prose text-base leading-relaxed text-white/90">{exec.lede}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-sm text-muted">{r.tenantName} · {r.label}</span>{r.partial && <Badge tone="warn">Mês em andamento</Badge>}
+        {r.approval && <span className="text-sm text-muted">· versão {r.approval.version}</span>}</div>
+      <p className="mt-4 max-w-prose text-base leading-relaxed text-fg-soft">{exec.lede}</p>
     </div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {exec.kpis.map((kpi) => <Stat key={kpi.key} label={kpi.label} value={kpi.value} hint={kpi.hint}
@@ -102,7 +102,7 @@ export function MonthlyRoiSummary({ report: r }: { report: MonthlyReport }) {
         {t.time && <ExecTableView table={t.time} />}
         {t.arrivals && <ExecTableView table={t.arrivals} />}
         {t.reception ? <div className="space-y-2"><ExecTableView table={t.reception} /><StatSource report={r} metric="reception" /></div>
-          : a.reception && <p className="text-sm text-neutral panel:text-white/55">Nenhuma conversa foi passada para a recepção neste mês.</p>}
+          : a.reception && <p className="text-sm text-muted">Nenhuma conversa foi passada para a recepção neste mês.</p>}
       </div>
       {a.availability && <div className="mt-4"><StatSource report={r} metric="availability" /><MetricEvidence report={r} metric="availability" /></div>}
     </Card>
@@ -119,14 +119,14 @@ export function MonthlyRoiSummary({ report: r }: { report: MonthlyReport }) {
         <h4 className="mb-2 text-sm font-medium">Como foram as ações combinadas no mês anterior</h4>
         <ul className="space-y-2">{exec.previousActions.map((item) => <li key={item.action} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
           {item.status ? <Badge tone={STATUS_TONE[item.status]}>{ACTION_STATUS_LABEL[item.status]}</Badge> : <Badge tone="neutral">A avaliar</Badge>}
-          <span className="min-w-0 flex-1 leading-relaxed">{item.action}{item.result && <span className="text-neutral panel:text-white/65">: {item.result}</span>}</span>
+          <span className="min-w-0 flex-1 leading-relaxed">{item.action}{item.result && <span className="text-muted">: {item.result}</span>}</span>
         </li>)}</ul>
       </div>}
       <p className={cn("whitespace-pre-wrap", body)}>{exec.adjustments || "Aguardando revisão da Mavellium."}</p>
       {exec.questions && <p className={cn("mt-3", body)}>{exec.questions}</p>}
       {r.featuredCase && <figure className="mt-5 border-l-2 border-iris pl-4">
-        <figcaption className="font-mono text-micro uppercase tracking-[0.2em] text-neutral panel:text-white/55">Caso do mês</figcaption>
-        {exec.caseItems.length > 0 && <p className="mt-2 text-xs text-neutral panel:text-white/60">{exec.caseItems.join(" · ")}</p>}
+        <figcaption className="font-mono text-micro uppercase tracking-[0.2em] text-muted">Caso do mês</figcaption>
+        {exec.caseItems.length > 0 && <p className="mt-2 text-xs text-muted">{exec.caseItems.join(" · ")}</p>}
         <blockquote className="mt-2 max-w-prose text-sm leading-relaxed">{r.featuredCase}</blockquote>
       </figure>}
     </Card>
@@ -141,7 +141,7 @@ export function MonthlyRoiSummary({ report: r }: { report: MonthlyReport }) {
       <div className={cn("space-y-2", body)}>
         {exec.unplanned.note && <p className="whitespace-pre-wrap">{exec.unplanned.note}</p>}
         {exec.unplanned.incidents.length > 0 && <ul className="list-disc space-y-1 pl-4">{exec.unplanned.incidents.map((item) => <li key={item}>{item}</li>)}</ul>}
-        {(r.limitations ?? []).length > 0 && <><p className="font-medium text-ink panel:text-white/85">Limites dos dados deste mês</p>
+        {(r.limitations ?? []).length > 0 && <><p className="font-medium text-fg-soft">Limites dos dados deste mês</p>
           <ul className="list-disc space-y-1 pl-4">{(r.limitations ?? []).map((l) => <li key={l.key}>{l.text} <span className="opacity-75">Afeta: {l.affects.join(", ")}.</span></li>)}</ul></>}
         {unverified.length > 0 && <p>Sem dado para calcular: {unverified.join(", ")}. Nada foi estimado no lugar.</p>}
         {exec.unplanned.none && <p>{NO_INCIDENT}</p>}
@@ -149,8 +149,8 @@ export function MonthlyRoiSummary({ report: r }: { report: MonthlyReport }) {
     </Card>
     <Card><CardTitle hint="Até três prioridades, cada uma com responsável e indicador. Voltam no próximo relatório com o resultado.">06 · Próximo mês</CardTitle>
       {actions.length ? <ol className="space-y-3">{actions.map((item, i) => <li key={i} className="flex gap-3">
-        <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-iris/15 text-xs font-semibold text-iris panel:text-white">{i + 1}</span>
-        <div><p className="text-sm font-medium">{item.action}</p><p className="mt-0.5 text-xs text-neutral panel:text-white/55">Responsável: {item.owner} · Indicador: {item.indicator}</p></div>
+        <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-iris/15 text-xs font-semibold text-iris">{i + 1}</span>
+        <div><p className="text-sm font-medium">{item.action}</p><p className="mt-0.5 text-xs text-muted">Responsável: {item.owner} · Indicador: {item.indicator}</p></div>
       </li>)}</ol> : <p className={cn("whitespace-pre-wrap", body)}>{r.nextMonth || "Aguardando o plano da Mavellium."}</p>}
     </Card>
     {/* Só aqui vale a regra conservadora: receita apenas de quem chegou com a recepção fechada. */}
@@ -161,7 +161,7 @@ export function MonthlyRoiSummary({ report: r }: { report: MonthlyReport }) {
         <Stat compact label="Economia estimada" value={formatBRL(f.savingsCents)} hint="tempo devolvido à equipe" footer={<StatSource report={r} metric="savings" />} />
         {f.investmentCents !== null && <Stat compact label="Investimento mensal" value={formatBRL(f.investmentCents)} hint="mensalidade do Fechai" footer={<StatSource report={r} metric="investment" />} />}
       </div>
-      <p className="mt-4 text-sm leading-relaxed text-neutral panel:text-white/60">Estimativa. Não usa faturamento real da <Term k="business" /> e não conta como receita os <Term k="people" /> que chegaram no expediente: a regra conservadora vale só neste bloco. {usesMeasuredTime(r) ? "A economia estima o tempo que a recepção gastaria ouvindo os áudios e respondendo as mensagens que o agente atendeu." : "A economia estima o tempo de atendimento assumido pelo agente."}</p>
+      <p className="mt-4 text-sm leading-relaxed text-muted">Estimativa. Não usa faturamento real da <Term k="business" /> e não conta como receita os <Term k="people" /> que chegaram no expediente: a regra conservadora vale só neste bloco. {usesMeasuredTime(r) ? "A economia estima o tempo que a recepção gastaria ouvindo os áudios e respondendo as mensagens que o agente atendeu." : "A economia estima o tempo de atendimento assumido pelo agente."}</p>
       {f.investmentCents === 0 && <Alert>Mensalidade zero: o ROI percentual não se aplica.</Alert>}
     </Card>}
     {/* Fechados antes da lista de limitações: o "missing" de sempre. */}
@@ -181,7 +181,7 @@ function TimeReturnedCard({ report: r }: { report: MonthlyReport }) {
   const empty = t.sessions.all.count === 0 && t.textMessages + t.audios === 0;
   return <Card>
     <CardTitle hint="Estimativa. As premissas estão no fim deste bloco.">Tempo que o Fechai devolveu para sua equipe</CardTitle>
-    {empty ? <p className="text-sm text-neutral panel:text-white/55">Sem atendimentos do agente neste mês. O bloco é preenchido com as mensagens e os áudios que ele responder.</p> : <>
+    {empty ? <p className="text-sm text-muted">Sem atendimentos do agente neste mês. O bloco é preenchido com as mensagens e os áudios que ele responder.</p> : <>
       <p className="max-w-prose text-base leading-relaxed">{timeHeadline(t, total(a.conversations), a.assumedHours, financial ? a.savingsCents : null)}</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat compact label="Áudio ouvido" value={t.audioMinutes ? formatMinutes(t.audioMinutes) : String(t.audios)} hint={t.audioMinutes ? `${t.audios} áudios respondidos` : "áudios respondidos"} footer={<StatSource report={r} metric="audios" />} />
@@ -196,7 +196,7 @@ function TimeReturnedCard({ report: r }: { report: MonthlyReport }) {
         ? `Até o agendamento: média de ${formatMinutes(t.toSchedule.averageMinutes)}, mediana de ${formatMinutes(t.toSchedule.medianMinutes)} e ${number(t.toSchedule.averageMessages)} mensagens trocadas desde a primeira mensagem do contato.`
         : "Nenhum agendamento feito pelo agente em atendimentos iniciados neste mês."}</p>
     </>}
-    <p className="mt-4 text-xs leading-relaxed text-neutral panel:text-white/55">
+    <p className="mt-4 text-xs leading-relaxed text-muted">
       Contam as mensagens e os áudios do contato que o agente respondeu; áudio que ele não ouviu (sem transcrição) e o que a equipe respondeu ficam fora.
       {t.unmeasuredAudios > 0 && ` ${t.unmeasuredAudios} áudio(s) sem duração medida — recebidos antes de o Fechai medir a duração ou em formato que não conseguimos ler — entram só com o tempo de resposta.`}
       {" "}Um atendimento vai da primeira mensagem do contato até a última antes de 24h de silêncio. Agendou: agendamento feito pelo agente e não cancelado; perdido: contato marcado como perdido hoje, no último atendimento.
@@ -213,19 +213,19 @@ const topLine = (items: RankItem[]) => items.slice(0, 4).map((i) => `${i.label} 
 function LeadQualityCard({ quality: q, report: r }: { quality: LeadQuality; report: MonthlyReport }) {
   return <Card>
     <CardTitle hint="O que o agente registrou do que os contatos disseram. Sugestões são hipóteses, não promessa.">Qualidade dos leads e melhorias para o tráfego</CardTitle>
-    {q.leads === 0 ? <p className="text-sm text-neutral panel:text-white/55">Sem leads novos neste mês.</p> : <>
+    {q.leads === 0 ? <p className="text-sm text-muted">Sem leads novos neste mês.</p> : <>
       <p className="max-w-prose text-base leading-relaxed">{leadQualityHeadline(q)}</p>
       <StatSource report={r} metric="leads" />
       <dl className="mt-4 grid gap-4 text-sm md:grid-cols-3">
-        <div><dt className="font-medium">Cidades mais citadas</dt><dd className="mt-1 text-neutral panel:text-white/60">{q.cities.length ? q.cities.slice(0, 4).map((c) => `${c.city} (${c.count}${c.verdict === "out" ? ", fora do raio" : ""})`).join(" · ") : "Nenhuma cidade informada."}</dd></div>
-        <div><dt className="font-medium">Primeiras dúvidas</dt><dd className="mt-1 text-neutral panel:text-white/60">{q.doubts.length ? topLine(q.doubts) : "Nenhuma registrada."}</dd></div>
-        <div><dt className="font-medium">Motivos de perda</dt><dd className="mt-1 text-neutral panel:text-white/60">{q.losses.length ? topLine(q.losses) : "Nenhum lead perdido."}</dd></div>
+        <div><dt className="font-medium">Cidades mais citadas</dt><dd className="mt-1 text-muted">{q.cities.length ? q.cities.slice(0, 4).map((c) => `${c.city} (${c.count}${c.verdict === "out" ? ", fora do raio" : ""})`).join(" · ") : "Nenhuma cidade informada."}</dd></div>
+        <div><dt className="font-medium">Primeiras dúvidas</dt><dd className="mt-1 text-muted">{q.doubts.length ? topLine(q.doubts) : "Nenhuma registrada."}</dd></div>
+        <div><dt className="font-medium">Motivos de perda</dt><dd className="mt-1 text-muted">{q.losses.length ? topLine(q.losses) : "Nenhum lead perdido."}</dd></div>
       </dl>
       {q.suggestions.length > 0 ? <>
         <p className="mt-6 text-sm font-medium">Melhorias sugeridas</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">{q.suggestions.map((s) => <li key={s}>{s}</li>)}</ul>
-      </> : q.lowSample && q.withCity > 0 ? <p className="mt-4 text-sm text-neutral panel:text-white/55">Poucos leads informaram a cidade ({q.withCity}); as sugestões só aparecem com pelo menos 10.</p> : null}
-      <p className="mt-4 text-xs leading-relaxed text-neutral panel:text-white/55">{SUGGESTION_DISCLAIMER}</p>
+      </> : q.lowSample && q.withCity > 0 ? <p className="mt-4 text-sm text-muted">Poucos leads informaram a cidade ({q.withCity}); as sugestões só aparecem com pelo menos 10.</p> : null}
+      <p className="mt-4 text-xs leading-relaxed text-muted">{SUGGESTION_DISCLAIMER}</p>
     </>}
   </Card>;
 }
@@ -235,46 +235,46 @@ export function MonthlyView({ report: r, showSummary = true }: { report: Monthly
   const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const time = (v: number) => `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
   const previousLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${r.previousMonth}-01T12:00:00Z`));
-  return <div className="space-y-6 text-ink panel:text-white/85">
+  return <div className="space-y-6 text-fg-soft">
     {showSummary && <MonthlyRoiSummary report={r} />}
-    <div className="border-t border-ink/10 pt-6 panel:border-white/10"><h2 className="font-display text-lg font-semibold text-ink panel:text-white">Análise detalhada</h2><p className="mt-1 text-sm text-neutral panel:text-white/60">Evidências e metodologia: de onde vem cada número do resumo.</p></div>
+    <div className="border-t border-line pt-6"><h2 className="font-display text-lg font-semibold text-fg">Análise detalhada</h2><p className="mt-1 text-sm text-muted">Evidências e metodologia: de onde vem cada número do resumo.</p></div>
     <TimeReturnedCard report={r} />
     <Card>
       <CardTitle hint="Nos indicadores por horário, o primeiro número é dentro do expediente humano e o segundo é fora.">O que aconteceu no mês</CardTitle>
-      <p className="mb-4 text-sm text-neutral panel:text-white/55">Comparativo com {previousLabel}. Horários: dentro / fora do expediente humano.</p>
+      <p className="mb-4 text-sm text-muted">Comparativo com {previousLabel}. Horários: dentro / fora do expediente humano.</p>
       {(Object.keys(r.metricOverrides?.current ?? {}).length > 0 || Object.keys(r.metricOverrides?.previous ?? {}).length > 0) && <Alert title="Dados conferidos manualmente">Este relatório inclui indicadores ajustados pela Mavellium.{financial && " Os valores financeiros continuam estimados pela fórmula e pelas premissas abaixo."}</Alert>}
       {r.quality
         ? <DataTable caption="Indicadores do mês e comparativo anterior" head={["Indicador", "Este mês", "Mês anterior", "Selo", "Origem"]}
             rows={monthlyRows(r).map(({ key, cells }) => ({ id: key, cells: [...cells, <QualityBadge key="q" quality={r.quality?.[key]} />, <MetricEvidence key="e" report={r} metric={key} />] }))} />
         : <DataTable caption="Indicadores do mês e comparativo anterior" head={["Indicador", "Este mês", "Mês anterior"]} rows={monthlyRows(r).map(({ key, cells }) => ({ id: key, cells }))} />}
-      {r.quality && <p className="mt-3 text-xs leading-relaxed text-neutral panel:text-white/55">{QUALITY_LEGEND} Em &quot;Ver registros&quot;, a lista do que compõe cada número de {r.label}.</p>}
+      {r.quality && <p className="mt-3 text-xs leading-relaxed text-muted">{QUALITY_LEGEND} Em &quot;Ver registros&quot;, a lista do que compõe cada número de {r.label}.</p>}
       {!a.trackingComplete && <p className="mt-3 text-xs text-warn">* Qualificação, transbordos e perguntas sem resposta têm cobertura parcial: apenas eventos explícitos registrados após a implantação. Ausência de registro histórico não significa zero ocorrências.</p>}
-      {!r.previousConfigured && <p className="mt-2 text-xs text-neutral panel:text-white/55">Mês anterior sem expediente conferido: os totais operacionais são comparáveis; a divisão dentro/fora do horário, não.</p>}
-      <p className="mt-2 text-xs text-neutral panel:text-white/55">Sem classificação de horário: {a.conversations.unclassified} conversas, {a.scheduled.unclassified} agendadas e {a.attended.unclassified} realizadas. Comparecimento pendente: {a.attendanceUnknown}. Agendamentos sem tipo: {a.untypedAppointments}.</p>
+      {!r.previousConfigured && <p className="mt-2 text-xs text-muted">Mês anterior sem expediente conferido: os totais operacionais são comparáveis; a divisão dentro/fora do horário, não.</p>}
+      <p className="mt-2 text-xs text-muted">Sem classificação de horário: {a.conversations.unclassified} conversas, {a.scheduled.unclassified} agendadas e {a.attended.unclassified} realizadas. Comparecimento pendente: {a.attendanceUnknown}. Agendamentos sem tipo: {a.untypedAppointments}.</p>
       {r.clinicorpError && <p className="mt-2 text-xs text-warn">{r.clinicorpError}</p>}
     </Card>
     <Card>
       <CardTitle>Procedimentos e horários de pico</CardTitle>
       <div className="grid gap-4 md:grid-cols-2">
-        <div><p className="mb-3 text-sm font-medium">Procedimentos</p>{a.procedures.length ? <div className="space-y-3">{a.procedures.map((p) => <div key={p.name} className="border-l-2 border-iris pl-3"><p className="text-sm font-medium">{p.name}</p><p className="mt-1 text-sm text-neutral panel:text-white/60">{p.scheduled === undefined
+        <div><p className="mb-3 text-sm font-medium">Procedimentos</p>{a.procedures.length ? <div className="space-y-3">{a.procedures.map((p) => <div key={p.name} className="border-l-2 border-iris pl-3"><p className="text-sm font-medium">{p.name}</p><p className="mt-1 text-sm text-muted">{p.scheduled === undefined
             ? `${p.qualified} qualificados · ${p.attendedOutside} avaliações realizadas de contatos fora do expediente`
-            : `${p.qualified} qualificados · ${p.scheduled} agendadas · ${p.attended ?? 0} compareceram${financial ? ` (${p.attendedOutside} de contatos que chegaram com a recepção fechada)` : ""}`}</p>{financial && p.revenueCents !== null && <p className="mt-1 text-sm font-medium tabular-nums">{formatBRL(p.revenueCents)} <span className="font-normal text-neutral panel:text-white/55">de receita estimada</span></p>}</div>)}</div> : <p className="text-sm text-neutral panel:text-white/55">Sem procedimento registrado no período.</p>}</div>
-        <div><div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1"><p className="text-sm font-medium">Horários de pico</p><QualityBadge quality={r.quality?.peaks} /><MetricEvidence report={r} metric="peaks" /></div>{a.peaks.length ? <div className="space-y-3">{a.peaks.map((p) => <div key={p.hour} className="flex items-center gap-3"><Badge tone="iris">{String(p.hour).padStart(2, "0")}h</Badge><span className="text-sm text-neutral panel:text-white/70">{p.messages} mensagens recebidas</span></div>)}</div> : <p className="text-sm text-neutral panel:text-white/55">Sem mensagens recebidas no período.</p>}<p className="mt-3 text-xs text-neutral panel:text-white/55">Horário local da <Term k="business" /> · {TIMEZONES.find((zone) => zone.value === c.timezone)?.label ?? c.timezone}</p></div>
+            : `${p.qualified} qualificados · ${p.scheduled} agendadas · ${p.attended ?? 0} compareceram${financial ? ` (${p.attendedOutside} de contatos que chegaram com a recepção fechada)` : ""}`}</p>{financial && p.revenueCents !== null && <p className="mt-1 text-sm font-medium tabular-nums">{formatBRL(p.revenueCents)} <span className="font-normal text-muted">de receita estimada</span></p>}</div>)}</div> : <p className="text-sm text-muted">Sem procedimento registrado no período.</p>}</div>
+        <div><div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1"><p className="text-sm font-medium">Horários de pico</p><QualityBadge quality={r.quality?.peaks} /><MetricEvidence report={r} metric="peaks" /></div>{a.peaks.length ? <div className="space-y-3">{a.peaks.map((p) => <div key={p.hour} className="flex items-center gap-3"><Badge tone="iris">{String(p.hour).padStart(2, "0")}h</Badge><span className="text-sm text-muted">{p.messages} mensagens recebidas</span></div>)}</div> : <p className="text-sm text-muted">Sem mensagens recebidas no período.</p>}<p className="mt-3 text-xs text-muted">Horário local da <Term k="business" /> · {TIMEZONES.find((zone) => zone.value === c.timezone)?.label ?? c.timezone}</p></div>
       </div>
     </Card>
     {r.leadQuality && <LeadQualityCard quality={r.leadQuality} report={r} />}
     {/* Com o retorno estimado, as fórmulas e as premissas em dinheiro; sem ele, só o que conta e como. */}
     <Card><CardTitle hint={<>Informado pela <Term k="business" /> e conferido pela Mavellium.</>}>{financial ? "Como estimamos o retorno" : "Como contamos"}</CardTitle>
-      {financial && <p className="mb-4 text-sm leading-relaxed text-neutral panel:text-white/65">Receita = avaliações realizadas de contatos que chegaram fora do expediente × conversão × ticket de cada procedimento. Economia = horas assumidas × custo/hora. ROI = (receita + economia − investimento) ÷ investimento.</p>}
-      <p className="mb-3 text-sm text-neutral panel:text-white/65">Agentes considerados: {r.agentNames?.length ? r.agentNames.join(", ") : "todos os agentes da conta"}.{financial && ` Mensalidade: ${money(c.investmentCents)}${r.investmentSource ? ` · ${r.investmentSource}, a conferir nesta competência` : ""}.`}</p>
+      {financial && <p className="mb-4 text-sm leading-relaxed text-muted">Receita = avaliações realizadas de contatos que chegaram fora do expediente × conversão × ticket de cada procedimento. Economia = horas assumidas × custo/hora. ROI = (receita + economia − investimento) ÷ investimento.</p>}
+      <p className="mb-3 text-sm text-muted">Agentes considerados: {r.agentNames?.length ? r.agentNames.join(", ") : "todos os agentes da conta"}.{financial && ` Mensalidade: ${money(c.investmentCents)}${r.investmentSource ? ` · ${r.investmentSource}, a conferir nesta competência` : ""}.`}</p>
       {financial && <p className="text-sm">Custo do atendente: {money(c.attendantMonthlyCents)} / mês · carga: {number(c.attendantMonthlyHours, " h")} · custo/hora: {c.attendantMonthlyCents !== null && c.attendantMonthlyHours ? money(Math.round(c.attendantMonthlyCents / c.attendantMonthlyHours)) : "não informado"}.</p>}
       {a.assumedHours !== null && <p className="mt-2 text-sm">Horas devolvidas à equipe: {hoursPremise(r)}{usesMeasuredTime(r) || r.metricOverrides?.current.assumedHours !== undefined ? "" : " (estimativa por conversa, usada enquanto o tempo por mensagem não é informado)"}. Essa estimativa não mede tempo de execução da IA.</p>}
       {financial && <div className="my-5"><DataTable caption="Premissas por procedimento" head={["Procedimento", "Ticket médio", "Conversão"]} rows={c.procedures.map((p) => ({ id: p.name, cells: [p.name, money(p.ticketCents), number(p.conversionBps === null ? null : p.conversionBps / 100, "%")] }))} /></div>}
-      <details open={!financial || undefined} className="mt-4 border-t border-ink/10 pt-4 panel:border-white/10"><summary className="cursor-pointer text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-iris">Expediente humano e critérios de contagem</summary>
-        <div className="my-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">{c.humanHours ? c.humanHours.map((hours, i) => <div key={i}><p className="font-medium">{days[i]}</p><p className="mt-1 text-neutral panel:text-white/60">{hours.length ? hours.map((h) => `${time(h.start)}–${time(h.end)}`).join(", ") : "Fechado"}</p></div>) : <>Expediente ainda não conferido com a <Term k="business" />.</>}</div>
-        {c.humanHours && c.humanClosedDates?.length > 0 && <p className="mb-4 text-sm text-neutral panel:text-white/60">Dias sem recepção cadastrados: {humanClosedDatesLabel(c.humanClosedDates)}. Contados como fora do expediente humano.</p>}
-        <p className="mt-3 text-sm leading-relaxed text-neutral panel:text-white/60">Avaliações consideradas: {c.evaluationTypes.join(", ")}. Marcações antigas sem tipo: {c.countUntypedAsEvaluations ? "conferidas como avaliações" : "aguardam classificação"}.</p>
-        <p className="mt-2 text-sm leading-relaxed text-neutral panel:text-white/60">Todos os contatos entram, de dentro e de fora do expediente; a divisão é um detalhe de cada número, classificada pelo expediente cadastrado pela <Term k="business" /> e nunca por faixa fixa de horário. As conversas são contadas pela primeira interação respondida no mês. Nas avaliações, o horário é classificado pela primeira mensagem do contato, antes da marcação. Agendadas entram pelo mês da marcação; realizadas, pelo mês da consulta. Cancelamentos, testes e marcações manuais ficam fora. A primeira resposta também considera respostas humanas. A qualificação depende do registro do agente.</p>
+      <details open={!financial || undefined} className="mt-4 border-t border-line pt-4"><summary className="cursor-pointer text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-iris">Expediente humano e critérios de contagem</summary>
+        <div className="my-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">{c.humanHours ? c.humanHours.map((hours, i) => <div key={i}><p className="font-medium">{days[i]}</p><p className="mt-1 text-muted">{hours.length ? hours.map((h) => `${time(h.start)}–${time(h.end)}`).join(", ") : "Fechado"}</p></div>) : <>Expediente ainda não conferido com a <Term k="business" />.</>}</div>
+        {c.humanHours && c.humanClosedDates?.length > 0 && <p className="mb-4 text-sm text-muted">Dias sem recepção cadastrados: {humanClosedDatesLabel(c.humanClosedDates)}. Contados como fora do expediente humano.</p>}
+        <p className="mt-3 text-sm leading-relaxed text-muted">Avaliações consideradas: {c.evaluationTypes.join(", ")}. Marcações antigas sem tipo: {c.countUntypedAsEvaluations ? "conferidas como avaliações" : "aguardam classificação"}.</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">Todos os contatos entram, de dentro e de fora do expediente; a divisão é um detalhe de cada número, classificada pelo expediente cadastrado pela <Term k="business" /> e nunca por faixa fixa de horário. As conversas são contadas pela primeira interação respondida no mês. Nas avaliações, o horário é classificado pela primeira mensagem do contato, antes da marcação. Agendadas entram pelo mês da marcação; realizadas, pelo mês da consulta. Cancelamentos, testes e marcações manuais ficam fora. A primeira resposta também considera respostas humanas. A qualificação depende do registro do agente.</p>
       </details>
     </Card>
   </div>;

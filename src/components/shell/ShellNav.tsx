@@ -68,10 +68,10 @@ export function ShellNav({
             aria-label={collapsed ? item.label : undefined}
             className={cn(
               "relative flex items-center gap-2.5 rounded-control px-3 py-2 font-mono text-micro uppercase tracking-[0.15em] transition-colors",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
               variant === "tenant"
                 ? `tenant-nav-link ${active ? "tenant-nav-active" : ""}`
-                : cn(actionFocus, active ? "bg-signal/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white"),
+                : cn(actionFocus, active ? "bg-signal/10 text-fg" : "text-muted hover:bg-raised hover:text-fg"),
               collapsed && variant !== "tenant" && "justify-center px-0",
             )}
           >

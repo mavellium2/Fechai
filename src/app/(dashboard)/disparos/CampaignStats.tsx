@@ -58,32 +58,32 @@ export function CampaignStats({
           <div
             key={t.label}
             className={cn(
-              "rounded-control border border-white/10 bg-white/5",
+              "rounded-control border border-line bg-soft",
               compact ? "p-3" : "p-4",
             )}
             title={t.about}
           >
-            <dt className="text-xs text-white/60">{t.label}</dt>
+            <dt className="text-xs text-muted">{t.label}</dt>
             <dd className="mt-1 flex items-baseline gap-2">
               <span
                 className={cn(
-                  "font-display font-semibold tabular-nums text-white",
+                  "font-display font-semibold tabular-nums text-fg",
                   compact ? "text-xl" : "text-3xl",
                 )}
               >
                 {t.value}
               </span>
-              <span className="text-xs text-white/50">{t.hint}</span>
+              <span className="text-xs text-subtle">{t.hint}</span>
             </dd>
           </div>
         ))}
       </dl>
       {costText && (
-        <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-white/70">
-          <span className="text-xs text-white/60">Custo</span>
-          <span className="font-medium tabular-nums text-white">{costText}</span>
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
+          <span className="text-xs text-muted">Custo</span>
+          <span className="font-medium tabular-nums text-fg">{costText}</span>
           {!compact && c.cost && c.cost.testCents > 0 && (
-            <span className="text-xs text-white/60">
+            <span className="text-xs text-muted">
               Inclui {formatBRL(c.cost.testCents)} de testes
             </span>
           )}
@@ -92,7 +92,7 @@ export function CampaignStats({
       {c.total > 0 && c.status !== "draft" && (
         <div>
           <div
-            className="h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-raised"
             role="progressbar"
             aria-label="Andamento do disparo"
             aria-valuemin={0}
@@ -104,7 +104,7 @@ export function CampaignStats({
               style={{ width: `${(processed / c.total) * 100}%` }}
             />
           </div>
-          <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-white/60">
+          <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-muted">
             {c.pending > 0 && <span>{c.pending} aguardando envio</span>}
             {problems > 0 && (
               <span className="text-warn">{problems} com problema</span>

@@ -48,17 +48,17 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
       </CardTitle>
 
       {overridden ? (
-        <p className="text-sm leading-relaxed text-neutral panel:text-white/60">
+        <p className="text-sm leading-relaxed text-muted">
           O programa de níveis não se aplica à sua conta: seu percentual foi definido
           individualmente e não muda com o volume de vendas.
         </p>
       ) : (
         <>
           <div className="flex items-baseline justify-between gap-4">
-            <p className="font-display text-4xl font-bold tabular-nums text-ink panel:text-white">
+            <p className="font-display text-4xl font-bold tabular-nums text-fg">
               {bpsToPercentLabel(current.bps)}
             </p>
-            <p className="text-right text-sm text-neutral panel:text-white/60">
+            <p className="text-right text-sm text-muted">
               {activeSales} {activeSales === 1 ? "venda ativa" : "vendas ativas"}
             </p>
           </div>
@@ -66,7 +66,7 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
           {next ? (
             <>
               <div
-                className="mt-4 h-2 overflow-hidden rounded-full bg-ink/10 panel:bg-white/10"
+                className="mt-4 h-2 overflow-hidden rounded-full bg-line"
                 role="progressbar"
                 aria-valuenow={progresso}
                 aria-valuemin={0}
@@ -78,9 +78,9 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
                   style={{ width: `${progresso}%` }}
                 />
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-neutral panel:text-white/60">
+              <p className="mt-3 text-sm leading-relaxed text-muted">
                 Faltam{" "}
-                <strong className="font-semibold text-ink panel:text-white">
+                <strong className="font-semibold text-fg">
                   {next.salesToGo} {next.salesToGo === 1 ? "venda" : "vendas"}
                 </strong>{" "}
                 para você subir para {next.tier.label} e ganhar{" "}
@@ -91,7 +91,7 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
               </p>
             </>
           ) : (
-            <p className="mt-4 text-sm leading-relaxed text-neutral panel:text-white/60">
+            <p className="mt-4 text-sm leading-relaxed text-muted">
               Você está no nível máximo do programa. Toda mensalidade das suas indicações paga{" "}
               <strong className="font-semibold text-signal">
                 {bpsToPercentLabel(current.bps)}
@@ -102,7 +102,7 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
         </>
       )}
 
-      <ol className="mt-6 space-y-1 border-t border-ink/10 pt-4 panel:border-white/10">
+      <ol className="mt-6 space-y-1 border-t border-line pt-4">
         {escada.map((t) => {
           const alcancado = activeSales >= t.minSales;
           const atual = !overridden && t.minSales === current.minSales;
@@ -119,8 +119,8 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
                 className={cn(
                   "flex items-center gap-2",
                   alcancado && !overridden
-                    ? "text-ink panel:text-white"
-                    : "text-neutral panel:text-white/50",
+                    ? "text-fg"
+                    : "text-subtle",
                 )}
               >
                 <span
@@ -131,11 +131,11 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
                       ? "bg-signal"
                       : alcancado && !overridden
                         ? "bg-success"
-                        : "bg-ink/20 panel:bg-white/25",
+                        : "bg-line-strong",
                   )}
                 />
                 {t.label}
-                <span className="text-neutral panel:text-white/45">
+                <span className="text-subtle">
                   {t.minSales === 0 ? "· a partir da 1ª venda" : `· ${t.minSales}+ vendas`}
                 </span>
               </span>
@@ -145,8 +145,8 @@ export function TierProgress({ tier }: { tier: AffiliateOverview["tier"] }) {
                   atual
                     ? "font-semibold text-signal"
                     : alcancado && !overridden
-                      ? "text-ink panel:text-white"
-                      : "text-neutral panel:text-white/50",
+                      ? "text-fg"
+                      : "text-subtle",
                 )}
               >
                 {bpsToPercentLabel(t.bps)}

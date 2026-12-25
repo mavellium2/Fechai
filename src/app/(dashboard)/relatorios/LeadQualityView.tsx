@@ -55,9 +55,9 @@ export function LeadQualityView({ quality: q, period }: { quality: LeadQuality; 
           hint={q.areaConfigured ? "dentro / fora do raio" : "no total"} />
       </div>
 
-      <p className="max-w-prose text-base leading-relaxed text-ink panel:text-white/85">{leadQualityHeadline(q)}</p>
+      <p className="max-w-prose text-base leading-relaxed text-fg-soft">{leadQualityHeadline(q)}</p>
       {q.lowSample && q.withCity > 0 && (
-        <p className="text-sm text-neutral panel:text-white/55">Poucos leads informaram a cidade ({q.withCity}); as sugestões de tráfego só aparecem com pelo menos 10.</p>
+        <p className="text-sm text-muted">Poucos leads informaram a cidade ({q.withCity}); as sugestões de tráfego só aparecem com pelo menos 10.</p>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -91,19 +91,19 @@ export function LeadQualityView({ quality: q, period }: { quality: LeadQuality; 
 
       {q.acquisition === "not_recorded" && <Card>
         <CardTitle>Origem de aquisição não registrada</CardTitle>
-        <p className="text-sm text-neutral panel:text-white/60">Esta base inclui contatos novos e antigos. Sem origem comprovada, estes números não medem o tráfego pago e não sustentam recomendações de segmentação de anúncios.</p>
+        <p className="text-sm text-muted">Esta base inclui contatos novos e antigos. Sem origem comprovada, estes números não medem o tráfego pago e não sustentam recomendações de segmentação de anúncios.</p>
       </Card>}
       {q.suggestions.length > 0 && (
         <Card>
           <CardTitle>Melhorias sugeridas para o tráfego</CardTitle>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink panel:text-white/85">
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-fg-soft">
             {q.suggestions.map((s) => <li key={s}>{s}</li>)}
           </ul>
-          <p className="mt-4 text-xs leading-relaxed text-neutral panel:text-white/55">{SUGGESTION_DISCLAIMER}</p>
+          <p className="mt-4 text-xs leading-relaxed text-muted">{SUGGESTION_DISCLAIMER}</p>
         </Card>
       )}
 
-      <p className="text-xs leading-relaxed text-neutral panel:text-white/55">
+      <p className="text-xs leading-relaxed text-muted">
         Conta os contatos reais que escreveram e foram respondidos no período, inclusive conversas antigas. A cidade inclui declarações explícitas reconhecidas no histórico anterior ao fim do período; dúvida e motivo são registros do agente. Nada é deduzido por DDD ou endereço. Dentro ou fora do raio usa a área de atendimento de hoje. Perdeu = motivo registrado, triagem, follow-up de quem recusou ou 72 horas sem resposta; antes disso o lead conta como em andamento.
       </p>
     </div>

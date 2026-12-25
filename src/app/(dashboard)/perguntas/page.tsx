@@ -125,12 +125,12 @@ export default async function PerguntasPage({ searchParams }: { searchParams: Pr
       <Card>
         <details>
           <summary className="cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-iris">
-            <span className="font-display text-base font-semibold text-ink panel:text-white">Regra e avisos</span>
-            <span className="mt-1 block text-sm text-neutral panel:text-white/60">
+            <span className="font-display text-base font-semibold text-fg">Regra e avisos</span>
+            <span className="mt-1 block text-sm text-muted">
               {settings.onUnanswered === "handoff" ? "Passa a conversa para a equipe" : "O agente continua atendendo"} · {describeGapNotices(settings)}
             </span>
           </summary>
-          <div className="mt-6 border-t border-ink/10 pt-6 panel:border-white/10">
+          <div className="mt-6 border-t border-line pt-6">
             <GapSettingsForm settings={settings} />
           </div>
         </details>

@@ -56,8 +56,8 @@ export function SurveySettingsForm({ settings }: { settings: SurveySettings }) {
 
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink panel:text-white/85">Perguntar a nota depois da conversa</p>
-          <p id={switchHint} className="mt-0.5 text-sm text-neutral panel:text-white/60">
+          <p className="text-sm font-medium text-fg-soft">Perguntar a nota depois da conversa</p>
+          <p id={switchHint} className="mt-0.5 text-sm text-muted">
             Só para quem conversou de verdade e não foi para a equipe. Uma vez a cada 30 dias por contato, sempre dentro das 24 horas do WhatsApp.
           </p>
         </div>

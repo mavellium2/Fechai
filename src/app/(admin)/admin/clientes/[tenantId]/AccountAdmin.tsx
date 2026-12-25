@@ -43,9 +43,9 @@ export function AccountAdmin({ account: t }: { account: TenantAccount }) {
     <div className="space-y-6">
       <TenantDownloadButton tenantId={t.id} />
 
-      <section className="border-t border-white/10 pt-5">
-        <p className="text-sm font-medium text-white/85">{suspended ? "Cliente suspenso" : "Suspensão"}</p>
-        <p className="mt-1 max-w-prose text-sm text-white/50">
+      <section className="border-t border-line pt-5">
+        <p className="text-sm font-medium text-fg-soft">{suspended ? "Cliente suspenso" : "Suspensão"}</p>
+        <p className="mt-1 max-w-prose text-sm text-subtle">
           {suspended
             ? "O painel está bloqueado e o agente não atende. Reative, ou exclua o cliente de vez."
             : "Bloqueia o painel e para o agente, sem apagar nada. A exclusão só aparece com o cliente suspenso."}
@@ -97,7 +97,7 @@ export function AccountAdmin({ account: t }: { account: TenantAccount }) {
       <dialog
         ref={deleteDialog}
         aria-labelledby={`${t.id}-excluir-titulo`}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-white/15 bg-ink p-6 text-left text-white backdrop:bg-ink/70"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-line-strong bg-overlay p-6 text-left text-fg backdrop:bg-ink/70"
         onClose={() => {
           setDeleteTyped("");
           setDeleteError(null);
@@ -113,30 +113,30 @@ export function AccountAdmin({ account: t }: { account: TenantAccount }) {
             porque o parágrafo abaixo (leads, conversas) não descreve o que
             realmente está em jogo aqui. */}
         {isAdminAccount && (
-          <p className="mt-3 flex gap-2 rounded-surface border border-warn/30 bg-warn/10 px-3 py-2 text-sm leading-relaxed text-white/80">
+          <p className="mt-3 flex gap-2 rounded-surface border border-warn/30 bg-warn/10 px-3 py-2 text-sm leading-relaxed text-fg-soft">
             <ShieldAlert size={16} aria-hidden className="mt-0.5 shrink-0 text-warn" />
             <span>
-              Esta é uma <strong className="text-white">conta de admin</strong>. Excluí-la remove
+              Esta é uma <strong className="text-fg">conta de admin</strong>. Excluí-la remove
               o acesso dessa pessoa ao painel da plataforma. Se for a última conta de admin, a
               exclusão é recusada — ninguém ficaria com acesso ao /admin.
             </span>
           </p>
         )}
 
-        <p className="mt-2 text-sm leading-relaxed text-white/65">
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           Apaga o cliente e tudo que pertence a ele: {t._count.users} usuário
           {t._count.users === 1 ? "" : "s"}, {t._count.leads} lead
           {t._count.leads === 1 ? "" : "s"}, {t._count.conversations} conversa
           {t._count.conversations === 1 ? "" : "s"} com todo o histórico, agentes, base de
           conhecimento, agendamentos e credenciais de integração. O WhatsApp é desconectado e os
-          arquivos saem da CDN. <strong className="text-white">Não há como desfazer.</strong>
+          arquivos saem da CDN. <strong className="text-fg">Não há como desfazer.</strong>
         </p>
 
         <label
           htmlFor={`${t.id}-excluir-nome`}
-          className="mt-4 block font-mono text-micro uppercase tracking-wide text-white/55"
+          className="mt-4 block font-mono text-micro uppercase tracking-wide text-muted"
         >
-          Digite <span className="text-white">{t.name}</span> para confirmar
+          Digite <span className="text-fg">{t.name}</span> para confirmar
         </label>
         <input
           id={`${t.id}-excluir-nome`}
@@ -145,7 +145,7 @@ export function AccountAdmin({ account: t }: { account: TenantAccount }) {
           value={deleteTyped}
           disabled={pending}
           onChange={(e) => setDeleteTyped(e.target.value)}
-          className="mt-1.5 w-full rounded-control border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+          className="mt-1.5 w-full rounded-control border border-line bg-soft px-3 py-2 text-sm text-fg focus:border-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
         />
 
         {deleteError && (

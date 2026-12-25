@@ -18,7 +18,7 @@ const MODES: { id: MapMode; label: string; icon: LucideIcon }[] = [
   { id: "tempo", label: "Tempo", icon: CalendarRange },
 ];
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
-const floating = "rounded-control border shadow-lg panel:border-white/15 panel:bg-[#161a24]/95";
+const floating = "rounded-control border shadow-lg panel:border-line-strong panel:bg-[#1a192e]/95";
 
 /** Em pé, cada visão pede uma altura: descer a página é percorrer o desenho. */
 const STAGE_HEIGHT: Record<MapMode, string> = { rede: "h-[50rem] min-[960px]:h-[42rem]", arquitetura: "h-[62rem] min-[960px]:h-[42rem]", tempo: "h-[54rem] min-[960px]:h-[42rem]" };
@@ -27,7 +27,7 @@ function StageButton({ label, icon: Icon, pressed, onClick, className }: { label
   return (
     <button
       type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}
-      className={cn("flex h-9 w-9 items-center justify-center rounded-control transition-colors panel:text-white/75 panel:hover:bg-white/10 panel:hover:text-white", ring, pressed && "panel:bg-white/15 panel:text-white", className)}
+      className={cn("flex h-9 w-9 items-center justify-center rounded-control transition-colors panel:text-muted panel:hover:bg-raised panel:hover:text-fg", ring, pressed && "panel:bg-raised panel:text-fg", className)}
     ><Icon size={16} aria-hidden /></button>
   );
 }
@@ -38,7 +38,7 @@ function ModePicker({ mode, onChange }: { mode: MapMode; onChange: (mode: MapMod
       {MODES.map(({ id, label, icon: Icon }) => (
         <button
           key={id} type="button" aria-pressed={mode === id} aria-label={label} onClick={() => onChange(id)}
-          className={cn("inline-flex h-8 items-center gap-2 rounded-control px-2.5 text-xs font-medium transition-colors", ring, mode === id ? "panel:bg-white/15 panel:text-white" : "panel:text-white/70 panel:hover:text-white")}
+          className={cn("inline-flex h-8 items-center gap-2 rounded-control px-2.5 text-xs font-medium transition-colors", ring, mode === id ? "panel:bg-raised panel:text-fg" : "panel:text-muted panel:hover:text-fg")}
         ><Icon size={14} aria-hidden /><span className={cn(mode !== id && "@max-xl:hidden")}>{label}</span></button>
       ))}
     </div>
@@ -48,10 +48,10 @@ function ModePicker({ mode, onChange }: { mode: MapMode; onChange: (mode: MapMod
 function Legend() {
   const dot = "h-2.5 w-2.5 shrink-0 rounded-full";
   return (
-    <ul aria-label="Legenda" className="flex max-w-full gap-x-4 gap-y-1.5 overflow-x-auto whitespace-nowrap text-xs [scrollbar-width:none] sm:flex-wrap panel:text-white/75">
+    <ul aria-label="Legenda" className="flex max-w-full gap-x-4 gap-y-1.5 overflow-x-auto whitespace-nowrap text-xs [scrollbar-width:none] sm:flex-wrap panel:text-muted">
       {GROUP_IDS.map((id) => <li key={id} className="flex items-center gap-1.5"><span aria-hidden className={dot} style={{ backgroundColor: MAP_GROUPS[id].stage }} />{MAP_GROUPS[id].label}</li>)}
-      <li className="flex items-center gap-1.5"><span aria-hidden className={cn(dot, "panel:bg-white/80")} />Pode ir em cópias</li>
-      <li className="flex items-center gap-1.5"><span aria-hidden className={cn(dot, "border-[1.5px] panel:border-white/80")} />Fica nesta empresa</li>
+      <li className="flex items-center gap-1.5"><span aria-hidden className={cn(dot, "panel:bg-line-strong")} />Pode ir em cópias</li>
+      <li className="flex items-center gap-1.5"><span aria-hidden className={cn(dot, "border-[1.5px] panel:border-line-strong")} />Fica nesta empresa</li>
       <li className="flex items-center gap-1.5"><span aria-hidden className={cn(dot, "border-[1.5px] border-signal")} />Atenção</li>
     </ul>
   );
@@ -83,7 +83,7 @@ export function MapStage({ map, reducedMotion, full, listOpen, onToggleFull, onT
   }, []);
 
   return (
-    <section data-surface="dark" aria-label="Mapa do agente" className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden bg-[#10131b]", full ? "h-full" : cn("rounded-surface lg:h-auto", STAGE_HEIGHT[mode]))}>
+    <section data-surface="dark" aria-label="Mapa do agente" className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden bg-[#111020]", full ? "h-full" : cn("rounded-surface lg:h-auto", STAGE_HEIGHT[mode]))}>
       <TechStrip facts={facts} enabled={graph.agent.enabled} open={sheet} onToggle={() => setSheet(!sheet)} />
       <div className="@container relative min-h-0 flex-1">
         <AgentMap
@@ -96,7 +96,7 @@ export function MapStage({ map, reducedMotion, full, listOpen, onToggleFull, onT
           {!reducedMotion && graph.agent.enabled && <StageButton label={signals ? "Pausar os sinais" : "Mostrar os sinais"} icon={Activity} pressed={signals} onClick={() => setSignals(!signals)} />}
           <div className="flex items-center gap-0.5 @max-sm:hidden">
             <StageButton label="Afastar" icon={Minus} onClick={() => handle.current?.zoom(1 / 1.4, undefined, true)} />
-            <output ref={zoomText} aria-label="Zoom" className="w-11 text-center font-mono text-xs tabular-nums panel:text-white/75">100%</output>
+            <output ref={zoomText} aria-label="Zoom" className="w-11 text-center font-mono text-xs tabular-nums panel:text-muted">100%</output>
             <StageButton label="Aproximar" icon={Plus} onClick={() => handle.current?.zoom(1.4, undefined, true)} />
           </div>
           <StageButton label="Enquadrar tudo" icon={LocateFixed} onClick={() => handle.current?.fit()} />
@@ -106,7 +106,7 @@ export function MapStage({ map, reducedMotion, full, listOpen, onToggleFull, onT
         <div className="absolute bottom-3 right-3 z-10"><MapMinimap ref={mini} shown={minimap} onMove={(point) => handle.current?.centerOn(point)} /></div>
         {sheet && <TechPanel facts={facts} onClose={() => setSheet(false)} />}
       </div>
-      <footer className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-t px-4 py-3 panel:border-white/10">
+      <footer className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-t px-4 py-3 panel:border-line">
         <Legend />
         <TimeScrubber nodes={graph.nodes} cutoff={filters.cutoff} onChange={setCutoff} reducedMotion={reducedMotion} />
       </footer>

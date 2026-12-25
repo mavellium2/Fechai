@@ -18,7 +18,7 @@ const buttonVariants = cva(
     "inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-sm font-medium",
     "transition-colors",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2",
-    "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+    "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
     "disabled:cursor-not-allowed disabled:opacity-50",
     "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   ],

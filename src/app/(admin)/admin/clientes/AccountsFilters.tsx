@@ -25,7 +25,7 @@ const PLANS: Opt[] = [
 const WHATSAPP: Opt[] = [
   { value: "connected", label: "Conectado", dot: "bg-success" },
   { value: "pending_qr", label: "Aguardando QR", dot: "bg-warn" },
-  { value: "disconnected", label: "Desconectado", dot: "bg-white/30" },
+  { value: "disconnected", label: "Desconectado", dot: "bg-line-strong" },
   { value: "none", label: "Nunca conectou" },
 ];
 
@@ -129,7 +129,7 @@ export function AccountsFilters({
         <SlidersHorizontal size={15} aria-hidden />
         Filtrar
         {chips.length > 0 && (
-          <span className="rounded-full bg-iris px-1.5 font-mono text-micro tabular-nums text-white">
+          <span className="rounded-full bg-iris-solid px-1.5 font-mono text-micro tabular-nums text-white">
             {chips.length}
           </span>
         )}
@@ -170,10 +170,10 @@ export function AccountsFilters({
               type="button"
               onClick={() => removeChip(c.field, c.value)}
               aria-label={`Remover filtro ${c.label}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-iris/40 bg-iris/15 py-1 pl-3 pr-2 text-sm text-white transition-colors hover:border-iris/60 hover:bg-iris/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+              className="inline-flex items-center gap-1.5 rounded-full border border-iris/40 bg-iris/15 py-1 pl-3 pr-2 text-sm text-fg transition-colors hover:border-iris/60 hover:bg-iris/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
             >
               {c.label}
-              <X size={13} aria-hidden className="text-white/60" />
+              <X size={13} aria-hidden className="text-muted" />
             </button>
           ))}
           {chips.length > 1 && (

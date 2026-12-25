@@ -40,10 +40,10 @@ export function FunnelMigration({ tenantId, tenantName, migratedAt, boardEnabled
   const idle = preview && !preview.create && !preview.update && !preview.remove && preview.migratedAt;
 
   return (
-    <section className="space-y-3 border-t border-white/10 pt-5">
+    <section className="space-y-3 border-t border-line pt-5">
       <div>
-        <p className="text-sm font-medium text-white/85">Funis de oportunidades</p>
-        <p className="mt-1 text-sm text-white/50">
+        <p className="text-sm font-medium text-fg-soft">Funis de oportunidades</p>
+        <p className="mt-1 text-sm text-subtle">
           Leva os leads do CRM para o funil Primeira avaliação. O quadro atual, as conversas e os relatórios não mudam, e dá para desfazer.
           {" "}{migratedAt ? `Migrado em ${migratedAt}.` : "Este cliente ainda não foi migrado."}
           {boardEnabled && " O CRM com funis está ligado: para simular ou desfazer, desligue antes."}
@@ -94,17 +94,17 @@ export function FunnelMigration({ tenantId, tenantName, migratedAt, boardEnabled
       <FormFeedback error={error} info={info} />
       {preview && (
         <div className="space-y-2" aria-live="polite">
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-muted">
             Simulação (nada foi gravado): {count(preview.total)} leads viram oportunidade
             {preview.skipped ? ` e ${count(preview.skipped)} ficam de fora por não serem clientes em potencial` : ""}.
             {idle ? " Os funis já estão iguais ao CRM." : ` Aplicar agora cria ${count(preview.create)}, muda ${count(preview.update)} e remove ${count(preview.remove)}.`}
           </p>
           {preview.rows.length > 0 && (
-            <div className="overflow-x-auto rounded-control border border-white/10">
+            <div className="overflow-x-auto rounded-control border border-line">
               <table className="w-full min-w-[28rem] text-sm">
                 <caption className="sr-only">Contagem por etapa na simulação</caption>
                 <thead>
-                  <tr className="border-b border-white/10 text-left text-white/50">
+                  <tr className="border-b border-line text-left text-subtle">
                     <th scope="col" className="px-3 py-2 font-medium">Etapa hoje</th>
                     <th scope="col" className="px-3 py-2 font-medium">Coluna no funil</th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">Leads</th>
@@ -112,12 +112,12 @@ export function FunnelMigration({ tenantId, tenantName, migratedAt, boardEnabled
                 </thead>
                 <tbody>
                   {preview.rows.map((row) => (
-                    <tr key={`${row.from}:${row.to}`} className="border-b border-white/5 last:border-0">
-                      <td className="px-3 py-2 text-white/80 [overflow-wrap:anywhere]">{row.from}</td>
-                      <td className="px-3 py-2 text-white/80 [overflow-wrap:anywhere]">
-                        {row.to}{row.extraColumn && <span className="text-white/45"> (coluna extra)</span>}
+                    <tr key={`${row.from}:${row.to}`} className="border-b border-line last:border-0">
+                      <td className="px-3 py-2 text-fg-soft [overflow-wrap:anywhere]">{row.from}</td>
+                      <td className="px-3 py-2 text-fg-soft [overflow-wrap:anywhere]">
+                        {row.to}{row.extraColumn && <span className="text-subtle"> (coluna extra)</span>}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-white/80">{count(row.count)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-fg-soft">{count(row.count)}</td>
                     </tr>
                   ))}
                 </tbody>

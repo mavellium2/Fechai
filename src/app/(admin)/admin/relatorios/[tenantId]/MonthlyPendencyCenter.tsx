@@ -43,11 +43,11 @@ export function MonthlyPendencyCenter({ tenantId, month, clinicName, monthLabel,
   const daysLeft = Math.ceil((due.getTime() - new Date(now).getTime()) / 86_400_000);
   const owners = (Object.keys(PENDENCY_OWNERS) as PendencyOwner[]).map((owner) => ({ owner, items: rows.filter((r) => r.owner === owner) })).filter((g) => g.items.length);
 
-  return <Card className="text-ink panel:text-white/85" aria-labelledby="pendency-center-title">
+  return <Card className="text-fg-soft" aria-labelledby="pendency-center-title">
     <CardTitle hintLabel="Central de pendências" hint="Calculada a partir da revisão salva: o que falta, de quem, e quais números cada falta segura. Registrar uma resposta não muda o relatório; aplique o dado na revisão e salve para recalcular.">
       <span id="pendency-center-title">Central de pendências</span>
     </CardTitle>
-    <p className="-mt-2 mb-5 text-sm text-neutral panel:text-white/60">Fechamento de {monthLabel} · {clinicName}</p>
+    <p className="-mt-2 mb-5 text-sm text-muted">Fechamento de {monthLabel} · {clinicName}</p>
     <div className="grid gap-4 sm:grid-cols-3">
       <Stat compact label="Confirmado" value={String(required.length - pending.length)} hint={`de ${required.length} áreas`} />
       <Stat compact label="Áreas pendentes" value={String(pending.length)} hint={answered ? `${answered} com resposta a aplicar` : pending.length ? "viram limitação no fechamento" : "pronto para fechar"} />
@@ -57,10 +57,10 @@ export function MonthlyPendencyCenter({ tenantId, month, clinicName, monthLabel,
       {owners.map(({ owner, items }) => {
         const open = items.filter(isOpenPendency).length;
         return <section key={owner} aria-labelledby={`pendency-owner-${owner}`}>
-          <h3 id={`pendency-owner-${owner}`} className="font-mono text-micro uppercase tracking-[0.2em] text-neutral panel:text-white/55">
+          <h3 id={`pendency-owner-${owner}`} className="font-mono text-micro uppercase tracking-[0.2em] text-muted">
             {PENDENCY_OWNERS[owner]} · {open ? `${open} ${open === 1 ? "pendente" : "pendentes"}` : "em dia"}
           </h3>
-          <ul className="mt-2 divide-y divide-ink/10 border-t border-ink/10 panel:divide-white/10 panel:border-white/10">
+          <ul className="mt-2 divide-y divide-line border-t border-line">
             {items.map((row) => <PendencyItem key={row.topic} tenantId={tenantId} month={month} row={row} format={format} />)}
           </ul>
         </section>;
@@ -78,25 +78,25 @@ function PendencyItem({ tenantId, month, row, format }: { tenantId: string; mont
   return <li className="py-4">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <p className="font-medium text-ink panel:text-white">{row.title}</p>
-        <p className="mt-0.5 text-sm text-neutral panel:text-white/60">Responsável: {row.ownerLabel}{row.assignee ? ` · ${row.assignee}` : ""}</p>
+        <p className="font-medium text-fg">{row.title}</p>
+        <p className="mt-0.5 text-sm text-muted">Responsável: {row.ownerLabel}{row.assignee ? ` · ${row.assignee}` : ""}</p>
       </div>
       {/* No relatório v2 o financeiro é opcional: sem o dado, só o bloco de retorno estimado some. */}
       {row.optional && open ? <Badge tone="neutral">Opcional · ativa o retorno estimado</Badge> : <Badge tone={STATUS_TONE[row.status]}>{PENDENCY_STATUS_LABELS[row.status]}</Badge>}
     </div>
     {open && <>
       <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">{row.details.map((d) => <li key={d}>{d}</li>)}</ul>
-      <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-neutral panel:text-white/55">Afeta:{row.affects.map((a) => <Badge key={a} tone="neutral">{a}</Badge>)}</p>
+      <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">Afeta:{row.affects.map((a) => <Badge key={a} tone="neutral">{a}</Badge>)}</p>
     </>}
-    {(row.requestedAt || row.answeredAt) && <p className="mt-2 text-xs text-neutral panel:text-white/55">
+    {(row.requestedAt || row.answeredAt) && <p className="mt-2 text-xs text-muted">
       {row.requestedAt && `Solicitado em ${format(row.requestedAt, true)}${row.requestedVia ? ` · ${VIA_LABELS[row.requestedVia as Via] ?? row.requestedVia}` : ""}`}
       {row.requestedAt && row.answeredAt && " · "}
       {row.answeredAt && `Resposta registrada em ${format(row.answeredAt, true)}`}
     </p>}
-    {row.status === "optional" && <p className="mt-2 text-sm text-neutral panel:text-white/60">Não é exigido para fechar. Só entra se você ativar o retorno estimado (receita, economia e ROI) nas premissas desta etapa.</p>}
-    {row.answer && !open && <p className="mt-2 whitespace-pre-wrap border-l-2 border-ink/15 pl-3 text-sm text-neutral panel:border-white/20 panel:text-white/65">{row.answer}</p>}
+    {row.status === "optional" && <p className="mt-2 text-sm text-muted">Não é exigido para fechar. Só entra se você ativar o retorno estimado (receita, economia e ROI) nas premissas desta etapa.</p>}
+    {row.answer && !open && <p className="mt-2 whitespace-pre-wrap border-l-2 border-line-strong pl-3 text-sm text-muted">{row.answer}</p>}
     {open && <details className="group mt-3" open={row.status === "answered" || undefined}>
-      <summary className="cursor-pointer rounded-sm text-sm font-medium text-iris outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/80">
+      <summary className="cursor-pointer rounded-sm text-sm font-medium text-iris outline-none focus-visible:ring-2 focus-visible:ring-iris">
         {row.status === "answered" ? "Ver resposta registrada" : row.askedFromClinic ? "Atribuir e registrar resposta" : "Atribuir e anotar"}
       </summary>
       <form action={submit} className="mt-4 space-y-4">
@@ -125,14 +125,14 @@ function PendencyRequest({ tenantId, month, clinicName, monthLabel, due, now, ti
   const subject = `Relatório de ${monthLabel}: informações pendentes`;
   const link = buttonVariants({ variant: "outline", size: "sm" });
 
-  return <section aria-labelledby="pendency-request-title" className="mt-6 border-t border-ink/10 pt-6 panel:border-white/10">
+  return <section aria-labelledby="pendency-request-title" className="mt-6 border-t border-line pt-6">
     <CardTitle as="h3" hintLabel="Solicitação consolidada" hint="Uma mensagem só, agrupada por área, com o que falta de cada uma. Não leva nome nem telefone de paciente. Nada é enviado sozinho: abra no WhatsApp ou no e-mail, envie e registre o envio.">
       <span id="pendency-request-title">Solicitação consolidada para a clínica</span>
     </CardTitle>
     {!pending.length ? <Alert tone="success">Tudo confirmado. A revisão pode ser fechada para entrega.</Alert>
       : !requestable.length ? <Alert>Nada a pedir à clínica: o que falta é da Mavellium ({pending.map((r) => r.title).join(", ")}).</Alert>
       : <>
-        <p className="mb-3 text-sm text-neutral panel:text-white/60">
+        <p className="mb-3 text-sm text-muted">
           Para: {contact.name || "responsável da conta"}{contact.phone ? ` · ${contact.phone}` : ""}{contact.email ? ` · ${contact.email}` : ""}
           {" · "}{requestable.length} {requestable.length === 1 ? "pendência" : "pendências"}
         </p>
@@ -140,14 +140,14 @@ function PendencyRequest({ tenantId, month, clinicName, monthLabel, due, now, ti
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {phone
             ? <a className={link} href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => setVia("whatsapp")}><MessageCircle size={14} aria-hidden />Abrir no WhatsApp</a>
-            : <span className="text-xs text-neutral panel:text-white/55">Sem telefone válido no cadastro do responsável para abrir o WhatsApp.</span>}
+            : <span className="text-xs text-muted">Sem telefone válido no cadastro do responsável para abrir o WhatsApp.</span>}
           {contact.email && <a className={link} href={`mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildPendencyRequest({ ...base, format: "email" }))}`} onClick={() => setVia("email")}><Mail size={14} aria-hidden />Abrir no e-mail</a>}
           <span onClickCapture={() => setVia("copy")}><CopyButton value={text} label="Copiar texto" /></span>
           <Button size="sm" loading={save.saving} onClick={() => void save.run(() => recordMonthlyPendencyRequest(tenantId, month, requestable.map((r) => r.topic), via ?? "copy"))}>
             <Send size={14} aria-hidden />Registrar envio{via && via !== "copy" ? ` por ${VIA_LABELS[via]}` : ""}
           </Button>
         </div>
-        <p className="mt-2 text-xs text-neutral panel:text-white/55">Registre só depois de enviar: as pendências passam para “Aguardando clínica”. As que são da Mavellium ficam fora da mensagem.</p>
+        <p className="mt-2 text-xs text-muted">Registre só depois de enviar: as pendências passam para “Aguardando clínica”. As que são da Mavellium ficam fora da mensagem.</p>
       </>}
   </section>;
 }

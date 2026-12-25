@@ -101,7 +101,7 @@ export function ContactPicker({
         <div className="relative w-full lg:max-w-sm">
           <Search
             size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
             aria-hidden
           />
           <Input
@@ -129,9 +129,9 @@ export function ContactPicker({
 
       {error && <Alert tone="danger">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-control border border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/5 px-4 py-2">
-          <label className="flex items-center gap-3 text-xs uppercase tracking-wide text-white/60">
+      <div className="overflow-hidden rounded-control border border-line">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-soft px-4 py-2">
+          <label className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
             <input
               type="checkbox"
               className="accent-iris"
@@ -149,17 +149,17 @@ export function ContactPicker({
             />
             Selecionar esta página
           </label>
-          <p className="flex items-center gap-3 text-xs text-white/60" aria-live="polite">
+          <p className="flex items-center gap-3 text-xs text-muted" aria-live="polite">
             {picked.size > 0 && (
               <>
-                <span className="font-medium text-white">
+                <span className="font-medium text-fg">
                   {picked.size} {picked.size === 1 ? "selecionado" : "selecionados"}
                 </span>
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => onChange(new Map())}
-                  className="inline-flex items-center gap-1 rounded-control underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-control underline-offset-2 hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris disabled:opacity-60"
                 >
                   <X size={12} aria-hidden />
                   Limpar
@@ -175,14 +175,14 @@ export function ContactPicker({
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="p-6 text-center text-sm text-white/60">
+          <div className="p-6 text-center text-sm text-muted">
             {q || status
               ? "Nenhum contato neste filtro. Mude a busca ou o estágio."
               : "Sua conta ainda não tem contatos. Digite os números na aba ao lado ou importe um arquivo."}
           </div>
         ) : (
           <ul
-            className={`max-h-[calc(100vh-19rem)] min-h-64 divide-y divide-white/5 overflow-auto ${loading ? "opacity-60" : ""}`}
+            className={`max-h-[calc(100vh-19rem)] min-h-64 divide-y divide-line overflow-auto ${loading ? "opacity-60" : ""}`}
             aria-busy={loading}
           >
             {items.map((row) => {
@@ -193,7 +193,7 @@ export function ContactPicker({
                     className={`flex items-center gap-3 px-4 py-2 text-sm ${
                       row.unavailable
                         ? "cursor-not-allowed opacity-60"
-                        : "cursor-pointer hover:bg-white/5"
+                        : "cursor-pointer hover:bg-raised"
                     }`}
                   >
                     <input
@@ -203,10 +203,10 @@ export function ContactPicker({
                       disabled={disabled || Boolean(row.unavailable)}
                       onChange={() => toggle(row)}
                     />
-                    <span className="min-w-0 flex-1 truncate text-white">
-                      {row.name || <span className="text-white/45">Sem nome</span>}
+                    <span className="min-w-0 flex-1 truncate text-fg">
+                      {row.name || <span className="text-subtle">Sem nome</span>}
                     </span>
-                    <span className="hidden shrink-0 font-mono text-xs text-white/50 sm:inline">
+                    <span className="hidden shrink-0 font-mono text-xs text-subtle sm:inline">
                       {formatPhone(row.phone)}
                     </span>
                     {row.unavailable === "blocked" ? (
@@ -227,7 +227,7 @@ export function ContactPicker({
       </div>
 
       {data && data.pages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-sm text-white/60">
+        <div className="flex items-center justify-end gap-2 text-sm text-muted">
           <Button
             size="sm"
             variant="ghost"

@@ -81,8 +81,8 @@ export function CredentialsManager({ credentials, serverKeys }: {
       <section aria-labelledby="chaves-titulo">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-[min(100%,18rem)] max-w-prose flex-1">
-            <h3 id="chaves-titulo" className="font-display text-lg font-semibold text-white">Chaves cadastradas</h3>
-            <p className="mt-1 text-sm leading-relaxed text-white/70">
+            <h3 id="chaves-titulo" className="font-display text-lg font-semibold text-fg">Chaves cadastradas</h3>
+            <p className="mt-1 text-sm leading-relaxed text-muted">
               Cadastre mais de uma por provedor para ter reserva quando a cota de uma acabar. Também dá para
               ligar serviços compatíveis com a OpenAI, como DeepSeek, OpenRouter e Ollama.
             </p>
@@ -96,7 +96,7 @@ export function CredentialsManager({ credentials, serverKeys }: {
         {rowError && <Alert tone="danger" className="mt-4">{rowError}</Alert>}
 
         {credentials.length === 0 ? (
-          <div className="mt-4 rounded-surface border border-white/10 bg-white/5">
+          <div className="mt-4 rounded-surface border border-line bg-soft">
             <EmptyState
               icon={KeyRound}
               title="Nenhuma chave cadastrada"
@@ -104,7 +104,7 @@ export function CredentialsManager({ credentials, serverKeys }: {
             />
           </div>
         ) : (
-          <ul className="mt-4 divide-y divide-white/10 rounded-surface border border-white/10 bg-white/5">
+          <ul className="mt-4 divide-y divide-line rounded-surface border border-line bg-soft">
             {credentials.map((c) => (
               <CredentialRow
                 key={c.id}
@@ -136,16 +136,16 @@ function CredentialRow({ credential: c, serverKey, pending, onRelease, onRemove 
   const cooling = c.cooldownUntil ? untilLabel(c.cooldownUntil) : null;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ink/5 text-white/70 panel:bg-white/10">
+      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-raised text-muted">
         <KeyRound size={16} />
       </span>
       <div className="min-w-[min(100%,14rem)] flex-1">
-        <p className="wrap-anywhere text-sm font-medium text-white">{c.label}</p>
-        <p className="text-sm text-white/70">
+        <p className="wrap-anywhere text-sm font-medium text-fg">{c.label}</p>
+        <p className="text-sm text-muted">
           {providerLabel(c.provider)} · termina em <span className="font-mono">{c.lastFour}</span>
         </p>
         {/* Sem o motivo à vista, não dá para entender por que a chave não está sendo usada. */}
-        {cooling && <p className="mt-1 text-sm text-white/80">Sem cota. Volta a ser usada em {cooling}.</p>}
+        {cooling && <p className="mt-1 text-sm text-fg-soft">Sem cota. Volta a ser usada em {cooling}.</p>}
         {c.lastError && !cooling && <p className="mt-1 wrap-anywhere text-sm text-danger">Última falha: {c.lastError}</p>}
       </div>
       <div className="flex items-center gap-2">
@@ -177,13 +177,13 @@ function ServerKeys({ keys }: { keys: Record<string, boolean> }) {
   const providers = ["gemini", "openai", "grok", "groq"];
   return (
     <section aria-labelledby="servidor-titulo">
-      <h3 id="servidor-titulo" className="font-display text-lg font-semibold text-white">Chaves do servidor</h3>
-      <p className="mt-1 max-w-prose text-sm text-white/70">Configuradas na instalação. Valem quando o modelo não usa uma chave cadastrada.</p>
+      <h3 id="servidor-titulo" className="font-display text-lg font-semibold text-fg">Chaves do servidor</h3>
+      <p className="mt-1 max-w-prose text-sm text-muted">Configuradas na instalação. Valem quando o modelo não usa uma chave cadastrada.</p>
       <ul className="mt-4 grid gap-3 @xl:grid-cols-2">
         {providers.map((provider) => (
-          <li key={provider} className="flex items-center justify-between gap-3 rounded-surface border border-white/10 bg-white/5 px-4 py-3 text-sm">
-            <span className="font-medium text-white">{providerLabel(provider)}</span>
-            <span className="inline-flex items-center gap-2 text-white/70">
+          <li key={provider} className="flex items-center justify-between gap-3 rounded-surface border border-line bg-soft px-4 py-3 text-sm">
+            <span className="font-medium text-fg">{providerLabel(provider)}</span>
+            <span className="inline-flex items-center gap-2 text-muted">
               {keys[provider]
                 ? <CircleCheck size={16} aria-hidden className="text-success" />
                 : <CircleDashed size={16} aria-hidden />}
@@ -220,7 +220,7 @@ function AddCredentialModal({ open, onClose }: { open: boolean; onClose: () => v
     >
       <form action={formAction} className="space-y-5">
         <div>
-          <p className="text-sm font-medium text-white/85">Provedor</p>
+          <p className="text-sm font-medium text-fg-soft">Provedor</p>
           <div className="mt-2">
             <SelectMenu
               name="provider"
@@ -297,7 +297,7 @@ function AddCredentialModal({ open, onClose }: { open: boolean; onClose: () => v
 
         {state && !state.ok && <Alert tone="danger">{state.error}</Alert>}
 
-        <div className="flex justify-end gap-2 border-t border-white/10 pt-5">
+        <div className="flex justify-end gap-2 border-t border-line pt-5">
           <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
             Cancelar
           </Button>

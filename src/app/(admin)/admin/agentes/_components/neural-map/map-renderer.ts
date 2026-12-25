@@ -72,7 +72,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, { layout, reveal, font, camera
   for (const panel of layout.panels) {
     ctx.beginPath();
     ctx.roundRect(panel.x, panel.y, panel.width, panel.height, 12);
-    ctx.fillStyle = "#171b26";
+    ctx.fillStyle = "#171629";
     ctx.fill();
     ctx.strokeStyle = `${MAP_GROUPS[panel.group].stage}66`;
     ctx.lineWidth = 1;
@@ -157,7 +157,7 @@ function drawLinks(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.textBaseline = "middle";
   for (const { text: label, at } of labels.slice(0, 6)) {
     const width = ctx.measureText(label).width + text;
-    ctx.fillStyle = "#1c212c";
+    ctx.fillStyle = "#232139";
     ctx.beginPath(); ctx.roundRect(at.x - width / 2, at.y - text, width, text * 2, text); ctx.fill();
     ctx.fillStyle = TEXT;
     ctx.fillText(label, at.x, at.y);
@@ -201,7 +201,7 @@ function drawItem(ctx: CanvasRenderingContext2D, { placed: { node, r, group }, x
   ctx.globalAlpha = alpha * (node.status === "disabled" || node.status === "paused" ? 0.5 : 1);
   ctx.beginPath();
   ctx.arc(x, y, node.clonable ? r : r - 0.75, 0, Math.PI * 2);
-  ctx.fillStyle = node.clonable ? color : "#10131b";
+  ctx.fillStyle = node.clonable ? color : "#111020";
   ctx.fill();
   if (!node.clonable) { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); }
   if (marked || needsAttention(node)) drawRing(ctx, { x, y }, r, marked);

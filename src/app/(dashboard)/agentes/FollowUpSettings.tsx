@@ -139,16 +139,16 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
   const windowInvalid = windowError !== null;
 
   return (
-    <UnsavedForm action={formAction} result={state} label="Follow-up" className="space-y-6 border-t border-white/10 pt-5">
+    <UnsavedForm action={formAction} result={state} label="Follow-up" className="space-y-6 border-t border-line pt-5">
       <input type="hidden" name="agentId" value={agentId} />
       <input type="hidden" name="config" value={JSON.stringify(value)} />
 
 
       <fieldset className="min-w-0">
-        <legend className="text-sm font-medium text-ink panel:text-white/85">Horário de envio</legend>
+        <legend className="text-sm font-medium text-fg-soft">Horário de envio</legend>
         <FollowUpTimes window={sendWindow} onChange={(times) => setSendWindow((w) => ({ weekdays: w.weekdays, ...times }))} />
         <FollowUpDays weekdays={sendWindow.weekdays} onChange={(weekdays) => setSendWindow((w) => ({ ...w, weekdays }))} />
-        <p className={`mt-1.5 text-sm ${windowInvalid ? "text-danger" : "text-neutral panel:text-white/45"}`}>
+        <p className={`mt-1.5 text-sm ${windowInvalid ? "text-danger" : "text-subtle"}`}>
           {windowError ?? "No fuso da agenda do agente. Fora desses dias e horários, a mensagem espera a janela abrir."}
         </p>
       </fieldset>
@@ -159,12 +159,12 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
         const totals = cumulativeDelays(fromDraft(seq).steps);
         const hintId = `${baseId}-${key}-hint`;
         return (
-          <fieldset key={key} hidden={activeSequence !== key} className="min-w-0 space-y-3 border-t border-white/10 pt-5">
+          <fieldset key={key} hidden={activeSequence !== key} className="min-w-0 space-y-3 border-t border-line pt-5">
             <legend className="sr-only">{title}</legend>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-ink panel:text-white/85">{title}</p>
-                <p id={hintId} className="mt-1 text-sm text-neutral panel:text-white/55">{hint}</p>
+                <p className="text-sm font-medium text-fg-soft">{title}</p>
+                <p id={hintId} className="mt-1 text-sm text-muted">{hint}</p>
               </div>
               <Switch
                 checked={seq.enabled}
@@ -179,7 +179,7 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
                 lembretes e do grupo do handoff). */}
             <div className={seq.enabled ? "space-y-3" : "hidden"}>
               {seq.steps.length === 0 && (
-                <p className="text-sm text-neutral panel:text-white/50">
+                <p className="text-sm text-subtle">
                   Nenhuma mensagem. Adicione a primeira ou desligue esta esteira.
                 </p>
               )}
@@ -192,7 +192,7 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
                     <li key={index} className="followup-step"><details open={index === 0 || undefined}><summary>{index === 0 ? "Primeira mensagem" : `${index + 1}ª mensagem`} · após {formatDelay(totals[index])}</summary><div className="space-y-3">
                       <div className="flex flex-wrap items-end gap-2">
                         <div className="w-24">
-                          <label htmlFor={id} className="text-sm font-medium text-ink panel:text-white/85">
+                          <label htmlFor={id} className="text-sm font-medium text-fg-soft">
                             Esperar
                           </label>
                           <Input
@@ -225,14 +225,14 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
                       </div>
                       {/* O total é o que a pessoa realmente decide ("a 3ª sai
                           no dia seguinte?"); a espera sozinha não diz isso. */}
-                      <p id={`${id}-quando`} className="text-sm text-neutral panel:text-white/45">
+                      <p id={`${id}-quando`} className="text-sm text-subtle">
                         {minutes >= 1
                           ? `${index === 0 ? "depois da última mensagem do agente" : "depois da mensagem anterior"} · sai ${formatDelay(totals[index])} após o silêncio`
                           : "Informe a espera."}
                       </p>
 
                       <div>
-                        <label htmlFor={`${id}-texto`} className="text-sm font-medium text-ink panel:text-white/85">
+                        <label htmlFor={`${id}-texto`} className="text-sm font-medium text-fg-soft">
                           Mensagem {index + 1}
                         </label>
                         <Textarea
@@ -251,8 +251,8 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
 
                       <div className="flex items-start justify-between gap-4">
                         <div>
-                          <p className="text-sm text-ink panel:text-white/80">A IA adapta à conversa</p>
-                          <p id={`${id}-ia`} className="mt-0.5 text-sm text-neutral panel:text-white/45">
+                          <p className="text-sm text-fg-soft">A IA adapta à conversa</p>
+                          <p id={`${id}-ia`} className="mt-0.5 text-sm text-subtle">
                             Usa o texto acima como base e retoma o último assunto do contato. Conta 1
                             mensagem na cota do plano; sem cota, sai o texto como está.
                           </p>
@@ -270,7 +270,7 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
               </ol>
 
               {seq.steps.length >= MAX_FOLLOWUP_STEPS ? (
-                <p className="text-sm text-neutral panel:text-white/50">
+                <p className="text-sm text-subtle">
                   Máximo de {MAX_FOLLOWUP_STEPS} mensagens por esteira — o contato não respondeu
                   nenhuma das anteriores, e cada uma a mais é mais uma chance de a {v.business} ser marcada
                   como spam.
@@ -285,8 +285,8 @@ export function FollowUpSettings({ agentId, config }: { agentId: string; config:
         );
       })}
 
-      <p className="text-sm text-neutral panel:text-white/45">
-        Use <code className="text-ink panel:text-white/70">{"{{nome}}"}</code> e as outras variáveis
+      <p className="text-sm text-subtle">
+        Use <code className="text-fg-soft">{"{{nome}}"}</code> e as outras variáveis
         do agente. Variável sem valor na conversa some da frase.
       </p>
 

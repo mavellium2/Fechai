@@ -37,12 +37,12 @@ export function BitrixCard({ state, available }: { state: State; available: bool
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg font-semibold text-white">Bitrix24</h2>
+              <h2 className="font-display text-lg font-semibold text-fg">Bitrix24</h2>
               <Badge tone={status.tone}>{status.label}</Badge>
             </div>
-            <p className="mt-1 text-sm text-white/60">
+            <p className="mt-1 text-sm text-muted">
               {state?.portalHost
-                ? <>Portal <span className="font-mono text-white/80">{state.portalHost}</span></>
+                ? <>Portal <span className="font-mono text-fg-soft">{state.portalHost}</span></>
                 : "Envie os contatos, leads e agendamentos do Fechai para o CRM e o calendário do seu portal."}
             </p>
           </div>
@@ -55,8 +55,8 @@ export function BitrixCard({ state, available }: { state: State; available: bool
 
       <aside className="space-y-4">
         <Card className="space-y-3">
-          <h3 className="font-display text-base font-semibold text-white">Como funciona</h3>
-          <ul className="space-y-3 text-sm text-white/65">
+          <h3 className="font-display text-base font-semibold text-fg">Como funciona</h3>
+          <ul className="space-y-3 text-sm text-muted">
             <HowItem>Cada conta conecta o próprio portal. Contatos são identificados pelo telefone.</HowItem>
             <HowItem>Ao conectar, enviamos os contatos existentes e as próximas consultas. Depois, tudo segue sozinho.</HowItem>
             <HowItem>Agendamentos viram reuniões no CRM e no calendário do responsável. Cancelados ficam marcados como cancelados.</HowItem>
@@ -79,9 +79,9 @@ function HowItem({ children }: { children: ReactNode }) {
 
 function Stat({ value, label, tone }: { value: number; label: string; tone?: "warn" }) {
   return (
-    <div className="rounded-control border border-white/10 bg-white/[0.03] px-4 py-3">
-      <p className={`font-display text-2xl font-semibold tabular-nums ${tone === "warn" && value > 0 ? "text-warn" : "text-white"}`}>{value}</p>
-      <p className="mt-0.5 text-xs text-white/55">{label}</p>
+    <div className="rounded-control border border-line bg-soft px-4 py-3">
+      <p className={`font-display text-2xl font-semibold tabular-nums ${tone === "warn" && value > 0 ? "text-warn" : "text-fg"}`}>{value}</p>
+      <p className="mt-0.5 text-xs text-muted">{label}</p>
     </div>
   );
 }
@@ -104,7 +104,7 @@ function SyncStatus({ state }: { state: NonNullable<State> }) {
       </div>
 
       {((state.counts.skipped ?? 0) > 0 || state.crmMode === 2) && (
-        <div className="space-y-1 text-sm text-white/55">
+        <div className="space-y-1 text-sm text-muted">
           {(state.counts.skipped ?? 0) > 0 && <p>
             {state.counts.skipped} registros não foram enviados: excluídos, testes, consultas sem contato ou canceladas antes do primeiro envio.
           </p>}
@@ -131,10 +131,10 @@ function SyncStatus({ state }: { state: NonNullable<State> }) {
 
       {state.connected && state.enabled && state.uncertain.length > 0 && (
         <details className="rounded-control border border-warn/30 bg-warn/5 p-4">
-          <summary className="cursor-pointer text-sm font-medium text-white/85">
+          <summary className="cursor-pointer text-sm font-medium text-fg-soft">
             {state.uncertain.length} {state.uncertain.length === 1 ? "envio sem confirmação" : "envios sem confirmação"} para resolver
           </summary>
-          <p className="mt-3 text-sm text-white/60">
+          <p className="mt-3 text-sm text-muted">
             Um envio pode ter chegado ao Bitrix24 mesmo sem resposta. Confira o portal: se o registro já existir, o botão procura a referência e retoma; se não existir, marque a confirmação.
           </p>
           <div className="mt-3 space-y-3">
@@ -149,9 +149,9 @@ function SyncStatus({ state }: { state: NonNullable<State> }) {
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <section className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
-      <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-white/10 font-mono text-xs text-white/80">{n}</span>
+      <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-raised font-mono text-xs text-fg-soft">{n}</span>
       <div className="min-w-0 space-y-3">
-        <h3 className="pt-0.5 text-sm font-semibold text-white">{title}</h3>
+        <h3 className="pt-0.5 text-sm font-semibold text-fg">{title}</h3>
         {children}
       </div>
     </section>
@@ -166,8 +166,8 @@ function SyncToggle({ name, label, description, defaultChecked, locked }: {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-white/85">{label}</p>
-        <p id={descId} className="text-sm text-white/55">{description}</p>
+        <p className="text-sm font-medium text-fg-soft">{label}</p>
+        <p id={descId} className="text-sm text-muted">{description}</p>
       </div>
       <Switch checked={locked || checked} onCheckedChange={setChecked} disabled={locked} label={label} describedBy={descId} />
       {name && checked && !locked && <input type="hidden" name={name} value="on" />}
@@ -185,19 +185,19 @@ function BitrixForm({ state }: { state: State }) {
 
   return (
     <UnsavedForm action={action} result={result} label="Conexão Bitrix24" resetOnSuccess
-      className="space-y-6 border-t border-white/10 pt-6">
-      <h3 className="font-display text-base font-semibold text-white">{connected ? "Configuração" : "Conectar em 3 passos"}</h3>
+      className="space-y-6 border-t border-line pt-6">
+      <h3 className="font-display text-base font-semibold text-fg">{connected ? "Configuração" : "Conectar em 3 passos"}</h3>
 
       <Step n={1} title="Crie um webhook de entrada no Bitrix24">
-        <details open={!connected} className="group text-sm text-white/65">
-          <summary className="cursor-pointer text-white/75 marker:text-white/40">Ver o passo a passo</summary>
+        <details open={!connected} className="group text-sm text-muted">
+          <summary className="cursor-pointer text-muted marker:text-subtle">Ver o passo a passo</summary>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5">
-            <li>Abra <span className="text-white/85">Aplicativos → Recursos do desenvolvedor → Outros → Webhook de entrada</span>.</li>
+            <li>Abra <span className="text-fg-soft">Aplicativos → Recursos do desenvolvedor → Outros → Webhook de entrada</span>.</li>
             <li>Autorize o CRM e use um usuário que possa ler todos os contatos e cadastrar contatos, leads e reuniões.</li>
-            <li>Copie a URL completa, no formato <span className="font-mono text-xs text-white/80">https://suaempresa.bitrix24.com.br/rest/1/codigo/</span>.</li>
+            <li>Copie a URL completa, no formato <span className="font-mono text-xs text-fg-soft">https://suaempresa.bitrix24.com.br/rest/1/codigo/</span>.</li>
           </ol>
-          <p className="mt-2 text-white/50">Seu plano do Bitrix24 precisa permitir o uso da API.</p>
-          <a className="mt-2 inline-flex items-center gap-1 text-white/75 underline underline-offset-4 hover:text-white"
+          <p className="mt-2 text-subtle">Seu plano do Bitrix24 precisa permitir o uso da API.</p>
+          <a className="mt-2 inline-flex items-center gap-1 text-muted underline underline-offset-4 hover:text-fg"
             href="https://apidocs.bitrix24.com/local-integrations/local-webhooks.html" target="_blank" rel="noopener noreferrer">
             Instruções oficiais <ExternalLink size={12} aria-hidden />
           </a>
@@ -219,7 +219,7 @@ function BitrixForm({ state }: { state: State }) {
       </Step>
 
       <Step n={3} title="Escolha o que enviar">
-        <div className="divide-y divide-white/10 rounded-control border border-white/10 px-4">
+        <div className="divide-y divide-line rounded-control border border-line px-4">
           <SyncToggle label="Contatos" description="Sempre enviados enquanto a conexão está ativa." defaultChecked locked />
           <SyncToggle name="syncLeads" label="Leads" description="No CRM simples, vão como negócios vinculados ao contato."
             defaultChecked={state?.syncLeads ?? true} />
@@ -240,11 +240,11 @@ function UncertainJob({ job }: { job: { id: string; label: string } }) {
   const [result, action, pending] = useActionState(manageBitrixAction, null);
   useActionToast(result, pending, { entity: "envio Bitrix24" });
   useEffect(() => { if (result?.ok) router.refresh(); }, [result, router]);
-  return <form action={action} className="space-y-2 rounded-control border border-white/10 bg-ink/40 p-3">
+  return <form action={action} className="space-y-2 rounded-control border border-line bg-soft p-3">
     <input type="hidden" name="operation" value="resolve" />
     <input type="hidden" name="jobId" value={job.id} />
-    <p className="text-sm text-white/80">{job.label}</p>
-    <label className="flex items-start gap-2 text-sm text-white/60">
+    <p className="text-sm text-fg-soft">{job.label}</p>
+    <label className="flex items-start gap-2 text-sm text-muted">
       <input type="checkbox" name="confirmedMissing" className="mt-1 accent-iris" />
       Conferi o Bitrix24 e este registro não existe lá. Permitir nova tentativa.
     </label>

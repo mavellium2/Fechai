@@ -91,10 +91,10 @@ export function ButtonsSection({ buttons, onChange, pending, liveError, serverEr
   return (
     <section aria-labelledby="btn-title" className="space-y-3">
       <div>
-        <h2 id="btn-title" className="font-display text-lg font-semibold text-white">
-          Botões <span className="text-sm font-normal text-white/45">(opcional)</span>
+        <h2 id="btn-title" className="font-display text-lg font-semibold text-fg">
+          Botões <span className="text-sm font-normal text-subtle">(opcional)</span>
         </h2>
-        <p className="mt-1 text-sm text-white/60">
+        <p className="mt-1 text-sm text-muted">
           O contato toca e a resposta chega na conversa. Até {BUTTON_LIMITS.count} botões; resposta
           rápida e link não se misturam.
         </p>
@@ -123,7 +123,7 @@ export function ButtonsSection({ buttons, onChange, pending, liveError, serverEr
         </Button>
         {buttonKind === "QUICK_REPLY" && (
           <>
-            <span className="text-xs text-white/55">Atalhos:</span>
+            <span className="text-xs text-muted">Atalhos:</span>
             {QUICK_REPLY_PRESETS.filter(
               (p) => !buttons.some((b) => b.text.toLowerCase() === p.toLowerCase()),
             ).map((preset) => (
@@ -132,7 +132,7 @@ export function ButtonsSection({ buttons, onChange, pending, liveError, serverEr
                 type="button"
                 onClick={() => addButton(preset)}
                 disabled={pending || buttons.length >= BUTTON_LIMITS.count}
-                className="inline-flex h-8 items-center rounded-full border border-white/15 px-3 text-xs text-white/80 transition-colors hover:border-iris hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris disabled:opacity-50"
+                className="inline-flex h-8 items-center rounded-full border border-line-strong px-3 text-xs text-fg-soft transition-colors hover:border-iris hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris disabled:opacity-50"
               >
                 {preset}
               </button>
@@ -147,7 +147,7 @@ export function ButtonsSection({ buttons, onChange, pending, liveError, serverEr
       )}
       {serverError && <p className="text-sm text-danger">{serverError}</p>}
       {buttonKind === "QUICK_REPLY" && buttons.some((b) => isBlockButton(b.text)) && (
-        <p className="text-xs text-white/55">
+        <p className="text-xs text-muted">
           Quem tocar em um botão como “Bloquear” ou “Parar mensagens” deixa de receber seus
           disparos, e o fechai avisa que o pedido foi registrado.
         </p>

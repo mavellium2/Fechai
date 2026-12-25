@@ -26,7 +26,7 @@ export function TypingToCheck({
 
   if (state === "done") {
     const color =
-      doneColor === "white" ? "text-white" : doneColor === "success" ? "text-success" : "text-signal";
+      doneColor === "white" ? "text-fg" : doneColor === "success" ? "text-success" : "text-signal";
     return (
       <svg
         viewBox="0 0 24 24"

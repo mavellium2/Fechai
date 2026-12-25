@@ -74,7 +74,7 @@ export function WhatsappHistoryRecovery({ initial }: { initial: HistoryRecoveryV
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 flex-1 basis-80">
         <CardTitle>Recuperar histórico do WhatsApp</CardTitle>
-        <p className="mt-1 text-sm text-neutral panel:text-white/75">
+        <p className="mt-1 text-sm text-muted">
           Traz as mensagens dos últimos 30 dias que não chegaram, sem duplicar e sem enviar resposta.
         </p>
       </div>
@@ -85,36 +85,36 @@ export function WhatsappHistoryRecovery({ initial }: { initial: HistoryRecoveryV
       </form>
     </div>
     <details className="group text-sm">
-      <summary className="cursor-pointer text-neutral panel:text-white/70">O que acontece</summary>
+      <summary className="cursor-pointer text-muted">O que acontece</summary>
       <ul className="mt-2 space-y-1.5">
         {notes.map((note) => (
-          <li key={note} className="flex items-start gap-2 text-neutral panel:text-white/75">
+          <li key={note} className="flex items-start gap-2 text-muted">
             <Check size={15} aria-hidden className="mt-0.5 shrink-0 text-success" />
             {note}
           </li>
         ))}
       </ul>
     </details>
-    {run && stats && <div className="space-y-4 border-t border-ink/10 pt-5 panel:border-white/10" aria-live="polite">
+    {run && stats && <div className="space-y-4 border-t border-line pt-5" aria-live="polite">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-sm font-medium text-ink panel:text-white">{status}</p>
-        <p className="text-sm text-neutral panel:text-white/70">{dateTimeLabel(new Date(run.since))} até {dateTimeLabel(new Date(run.until))}</p>
+        <p className="text-sm font-medium text-fg">{status}</p>
+        <p className="text-sm text-muted">{dateTimeLabel(new Date(run.since))} até {dateTimeLabel(new Date(run.until))}</p>
       </div>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-ink/10 p-3.5 panel:border-white/10 panel:bg-white/[0.03]">
-            <dd className="font-mono text-xl text-ink panel:text-white">{value}</dd>
-            <dt className="mt-0.5 text-xs text-neutral panel:text-white/70">{label}</dt>
+          <div key={label} className="rounded-xl border border-line p-3.5 panel:bg-soft">
+            <dd className="font-mono text-xl text-fg">{value}</dd>
+            <dt className="mt-0.5 text-xs text-muted">{label}</dt>
           </div>
         ))}
       </dl>
-      <p className="text-sm text-neutral panel:text-white/70">
+      <p className="text-sm text-muted">
         {stats.blocked} de bloqueados · {stats.test} de testes · {stats.survey} de pesquisas · {stats.ignored} de grupos ou eventos · {stats.outsideWindow} fora do período.
       </p>
-      {!!unresolved && <p className="text-sm text-neutral panel:text-white/70">
+      {!!unresolved && <p className="text-sm text-muted">
         Não recuperadas: {stats.unresolvedPhone} sem telefone identificável, {stats.ambiguousPhone} com cadastro ambíguo, {stats.unsupported} com conteúdo não suportado e {stats.invalid} com dados inválidos ou conflito de identificação.
       </p>}
-      {!!stats.mediaWithoutFile && <p className="text-sm text-neutral panel:text-white/70">{stats.mediaWithoutFile} registros de mídia sem o arquivo original.</p>}
+      {!!stats.mediaWithoutFile && <p className="text-sm text-muted">{stats.mediaWithoutFile} registros de mídia sem o arquivo original.</p>}
       {run.error && <Alert tone="warn" title="Resultado parcial">{run.error}</Alert>}
       {pollError && <Alert tone="warn" title="Atualização indisponível">A recuperação continua no servidor. Esta tela tentará atualizar novamente.</Alert>}
       <ButtonLink href="/conversas" variant="outline" size="sm">Ver conversas</ButtonLink>

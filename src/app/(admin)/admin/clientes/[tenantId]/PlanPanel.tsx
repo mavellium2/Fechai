@@ -45,10 +45,10 @@ export async function PlanPanel({ account }: { account: TenantAccount }) {
     <div className="space-y-6">
       <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-control border border-white/10 bg-white/5 p-4">
-            <dt className="text-xs text-white/55">{tile.label}</dt>
-            <dd className="font-display mt-1 text-xl font-semibold text-white">{tile.value}</dd>
-            <dd className="mt-1 text-xs text-white/55">{tile.detail}</dd>
+          <div key={tile.label} className="rounded-control border border-line bg-soft p-4">
+            <dt className="text-xs text-muted">{tile.label}</dt>
+            <dd className="font-display mt-1 text-xl font-semibold text-fg">{tile.value}</dd>
+            <dd className="mt-1 text-xs text-muted">{tile.detail}</dd>
           </div>
         ))}
       </dl>
@@ -57,34 +57,34 @@ export async function PlanPanel({ account }: { account: TenantAccount }) {
         today={today} currentStartsOn={current.agreed?.startsOn ?? null}
         before={{ priceCents: priceOn({ ...source, prices: [] }, today).priceCents, label: account.priceCentsOverride != null ? "Valor negociado" : `Preço de tabela do ${plan.name}` }} />
 
-      <section className="space-y-4 border-t border-white/10 pt-5">
-        <h3 className="text-sm font-semibold text-white">Quanto usa do plano</h3>
+      <section className="space-y-4 border-t border-line pt-5">
+        <h3 className="text-sm font-semibold text-fg">Quanto usa do plano</h3>
         <ul className="grid gap-4 sm:grid-cols-2">
           {meters.map((meter) => {
             const share = meter.used / Math.max(meter.limit, 1);
             return (
               <li key={meter.label}>
                 <p className="flex flex-wrap justify-between gap-x-3 text-sm">
-                  <span className="text-white/85">{meter.label}</span>
-                  <span className="tabular-nums text-white">{meter.used.toLocaleString("pt-BR")} de {meter.limit.toLocaleString("pt-BR")}</span>
+                  <span className="text-fg-soft">{meter.label}</span>
+                  <span className="tabular-nums text-fg">{meter.used.toLocaleString("pt-BR")} de {meter.limit.toLocaleString("pt-BR")}</span>
                 </p>
-                <span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
+                <span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-raised">
                   <span className={cn("block h-full rounded-full", share >= 1 ? "bg-danger" : share >= 0.8 ? "bg-warn" : "bg-iris")} style={{ width: `${Math.min(share, 1) * 100}%` }} />
                 </span>
-                {share >= 0.8 && <p className="mt-1 text-xs text-white/70">{share >= 1 ? "No limite." : "Perto do limite."}</p>}
+                {share >= 0.8 && <p className="mt-1 text-xs text-muted">{share >= 1 ? "No limite." : "Perto do limite."}</p>}
               </li>
             );
           })}
         </ul>
         {months.length > 1 && (
           <div>
-            <h4 className="mb-2 text-xs text-white/55">Mensagens da IA por mês</h4>
+            <h4 className="mb-2 text-xs text-muted">Mensagens da IA por mês</h4>
             <ul className="space-y-1">
               {months.map((month) => (
-                <li key={month.start.toISOString()} className="grid grid-cols-[5rem_minmax(0,1fr)_4rem] items-center gap-3 text-xs text-white/70">
+                <li key={month.start.toISOString()} className="grid grid-cols-[5rem_minmax(0,1fr)_4rem] items-center gap-3 text-xs text-muted">
                   <span>{month.start.toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "")}</span>
                   <span aria-hidden className="h-2"><span className="block h-full rounded-full bg-iris" style={{ width: `${(month.used / peak) * 100}%` }} /></span>
-                  <span className="text-right tabular-nums text-white">{month.used.toLocaleString("pt-BR")}</span>
+                  <span className="text-right tabular-nums text-fg">{month.used.toLocaleString("pt-BR")}</span>
                 </li>
               ))}
             </ul>
@@ -92,23 +92,23 @@ export async function PlanPanel({ account }: { account: TenantAccount }) {
         )}
       </section>
 
-      <section className="border-t border-white/10 pt-5">
-        <h3 className="mb-4 text-sm font-semibold text-white">Ajustar plano e limites</h3>
+      <section className="border-t border-line pt-5">
+        <h3 className="mb-4 text-sm font-semibold text-fg">Ajustar plano e limites</h3>
         <AccountPlan account={account} key={[account.planKey, account.messageLimitOverride, account.userLimitOverride, account.unitLimitOverride, account.whatsappNumberLimitOverride].join("|")} />
       </section>
 
-      <section className="border-t border-white/10 pt-5">
-        <h3 className="mb-3 text-sm font-semibold text-white">O que já mudou</h3>
+      <section className="border-t border-line pt-5">
+        <h3 className="mb-3 text-sm font-semibold text-fg">O que já mudou</h3>
         {changes.length ? (
           <ul className="space-y-2">
             {changes.map((change) => (
               <li key={change.id} className="flex flex-wrap justify-between gap-x-4 text-sm">
-                <span className="min-w-0 break-words text-white/85">{change.label}{change.detail && <span className="text-white/60">: {change.detail}</span>}</span>
-                <span className="text-xs text-white/55">{dateTimeLabel(change.at)}{change.by ? ` · ${change.by}` : ""}</span>
+                <span className="min-w-0 break-words text-fg-soft">{change.label}{change.detail && <span className="text-muted">: {change.detail}</span>}</span>
+                <span className="text-xs text-muted">{dateTimeLabel(change.at)}{change.by ? ` · ${change.by}` : ""}</span>
               </li>
             ))}
           </ul>
-        ) : <p className="text-sm text-white/60">Nenhuma mudança registrada.</p>}
+        ) : <p className="text-sm text-muted">Nenhuma mudança registrada.</p>}
       </section>
     </div>
   );

@@ -65,7 +65,7 @@ export function ResolveButton({
         )}
       </Button>
       {reactivate && (
-        <p className="text-xs leading-relaxed text-white/50">
+        <p className="text-xs leading-relaxed text-subtle">
           Se houver uma mensagem pendente, o agente tentará respondê-la agora. Depois, atenderá as próximas.
         </p>
       )}

@@ -125,17 +125,17 @@ export function TestStep({ agentName, person, status, onStatus }: Props) {
   }
 
   return (
-    <section aria-labelledby="teste-titulo" className="space-y-4 rounded-xl border border-iris/30 bg-white p-4 sm:p-6">
+    <section aria-labelledby="teste-titulo" className="space-y-4 rounded-xl border border-iris/30 bg-surface p-4 sm:p-6">
       <div>
-        <h2 id="teste-titulo" className="font-display text-xl font-semibold text-ink">Fale com {agentName} como se fosse um {person}</h2>
-        <p className="mt-1 text-sm text-neutral">
+        <h2 id="teste-titulo" className="font-display text-xl font-semibold text-fg">Fale com {agentName} como se fosse um {person}</h2>
+        <p className="mt-1 text-sm text-muted">
           É só um teste: nada vai para o WhatsApp e nenhum horário é marcado de verdade. Se uma resposta sair errada, conte ao assistente ao lado o que era para dizer: ele propõe o ajuste e você aplica.
         </p>
       </div>
 
-      <div className="space-y-3 rounded-xl bg-paper p-3" role="log" aria-label="Conversa de teste">
+      <div className="space-y-3 rounded-xl bg-soft p-3" role="log" aria-label="Conversa de teste">
         {messages.length === 0 && !sending && busy !== "preparing" && ready && (
-          <p className="text-sm text-neutral">Mande a primeira mensagem ou escolha uma das sugestões abaixo.</p>
+          <p className="text-sm text-muted">Mande a primeira mensagem ou escolha uma das sugestões abaixo.</p>
         )}
         {messages.map((message) => (
           <div key={message.id} className={cn("max-w-[85%]", message.role === "user" && "ml-auto")}>
@@ -143,17 +143,17 @@ export function TestStep({ agentName, person, status, onStatus }: Props) {
             <p
               className={cn(
                 "whitespace-pre-wrap break-words rounded-xl px-4 py-3 text-base",
-                message.role === "user" ? "bg-iris text-white" : "border border-ink/10 bg-white text-ink",
+                message.role === "user" ? "bg-iris-solid text-white" : "border border-line bg-surface text-fg",
               )}
             >
               {message.content}
             </p>
           </div>
         ))}
-        {sending && <p className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-xl bg-iris px-4 py-3 text-base text-white">{sending}</p>}
+        {sending && <p className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-xl bg-iris-solid px-4 py-3 text-base text-white">{sending}</p>}
         {busy === "sending" && <LoadingDots label="O agente está respondendo" />}
         {busy === "preparing" && (
-          <p className="flex items-center gap-2 text-sm text-neutral">
+          <p className="flex items-center gap-2 text-sm text-muted">
             <LoadingDots label={null} /> Preparando seu agente com a ficha
           </p>
         )}
@@ -186,7 +186,7 @@ export function TestStep({ agentName, person, status, onStatus }: Props) {
             onBusy={setAudioBusy} onError={setError}
             onText={text => setDraft(current => [current.trim(), text].filter(Boolean).join(" "))} />
           <form onSubmit={(e) => { e.preventDefault(); void send(draft); }} className="space-y-1">
-            <label htmlFor="teste-mensagem" className="block text-sm font-medium text-ink">Mensagem do {person}</label>
+            <label htmlFor="teste-mensagem" className="block text-sm font-medium text-fg">Mensagem do {person}</label>
             <div className="flex gap-2">
               <Input id="teste-mensagem" maxLength={2000} autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} />
               <Button type="submit" disabled={!draft.trim() || busy !== null || audioBusy} aria-label={`Enviar como ${person}`}>
@@ -198,7 +198,7 @@ export function TestStep({ agentName, person, status, onStatus }: Props) {
       )}
 
       {status === "testando" && (
-        <div className="flex flex-wrap gap-2 border-t border-ink/10 pt-4">
+        <div className="flex flex-wrap gap-2 border-t border-line pt-4">
           <Button type="button" variant="cta" disabled={!ready || busy !== null || audioBusy} loading={busy === "conectando"} loadingLabel="Salvando" onClick={connect}>
             Está bom, conectar o WhatsApp
           </Button>

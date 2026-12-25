@@ -62,14 +62,14 @@ export function BlockedList({ rows }: { rows: BlockedRow[] }) {
                 <span
                   aria-hidden
                   className={`w-1 shrink-0 rounded-l-surface ${
-                    row.expired ? "bg-white/15" : "bg-danger/70"
+                    row.expired ? "bg-raised" : "bg-danger/70"
                   }`}
                 />
 
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                   <div className="min-w-[min(100%,18rem)] flex-1">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm text-white">{row.ip}</span>
+                      <span className="font-mono text-sm text-fg">{row.ip}</span>
                       {row.expired ? (
                         <Badge tone="neutral">Expirou</Badge>
                       ) : row.expiresAt ? (
@@ -79,9 +79,9 @@ export function BlockedList({ rows }: { rows: BlockedRow[] }) {
                       )}
                     </p>
 
-                    <p className="mt-1 text-sm leading-relaxed wrap-anywhere text-white/75">{row.reason}</p>
+                    <p className="mt-1 text-sm leading-relaxed wrap-anywhere text-muted">{row.reason}</p>
 
-                    <p className="mt-1 wrap-anywhere text-sm text-white/60">
+                    <p className="mt-1 wrap-anywhere text-sm text-muted">
                       {formatWhen(row.createdAt)}
                       {row.blockedByEmail ? ` · por ${row.blockedByEmail}` : ""}
                       {row.attemptsAtBlock > 0 ? ` · ${row.attemptsAtBlock} tentativas` : ""}

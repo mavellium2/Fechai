@@ -32,24 +32,30 @@
   color-scheme: light;
 }
 .tenant-theme[data-surface="dark"] {
-  --tenant-line: #303646;
-  --tenant-muted: #a0a9bc;
-  --tenant-soft: #202533;
+  --tenant-canvas: var(--canvas);
+  --tenant-surface: var(--surface);
+  --tenant-soft: var(--raised);
+  --tenant-line: var(--line);
+  --tenant-text: var(--fg);
+  --tenant-muted: var(--muted);
+  --tenant-accent: var(--color-iris);
   --tenant-selected: #302857;
-  --tenant-canvas: #10131b;
-  --tenant-surface: #191d28;
-  --tenant-text: #f1f3fa;
-  --tenant-accent: #ab9eff;
-  --tenant-nav-accent: var(--color-signal);
-  --tenant-nav-selected: color-mix(in srgb, var(--color-signal) 16%, var(--tenant-surface));
-  --tenant-icon: #a0a9bc;
-  --tenant-icon-bg: #292440;
   --tenant-row-selected: #342b60;
-  --tenant-off-bg: #252b39;
-  --tenant-off-text: #98a2b5;
-  --tenant-off-dot: #737e91;
+  --tenant-icon: var(--muted);
+  --tenant-icon-bg: var(--raised);
+  --tenant-off-bg: var(--raised);
+  --tenant-off-text: var(--muted);
+  --tenant-off-dot: var(--subtle);
   --tenant-button: #e8e3ff;
   --tenant-button-text: #221940;
+  /* No menu, só o item ativo tem cor. */
+  --tenant-rail: var(--main);
+  --tenant-nav-text: var(--fg-soft);
+  --tenant-nav-icon: var(--muted);
+  --tenant-nav-accent: var(--color-iris);
+  --tenant-nav-active: color-mix(in srgb, var(--iris-solid) 28%, var(--main));
+  --tenant-nav-selected: var(--tenant-nav-active);
+  --tenant-switch-icon: var(--iris-solid);
   color-scheme: dark;
 }
 /* Teste de cores do tema claro: fundo com a marca bem diluída (iris em cima,
@@ -139,19 +145,8 @@
 .tenant-skip { position: absolute; left: 12px; top: -100px; z-index: 100; padding: 10px 16px; background: var(--tenant-surface); border-radius: 8px; }
 .tenant-skip:focus { top: 12px; }
 
-/* Transitional colors in existing screens are adapted only on light surfaces.
-   Dark surfaces continue to use the existing panel: variants. */
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) :is([class~="text-white"], [class~="text-white/90"], [class~="text-white/85"], [class~="text-white/80"]) { color: var(--tenant-text); }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) :is([class~="text-white/75"], [class~="text-white/70"], [class~="text-white/65"], [class~="text-white/60"]) { color: #596275; }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) :is([class~="text-white/55"], [class~="text-white/50"], [class~="text-white/45"], [class~="text-white/40"], [class~="text-white/35"], [class~="text-white/30"]) { color: var(--tenant-muted); }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) :is([class~="border-white/10"], [class~="border-white/15"], [class~="border-white/20"], [class~="border-white/25"]) { border-color: var(--tenant-line); }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) [class~="divide-white/10"] > :not(:last-child) { border-bottom-color: var(--tenant-line); }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) :is([class~="bg-white/5"], [class~="bg-white/[0.03]"], [class~="bg-white/10"], [class~="bg-black/20"]) { background-color: var(--tenant-soft); }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) :is([class~="bg-ink"], [class~="bg-ink/95"]) { background-color: var(--tenant-surface); }
+/* No claro, texto sobre fundo cheio é sempre branco. */
 .tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) :is([class~="bg-iris"], [class~="bg-iris-solid"], [class~="bg-signal"], [class~="bg-danger"], [class~="bg-danger/90"], [class~="bg-danger-solid"]) { color: white; }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) [class~="hover:text-white"]:hover { color: var(--tenant-text); }
-.tenant-theme[data-surface="light"] :is(.tenant-content, .agent-editor, .tenant-mobile-nav, .agents-sidebar) [class~="hover:bg-white/5"]:hover { background-color: var(--tenant-soft); }
-.tenant-theme[data-surface="dark"] :is(.tenant-rail, .tenant-mobile-header, .agents-layout, .agent-editor) [class~="text-neutral"] { color: var(--tenant-muted); }
 .tenant-theme .tenant-mobile-nav { color: var(--tenant-text); background: var(--tenant-rail); border-color: var(--tenant-line); }
 .tenant-mobile-nav { transform: translateX(-100%); opacity: 0; transition: transform 240ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease, display 240ms allow-discrete, overlay 240ms allow-discrete; }
 .tenant-mobile-nav[open] { transform: none; opacity: 1; }

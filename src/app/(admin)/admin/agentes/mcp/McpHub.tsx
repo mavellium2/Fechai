@@ -37,7 +37,7 @@ export function McpHub({ tenants, tokens, proposals, serverUrl, now, initialTab 
         {tab === "tokens" && <TokenList rows={tokens} onCreate={() => go("novo")} />}
         {tab === "novo" && issued && <TokenCreated issued={issued} serverUrl={serverUrl} onAnother={() => setIssued(null)} onList={() => { setIssued(null); go("tokens"); }} />}
         {tab === "novo" && !issued && (tenants.length === 0
-          ? <div className="rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5"><EmptyState icon={KeyRound} title="Nenhuma empresa ativa" description="Um token vale para uma empresa. Cadastre ou reative uma em Clientes." /></div>
+          ? <div className="rounded-surface border border-line bg-surface"><EmptyState icon={KeyRound} title="Nenhuma empresa ativa" description="Um token vale para uma empresa. Cadastre ou reative uma em Clientes." /></div>
           : <McpTokenIssuer tenants={tenants} serverUrl={serverUrl} now={now} onIssued={setIssued} />)}
         {tab === "propostas" && <ProposalList rows={proposals} />}
       </ViewPanel>

@@ -94,20 +94,20 @@ export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresA
   return (
     <div className="space-y-4">
       {!qrConnected && (
-        <p className="flex items-start gap-2 text-xs leading-relaxed text-white/60">
+        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
           <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0 text-warn" />
           <span>
             A confirmação depende do WhatsApp da {v.business} conectado por QR code, que está desconectado.{" "}
-            <Link href="/integracoes/whatsapp" className="font-medium text-white underline underline-offset-2">Conectar em Integrações</Link>
+            <Link href="/integracoes/whatsapp" className="font-medium text-fg underline underline-offset-2">Conectar em Integrações</Link>
           </span>
         </p>
       )}
 
       {phone && verifiedAt && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-white/10 px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line px-3 py-2">
           <p className="min-w-0 text-sm">
-            <span className="font-medium text-white/90">{phoneLabel(phone)}</span>
-            <span className="text-white/60"> · confirmado em {dateLabel(new Date(verifiedAt))}</span>
+            <span className="font-medium text-fg-soft">{phoneLabel(phone)}</span>
+            <span className="text-muted"> · confirmado em {dateLabel(new Date(verifiedAt))}</span>
           </p>
           {!pendingPhone && (
             <div className="flex flex-wrap gap-2">
@@ -121,23 +121,23 @@ export function TeamWhatsappForm({ phone, verifiedAt, pendingPhone, codeExpiresA
       )}
 
       {pendingPhone && (
-        <div className="space-y-3 rounded-control border border-white/10 p-3" aria-live="polite">
+        <div className="space-y-3 rounded-control border border-line p-3" aria-live="polite">
           {!codeValid ? (
-            <p className="text-sm text-white/70">O código para {phoneLabel(pendingPhone)} venceu. Gere outro para confirmar.</p>
+            <p className="text-sm text-muted">O código para {phoneLabel(pendingPhone)} venceu. Gere outro para confirmar.</p>
           ) : fresh?.linkCode ? (
             <>
-              <p className="text-sm text-white/70">
+              <p className="text-sm text-muted">
                 Do WhatsApp {phoneLabel(pendingPhone)}, mande esta mensagem para o número da {v.business}, no privado ou no grupo de transbordo:
               </p>
-              <p className="font-mono text-xl tracking-[0.2em] text-white [overflow-wrap:anywhere]">#vincular {fresh.linkCode}</p>
+              <p className="font-mono text-xl tracking-[0.2em] text-fg [overflow-wrap:anywhere]">#vincular {fresh.linkCode}</p>
               {fresh.expiresAt && (
-                <p className="text-xs text-white/55">
+                <p className="text-xs text-muted">
                   Vale até {timeLabel(new Date(fresh.expiresAt))}. Esta tela atualiza sozinha quando a mensagem chegar.
                 </p>
               )}
             </>
           ) : (
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-muted">
               Aguardando a mensagem de {phoneLabel(pendingPhone)}. Se você não anotou o código, gere outro.
             </p>
           )}

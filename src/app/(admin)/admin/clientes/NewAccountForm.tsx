@@ -67,11 +67,11 @@ export function NewAccountForm({
           <Alert tone="success" title={`Cliente criado: ${state.email}`} className="mb-5">
             {state.tempPassword ? (
               <>
-                <p className="text-white/70">
+                <p className="text-muted">
                   Senha provisória — copie agora, ela não será mostrada de novo.
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <code className="rounded bg-black/40 px-3 py-2 font-mono text-sm text-white">
+                  <code className="rounded bg-black/40 px-3 py-2 font-mono text-sm text-fg">
                     {state.tempPassword}
                   </code>
                   <CopyButton
@@ -80,10 +80,10 @@ export function NewAccountForm({
                     onCopyError={setCopyError}
                   />
                 </div>
-                {copyError && <p className="mt-2 text-white/70">{copyError}</p>}
+                {copyError && <p className="mt-2 text-muted">{copyError}</p>}
               </>
             ) : (
-              <p className="text-white/70">Use a senha que você definiu.</p>
+              <p className="text-muted">Use a senha que você definiu.</p>
             )}
           </Alert>
         )}
@@ -179,7 +179,7 @@ function AccountFields({
           que está na tela.
         */}
         <div>
-          <p id={roleLabelId} className="text-sm font-medium text-white/85">
+          <p id={roleLabelId} className="text-sm font-medium text-fg-soft">
             Tipo de conta
           </p>
           <div className="mt-2">
@@ -200,7 +200,7 @@ function AccountFields({
         </div>
 
         <div>
-          <p id={planLabelId} className="text-sm font-medium text-white/85">
+          <p id={planLabelId} className="text-sm font-medium text-fg-soft">
             Plano
           </p>
           <div className="mt-2">
@@ -245,8 +245,8 @@ function AccountFields({
 
       {/* Ações no fim do formulário, com a primária à direita: é a ordem de
           leitura de um diálogo, e "Cancelar" precisa existir além do X. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-        <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/45">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+        <span className="font-mono text-micro uppercase tracking-[0.15em] text-subtle">
           a pessoa entra por /login
         </span>
         <div className="flex items-center gap-2">

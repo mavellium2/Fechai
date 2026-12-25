@@ -53,7 +53,7 @@ export function SlaForm({ sla, autoReturn, suggestedHours, hasSchedule }: {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium">Contar só o horário de atendimento</p>
-          <p id={hoursDesc} className="mt-0.5 text-sm text-neutral panel:text-white/60">
+          <p id={hoursDesc} className="mt-0.5 text-sm text-muted">
             {hasSchedule
               ? "Fora do horário de atendimento cadastrado o tempo não corre e ninguém é avisado."
               : "Ainda não há horário de atendimento cadastrado em Agentes: o tempo corre o dia todo até ele ser cadastrado."}
@@ -67,7 +67,7 @@ export function SlaForm({ sla, autoReturn, suggestedHours, hasSchedule }: {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium">Mandar o escalonamento por e-mail</p>
-          <p id={emailDesc} className="mt-0.5 text-sm text-neutral panel:text-white/60">
+          <p id={emailDesc} className="mt-0.5 text-sm text-muted">
             Os donos da conta recebem um e-mail com o link de cada card escalonado. Sem nome, telefone ou conversa do contato.
           </p>
         </div>
@@ -76,11 +76,11 @@ export function SlaForm({ sla, autoReturn, suggestedHours, hasSchedule }: {
       </div>
       <input type="hidden" name="escalateByEmail" value={escalateByEmail ? "on" : ""} />
 
-      <section className="space-y-4 border-t border-ink/10 pt-5 panel:border-white/10" aria-labelledby={`${autoDesc}-titulo`}>
+      <section className="space-y-4 border-t border-line pt-5" aria-labelledby={`${autoDesc}-titulo`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={`${autoDesc}-titulo`} className="text-sm font-medium">Devolver para a IA automaticamente</h2>
-            <p id={autoDesc} className="mt-0.5 text-sm text-neutral panel:text-white/60">
+            <p id={autoDesc} className="mt-0.5 text-sm text-muted">
               Se ninguém da equipe responder dentro do prazo, a IA volta a atender, pede desculpas pela demora e o grupo é avisado.
               Se a IA não soube responder, a conversa fica com a equipe. No fim do prazo, o Fechai registra um alerta na ficha e avisa o grupo configurado.
               Cards em Fechado ou Perdido nunca voltam.
@@ -99,7 +99,7 @@ export function SlaForm({ sla, autoReturn, suggestedHours, hasSchedule }: {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-medium">Contar só o horário de atendimento</p>
-              <p id={autoHoursDesc} className="mt-0.5 text-sm text-neutral panel:text-white/60">
+              <p id={autoHoursDesc} className="mt-0.5 text-sm text-muted">
                 Fora do horário de atendimento cadastrado, o prazo da devolução não corre.
               </p>
             </div>
@@ -110,7 +110,7 @@ export function SlaForm({ sla, autoReturn, suggestedHours, hasSchedule }: {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-medium">Valer também para quem está em atendimento humano</p>
-              <p id={autoHumanDesc} className="mt-0.5 text-sm text-neutral panel:text-white/60">
+              <p id={autoHumanDesc} className="mt-0.5 text-sm text-muted">
                 Mesmo depois de alguém assumir, o contato que escreveu e ficou sem resposta nesse prazo volta para a IA.
               </p>
             </div>

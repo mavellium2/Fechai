@@ -76,14 +76,14 @@ export function ConversationSummary({
       <div className="flex items-center justify-between gap-2">
         <h3
           id={`resumo-${conversationId}`}
-          className="font-mono text-micro uppercase tracking-[0.15em] text-neutral panel:text-white/50"
+          className="font-mono text-micro uppercase tracking-[0.15em] text-subtle"
         >
           Resumo
         </h3>
         {summaryAt && !pending && (
           <time
             dateTime={summaryAt.toISOString()}
-            className="font-mono text-micro text-neutral panel:text-white/40"
+            className="font-mono text-micro text-subtle"
           >
             {relativeTime(summaryAt)}
           </time>
@@ -95,17 +95,17 @@ export function ConversationSummary({
         // vazia que faz o painel pular quando o texto chega.
         <div className="space-y-2" aria-live="polite">
           <span className="sr-only">Resumindo a conversa…</span>
-          <div className="h-3 w-4/5 animate-pulse rounded-control bg-ink/10 panel:bg-white/10" />
-          <div className="h-3 w-full animate-pulse rounded-control bg-ink/10 panel:bg-white/10" />
-          <div className="h-3 w-3/5 animate-pulse rounded-control bg-ink/10 panel:bg-white/10" />
+          <div className="h-3 w-4/5 animate-pulse rounded-control bg-line" />
+          <div className="h-3 w-full animate-pulse rounded-control bg-line" />
+          <div className="h-3 w-3/5 animate-pulse rounded-control bg-line" />
         </div>
       ) : summary ? (
         <>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-ink/85 panel:text-white/80">
+          <p className="whitespace-pre-line text-sm leading-relaxed text-fg-soft">
             {summary}
           </p>
           {behind > 0 && (
-            <p className="text-xs leading-relaxed text-neutral panel:text-white/50">
+            <p className="text-xs leading-relaxed text-subtle">
               {behind === 1
                 ? "1 mensagem nova desde este resumo."
                 : `${behind} mensagens novas desde este resumo.`}
@@ -113,12 +113,12 @@ export function ConversationSummary({
           )}
         </>
       ) : tooShort ? (
-        <p className="text-xs leading-relaxed text-neutral panel:text-white/50">
+        <p className="text-xs leading-relaxed text-subtle">
           A conversa ainda é curta — leia as mensagens ao lado. O resumo fica disponível a partir de{" "}
           {MIN_MESSAGES} mensagens.
         </p>
       ) : (
-        <p className="text-xs leading-relaxed text-neutral panel:text-white/50">
+        <p className="text-xs leading-relaxed text-subtle">
           Veja em uma leitura o que o cliente quer, onde a conversa parou e qual é o próximo passo.
         </p>
       )}

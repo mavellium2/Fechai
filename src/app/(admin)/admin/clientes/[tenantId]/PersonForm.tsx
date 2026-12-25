@@ -114,14 +114,14 @@ export function PersonForm({ tenantId, person, otherContacts, roles, onSaved }: 
           onChange={(next) => set("jobRoleIds", next)} onCreate={createRole} />
       </Field>
       {titled && (
-        <p className="text-sm text-white/70">
+        <p className="text-sm text-muted">
           {dependsOnSex(titled) && !values.sex
             ? "Informe o sexo para o prefixo aparecer no nome."
-            : <>Aparece como <strong className="font-medium text-white">{displayName({ ...values, sex: values.sex || null, name: values.name.trim() || "Nome" }, allRoles)}</strong></>}
+            : <>Aparece como <strong className="font-medium text-fg">{displayName({ ...values, sex: values.sex || null, name: values.name.trim() || "Nome" }, allRoles)}</strong></>}
         </p>
       )}
       <FormFeedback error={error} />
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
         {person?.id && !login && (removing ? (
           <Button type="button" size="sm" variant="destructive" className="mr-auto" disabled={save.saving} onClick={() => void run(() => removePersonAction(tenantId, person.id!))}>
             Confirmar remoção

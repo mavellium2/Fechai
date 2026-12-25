@@ -24,7 +24,7 @@ export function EarningsChart({ points }: { points: MonthlyPoint[] }) {
   const total = points.reduce((s, p) => s + p.earningsCents, 0);
   if (total === 0) {
     return (
-      <p className="py-8 text-center text-sm text-neutral panel:text-white/55">
+      <p className="py-8 text-center text-sm text-muted">
         Nenhuma comissão registrada nos últimos meses.
       </p>
     );
@@ -66,7 +66,7 @@ export function EarningsChart({ points }: { points: MonthlyPoint[] }) {
               <button
                 key={p.month}
                 type="button"
-                className="group relative flex h-full flex-1 items-end rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink"
+                className="group relative flex h-full flex-1 items-end rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface"
                 onMouseEnter={() => setActive(i)}
                 onMouseLeave={() => setActive(null)}
                 onFocus={() => setActive(i)}
@@ -74,7 +74,7 @@ export function EarningsChart({ points }: { points: MonthlyPoint[] }) {
                 aria-label={`${p.label}: ${formatBRL(p.earningsCents)} em ${p.commissions} pagamento${p.commissions === 1 ? "" : "s"}`}
               >
                 {p.earningsCents === 0 ? (
-                  <span className="h-px w-full bg-ink/15 panel:bg-white/20" aria-hidden />
+                  <span className="h-px w-full bg-line-strong" aria-hidden />
                 ) : (
                   <span
                     aria-hidden
@@ -104,7 +104,7 @@ export function EarningsChart({ points }: { points: MonthlyPoint[] }) {
         {points.map((p) => (
           <span
             key={p.month}
-            className="flex-1 text-center font-mono text-[10px] uppercase tracking-wide text-neutral panel:text-white/45"
+            className="flex-1 text-center font-mono text-[10px] uppercase tracking-wide text-subtle"
           >
             {p.label}
           </span>

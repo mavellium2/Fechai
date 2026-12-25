@@ -28,15 +28,15 @@ export function VariableFields({
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-sm font-medium text-white">O que vai em cada espaço</h3>
-        <p className="mt-1 text-xs text-white/55">Os espaços são as partes destacadas na mensagem.</p>
+        <h3 className="text-sm font-medium text-fg">O que vai em cada espaço</h3>
+        <p className="mt-1 text-xs text-muted">Os espaços são as partes destacadas na mensagem.</p>
       </div>
       <ul className="space-y-3">
         {variables.map((v, i) => {
           const labelId = `broadcast-var-${i}-label`;
           return (
             <li key={i} className="grid gap-2 sm:grid-cols-[4.5rem_13rem_1fr] sm:items-center">
-              <span id={labelId} className="font-mono text-xs text-white/60">
+              <span id={labelId} className="font-mono text-xs text-muted">
                 {`Espaço ${i + 1}`}
               </span>
               <SelectMenu
@@ -58,7 +58,7 @@ export function VariableFields({
                   onChange={(e) => update(i, { text: e.target.value })}
                 />
               ) : (
-                <span className="text-xs text-white/50">
+                <span className="text-xs text-subtle">
                   {v.source === "firstName" ? "Ex.: Daniela" : "Ex.: Daniela Reis"}
                 </span>
               )}

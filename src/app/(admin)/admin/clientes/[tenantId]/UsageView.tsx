@@ -36,7 +36,7 @@ export function UsageView({ data, period, person, href }: { data: FechaiUsage; p
       {attention.length > 0 && (
         <Block title="Pontos de atenção">
           <ul className="space-y-2">
-            {attention.map((point) => <li key={point} className="flex items-start gap-2 text-sm text-white/90"><AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-warn" />{point}</li>)}
+            {attention.map((point) => <li key={point} className="flex items-start gap-2 text-sm text-fg-soft"><AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-warn" />{point}</li>)}
           </ul>
         </Block>
       )}
@@ -60,9 +60,9 @@ export function UsageView({ data, period, person, href }: { data: FechaiUsage; p
         <dl className="grid grid-cols-2 gap-4 xl:grid-cols-3">
           {tiles.map((tile) => (
             <div key={tile.label}>
-              <dt className="text-xs text-white/55">{tile.label}</dt>
-              <dd className="font-display mt-1 text-2xl font-semibold text-white">{tile.value}</dd>
-              <dd className="text-xs text-white/55">{tile.detail ?? (tile.previous === undefined ? "sem período anterior" : `antes: ${tile.previous}`)}</dd>
+              <dt className="text-xs text-muted">{tile.label}</dt>
+              <dd className="font-display mt-1 text-2xl font-semibold text-fg">{tile.value}</dd>
+              <dd className="text-xs text-muted">{tile.detail ?? (tile.previous === undefined ? "sem período anterior" : `antes: ${tile.previous}`)}</dd>
             </div>
           ))}
         </dl>
@@ -74,25 +74,25 @@ export function UsageView({ data, period, person, href }: { data: FechaiUsage; p
             <table className="w-full min-w-[40rem] text-left text-sm">
               <caption className="sr-only">Uso do Fechai por pessoa no período</caption>
               <thead>
-                <tr className="border-b border-white/10 text-xs text-white/55">
+                <tr className="border-b border-line text-xs text-muted">
                   {["Pessoa", "Usos", "Dias com uso", "Quando costuma usar", "O que mais usa", "Último acesso"].map((label) => <th key={label} scope="col" className="pb-2 pr-4 font-medium">{label}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {people.map((item) => (
-                  <tr key={item.id} className="border-t border-white/10 align-top first:border-t-0">
-                    <th scope="row" className="py-3 pr-4 font-medium"><Link href={href(period, item.id)} className="text-white underline-offset-2 hover:underline">{item.name}</Link></th>
-                    <td className="py-3 pr-4 text-white/90">{item.total}</td>
-                    <td className="py-3 pr-4 text-white/70">{item.activeDays}</td>
-                    <td className="py-3 pr-4 text-white/70">{when(item.peakWeekday, item.peakHour)}</td>
-                    <td className="py-3 pr-4 text-white/70">{item.favorite ?? "—"}</td>
-                    <td className="py-3 text-white/70">{item.lastSeenAt ? relativeTime(item.lastSeenAt) : "Nunca"}</td>
+                  <tr key={item.id} className="border-t border-line align-top first:border-t-0">
+                    <th scope="row" className="py-3 pr-4 font-medium"><Link href={href(period, item.id)} className="text-fg underline-offset-2 hover:underline">{item.name}</Link></th>
+                    <td className="py-3 pr-4 text-fg-soft">{item.total}</td>
+                    <td className="py-3 pr-4 text-muted">{item.activeDays}</td>
+                    <td className="py-3 pr-4 text-muted">{when(item.peakWeekday, item.peakHour)}</td>
+                    <td className="py-3 pr-4 text-muted">{item.favorite ?? "—"}</td>
+                    <td className="py-3 text-muted">{item.lastSeenAt ? relativeTime(item.lastSeenAt) : "Nunca"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-white/60">Ninguém da clínica tem login ativo, então não há uso para mostrar.</p>}
+        ) : <p className="text-sm text-muted">Ninguém da clínica tem login ativo, então não há uso para mostrar.</p>}
       </Block>
 
       <Block title="Dias e horários de uso">
@@ -102,8 +102,8 @@ export function UsageView({ data, period, person, href }: { data: FechaiUsage; p
             {people.map((item) => <Chip key={item.id} href={href(period, item.id)} active={item.id === chosen?.id}>{item.name}</Chip>)}
           </nav>
         )}
-        {usage.total ? <><p className="mb-3 text-sm text-white/90">Mais usado: {when(usage.peakWeekday, usage.peakHour)} (horário de Brasília).</p><Heat grid={usage.heat} /></>
-          : <p className="text-sm text-white/60">Sem uso registrado no período.</p>}
+        {usage.total ? <><p className="mb-3 text-sm text-fg-soft">Mais usado: {when(usage.peakWeekday, usage.peakHour)} (horário de Brasília).</p><Heat grid={usage.heat} /></>
+          : <p className="text-sm text-muted">Sem uso registrado no período.</p>}
       </Block>
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -115,7 +115,7 @@ export function UsageView({ data, period, person, href }: { data: FechaiUsage; p
         </Block>
       </div>
 
-      <p className="text-xs text-white/55">
+      <p className="text-xs text-muted">
         Usos somam telas abertas e ações feitas no painel. Mensagens pelo celular e acessos do suporte não entram.
         {data.trackedSince && ` Telas contadas desde ${dateLabel(data.trackedSince)}.`}
         {data.truncated && " O período tem registros demais: só os mais recentes entraram."}
@@ -127,7 +127,7 @@ export function UsageView({ data, period, person, href }: { data: FechaiUsage; p
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
     <Link href={href} scroll={false} aria-current={active ? "true" : undefined}
-      className={cn("rounded-full border px-3 py-1 text-sm transition-colors", active ? "border-iris bg-iris text-paper" : "border-white/15 text-white/70 hover:bg-white/10")}>
+      className={cn("rounded-full border px-3 py-1 text-sm transition-colors", active ? "border-iris bg-iris-solid text-paper" : "border-line-strong text-muted hover:bg-raised")}>
       {children}
     </Link>
   );
@@ -144,15 +144,15 @@ function Heat({ grid }: { grid: number[][] }) {
         <thead>
           <tr>
             <th className="w-16"><span className="sr-only">Dia</span></th>
-            {Array.from({ length: 24 }, (_, hour) => <th key={hour} scope="col" className="text-left text-[10px] font-normal text-white/55">{hour % 3 === 0 ? `${hour}h` : <span className="sr-only">{hour}h</span>}</th>)}
+            {Array.from({ length: 24 }, (_, hour) => <th key={hour} scope="col" className="text-left text-[10px] font-normal text-muted">{hour % 3 === 0 ? `${hour}h` : <span className="sr-only">{hour}h</span>}</th>)}
           </tr>
         </thead>
         <tbody>
           {order.map((day) => (
             <tr key={day}>
-              <th scope="row" className="pr-2 text-left text-xs font-normal text-white/70">{WEEKDAY_NAMES[day]!.slice(0, 3)}</th>
+              <th scope="row" className="pr-2 text-left text-xs font-normal text-muted">{WEEKDAY_NAMES[day]!.slice(0, 3)}</th>
               {grid[day]!.map((count, hour) => (
-                <td key={hour} title={`${WEEKDAY_NAMES[day]}, ${hour}h: ${count} ${count === 1 ? "uso" : "usos"}`} className="relative h-6 overflow-hidden rounded-sm bg-white/5">
+                <td key={hour} title={`${WEEKDAY_NAMES[day]}, ${hour}h: ${count} ${count === 1 ? "uso" : "usos"}`} className="relative h-6 overflow-hidden rounded-sm bg-soft">
                   {count > 0 && <span aria-hidden className="absolute inset-0 bg-iris" style={{ opacity: 0.25 + 0.75 * (count / max) }} />}
                   <span className="sr-only">{count}</span>
                 </td>
@@ -166,12 +166,12 @@ function Heat({ grid }: { grid: number[][] }) {
 }
 
 function Bars({ rows, empty }: { rows: { label: string; count: number }[]; empty: string }) {
-  if (!rows.length) return <p className="text-sm text-white/60">{empty}</p>;
+  if (!rows.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <ul className="space-y-3">
       {rows.map((row) => (
         <li key={row.label} className="text-sm">
-          <p className="flex justify-between gap-3 text-white/90"><span className="min-w-0 break-words">{row.label}</span><span className="text-white/70">{row.count}</span></p>
+          <p className="flex justify-between gap-3 text-fg-soft"><span className="min-w-0 break-words">{row.label}</span><span className="text-muted">{row.count}</span></p>
           <span aria-hidden className="mt-1 block h-2 rounded-r bg-iris" style={{ width: `${Math.max(2, (row.count / rows[0]!.count) * 100)}%` }} />
         </li>
       ))}

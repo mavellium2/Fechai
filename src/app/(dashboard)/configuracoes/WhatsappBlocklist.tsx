@@ -69,8 +69,8 @@ export function WhatsappBlocklist({
           <Ban size={18} />
         </span>
         <div className="min-w-0">
-          <Heading className="font-display text-base font-semibold text-white">Números bloqueados</Heading>
-          <p className="mt-0.5 max-w-prose text-sm text-white/65">
+          <Heading className="font-display text-base font-semibold text-fg">Números bloqueados</Heading>
+          <p className="mt-0.5 max-w-prose text-sm text-muted">
             Vale para a conta inteira: todos os agentes e os dois números (QR e Meta) ignoram estes
             contatos por completo. Nada é respondido, a mensagem não entra em Conversas e quem está
             na lista não é avisado do bloqueio.
@@ -117,17 +117,17 @@ export function WhatsappBlocklist({
       </form>
 
       {blocked.length === 0 ? (
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-subtle">
           Nenhum número bloqueado. Adicione um acima quando alguém não deve ser atendido pelo agente.
         </p>
       ) : (
-        <ul className="divide-y divide-white/10 rounded-surface border border-white/10">
+        <ul className="divide-y divide-line rounded-surface border border-line">
           {blocked.map((row) => (
             <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 {/* Mono: é um dado a conferir dígito a dígito, não texto corrido. */}
-                <p className="font-mono text-sm text-white">{formatBlockedPhone(row.phone)}</p>
-                {row.label && <p className="mt-0.5 truncate text-xs text-white/55">{row.label}</p>}
+                <p className="font-mono text-sm text-fg">{formatBlockedPhone(row.phone)}</p>
+                {row.label && <p className="mt-0.5 truncate text-xs text-muted">{row.label}</p>}
                 {/^55\d{9}$/.test(row.phone) && (
                   <p className="mt-1 text-xs text-danger">
                     Este número parece incompleto. Remova e cadastre novamente com DDD.

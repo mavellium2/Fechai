@@ -25,11 +25,11 @@ export function AdminSettingsNav() {
   return (
     <nav
       aria-label="Seções de configurações"
-      className="settings-surface grid grid-cols-3 gap-1 border border-white/10 bg-white/5 p-1 @2xl:flex @4xl:sticky @4xl:top-0 @4xl:flex-col @4xl:gap-4 @4xl:p-3"
+      className="settings-surface grid grid-cols-3 gap-1 border border-line bg-soft p-1 @2xl:flex @4xl:sticky @4xl:top-0 @4xl:flex-col @4xl:gap-4 @4xl:p-3"
     >
       {ADMIN_SETTINGS_GROUPS.map((group) => (
         <div key={group.label} className="contents @4xl:block">
-          <p className="hidden px-2 pb-2 text-xs text-white/55 @4xl:block">{group.label}</p>
+          <p className="hidden px-2 pb-2 text-xs text-muted @4xl:block">{group.label}</p>
           <ul className="contents @4xl:block @4xl:space-y-1">
             {group.items.map((item) => (
               <NavLink key={item.key} item={item} active={pathname === item.href || pathname.startsWith(`${item.href}/`)} />
@@ -54,14 +54,14 @@ function NavLink({ item, active }: { item: AdminSettingsItem; active: boolean })
           "@2xl:flex-row @2xl:gap-2 @2xl:px-2 @2xl:text-sm @2xl:leading-5",
           "@4xl:justify-start @4xl:gap-3 @4xl:rounded-control @4xl:text-left",
           active
-            ? "border-white/10 bg-white/10 font-medium text-white"
-            : "border-transparent text-white/70 hover:bg-white/5 hover:text-white",
+            ? "border-line bg-raised font-medium text-fg"
+            : "border-transparent text-muted hover:bg-raised hover:text-fg",
         )}
       >
         <span
           aria-hidden
           className={cn(
-            "flex shrink-0 items-center justify-center rounded-control @4xl:h-8 @4xl:w-8 @4xl:bg-white/5",
+            "flex shrink-0 items-center justify-center rounded-control @4xl:h-8 @4xl:w-8 @4xl:bg-soft",
             active && "text-signal-ink panel:text-signal",
           )}
         >

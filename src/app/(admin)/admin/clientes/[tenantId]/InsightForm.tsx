@@ -60,8 +60,8 @@ export function InsightForm({ tenantId, section, initial, history }: { tenantId:
   return (
     <SectionForm title={INSIGHTS[section].title} values={values} history={history} save={() => saveInsightsAction(tenantId, section, values)}>
       {INSIGHTS[section].groups.map((group) => (
-        <div key={group.title} className="space-y-4 border-b border-white/10 pb-5">
-          <h3 className="text-sm font-semibold text-white">{group.title}</h3>
+        <div key={group.title} className="space-y-4 border-b border-line pb-5">
+          <h3 className="text-sm font-semibold text-fg">{group.title}</h3>
           <div className="grid items-start gap-4 sm:grid-cols-2">{group.fields.map(control)}</div>
         </div>
       ))}

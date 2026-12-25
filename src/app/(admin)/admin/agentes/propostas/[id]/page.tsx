@@ -63,14 +63,14 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         description={proposal.tenant.name}
       />
 
-      <section className="rounded-surface border border-white/10 bg-white/5 p-6">
+      <section className="rounded-surface border border-line bg-soft p-6">
         <div className="flex flex-wrap items-center gap-3">
           <Badge tone={TONE[status]}>{PROPOSAL_STATUS_LABELS[status]}</Badge>
-          <span className="text-xs text-white/50">Criada em {dateTime.format(proposal.createdAt)}</span>
-          <span className="text-xs text-white/50">Vence em {dateTime.format(proposal.expiresAt)}</span>
+          <span className="text-xs text-subtle">Criada em {dateTime.format(proposal.createdAt)}</span>
+          <span className="text-xs text-subtle">Vence em {dateTime.format(proposal.expiresAt)}</span>
         </div>
-        <h2 className="font-display mt-4 text-lg font-semibold text-white">Por que</h2>
-        <p className="mt-1 whitespace-pre-wrap text-sm text-white/80">{proposal.reason || "Sem justificativa."}</p>
+        <h2 className="font-display mt-4 text-lg font-semibold text-fg">Por que</h2>
+        <p className="mt-1 whitespace-pre-wrap text-sm text-fg-soft">{proposal.reason || "Sem justificativa."}</p>
       </section>
 
       {drifted && (
@@ -89,20 +89,20 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         </Alert>
       ) : null}
 
-      <section className="rounded-surface border border-white/10 bg-white/5 p-6">
-        <h2 className="font-display text-lg font-semibold text-white">O que muda</h2>
+      <section className="rounded-surface border border-line bg-soft p-6">
+        <h2 className="font-display text-lg font-semibold text-fg">O que muda</h2>
         {diff.length === 0 ? (
-          <p className="mt-3 text-sm text-white/60">Nenhum campo.</p>
+          <p className="mt-3 text-sm text-muted">Nenhum campo.</p>
         ) : (
           <div className="mt-4 space-y-4">
             {diff.map((item) => (
               <div key={item.field}>
-                <p className="text-sm font-medium text-white">{FIELD_LABEL[item.field] ?? item.field}</p>
+                <p className="text-sm font-medium text-fg">{FIELD_LABEL[item.field] ?? item.field}</p>
                 <div className="mt-1 grid gap-2 md:grid-cols-2">
-                  <pre className="whitespace-pre-wrap break-words rounded-control bg-danger/10 px-3 py-2 font-mono text-xs text-white/80">
+                  <pre className="whitespace-pre-wrap break-words rounded-control bg-danger/10 px-3 py-2 font-mono text-xs text-fg-soft">
                     {item.before || "(vazio)"}
                   </pre>
-                  <pre className="whitespace-pre-wrap break-words rounded-control bg-success/10 px-3 py-2 font-mono text-xs text-white/80">
+                  <pre className="whitespace-pre-wrap break-words rounded-control bg-success/10 px-3 py-2 font-mono text-xs text-fg-soft">
                     {item.after || "(vazio)"}
                   </pre>
                 </div>
@@ -112,19 +112,19 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         )}
       </section>
 
-      <section className="rounded-surface border border-white/10 bg-white/5 p-6">
-        <h2 className="font-display text-lg font-semibold text-white">Prompt do agente, linha a linha</h2>
-        <p className="mt-1 text-xs text-white/50">Vermelho sai, verde entra. É o texto que o agente recebe de instrução.</p>
-        <div className="mt-4 overflow-x-auto rounded-control bg-ink/60 py-2 font-mono text-xs">
+      <section className="rounded-surface border border-line bg-soft p-6">
+        <h2 className="font-display text-lg font-semibold text-fg">Prompt do agente, linha a linha</h2>
+        <p className="mt-1 text-xs text-subtle">Vermelho sai, verde entra. É o texto que o agente recebe de instrução.</p>
+        <div className="mt-4 overflow-x-auto rounded-control bg-soft py-2 font-mono text-xs">
           {promptDiff.map((line, index) => (
             <div
               key={index}
               className={
                 line.type === "add"
-                  ? "bg-success/15 px-3 text-white"
+                  ? "bg-success/15 px-3 text-fg"
                   : line.type === "remove"
-                    ? "bg-danger/15 px-3 text-white/80"
-                    : "px-3 text-white/60"
+                    ? "bg-danger/15 px-3 text-fg-soft"
+                    : "px-3 text-muted"
               }
             >
               <span aria-hidden className="mr-2 inline-block w-3 select-none">
@@ -140,8 +140,8 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
       {status === "pending" ? (
         <ProposalDecision proposalId={proposal.id} />
       ) : (
-        <section className="rounded-surface border border-white/10 bg-white/5 p-6 text-sm text-white/70">
-          <h2 className="font-display text-lg font-semibold text-white">Decisão</h2>
+        <section className="rounded-surface border border-line bg-soft p-6 text-sm text-muted">
+          <h2 className="font-display text-lg font-semibold text-fg">Decisão</h2>
           {proposal.decidedAt ? (
             <p className="mt-2">
               {PROPOSAL_STATUS_LABELS[status]} em {dateTime.format(proposal.decidedAt)}

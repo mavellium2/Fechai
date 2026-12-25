@@ -20,7 +20,7 @@ const TONE_COLOR: Record<string, string> = {
 export function StatusBreakdown({ data }: { data: { status: string; count: number }[] }) {
   const total = data.reduce((s, x) => s + x.count, 0);
   if (total === 0) {
-    return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhum lead novo no período.</p>;
+    return <p className="py-8 text-center text-sm text-muted">Nenhum lead novo no período.</p>;
   }
 
   const rows = data.map((d) => {
@@ -37,13 +37,13 @@ export function StatusBreakdown({ data }: { data: { status: string; count: numbe
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="flex min-w-0 items-center gap-2">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${TONE_COLOR[meta.tone]}`} aria-hidden />
-                <span className="text-ink panel:text-white">{meta.label}</span>
+                <span className="text-fg">{meta.label}</span>
               </span>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-neutral panel:text-white/55">
+              <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
                 {d.count} · {Math.round((d.count / total) * 100)}%
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-ink/5 panel:bg-white/10">
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-raised">
               <div className={`h-full rounded-full ${TONE_COLOR[meta.tone]}`} style={{ width: `${(d.count / total) * 100}%` }} />
             </div>
           </li>

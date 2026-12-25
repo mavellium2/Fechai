@@ -29,7 +29,7 @@ function NoQuotaNote({ reason }: { reason: NonNullable<ProviderUsage["noQuotaRea
         : ["A cota aparece depois da próxima chamada", "A cota é lida do cabeçalho da última resposta — ainda não houve uma."];
 
   return (
-    <p className="mt-2 flex items-center gap-1.5 text-sm text-white/60">
+    <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
       {label}
       <InfoHint label={label}>{detail}</InfoHint>
     </p>
@@ -81,13 +81,13 @@ export function UsagePanel({
 
       {month > 0 && (
         <section aria-labelledby="diario-titulo">
-          <h3 id="diario-titulo" className="font-display text-lg font-semibold text-white">Uso por dia</h3>
-          <p className="mb-6 mt-1 max-w-prose text-sm text-white/70">
+          <h3 id="diario-titulo" className="font-display text-lg font-semibold text-fg">Uso por dia</h3>
+          <p className="mb-6 mt-1 max-w-prose text-sm text-muted">
             Tokens de todos os provedores. O dia vira às 21h, no horário de Brasília.
             {daily.some((day) => day.costEstimated) &&
               " Gastos com ≈ são uma estimativa pelos preços de hoje, sem o desconto de cache. O valor real costuma ser menor."}
           </p>
-          <div className="rounded-surface border border-white/10 bg-white/5 p-4 @2xl:p-6">
+          <div className="rounded-surface border border-line bg-soft p-4 @2xl:p-6">
             <DailyUsageChart days={daily} labels={labels} />
           </div>
         </section>
@@ -96,11 +96,11 @@ export function UsagePanel({
       <ClientCosts {...costs} />
 
       <section aria-labelledby="uso-titulo">
-        <h3 id="uso-titulo" className="font-display text-lg font-semibold text-white">Uso por provedor</h3>
-        <p className="mt-1 max-w-prose text-sm text-white/70">
+        <h3 id="uso-titulo" className="font-display text-lg font-semibold text-fg">Uso por provedor</h3>
+        <p className="mt-1 max-w-prose text-sm text-muted">
           {month === 0 ? "Nenhuma chamada registrada nos últimos 30 dias." : "Do mais usado ao menos usado nos últimos 30 dias."}
         </p>
-        <ul className="mt-4 divide-y divide-white/10 rounded-surface border border-white/10 bg-white/5">
+        <ul className="mt-4 divide-y divide-line rounded-surface border border-line bg-soft">
           {ranked.map((p) => (
             <ProviderRow
               key={p.provider}
@@ -114,7 +114,7 @@ export function UsagePanel({
       </section>
 
       {historicalEstimateTokens > 0 && (
-        <p className="flex flex-wrap items-center gap-1.5 text-sm text-white/60">
+        <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
           Antes deste registro, cerca de {formatTokens(historicalEstimateTokens)} tokens (estimativa)
           <InfoHint label="estimativa histórica">
             Calculada pelo tamanho do histórico de mensagens, com 4 caracteres por token. Não separa por
@@ -130,11 +130,11 @@ function Total({ label, value, days }: { label: string; value: number; days: Dai
   const known = days.filter((day) => day.costMicros !== null);
   const cost = known.reduce((sum, day) => sum + (day.costMicros ?? 0), 0);
   return (
-    <div className="rounded-surface border border-white/10 bg-white/5 p-4 @2xl:p-6">
-      <p className="text-sm text-white/70">{label}</p>
-      <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-white">{formatTokens(value)}</p>
+    <div className="rounded-surface border border-line bg-soft p-4 @2xl:p-6">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-fg">{formatTokens(value)}</p>
       {known.length > 0 && (
-        <p className="mt-1 text-sm tabular-nums text-white/70">
+        <p className="mt-1 text-sm tabular-nums text-muted">
           {known.some((day) => day.costEstimated) && "≈ "}{formatUsd(cost)} na DeepSeek
         </p>
       )}
@@ -146,16 +146,16 @@ function ProviderRow({ usage: p, label, share, configured }: { usage: ProviderUs
   return (
     <li className="p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-sm font-medium text-white">
+        <p className="text-sm font-medium text-fg">
           {label}
-          {!configured && <span className="ml-2 font-normal text-white/60">sem chave no servidor</span>}
+          {!configured && <span className="ml-2 font-normal text-muted">sem chave no servidor</span>}
         </p>
-        <p className="text-sm tabular-nums text-white/70">
-          <strong className="font-semibold text-white">{formatTokens(p.tokensLast30Days)}</strong> em 30 dias · {formatTokens(p.tokensToday)} hoje
+        <p className="text-sm tabular-nums text-muted">
+          <strong className="font-semibold text-fg">{formatTokens(p.tokensLast30Days)}</strong> em 30 dias · {formatTokens(p.tokensToday)} hoje
         </p>
       </div>
       {/* O número acima já diz o valor; a barra só ajuda a comparar. */}
-      {share > 0 && <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-ink/10 panel:bg-white/10">
+      {share > 0 && <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-iris panel:bg-[var(--chart-1)]" style={{ width: `${Math.round(share * 100)}%` }} />
       </div>}
       {p.percentUsed !== null

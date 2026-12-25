@@ -115,8 +115,8 @@ export function BehaviorSettings({
       {/* A voz vem ANTES do toggle que depende dela: gravar é o pré-requisito,
           e um toggle que só recusa até você rolar a tela e gravar inverte a
           ordem real das ações. */}
-      <section className="rounded-surface border border-white/10 p-4">
-        <h3 className="font-display text-base font-semibold text-white">{focused ? "De onde vem a voz?" : "A voz do agente"}</h3>
+      <section className="rounded-surface border border-line p-4">
+        <h3 className="font-display text-base font-semibold text-fg">{focused ? "De onde vem a voz?" : "A voz do agente"}</h3>
         <div className="mt-3">
           <VoiceRecorder
             agentId={agentId}
@@ -152,20 +152,20 @@ export function BehaviorSettings({
             <li
               key={opt.key}
               className={`rounded-surface border p-4 transition-colors ${
-                on ? "border-iris/50 bg-iris/10" : "border-white/10"
+                on ? "border-iris/50 bg-iris/10" : "border-line"
               } ${blocked ? "opacity-60" : ""}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-3">
                   <span
                     aria-hidden
-                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-iris/20 text-white"
+                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-iris/20 text-fg"
                   >
                     <opt.icon size={18} />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-medium text-white">{opt.title}</p>
-                    <p id={descId} className="mt-0.5 max-w-prose text-sm text-white/60">
+                    <p className="font-medium text-fg">{opt.title}</p>
+                    <p id={descId} className="mt-0.5 max-w-prose text-sm text-muted">
                       {opt.description}
                     </p>
                     {blocked && (

@@ -69,14 +69,14 @@ export function ConfirmButton({
         className={cn(
           "m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border p-6 backdrop:bg-ink/70",
           "border-ink/10 bg-white text-ink",
-          "panel:border-white/15 panel:bg-ink panel:text-white",
+          "panel:border-line-strong panel:bg-overlay panel:text-fg",
         )}
         onClose={() => setPending(false)}
       >
         <h2 id="confirm-title" className="font-display text-lg font-semibold">
           {confirm.title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-neutral panel:text-white/65">
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           {confirm.description}
         </p>
 

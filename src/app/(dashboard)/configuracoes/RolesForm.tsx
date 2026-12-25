@@ -63,7 +63,7 @@ export function RolesForm({
       {/* Sair do programa preocupa: dizer o que NÃO se perde evita o medo de
           clicar (e o chamado de suporte que vem junto). */}
       {isAffiliate && !afiliado && (
-        <p className="text-sm leading-relaxed text-white/60">
+        <p className="text-sm leading-relaxed text-muted">
           Você sai do programa, mas nada é apagado: seu código, indicações e comissões continuam
           salvos. Ao reativar, você volta com o mesmo link.
         </p>
@@ -111,8 +111,8 @@ function RoleCheck({
     <label
       className={cn(
         "flex cursor-pointer gap-3 rounded-control border p-3 text-sm transition-colors",
-        "focus-within:ring-2 focus-within:ring-iris focus-within:ring-offset-2 focus-within:ring-offset-ink",
-        checked ? "border-iris bg-iris/10" : "border-white/15 hover:border-white/30",
+        "focus-within:ring-2 focus-within:ring-iris focus-within:ring-offset-2 focus-within:ring-offset-surface",
+        checked ? "border-iris bg-iris/10" : "border-line-strong hover:border-subtle",
       )}
     >
       {/* Checkbox real (sr-only, não `hidden`): teclado e leitor de tela
@@ -122,17 +122,17 @@ function RoleCheck({
         aria-hidden
         className={cn(
           "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors",
-          checked ? "border-iris bg-iris text-white" : "border-white/30",
+          checked ? "border-iris bg-iris-solid text-white" : "border-line-strong",
         )}
       >
         {checked && <Check size={11} strokeWidth={3} />}
       </span>
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5 font-medium text-white/90">
-          <Icon size={14} className={checked ? "text-iris" : "text-white/50"} />
+        <span className="flex items-center gap-1.5 font-medium text-fg-soft">
+          <Icon size={14} className={checked ? "text-iris" : "text-subtle"} />
           {titulo}
         </span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-white/55">{desc}</span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-muted">{desc}</span>
       </span>
     </label>
   );

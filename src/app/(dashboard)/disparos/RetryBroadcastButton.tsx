@@ -55,12 +55,12 @@ export function RetryBroadcastButton({ campaignId, token, count, recentCount, ho
     <dialog
       ref={dialog}
       aria-labelledby={title}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-surface border border-white/15 bg-ink p-6 text-white backdrop:bg-ink/70"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-surface border border-line-strong bg-overlay p-6 text-fg backdrop:bg-ink/70"
       onCancel={(event) => { if (save.saving) event.preventDefault(); }}
       onClose={() => { if (error) void refresh(); }}
     >
       <h3 id={title} className="font-display text-lg font-semibold">Reenviar para {contacts(review.count)}?</h3>
-      <p className="mt-2 text-sm leading-relaxed text-white/70">
+      <p className="mt-2 text-sm leading-relaxed text-muted">
         Será criado um novo disparo com as mesmas mensagens, na próxima faixa permitida ({hours}).
         Só entram falhas confirmadas e elegíveis. Quem recebeu, respondeu ou tem resultado incerto fica de fora.
       </p>

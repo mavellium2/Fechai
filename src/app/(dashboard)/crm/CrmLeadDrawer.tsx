@@ -34,11 +34,11 @@ export function CrmLeadDrawer({ title, meta, back, main, tabs }: {
       onCancel={(event) => { event.preventDefault(); router.push(back); }}
       onClick={(event) => { if (event.target === dialog.current) router.push(back); }}
       className={cn(
-        "m-auto h-dvh max-h-none w-full max-w-none overflow-hidden p-0 text-ink shadow-2xl",
-        "sm:h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-6xl sm:rounded-surface sm:border sm:border-ink/10 sm:panel:border-white/12",
-        "bg-white panel:bg-ink panel:text-white backdrop:bg-ink/80 backdrop:backdrop-blur-sm open:flex open:flex-col",
+        "m-auto h-dvh max-h-none w-full max-w-none overflow-hidden p-0 text-fg shadow-2xl",
+        "sm:h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-6xl sm:rounded-surface sm:border sm:border-line",
+        "bg-overlay backdrop:bg-ink/80 backdrop:backdrop-blur-sm open:flex open:flex-col",
       )}>
-      <header className="flex items-start justify-between gap-4 border-b border-ink/10 px-4 py-4 panel:border-white/10 sm:px-6">
+      <header className="flex items-start justify-between gap-4 border-b border-line px-4 py-4 sm:px-6">
         <div className="min-w-0 space-y-2">
           <h2 id="crm-lead-title" className="font-display text-xl font-semibold [overflow-wrap:anywhere]">{title}</h2>
           {meta}
@@ -49,8 +49,8 @@ export function CrmLeadDrawer({ title, meta, back, main, tabs }: {
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:overflow-hidden">
         <section aria-label="Conversa" className="min-w-0 space-y-4 p-4 sm:p-6 lg:overflow-y-auto lg:overscroll-contain">{main}</section>
 
-        <aside className="min-w-0 border-t border-ink/10 panel:border-white/10 lg:flex lg:min-h-0 lg:flex-col lg:border-l lg:border-t-0">
-          <div role="tablist" aria-label="Detalhes do lead" className="flex gap-1 border-b border-ink/10 px-4 panel:border-white/10 sm:px-6">
+        <aside className="min-w-0 border-t border-line lg:flex lg:min-h-0 lg:flex-col lg:border-l lg:border-t-0">
+          <div role="tablist" aria-label="Detalhes do lead" className="flex gap-1 border-b border-line px-4 sm:px-6">
             {tabs.map((tab, i) => {
               const on = i === active;
               return (

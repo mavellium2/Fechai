@@ -126,7 +126,7 @@ export function SendMessageForm({
     "Enviar como áudio na voz do agente: grave a voz em Agentes › Comportamento para liberar";
 
   return (
-    <div className="border-t border-white/10 p-3">
+    <div className="border-t border-line p-3">
       {textReplyAction ? <FormFeedback error={state?.error} info={state?.info} /> : state?.error && (
         <Alert tone="danger" className="mb-2">
           {state.error}
@@ -150,7 +150,7 @@ export function SendMessageForm({
             onClick={() => setShowSender((v) => !v)}
             aria-expanded={showSender}
             aria-controls={senderPanelId}
-            className="flex items-center gap-1.5 rounded-control py-0.5 font-mono text-micro uppercase tracking-[0.15em] text-neutral transition-colors hover:text-ink panel:text-white/50 panel:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="flex items-center gap-1.5 rounded-control py-0.5 font-mono text-micro uppercase tracking-[0.15em] text-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             <ChevronDown
               size={12}
@@ -158,7 +158,7 @@ export function SendMessageForm({
               className={cn("transition-transform", showSender && "rotate-180")}
             />
             Enviando como{" "}
-            <span className="text-ink panel:text-white">{asClient ? "cliente" : "você"}</span>
+            <span className="text-fg">{asClient ? "cliente" : "você"}</span>
           </button>
 
           {showSender && (
@@ -173,7 +173,7 @@ export function SendMessageForm({
                 onSelect={setSender}
                 disabled={pending}
               />
-              <p className="text-xs leading-relaxed text-white/50">
+              <p className="text-xs leading-relaxed text-subtle">
                 {asClient
                   ? agentPaused
                     ? "O agente está pausado — ative-o acima para ele responder ao teste."

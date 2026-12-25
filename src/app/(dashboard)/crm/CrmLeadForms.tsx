@@ -65,7 +65,7 @@ export function CrmItWasMe({ leadId, conversationId }: { leadId: string; convers
       {(pending) => (
         <div className="space-y-2">
           <input type="hidden" name="conversationId" value={conversationId} />
-          <p className="text-sm text-neutral panel:text-white/70">
+          <p className="text-sm text-muted">
             Alguém da equipe respondeu pelo celular da {v.business} e ainda não se identificou.
           </p>
           <Button variant="action" size="sm" type="submit" loading={pending}>Fui eu</Button>
@@ -128,12 +128,12 @@ export function CrmLeadTags({ leadId, tags, attached }: { leadId: string; tags: 
   const tagId = eligible.some(({ id }) => id === selected) ? selected : "";
   return (
     <div className="space-y-4">
-      {attached.length === 0 && <p className="text-sm text-neutral panel:text-white/55">Nenhuma etiqueta no lead.</p>}
+      {attached.length === 0 && <p className="text-sm text-muted">Nenhuma etiqueta no lead.</p>}
       <div className="flex flex-wrap gap-2">
         {tags.filter(({ id }) => applied.has(id)).map((tag) => (
           <LeadForm key={tag.id} leadId={leadId} operation="removeTag">
             {(pending) => (
-              <div className="flex max-w-full items-center gap-1 rounded-control bg-ink/5 py-0.5 pl-2 text-sm panel:bg-white/10">
+              <div className="flex max-w-full items-center gap-1 rounded-control bg-raised py-0.5 pl-2 text-sm">
                 <span className="min-w-0 break-all">{tag.name}</span>
                 <input type="hidden" name="tagId" value={tag.id} />
                 <Button type="submit" variant="action" size="icon" loading={pending} aria-label={`Remover etiqueta ${tag.name}`}><X size={14} aria-hidden /></Button>

@@ -56,32 +56,32 @@ export function ModelPicker({ models, activeId }: Props) {
               aria-checked={active}
               disabled={pending}
               onClick={() => pick(m.id)}
-              className={`flex w-full flex-col justify-start rounded-surface border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
-                active ? "border-iris/60 bg-iris/10" : "border-white/10 bg-white/5 enabled:hover:border-white/30"
+              className={`flex w-full flex-col justify-start rounded-surface border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
+                active ? "border-iris/60 bg-iris/10" : "border-line bg-soft enabled:hover:border-line-strong"
               }`}
             >
               <div className="flex w-full items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="font-medium text-white">{m.label}</p>
-                  <p className="text-sm text-white/60">
+                  <p className="font-medium text-fg">{m.label}</p>
+                  <p className="text-sm text-muted">
                     {[providerLabel(m.provider), m.tier === "free" ? "Gratuito" : "Pago", !m.keyConfigured && "Sem chave no servidor"].filter(Boolean).join(" · ")}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-white/80">{m.description}</p>
-                  <dl className="mt-3 space-y-1 text-sm text-white/60">
+                  <p className="mt-2 text-sm leading-relaxed text-fg-soft">{m.description}</p>
+                  <dl className="mt-3 space-y-1 text-sm text-muted">
                     <div>
                       <dt className="inline">Limites: </dt>
-                      <dd className="inline text-white/70">{m.limits}</dd>
+                      <dd className="inline text-muted">{m.limits}</dd>
                     </div>
                     <div>
                       <dt className="inline">{m.tier === "free" ? "Custo: " : "Custo por milhão de tokens (entrada / saída): "}</dt>
-                      <dd className="inline text-white/70">{m.pricing}</dd>
+                      <dd className="inline text-muted">{m.pricing}</dd>
                     </div>
                   </dl>
                 </div>
                 <span
                   aria-hidden
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                    active ? "bg-iris text-white" : "border border-white/25"
+                    active ? "bg-iris-solid text-white" : "border border-line-strong"
                   }`}
                 >
                   {active && <Check size={12} strokeWidth={3} />}
@@ -94,7 +94,7 @@ export function ModelPicker({ models, activeId }: Props) {
 
       <p
         aria-live="polite"
-        className="mt-3 flex items-center gap-2 text-sm text-white/60"
+        className="mt-3 flex items-center gap-2 text-sm text-muted"
       >
         {pending ? (
           <>

@@ -16,7 +16,7 @@ export function SectionTabs({ tabs, active, href, label }: {
   label: string;
 }) {
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-x-5 border-b border-white/10 @2xl:gap-x-8">
+    <nav aria-label={label} className="flex flex-wrap gap-x-5 border-b border-line @2xl:gap-x-8">
       {tabs.map((tab) => {
         const on = tab.key === active;
         return (
@@ -28,12 +28,12 @@ export function SectionTabs({ tabs, active, href, label }: {
               "-mb-px flex h-11 items-center gap-2 border-b-2 text-sm font-medium transition-colors",
               "focus-visible:rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-iris",
               on
-                ? "border-signal text-white"
-                : "border-transparent text-white/60 hover:border-ink/20 hover:text-white panel:hover:border-white/30",
+                ? "border-signal text-fg"
+                : "border-transparent text-muted hover:border-line-strong hover:text-fg",
             )}
           >
             {tab.label}
-            {tab.count !== undefined && <span className="tabular-nums text-white/60">{tab.count}</span>}
+            {tab.count !== undefined && <span className="tabular-nums text-muted">{tab.count}</span>}
           </Link>
         );
       })}

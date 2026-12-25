@@ -52,9 +52,9 @@ export function InviteForm({ roleOptions, units }: { roleOptions: Option[]; unit
         <Button type="submit" variant="soft" loading={pending} loadingLabel="Convidando">Enviar convite</Button>
       </div>
       {state?.ok && state.inviteUrl && (
-        <div className="space-y-2 sm:col-span-2 rounded-lg border border-white/10 p-3">
-          <p className="text-sm text-white/70">Link do convite (vale por 72 horas, uma vez só):</p>
-          <p className="break-all font-mono text-xs text-white/80">{state.inviteUrl}</p>
+        <div className="space-y-2 sm:col-span-2 rounded-lg border border-line p-3">
+          <p className="text-sm text-muted">Link do convite (vale por 72 horas, uma vez só):</p>
+          <p className="break-all font-mono text-xs text-fg-soft">{state.inviteUrl}</p>
           <CopyButton value={state.inviteUrl} size="sm" variant="outline" label="Copiar link" />
         </div>
       )}

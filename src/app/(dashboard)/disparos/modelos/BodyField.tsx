@@ -21,7 +21,7 @@ export function BodyField({ id, fieldRef, body, onChange, count, problem, outOfO
 }) {
   return (
     <div>
-      <label htmlFor={id} className="text-sm text-white/80">
+      <label htmlFor={id} className="text-sm text-fg-soft">
         Texto
       </label>
       <Textarea
@@ -39,21 +39,21 @@ export function BodyField({ id, fieldRef, body, onChange, count, problem, outOfO
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2" id={`${id}-help`}>
-          <span className="text-xs text-white/55">Inserir no texto:</span>
+          <span className="text-xs text-muted">Inserir no texto:</span>
           {KINDS.map((k) => (
             <button
               key={k.kind}
               type="button"
               onClick={() => onInsert(k.kind)}
               disabled={pending || count >= TEMPLATE_LIMITS.variables}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/15 px-3 text-xs text-white/80 transition-colors hover:border-iris hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-line-strong px-3 text-xs text-fg-soft transition-colors hover:border-iris hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris disabled:opacity-50"
             >
               <k.icon size={12} aria-hidden />
               {k.label}
             </button>
           ))}
         </div>
-        <span className="font-mono text-xs text-white/45">
+        <span className="font-mono text-xs text-subtle">
           {body.length}/{TEMPLATE_LIMITS.body}
         </span>
       </div>
@@ -85,9 +85,9 @@ export function ExampleFields({ id, slots, onChange, showErrors, pending }: {
   pending: boolean;
 }) {
   return (
-    <fieldset className="space-y-3 rounded-control border border-white/10 p-4">
-      <legend className="px-1 text-sm font-medium text-white/85">Exemplos para a Meta</legend>
-      <p className="text-xs text-white/55">
+    <fieldset className="space-y-3 rounded-control border border-line p-4">
+      <legend className="px-1 text-sm font-medium text-fg-soft">Exemplos para a Meta</legend>
+      <p className="text-xs text-muted">
         A Meta só usa os exemplos para analisar. No envio, cada espaço recebe o dado real.
       </p>
       {slots.map((slot, i) => {
@@ -96,9 +96,9 @@ export function ExampleFields({ id, slots, onChange, showErrors, pending }: {
           <div key={i} className="grid items-center gap-2 sm:grid-cols-[10rem_1fr]">
             <label
               htmlFor={`${id}-ex-${i}`}
-              className="flex items-center gap-2 text-sm text-white/75"
+              className="flex items-center gap-2 text-sm text-muted"
             >
-              <span className="font-mono text-xs text-white/45">{`{{${i + 1}}}`}</span>
+              <span className="font-mono text-xs text-subtle">{`{{${i + 1}}}`}</span>
               {kind.label}
             </label>
             <Input

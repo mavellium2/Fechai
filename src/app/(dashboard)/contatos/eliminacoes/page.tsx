@@ -26,12 +26,12 @@ export default async function ErasureDeliveriesPage({ searchParams }: { searchPa
         <ButtonLink variant="outline" href="/contatos">Voltar aos contatos</ButtonLink>
       } />
       {receipt && (
-        <p role="status" className="break-words text-sm text-white/85">Dados locais eliminados. Protocolo {receipt.targetId}.</p>
+        <p role="status" className="break-words text-sm text-fg-soft">Dados locais eliminados. Protocolo {receipt.targetId}.</p>
       )}
-      {!rows.length && <p className="text-sm text-white/75">Nenhuma remoção externa pendente.</p>}
+      {!rows.length && <p className="text-sm text-muted">Nenhuma remoção externa pendente.</p>}
       {rows.map((row) => (
-        <Card key={row.protocol} className="space-y-3 p-5 text-sm text-white/80">
-          <h2 className="break-all font-semibold text-white">Protocolo {row.protocol}</h2>
+        <Card key={row.protocol} className="space-y-3 p-5 text-sm text-fg-soft">
+          <h2 className="break-all font-semibold text-fg">Protocolo {row.protocol}</h2>
           <p>Eliminação local em {dateLabel(row.createdAt)}</p>
           {row.pending.length > 0 && <p>Remoção a repetir em {row.pending.join(", ")}.</p>}
           {row.manual.length > 0 && <p>Confira manualmente as cópias em {row.manual.join(", ")} e registre o desfecho na clínica.</p>}

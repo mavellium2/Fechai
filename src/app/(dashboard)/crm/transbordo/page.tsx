@@ -50,13 +50,13 @@ export default async function HandoffDeadlinesPage() {
         </Card>
         <Card className="p-4 sm:p-6 lg:sticky lg:top-0">
           <CardTitle as="h2" hint="Mostra os prazos salvos. Depois de alterar, salve para ver a sequência atualizada.">O que acontece com o lead</CardTitle>
-          <ol className="sla-timeline relative space-y-5 border-l border-ink/10 pl-5 panel:border-white/10">
+          <ol className="sla-timeline relative space-y-5 border-l border-line pl-5">
             {steps.map((step, i) => (
               <li key={step.title} className="sla-step relative" style={{ "--i": i } as React.CSSProperties}>
-                <span aria-hidden className={`absolute -left-[1.6rem] top-0.5 flex size-3 rounded-full ring-4 ring-white panel:ring-ink ${i === steps.length - 1 && autoReturn.hours === null ? "bg-ink/20 panel:bg-white/25" : "sla-dot bg-signal"}`} />
+                <span aria-hidden className={`absolute -left-[1.6rem] top-0.5 flex size-3 rounded-full ring-4 ring-white panel:ring-ink ${i === steps.length - 1 && autoReturn.hours === null ? "bg-line-strong" : "sla-dot bg-signal"}`} />
                 <p className="font-mono text-micro uppercase tracking-[0.15em] text-signal">{step.at}</p>
                 <p className="mt-1 text-sm font-medium">{step.title}</p>
-                <p className="mt-0.5 text-sm text-neutral panel:text-white/60">{step.text}</p>
+                <p className="mt-0.5 text-sm text-muted">{step.text}</p>
               </li>
             ))}
           </ol>

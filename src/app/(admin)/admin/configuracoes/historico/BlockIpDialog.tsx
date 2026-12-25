@@ -92,39 +92,39 @@ export function BlockIpDialog({
       description="Este endereço deixa de conseguir entrar — por e-mail e senha ou pelo Google. O resto do site continua acessível a ele."
     >
       <div className="space-y-5">
-        <section className="rounded-surface border border-white/10 bg-white/5 p-4">
-          <p className="font-mono text-micro uppercase tracking-wide text-white/55">
+        <section className="rounded-surface border border-line bg-soft p-4">
+          <p className="font-mono text-micro uppercase tracking-wide text-muted">
             Últimos {summary.days} dias
           </p>
           <dl className="mt-2 grid grid-cols-3 gap-3 text-center">
             <div>
-              <dd className="font-mono text-lg tabular-nums text-white">{summary.total}</dd>
-              <dt className="font-mono text-micro uppercase tracking-wide text-white/45">
+              <dd className="font-mono text-lg tabular-nums text-fg">{summary.total}</dd>
+              <dt className="font-mono text-micro uppercase tracking-wide text-subtle">
                 tentativas
               </dt>
             </div>
             <div>
-              <dd className="font-mono text-lg tabular-nums text-white">{summary.failures}</dd>
-              <dt className="font-mono text-micro uppercase tracking-wide text-white/45">
+              <dd className="font-mono text-lg tabular-nums text-fg">{summary.failures}</dd>
+              <dt className="font-mono text-micro uppercase tracking-wide text-subtle">
                 falharam
               </dt>
             </div>
             <div>
               <dd
-                className={`font-mono text-lg tabular-nums ${spray ? "text-danger" : "text-white"}`}
+                className={`font-mono text-lg tabular-nums ${spray ? "text-danger" : "text-fg"}`}
               >
                 {summary.distinctEmails}
               </dd>
-              <dt className="font-mono text-micro uppercase tracking-wide text-white/45">
+              <dt className="font-mono text-micro uppercase tracking-wide text-subtle">
                 contas
               </dt>
             </div>
           </dl>
 
           {summary.lastEmail && (
-            <p className="mt-3 wrap-anywhere border-t border-white/10 pt-3 text-sm text-white/65">
+            <p className="mt-3 wrap-anywhere border-t border-line pt-3 text-sm text-muted">
               Último e-mail tentado:{" "}
-              <span className="font-mono text-micro text-white/80">{summary.lastEmail}</span>
+              <span className="font-mono text-micro text-fg-soft">{summary.lastEmail}</span>
             </p>
           )}
 
@@ -176,7 +176,7 @@ export function BlockIpDialog({
           </p>
         )}
 
-        <div className="flex items-center justify-end gap-2 border-t border-white/10 pt-5">
+        <div className="flex items-center justify-end gap-2 border-t border-line pt-5">
           <Button variant="ghost" disabled={pending} onClick={onClose}>
             Cancelar
           </Button>

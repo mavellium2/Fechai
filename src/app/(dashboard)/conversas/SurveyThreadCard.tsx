@@ -32,11 +32,11 @@ export function SurveyThreadCard({ survey }: { survey: ThreadSurvey }) {
     <div
       role="note"
       aria-label="Pesquisa de satisfação"
-      className="my-4 rounded-surface border border-white/10 bg-white/5 px-4 py-3"
+      className="my-4 rounded-surface border border-line bg-soft px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Star size={14} className="text-white/60" aria-hidden />
-        <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+        <Star size={14} className="text-muted" aria-hidden />
+        <p className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
           Pesquisa de satisfação · {timeLabel(survey.sentAt)}
         </p>
         {survey.isTest && <Badge tone="neutral">teste</Badge>}
@@ -44,16 +44,16 @@ export function SurveyThreadCard({ survey }: { survey: ThreadSurvey }) {
       </div>
       {rated ? (
         survey.comment ? (
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/85">“{survey.comment}”</p>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-soft">“{survey.comment}”</p>
         ) : audio ? (
           <audio controls preload="none" src={audio} className="mt-2 h-9 w-full min-w-[220px]">
             <a href={audio}>Baixar áudio</a>
           </audio>
         ) : (
-          <p className="mt-2 text-sm text-white/55">Sem comentário.</p>
+          <p className="mt-2 text-sm text-muted">Sem comentário.</p>
         )
       ) : (
-        <p className="mt-2 text-sm text-white/60">{STATUS_TEXT[survey.status] ?? "Pesquisa enviada"}</p>
+        <p className="mt-2 text-sm text-muted">{STATUS_TEXT[survey.status] ?? "Pesquisa enviada"}</p>
       )}
     </div>
   );

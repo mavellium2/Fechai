@@ -31,12 +31,12 @@ export function InvitationRow({ invitation }: { invitation: InvitationRowData })
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-white">
+          <p className="flex flex-wrap items-center gap-2 text-fg">
             <span className="truncate">{invitation.email}</span>
             <Badge>{invitation.role}</Badge>
             {invitation.expired && <Badge tone="warn">Vencido</Badge>}
           </p>
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-subtle">
             {invitation.expired ? `Venceu em ${invitation.expiresAt}` : `Vale até ${invitation.expiresAt}`}
             {invitation.invitedBy ? ` · convidado por ${invitation.invitedBy}` : ""}
           </p>
@@ -61,7 +61,7 @@ export function InvitationRow({ invitation }: { invitation: InvitationRowData })
       </div>
       {link && (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="min-w-0 flex-1 break-all font-mono text-xs text-white/70">{link}</p>
+          <p className="min-w-0 flex-1 break-all font-mono text-xs text-muted">{link}</p>
           <CopyButton value={link} size="sm" variant="outline" label="Copiar link" />
         </div>
       )}

@@ -86,8 +86,8 @@ export function GapCard({
     <Card className="space-y-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg font-semibold leading-snug text-ink panel:text-white">“{gap.question}”</h2>
-          <p className="mt-1 text-sm text-neutral panel:text-white/60">
+          <h2 className="font-display text-lg font-semibold leading-snug text-fg">“{gap.question}”</h2>
+          <p className="mt-1 text-sm text-muted">
             Perguntada pela primeira vez {relativeTime(new Date(gap.firstAskedAt))}
             {gap.askedCount > 1 && <> · última {relativeTime(new Date(gap.lastAskedAt))}</>}
             {gap.agentName && <> · agente {gap.agentName}</>}
@@ -105,7 +105,7 @@ export function GapCard({
 
       {gap.excerpt.length > 0 && (
         <Disclosure variant="panel" icon={MessageSquareText} label="Trecho da conversa">
-          <ol className="space-y-2 border-t border-ink/10 px-3 py-3 panel:border-white/10" aria-label="Trecho da conversa mais recente">
+          <ol className="space-y-2 border-t border-line px-3 py-3" aria-label="Trecho da conversa mais recente">
             {gap.excerpt.map((line) => {
               const fromContact = line.role === "user";
               return (
@@ -113,10 +113,10 @@ export function GapCard({
                   <div
                     className={cn(
                       "max-w-[85%] rounded-control px-3 py-2 text-sm leading-relaxed",
-                      fromContact ? "bg-ink/5 text-ink panel:bg-white/10 panel:text-white/85" : "bg-iris/10 text-ink panel:bg-iris/20 panel:text-white/85",
+                      fromContact ? "bg-raised text-fg-soft" : "bg-iris/10 text-fg-soft panel:bg-iris/20",
                     )}
                   >
-                    <p className="mb-1 font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/50">
+                    <p className="mb-1 font-mono text-micro uppercase tracking-wide text-subtle">
                       {fromContact ? "contato" : line.sentBy === "human" ? "equipe" : "agente"} · {dateTimeLabel(new Date(line.at))}
                     </p>
                     <p className="whitespace-pre-wrap break-words">{line.content}</p>
@@ -132,8 +132,8 @@ export function GapCard({
 
       {answered && !editing && (
         <div className="space-y-2 border-l-2 border-success pl-3">
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink panel:text-white/85">{gap.answer}</p>
-          <p className="text-xs text-neutral panel:text-white/55">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg-soft">{gap.answer}</p>
+          <p className="text-xs text-muted">
             Aprovada {gap.answeredAt ? relativeTime(new Date(gap.answeredAt)) : ""}
             {gap.answeredByLabel && <> por {gap.answeredByLabel}</>}
             {gap.answerUpdatedAt && gap.answeredAt && new Date(gap.answerUpdatedAt).getTime() - new Date(gap.answeredAt).getTime() > 60_000 && (
@@ -144,7 +144,7 @@ export function GapCard({
       )}
 
       {!canAnswer && readOnlyReason && !dismissed && (
-        <p className="text-sm text-neutral panel:text-white/60">{readOnlyReason}</p>
+        <p className="text-sm text-muted">{readOnlyReason}</p>
       )}
 
       {canAnswer && editing && !dismissed && (
@@ -269,16 +269,16 @@ function GapAskers({ gap, linkConversations }: { gap: GapView; linkConversations
   if (gap.occurrences.length === 0) return null;
   return (
     <Disclosure variant="panel" icon={Users} label={`Quem perguntou (${gap.askedCount})`}>
-      <ul className="divide-y divide-ink/10 border-t border-ink/10 panel:divide-white/10 panel:border-white/10">
+      <ul className="divide-y divide-line border-t border-line">
         {gap.occurrences.map((o) => {
           const resume = o.resumeStatus ? RESUME_LABEL[o.resumeStatus] : null;
           return (
             <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
               <div className="min-w-0">
-                <p className="text-ink panel:text-white/85">
-                  {o.contactName} <span className="font-mono text-xs text-neutral panel:text-white/55">{o.contactPhone}</span>
+                <p className="text-fg-soft">
+                  {o.contactName} <span className="font-mono text-xs text-muted">{o.contactPhone}</span>
                 </p>
-                <p className="text-xs text-neutral panel:text-white/55">
+                <p className="text-xs text-muted">
                   {dateTimeLabel(new Date(o.askedAt))}
                   {o.resumeNote && <> · {o.resumeNote}</>}
                 </p>
@@ -288,7 +288,7 @@ function GapAskers({ gap, linkConversations }: { gap: GapView; linkConversations
                 {linkConversations && (
                   <Link
                     href={`/conversas?status=all&id=${o.conversationId}`}
-                    className="rounded-control text-sm text-iris underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/80"
+                    className="rounded-control text-sm text-iris underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                   >
                     Abrir conversa
                   </Link>
@@ -299,7 +299,7 @@ function GapAskers({ gap, linkConversations }: { gap: GapView; linkConversations
         })}
       </ul>
       {gap.askedCount > gap.occurrences.length && (
-        <p className="border-t border-ink/10 px-3 py-2 text-xs text-neutral panel:border-white/10 panel:text-white/55">
+        <p className="border-t border-line px-3 py-2 text-xs text-muted">
           Mostrando os {gap.occurrences.length} mais recentes.
         </p>
       )}
@@ -329,13 +329,13 @@ function ResumeToggle({
 }) {
   const descId = `${id}-desc`;
   return (
-    <div className="space-y-3 rounded-control border border-ink/10 p-3 panel:border-white/10">
+    <div className="space-y-3 rounded-control border border-line p-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink panel:text-white/85">
+          <p className="text-sm font-medium text-fg-soft">
             Enviar a resposta a quem perguntou ({count})
           </p>
-          <p id={descId} className="mt-0.5 text-sm text-neutral panel:text-white/60">
+          <p id={descId} className="mt-0.5 text-sm text-muted">
             Sai pelo WhatsApp da conta, uma vez por contato. Ficam de fora quem já foi respondido por alguém da equipe,
             pediu para parar ou está fora da janela de envio.
           </p>

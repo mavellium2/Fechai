@@ -41,16 +41,16 @@ export function TeamLimitsSection({ tenantId, planKey, overrides }: {
   }
 
   return (
-    <section className="border-t border-white/10 pt-5">
-      <p className="text-sm font-medium text-white/85">Equipe e estrutura</p>
-      <p className="mt-1 text-sm text-white/50">
+    <section className="border-t border-line pt-5">
+      <p className="text-sm font-medium text-fg-soft">Equipe e estrutura</p>
+      <p className="mt-1 text-sm text-subtle">
         Pessoas na equipe (convites em aberto contam), unidades ativas e números de WhatsApp conectados. Baixar o
         limite não desativa ninguém: só barra o próximo.
       </p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
         {FIELDS.map((f) => (
           <label key={f.key} className="space-y-1">
-            <span className="block font-mono text-micro uppercase tracking-wide text-white/55">
+            <span className="block font-mono text-micro uppercase tracking-wide text-muted">
               {f.label} · plano {f.plan(planKey)}
             </span>
             <input
@@ -61,7 +61,7 @@ export function TeamLimitsSection({ tenantId, planKey, overrides }: {
               value={inputs[f.key]}
               disabled={pending}
               onChange={(e) => setInputs((prev) => ({ ...prev, [f.key]: e.target.value }))}
-              className="w-24 rounded-control border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-xs text-white focus:border-iris focus:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+              className="w-24 rounded-control border border-line bg-soft px-2 py-1.5 font-mono text-xs text-fg focus:border-iris focus:outline-none focus-visible:ring-2 focus-visible:ring-iris"
             />
           </label>
         ))}

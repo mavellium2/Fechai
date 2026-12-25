@@ -156,10 +156,10 @@ export function NewBroadcastWizard({
       {step === 1 && (
         <section aria-labelledby="pick-title" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="pick-title" className="font-display text-lg font-semibold text-white">
+            <h2 id="pick-title" className="font-display text-lg font-semibold text-fg">
               Escolha a mensagem
             </h2>
-            <p className="text-sm text-white/55">
+            <p className="text-sm text-muted">
               Só mensagens aprovadas pela Meta iniciam conversa.
               {displayPhone ? ` Envio por ${displayPhone}.` : ""}
             </p>

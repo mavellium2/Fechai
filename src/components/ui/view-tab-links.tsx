@@ -14,7 +14,7 @@ export function ViewTabLinks<T extends string>({ tabs, active, href, label }: {
           <Link key={id} href={href(id)} aria-current={on ? "page" : undefined} className={viewTabClass(on)}>
             <Icon size={16} aria-hidden className={viewTabIcon(on)} />
             {text}
-            {count !== undefined && <span className="tabular-nums opacity-70">{count.toLocaleString("pt-BR")}</span>}
+            {count !== undefined && <span className="tabular-nums opacity-90">{count.toLocaleString("pt-BR")}</span>}
           </Link>
         );
       })}

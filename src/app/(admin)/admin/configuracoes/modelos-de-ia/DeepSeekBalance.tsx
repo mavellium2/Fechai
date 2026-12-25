@@ -15,15 +15,15 @@ export async function DeepSeekBalance({ credential }: { credential: Pick<SafeCre
 export function DeepSeekBalanceLoading({ label }: { label: string }) {
   return (
     <BalanceCard label={label}>
-      <p role="status" className="mt-1 text-sm text-white/60">Consultando a DeepSeek</p>
+      <p role="status" className="mt-1 text-sm text-muted">Consultando a DeepSeek</p>
     </BalanceCard>
   );
 }
 
 function BalanceCard({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-surface border border-white/10 bg-white/5 p-4 @2xl:p-6">
-      <p className="wrap-anywhere text-sm text-white/70">Saldo · {label}</p>
+    <div className="rounded-surface border border-line bg-soft p-4 @2xl:p-6">
+      <p className="wrap-anywhere text-sm text-muted">Saldo · {label}</p>
       {children}
     </div>
   );
@@ -32,7 +32,7 @@ function BalanceCard({ label, children }: { label: string; children: React.React
 function BalanceValue({ balance }: { balance: AccountBalance }) {
   if (balance.status !== "ok") {
     return (
-      <p className="mt-1 text-sm leading-relaxed text-white/80">
+      <p className="mt-1 text-sm leading-relaxed text-fg-soft">
         {balance.status === "refused"
           ? "A DeepSeek não aceitou esta chave. Confira em Chaves."
           : "A DeepSeek não respondeu. Recarregue a página para tentar de novo."}
@@ -43,16 +43,16 @@ function BalanceValue({ balance }: { balance: AccountBalance }) {
     <>
       {balance.amounts.map((amount) => (
         <div key={amount.currency}>
-          <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-white">{money(amount.total, amount.currency)}</p>
+          <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-fg">{money(amount.total, amount.currency)}</p>
           {amount.granted > 0 && (
-            <p className="mt-1 text-sm tabular-nums text-white/60">
+            <p className="mt-1 text-sm tabular-nums text-muted">
               {money(amount.toppedUp, amount.currency)} de recarga e {money(amount.granted, amount.currency)} de bônus
             </p>
           )}
         </div>
       ))}
       {!balance.canCall && (
-        <p className="mt-2 flex items-start gap-2 text-sm text-white">
+        <p className="mt-2 flex items-start gap-2 text-sm text-fg">
           <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0 text-danger" />
           Saldo insuficiente. A DeepSeek não aceita novas chamadas até você recarregar.
         </p>

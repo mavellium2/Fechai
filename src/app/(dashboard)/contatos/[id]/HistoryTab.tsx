@@ -55,7 +55,7 @@ export function HistoryTab({ contact, canAttend, base, topic, patient, limit, no
           <div className="mt-4">
             <Filter label="Paciente" active={chosen?.key ?? ""} options={[{ key: "", label: "Todos" },
               ...contact.patients.map((item) => ({ key: item.key, label: displayName(item.name) }))]} href={(key) => href({ paciente: key })} />
-            {chosen && <p className="mt-2 text-xs text-white/55">Conversas e oportunidades são do número, não de um paciente.</p>}
+            {chosen && <p className="mt-2 text-xs text-muted">Conversas e oportunidades são do número, não de um paciente.</p>}
           </div>
         )}
       </Block>
@@ -63,12 +63,12 @@ export function HistoryTab({ contact, canAttend, base, topic, patient, limit, no
       <Block title="Histórico">
         <div className="space-y-4">
           {canAttend && <NoteForm leadId={contact.lead.id} patients={contact.patients.length > 1 ? contact.patients.map((item) => item.name) : []} />}
-          {contact.truncated && <p className="text-xs text-white/55">Mostrando só os registros mais recentes de cada fonte.</p>}
+          {contact.truncated && <p className="text-xs text-muted">Mostrando só os registros mais recentes de cada fonte.</p>}
           {entries.length === 0
             ? <EmptyState title="Nada com esses filtros" description="Troque o tipo ou o paciente para ver outros acontecimentos." className="py-8" />
             : [...groups].map(([period, list]) => (
               <section key={period} aria-label={period}>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-white/55">{period}</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{period}</h3>
                 <Entries entries={list} leadId={contact.lead.id} canRemove={canAttend} />
               </section>
             ))}
@@ -88,15 +88,15 @@ function Filter({ label, active, options, href }: {
 }) {
   return (
     <nav aria-label={`Filtrar por ${label.toLowerCase()}`}>
-      <p className="mb-1 text-xs text-white/55">{label}</p>
+      <p className="mb-1 text-xs text-muted">{label}</p>
       <ul className="flex flex-wrap gap-1 lg:flex-col">
         {options.map((option) => (
           <li key={option.key}>
             <Link href={href(option.key)} scroll={false} aria-current={option.key === active ? "page" : undefined}
               className={cn("flex min-h-11 items-center justify-between gap-3 rounded-control border px-3 text-sm",
-                option.key === active ? "border-signal-ink bg-signal/10 text-signal-ink panel:border-signal panel:text-signal" : "border-transparent text-white hover:bg-signal/10")}>
+                option.key === active ? "border-signal-ink bg-signal/10 text-signal-ink panel:border-signal panel:text-signal" : "border-transparent text-fg hover:bg-signal/10")}>
               <span className="min-w-0 break-words">{option.label}</span>
-              {option.count !== undefined && <span className="tabular-nums text-white/55">{option.count}</span>}
+              {option.count !== undefined && <span className="tabular-nums text-muted">{option.count}</span>}
             </Link>
           </li>
         ))}

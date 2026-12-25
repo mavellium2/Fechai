@@ -124,19 +124,19 @@ export function CampaignView({ report, settings, questionsGroup, period }: {
           <Card>
             <CardTitle hint="A mediana vai da entrada do lead à criação do primeiro agendamento não cancelado. Comparecimento só conta com presença registrada.">Resultado por anúncio</CardTitle>
             <div className="hidden lg:block"><DataTable caption="Resultados por anúncio" head={columns} rows={rows} /></div>
-            <ul className="divide-y divide-ink/10 panel:divide-white/10 lg:hidden">
+            <ul className="divide-y divide-line lg:hidden">
               {rows.map(({ id, cells }) => <li key={id} className="space-y-3 py-4">
                 <p className="break-words font-semibold">{cells[0]}</p>
                 <dl className="grid grid-cols-2 gap-2 text-sm">
                   {columns.slice(1).map((label, index) => <div key={label}>
-                    <dt className="text-neutral panel:text-white/65">{label}</dt><dd className="tabular-nums">{cells[index + 1]}</dd>
+                    <dt className="text-muted">{label}</dt><dd className="tabular-nums">{cells[index + 1]}</dd>
                   </div>)}
                 </dl>
               </li>)}
             </ul>
           </Card>
 
-          <p className="text-xs leading-relaxed text-neutral panel:text-white/55">
+          <p className="text-xs leading-relaxed text-muted">
             Conta os leads criados no período, com o anúncio da primeira mensagem (o primeiro anúncio de cada contato vale; clicar em outro depois não muda). Agendou = algum agendamento não cancelado, calculado agora.
             {trackedSince ? ` Há registro de anúncio desde ${dateLabel(trackedSince)}; antes disso, "sem anúncio identificado" é falta de registro.` : ""}
           </p>
@@ -152,33 +152,33 @@ export function CampaignView({ report, settings, questionsGroup, period }: {
 
       <Card>
         <CampaignWeeklyPanel preview={trackedSince && (
-            <section className="space-y-3 border-t border-ink/10 pt-4 panel:border-white/10">
+            <section className="space-y-3 border-t border-line pt-4">
               <CardTitle hint="O arquivo que vai no WhatsApp: a última semana fechada, gerado agora com os mesmos dados do envio. O período do topo da página não muda esta prévia.">Prévia do relatório semanal</CardTitle>
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral panel:text-white/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
                   <p>Semana de {previewRange}. É este PDF que chega no WhatsApp, com uma legenda curta.</p>
                   <p className="flex flex-wrap gap-4">
-                    <a href="/relatorios/campanhas/pdf" target="_blank" rel="noopener" className="font-medium text-iris underline panel:text-white/80">Abrir em outra aba</a>
-                    <a href="/relatorios/campanhas/pdf?baixar=1" className="font-medium text-iris underline panel:text-white/80">Baixar PDF</a>
+                    <a href="/relatorios/campanhas/pdf" target="_blank" rel="noopener" className="font-medium text-iris underline">Abrir em outra aba</a>
+                    <a href="/relatorios/campanhas/pdf?baixar=1" className="font-medium text-iris underline">Baixar PDF</a>
                   </p>
                 </div>
                 <iframe
                   src="/relatorios/campanhas/pdf#toolbar=0&view=FitH"
                   title={`Prévia do relatório de campanhas, semana de ${previewRange}`}
                   loading="lazy"
-                  className="h-[640px] w-full rounded-control border border-ink/10 bg-white panel:border-white/10"
+                  className="h-[640px] w-full rounded-control border border-line bg-white"
                 />
               </div>
             </section>
           )}>
 
-          <section className="border-t border-ink/10 pt-4 panel:border-white/10">
+          <section className="border-t border-line pt-4">
             <CardTitle hint="O relatório da semana vai a um grupo do WhatsApp ou ao seu número, no dia e na hora que você escolher.">Envio semanal</CardTitle>
             <div className="space-y-5">
               <CampaignSettingsForm settings={settings} questionsGroup={questionsGroup} />
-              <div className="space-y-2 border-t border-ink/10 pt-5 panel:border-white/10">
+              <div className="space-y-2 border-t border-line pt-5">
                 <CampaignSendNowForm disabledReason={sendBlocked} destination={settings.destination} />
-                <p className="text-xs text-neutral panel:text-white/55">
+                <p className="text-xs text-muted">
                   {settings.enabled ? `Programado ${destinationLabel}: ${describeCampaignSchedule(settings)}.` : "Envio automático desligado."}
                   {settings.lastStatus ? ` Última tentativa: ${STATUS_LABEL[settings.lastStatus]}.` : ""}
                   {settings.lastSentAt ? ` Último envio: ${formatInZone(settings.lastSentAt, settings.timezone)}.` : ""}

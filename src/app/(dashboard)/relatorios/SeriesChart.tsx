@@ -48,7 +48,7 @@ export function SeriesChart({
   const totalA = points.reduce((s, p) => s + p.a, 0);
   const totalB = points.reduce((s, p) => s + p.b, 0);
   if (totalA === 0 && totalB === 0) {
-    return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">{empty}</p>;
+    return <p className="py-8 text-center text-sm text-muted">{empty}</p>;
   }
 
   const rawMax = Math.max(1, ...points.flatMap((p) => [p.a, p.b]));
@@ -115,7 +115,7 @@ export function SeriesChart({
           />
         )}
       </div>
-      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral panel:text-white/55">
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${colorA.replace("text-", "bg-")}`} aria-hidden />

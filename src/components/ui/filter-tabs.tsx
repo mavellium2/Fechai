@@ -47,13 +47,13 @@ export function FilterTabs({
             className={cn(
               "rounded-full px-3 py-1.5 font-sans text-sm font-medium leading-5 transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-              "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+              "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
               accent === "signal" ? actionFocus : "focus-visible:ring-iris",
               on ? onStyle : offStyle,
             )}
           >
             {o.label}
-            {o.count !== undefined && <span className="ml-2 tabular-nums opacity-70">{o.count}</span>}
+            {o.count !== undefined && <span className="ml-2 tabular-nums opacity-90">{o.count}</span>}
           </Link>
         );
       })}

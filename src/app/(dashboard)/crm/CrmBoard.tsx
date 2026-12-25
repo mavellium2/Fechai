@@ -47,10 +47,10 @@ function timeInStage(value: string | null, now: number) {
 }
 
 const slaTone: Record<CrmSlaLevel, string> = {
-  ok: "border-success/40 bg-success/10 text-ink panel:text-white",
-  alert: "border-warn/50 bg-warn/15 text-ink panel:text-white",
-  late: "border-danger/50 bg-danger/10 text-danger panel:text-white",
-  unknown: "border-ink/15 bg-ink/5 text-neutral panel:border-white/15 panel:bg-white/10 panel:text-white/70",
+  ok: "border-success/40 bg-success/10 text-fg",
+  alert: "border-warn/50 bg-warn/15 text-fg",
+  late: "border-danger/50 bg-danger/10 text-danger",
+  unknown: "border-line-strong bg-raised text-muted",
 };
 
 function SlaBadge({ since, now, limits }: { since: string | null; now: number; limits: CrmSlaLimits }) {
@@ -131,7 +131,7 @@ function ColumnCardList({ column, params, departure, onBusy, children }: {
   return (
     <ul className={`flex min-h-0 flex-col gap-2 ${cards.length ? "md:flex-1 md:overflow-y-auto md:overscroll-contain md:pr-1" : "md:flex-1"}`}>
       {children(cards)}
-      <li ref={sentinel} className="shrink-0 pt-1 text-center text-xs text-neutral panel:text-white/55">
+      <li ref={sentinel} className="shrink-0 pt-1 text-center text-xs text-muted">
         {loading && <span className="inline-flex items-center gap-1.5"><LoaderCircle size={13} aria-hidden className="animate-spin" />Carregando mais leads…</span>}
         {!loading && error && <span role="alert" className="inline-flex flex-wrap items-center justify-center gap-2">{error} <Button type="button" variant="action" size="sm" onClick={() => void load()}>Tentar novamente</Button></span>}
         {!loading && !error && cursor && <Button type="button" variant="action" size="sm" onClick={() => void load()}>Carregar mais leads</Button>}
@@ -279,7 +279,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
         }`}>
         {columns.map((column, index) => (
           <section key={column.id} data-crm-column={column.id} className={`${index ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-col rounded-surface border px-3 py-3 md:h-full md:w-[clamp(15rem,21vw,19rem)] md:shrink-0 ${
-            hover === column.id ? "border-signal bg-signal/10" : "border-ink/10 bg-ink/[0.03] panel:border-white/10 panel:bg-white/[0.04]"
+            hover === column.id ? "border-signal bg-signal/10" : "border-line bg-soft"
           }`} aria-labelledby={`crm-column-${column.id}`} onDragOver={(event) => {
             if (!dragged.current || dragged.current.stageId === column.id || pending) return;
             event.preventDefault();
@@ -294,7 +294,7 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
           }}>
             <div className="mb-2 flex shrink-0 items-start justify-between gap-2">
               <h2 id={`crm-column-${column.id}`} className="min-w-0 break-words text-sm font-semibold">{column.name}</h2>
-              <span className="rounded-control bg-ink/5 px-2 py-1 text-xs tabular-nums panel:bg-white/10" aria-label={`${column.total} leads`}>{column.total.toLocaleString("pt-BR")}</span>
+              <span className="rounded-control bg-raised px-2 py-1 text-xs tabular-nums" aria-label={`${column.total} leads`}>{column.total.toLocaleString("pt-BR")}</span>
             </div>
             <CrmLiveSearch params={params} term={searches.columns[column.id] ?? ""} name={`q_${column.id}`}
               label={`Buscar em ${column.name}`} placeholder="Buscar nesta etapa"
@@ -302,9 +302,9 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
             <ColumnCardList key={`${column.id}:${column.cards.map(({ id }) => id).join(",")}`}
               column={column} params={params} departure={departure} onBusy={setLoadingMore}>
               {(cards) => cards.length === 0 ? (
-                <li className="py-4 text-sm text-neutral panel:text-white/55">Nenhum lead nesta etapa.</li>
+                <li className="py-4 text-sm text-muted">Nenhum lead nesta etapa.</li>
               ) : cards.map((card) => (
-                <li key={card.id} data-crm-card={card.id} draggable={!pending && !readOnly} className={`min-w-0 shrink-0 rounded-control border border-ink/10 bg-white p-3 transition-colors hover:border-signal/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-signal panel:border-white/10 panel:bg-ink panel:hover:border-signal/60 ${dragging === card.id ? "opacity-45" : ""}`}
+                <li key={card.id} data-crm-card={card.id} draggable={!pending && !readOnly} className={`min-w-0 shrink-0 rounded-control border border-line bg-overlay p-3 transition-colors hover:border-signal/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-signal panel:hover:border-signal/60 ${dragging === card.id ? "opacity-45" : ""}`}
                   onDragStart={(event) => {
                     dragged.current = card;
                     setDragging(card.id);
@@ -312,11 +312,11 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
                     event.dataTransfer.setData("text/plain", card.id);
                   }} onDragEnd={endDrag}>
                   <div className="flex items-start gap-2">
-                    {!readOnly && <GripVertical size={15} className="mt-0.5 hidden shrink-0 cursor-grab text-neutral md:block" aria-hidden />}
+                    {!readOnly && <GripVertical size={15} className="mt-0.5 hidden shrink-0 cursor-grab text-muted md:block" aria-hidden />}
                     <div className="min-w-0 flex-1">
                       <Link href={crmBoardHref(params, { lead: card.id })} prefetch={false} draggable={false}
-                        className="block text-sm font-medium text-ink [overflow-wrap:anywhere] hover:underline panel:text-white">{card.name}</Link>
-                      <p className="mt-1 text-xs text-neutral panel:text-white/60">{card.phone}</p>
+                        className="block text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline">{card.name}</Link>
+                      <p className="mt-1 text-xs text-muted">{card.phone}</p>
                     </div>
                     {!readOnly && (
                       <div className="flex shrink-0 items-start">
@@ -332,14 +332,14 @@ export function CrmBoard({ columns, stages, lossReasons, params, searches, versi
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 text-xs text-neutral panel:text-white/60">{card.origin} · {timeInStage(card.stageSince, Math.max(now, clock))}</p>
-                  <p className={`mt-1 text-xs [overflow-wrap:anywhere] ${card.assignee.kind === "user" ? "text-ink panel:text-white/85" : "text-neutral panel:text-white/55"}`}>
+                  <p className="mt-2 text-xs text-muted">{card.origin} · {timeInStage(card.stageSince, Math.max(now, clock))}</p>
+                  <p className={`mt-1 text-xs [overflow-wrap:anywhere] ${card.assignee.kind === "user" ? "text-fg-soft" : "text-muted"}`}>
                     <span className="sr-only">Responsável: </span>{card.assignee.label}
                   </p>
                   {column.kind === "waiting_human" && <SlaBadge since={card.stageSince} now={Math.max(now, clock)} limits={sla} />}
                   {card.tags.length > 0 && (
                     <ul className="mt-2 flex flex-wrap gap-1" aria-label="Etiquetas">
-                      {card.tags.map((tag) => <li key={tag.id} className="min-w-0 rounded-control bg-ink/5 px-2 py-0.5 text-xs [overflow-wrap:anywhere] panel:bg-white/10">{tag.name}</li>)}
+                      {card.tags.map((tag) => <li key={tag.id} className="min-w-0 rounded-control bg-raised px-2 py-0.5 text-xs [overflow-wrap:anywhere]">{tag.name}</li>)}
                     </ul>
                   )}
                 </li>
@@ -380,7 +380,7 @@ function MoveCardDialog({ move, stages, lossReasons, close, action, pending, sta
 
   return (
     <dialog ref={ref} onClose={close} aria-labelledby={title} onCancel={(event) => { if (pending) event.preventDefault(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-ink/10 bg-white p-5 text-ink backdrop:bg-ink/70 panel:border-white/15 panel:bg-ink panel:text-white">
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-line-strong bg-overlay p-5 text-fg backdrop:bg-ink/70">
       <h2 className="font-display break-words text-lg font-semibold" id={title}>Mover {move.card.name}</h2>
       <form action={action} className="mt-4 space-y-4" onKeyDownCapture={(event) => {
         if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;

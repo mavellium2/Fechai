@@ -48,15 +48,15 @@ export function RecipientList({
   empty?: string;
 }) {
   if (!rows.length)
-    return <p className="py-8 text-center text-sm text-white/60">{empty}</p>;
+    return <p className="py-8 text-center text-sm text-muted">{empty}</p>;
   return (
-    <ul className="max-h-[28rem] divide-y divide-white/5 overflow-auto rounded-control border border-white/10">
+    <ul className="max-h-[28rem] divide-y divide-line overflow-auto rounded-control border border-line">
       {rows.map((r) => {
         const result = recipientResult(r);
         const failure = recipientFailure(r);
         const identity = <>
           <span className="block break-words font-medium">{r.name || "Sem nome"}</span>
-          <span className="block font-mono text-xs text-white/60">{formatPhone(r.phone)}</span>
+          <span className="block font-mono text-xs text-muted">{formatPhone(r.phone)}</span>
         </>;
         return (
           <li
@@ -68,17 +68,17 @@ export function RecipientList({
                 <Link
                   href={{ pathname: "/conversas", query: { id: r.conversationId } }}
                   prefetch={false}
-                  className="inline-flex max-w-full items-center gap-2 rounded text-white underline decoration-white/30 underline-offset-2 hover:decoration-current focus-visible:outline-2"
+                  className="inline-flex max-w-full items-center gap-2 rounded text-fg underline decoration-subtle underline-offset-2 hover:decoration-current focus-visible:outline-2"
                 >
                   <span className="min-w-0">{identity}</span>
-                  <ArrowUpRight size={15} className="shrink-0 text-white/50" aria-hidden />
+                  <ArrowUpRight size={15} className="shrink-0 text-subtle" aria-hidden />
                 </Link>
               ) : (
-                <div className="text-white">{identity}<p className="mt-1 text-xs text-white/50">Sem conversa disponível</p></div>
+                <div className="text-fg">{identity}<p className="mt-1 text-xs text-subtle">Sem conversa disponível</p></div>
               )}
               {r.isTest && <div className="mt-1"><Badge tone="neutral">Teste</Badge></div>}
               {r.detail && (
-                <p className="mt-1 break-words text-xs text-white/60">{r.detail}</p>
+                <p className="mt-1 break-words text-xs text-muted">{r.detail}</p>
               )}
             </div>
             {showResult && (
@@ -86,15 +86,15 @@ export function RecipientList({
                 <span title={RESULT_HINT[result.label]}>
                   <Badge tone={result.tone}>{result.label}</Badge>
                 </span>
-                {r.retryEligible && <span className="ml-2 text-xs text-white/60">Pode reenviar após revisão</span>}
+                {r.retryEligible && <span className="ml-2 text-xs text-muted">Pode reenviar após revisão</span>}
                 {failure ? (
                   <div className="mt-1 space-y-1 text-xs leading-relaxed">
-                    <p className="font-medium text-white">{failure.title}{failure.code !== null && <span className="ml-2 font-mono font-normal text-white/50">Meta {failure.code}</span>}</p>
-                    <p className="text-white/70">{failure.next}</p>
+                    <p className="font-medium text-fg">{failure.title}{failure.code !== null && <span className="ml-2 font-mono font-normal text-subtle">Meta {failure.code}</span>}</p>
+                    <p className="text-muted">{failure.next}</p>
                   </div>
                 ) : (
                   (r.status === "skipped" || r.status === "unknown") && r.error &&
-                  <p className="mt-1 text-xs text-white/70">{r.error}</p>
+                  <p className="mt-1 text-xs text-muted">{r.error}</p>
                 )}
               </div>
             )}

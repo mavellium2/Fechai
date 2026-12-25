@@ -54,7 +54,7 @@ export function SandboxDialog({ label = "Testar agente" }: { label?: string }) {
         // `m-auto`: o reset do Tailwind zera as margens automáticas que
         // centralizariam o dialog nativo.
         // As cores vêm dos tokens do painel, os mesmos que o `Sandbox` usa por dentro:
-        // com fundo `bg-ink` fixo, no tema claro o texto digitado (`--tenant-text`,
+        // com fundo `bg-overlay` fixo, no tema claro o texto digitado (`--tenant-text`,
         // escuro) ficava escuro sobre escuro e a mensagem sumia.
         className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-surface border border-(--tenant-line) bg-(--tenant-surface) p-6 text-(--tenant-text) backdrop:bg-ink/70"
       >

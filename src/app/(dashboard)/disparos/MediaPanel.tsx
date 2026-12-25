@@ -91,10 +91,10 @@ export function MediaPanel({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="space-y-3 rounded-control border border-white/10 bg-white/5 p-4"
+      className="space-y-3 rounded-control border border-line bg-soft p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="flex items-center gap-2 text-sm font-medium text-white">
+        <h2 id={`${id}-title`} className="flex items-center gap-2 text-sm font-medium text-fg">
           <Icon size={16} className="text-iris" aria-hidden />
           {rules.label} no topo
         </h2>
@@ -116,8 +116,8 @@ export function MediaPanel({
       </div>
 
       {column ? (
-        <p className="flex items-start gap-2 text-sm text-white/65">
-          <Link2 size={14} className="mt-1 shrink-0 text-white/45" aria-hidden />
+        <p className="flex items-start gap-2 text-sm text-muted">
+          <Link2 size={14} className="mt-1 shrink-0 text-subtle" aria-hidden />
           Cada contato recebe o arquivo do link da sua linha. Escolha a coluna ao lado. O link
           precisa ser público e começar com https:// ({rules.hint}).
         </p>
@@ -141,14 +141,14 @@ export function MediaPanel({
                   className="max-h-48 w-full rounded-control bg-black/30"
                 />
               )}
-              <p className="flex items-center gap-2 text-sm text-white/80">
-                <Icon size={14} className="shrink-0 text-white/50" aria-hidden />
+              <p className="flex items-center gap-2 text-sm text-fg-soft">
+                <Icon size={14} className="shrink-0 text-subtle" aria-hidden />
                 <span className="min-w-0 truncate">{media.filename}</span>
-                <span className="shrink-0 text-xs text-white/45">{formatBytes(media.size)}</span>
+                <span className="shrink-0 text-xs text-subtle">{formatBytes(media.size)}</span>
               </p>
             </div>
           ) : (
-            <p className="text-sm text-white/60">
+            <p className="text-sm text-muted">
               Todos os contatos recebem o mesmo arquivo. {rules.hint}.
             </p>
           )}

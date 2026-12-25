@@ -48,16 +48,16 @@ function Composition({ items }: { items: string[] }) {
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
   if (!counts.size) return null;
-  return <ul className="grid gap-1 text-sm sm:grid-cols-2">{[...counts].map(([label, n]) => <li key={label} className="flex justify-between gap-4 border-b border-white/5 py-1"><span>{label}</span><span className="tabular-nums font-medium">{n}</span></li>)}</ul>;
+  return <ul className="grid gap-1 text-sm sm:grid-cols-2">{[...counts].map(([label, n]) => <li key={label} className="flex justify-between gap-4 border-b border-line py-1"><span>{label}</span><span className="tabular-nums font-medium">{n}</span></li>)}</ul>;
 }
 
 function Body({ quality, summary, composition, truncated, total, children }: {
   quality?: MetricQuality; summary: ReactNode; composition?: string[]; truncated?: number; total?: number; children?: ReactNode;
 }) {
-  return <div className="space-y-5 text-white/85">
+  return <div className="space-y-5 text-fg-soft">
     {quality && <div className="space-y-2">
-      <p className="flex flex-wrap items-center gap-2 text-sm"><span className="text-white/55">{showsSeal(quality) ? "Atenção ao ler este número:" : "Como é contado:"}</span><QualityBadge quality={quality} /></p>
-      <ul className="list-disc space-y-1 pl-5 text-sm text-white/70">{quality.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+      <p className="flex flex-wrap items-center gap-2 text-sm"><span className="text-muted">{showsSeal(quality) ? "Atenção ao ler este número:" : "Como é contado:"}</span><QualityBadge quality={quality} /></p>
+      <ul className="list-disc space-y-1 pl-5 text-sm text-muted">{quality.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
     </div>}
     <p className="text-sm leading-relaxed">{summary}</p>
     {composition && <Composition items={composition} />}
@@ -66,7 +66,7 @@ function Body({ quality, summary, composition, truncated, total, children }: {
   </div>;
 }
 
-const empty = (text: string) => <p className="text-sm text-white/55">{text}</p>;
+const empty = (text: string) => <p className="text-sm text-muted">{text}</p>;
 
 function hourCell(bucket: Bucket, arrivalAt: string | null) {
   const reason = bucketReason(bucket, arrivalAt);

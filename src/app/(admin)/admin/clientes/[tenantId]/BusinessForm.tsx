@@ -80,20 +80,20 @@ export function BusinessForm({ tenantId, initial, history }: { tenantId: string;
         {number("attendantCount", "Pessoas no atendimento")}
       </div>
       <fieldset>
-        <legend className="text-sm font-medium text-white/85">Horário de funcionamento</legend>
+        <legend className="text-sm font-medium text-fg-soft">Horário de funcionamento</legend>
         <ul className="mt-2 grid gap-x-8 gap-y-2 xl:grid-cols-2">
           {WEEKDAYS.map(({ value: key, label }) => {
             const day = values.openingHours[key];
             const state = !day ? "" : day.closed ? "closed" : "open";
             return (
               <li key={key} className="flex min-h-10 flex-wrap items-center gap-3">
-                <span className="w-20 text-sm text-white/70">{label}</span>
+                <span className="w-20 text-sm text-muted">{label}</span>
                 <SelectMenu label={`${label}: situação`} value={state} options={DAY_STATES} className="w-40"
                   onChange={(next) => setDay(key, !next ? null : next === "closed" ? { closed: true, open: null, close: null } : { closed: false, open: "08:00", close: "18:00" })} />
                 {day && !day.closed && (
                   <span className="flex items-center gap-2">
                     <Input type="time" aria-label={`${label}: abre às`} className="w-28" value={day.open ?? ""} onChange={(event) => setDay(key, { ...day, open: event.target.value || null })} />
-                    <span className="text-sm text-white/50">às</span>
+                    <span className="text-sm text-subtle">às</span>
                     <Input type="time" aria-label={`${label}: fecha às`} className="w-28" value={day.close ?? ""} onChange={(event) => setDay(key, { ...day, close: event.target.value || null })} />
                   </span>
                 )}

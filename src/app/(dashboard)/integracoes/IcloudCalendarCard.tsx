@@ -72,7 +72,7 @@ function IcloudConnectForm({ encryptionReady, reconnect = false }: { encryptionR
   return (
     <UnsavedForm action={action} result={result} label="Conexão Calendário da Apple" className="space-y-3">
       {!reconnect && (
-        <p className="text-sm text-white/55">
+        <p className="text-sm text-muted">
           Conecte para que os horários marcados aqui apareçam no iPhone em segundos — e para o agente
           não oferecer um horário que você já ocupou no Calendário.
         </p>
@@ -83,20 +83,20 @@ function IcloudConnectForm({ encryptionReady, reconnect = false }: { encryptionR
         consulta para o iCloud de quem conectar. Conecte só uma conta da {v.business}.
       </Alert>
 
-      <details className="rounded-surface border border-white/10 bg-white/5 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-white/80">
+      <details className="rounded-surface border border-line bg-soft p-3">
+        <summary className="cursor-pointer text-sm font-medium text-fg-soft">
           Como gerar a senha de app?
         </summary>
-        <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm text-white/60">
+        <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm text-muted">
           <li>
-            Acesse <span className="text-white/80">appleid.apple.com</span> e entre com o Apple ID da
-            {v.business}. A <span className="text-white/80">verificação em duas etapas</span> precisa estar
+            Acesse <span className="text-fg-soft">appleid.apple.com</span> e entre com o Apple ID da
+            {v.business}. A <span className="text-fg-soft">verificação em duas etapas</span> precisa estar
             ligada.
           </li>
-          <li>Abra <span className="text-white/80">Entrar e segurança</span> e depois <span className="text-white/80">Senhas de app</span>.</li>
+          <li>Abra <span className="text-fg-soft">Entrar e segurança</span> e depois <span className="text-fg-soft">Senhas de app</span>.</li>
           <li>
-            Clique em <span className="text-white/80">Gerar senha de app</span>, dê o nome{" "}
-            <span className="text-white/80">fechai</span> e copie a senha (no formato abcd-efgh-ijkl-mnop).
+            Clique em <span className="text-fg-soft">Gerar senha de app</span>, dê o nome{" "}
+            <span className="text-fg-soft">fechai</span> e copie a senha (no formato abcd-efgh-ijkl-mnop).
           </li>
           <li>Cole abaixo. Não use a senha do seu Apple ID: ela é recusada.</li>
         </ol>
@@ -154,7 +154,7 @@ function IcloudConnected({ state }: { state: Extract<IcloudState, { connected: t
     <div className="space-y-4">
       <div className="flex items-start gap-2">
         <Apple size={16} aria-hidden className="mt-0.5 shrink-0 text-success" />
-        <p className="min-w-0 truncate text-sm text-white/70">Apple ID {state.appleIdHint}</p>
+        <p className="min-w-0 truncate text-sm text-muted">Apple ID {state.appleIdHint}</p>
       </div>
 
       <Button
@@ -216,10 +216,10 @@ function IcloudConnected({ state }: { state: Extract<IcloudState, { connected: t
           className="space-y-3"
         >
           <div>
-            <p id={`${id}-cal-label`} className="text-sm font-medium text-ink panel:text-white/85">
+            <p id={`${id}-cal-label`} className="text-sm font-medium text-fg-soft">
               Calendário que recebe os horários
             </p>
-            <p className="mt-1 text-sm text-neutral panel:text-white/55">
+            <p className="mt-1 text-sm text-muted">
               Os horários marcados aqui aparecem neste calendário, no iPhone.
             </p>
             <div className="mt-2">
@@ -246,18 +246,18 @@ function IcloudConnected({ state }: { state: Extract<IcloudState, { connected: t
 
           {others.length > 0 && (
             <fieldset>
-              <legend className="text-sm font-medium text-ink panel:text-white/85">
+              <legend className="text-sm font-medium text-fg-soft">
                 Considerar também como ocupado
-                <span className="ml-1.5 font-normal text-neutral panel:text-white/50">(opcional)</span>
+                <span className="ml-1.5 font-normal text-subtle">(opcional)</span>
               </legend>
-              <p className="mt-1 text-sm text-neutral panel:text-white/55">
+              <p className="mt-1 text-sm text-muted">
                 Compromissos destes calendários também bloqueiam horários do agente. Só leitura: nada é
                 gravado neles.
               </p>
               <ul className="mt-2 space-y-1.5">
                 {others.map((c) => (
                   <li key={c.url}>
-                    <label className="flex items-center gap-2 text-sm text-white/75">
+                    <label className="flex items-center gap-2 text-sm text-muted">
                       <input
                         type="checkbox"
                         name="busyCalendarUrls"
@@ -287,9 +287,9 @@ function IcloudConnected({ state }: { state: Extract<IcloudState, { connected: t
         </UnsavedForm>
       )}
 
-      <div className="space-y-3 border-t border-white/10 pt-3">
+      <div className="space-y-3 border-t border-line pt-3">
         <div className="flex items-center justify-between gap-3">
-          <p id="icloud-sync-desc" className="text-sm text-white/65">
+          <p id="icloud-sync-desc" className="text-sm text-muted">
             Enviar novos horários para o Calendário da Apple
           </p>
           <Switch
@@ -302,7 +302,7 @@ function IcloudConnected({ state }: { state: Extract<IcloudState, { connected: t
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <p id="icloud-avail-desc" className="text-sm text-white/65">
+          <p id="icloud-avail-desc" className="text-sm text-muted">
             Consultar o Calendário da Apple antes de marcar
           </p>
           <Switch
@@ -314,7 +314,7 @@ function IcloudConnected({ state }: { state: Extract<IcloudState, { connected: t
           />
         </div>
         {state.checkAvailability && (
-          <p className="text-xs text-white/45">
+          <p className="text-xs text-subtle">
             Se o iCloud não responder, o agente não oferece nem confirma horário até a leitura voltar.
           </p>
         )}

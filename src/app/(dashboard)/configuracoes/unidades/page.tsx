@@ -24,7 +24,7 @@ export default async function UnidadesPage() {
       <Card className="settings-surface min-w-0 p-5 lg:p-6 xl:col-span-2">
         <CardTitle
           hint="Cada unidade tem os próprios números de WhatsApp e pode ter um agente próprio. Toda conta começa com a Unidade principal."
-          action={<span className="text-xs text-white/60">{limits.units.used} de {limits.units.limit}</span>}
+          action={<span className="text-xs text-muted">{limits.units.used} de {limits.units.limit}</span>}
         >
           Unidades
         </CardTitle>
@@ -38,7 +38,7 @@ export default async function UnidadesPage() {
 
       <Card className="settings-surface p-5 lg:p-6">
         <CardTitle hint="Definido pelo plano da conta. Para ir além, fale com o suporte.">Limites do plano</CardTitle>
-        <ul className="space-y-2 text-sm text-white/70">
+        <ul className="space-y-2 text-sm text-muted">
           <li>Unidades: {limits.units.used} de {limits.units.limit}</li>
           <li>Números de WhatsApp conectados: {limits.whatsappNumbers.used} de {limits.whatsappNumbers.limit}</li>
         </ul>

@@ -251,19 +251,19 @@ export function MetaEmbeddedSignup({
   return (
     <div className="space-y-4 rounded-control border border-iris/30 bg-iris/[0.06] p-4">
       <div>
-        <p className="font-medium text-white">
+        <p className="font-medium text-fg">
           Conectar com seu WhatsApp Business{" "}
-          <span className="ml-1 rounded-full bg-iris/20 px-2 py-0.5 text-xs font-normal text-white/80">
+          <span className="ml-1 rounded-full bg-iris/20 px-2 py-0.5 text-xs font-normal text-fg-soft">
             Recomendado
           </span>
         </p>
-        <p className="mt-1 max-w-prose text-sm text-white/60">
+        <p className="mt-1 max-w-prose text-sm text-muted">
           Autorize pela janela da Meta e confirme no celular. Seu número continua
           no aplicativo WhatsApp Business. Para usar o mesmo número do QR code,
           deixe a Meta somente para Disparos.
         </p>
       </div>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-white/70">
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
         <li>Clique em conectar e entre na Meta com acesso à empresa.</li>
         <li>
           Escolha conectar seu WhatsApp Business existente e confira o número.
@@ -272,7 +272,7 @@ export function MetaEmbeddedSignup({
           No celular desse número, abra a mensagem oficial e confirme a conexão.
         </li>
       </ol>
-      <p className="text-xs text-white/55">
+      <p className="text-xs text-muted">
         As novas mensagens entram no Fechai após a conexão. O histórico antigo
         continua no celular. A Meta poderá pedir para vincular novamente os
         dispositivos adicionais.
@@ -358,13 +358,13 @@ export function MetaEmbeddedSignup({
             )}
           </div>
           {stage && (
-            <p role="status" className="text-sm text-white/70">
+            <p role="status" className="text-sm text-muted">
               {stage}
             </p>
           )}
         </>
       ) : (
-        <p className="text-sm text-white/70">
+        <p className="text-sm text-muted">
           A conexão guiada ainda não está habilitada para esta conta. Use a
           configuração manual abaixo ou fale com a equipe do Fechai.
         </p>

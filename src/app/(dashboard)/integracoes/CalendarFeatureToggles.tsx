@@ -86,11 +86,11 @@ export function CalendarFeatureToggles({
               <Icon
                 size={18}
                 aria-hidden
-                className={item.enabled ? "mt-0.5 text-success" : "mt-0.5 text-white/50"}
+                className={item.enabled ? "mt-0.5 text-success" : "mt-0.5 text-subtle"}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white">{item.name}</p>
-                <p id={descId} className="mt-0.5 text-xs text-white/55">
+                <p className="text-sm font-medium text-fg">{item.name}</p>
+                <p id={descId} className="mt-0.5 text-xs text-muted">
                   {item.description}
                 </p>
 
@@ -98,13 +98,13 @@ export function CalendarFeatureToggles({
                     horários aparecem. Falta conectar: o formulário já está
                     logo abaixo, então não há para onde mandar a pessoa. */}
                 {item.enabled && !item.unavailable && (
-                  <p className="mt-2 text-xs text-white/70">
+                  <p className="mt-2 text-xs text-muted">
                     {item.connected ? (
                       <>
                         {item.key === "clinicorp" || item.key === "icloud" ? "Credenciais salvas." : "Conectado."}{" "}
                         <Link
                           href="/agenda"
-                          className="rounded-control underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                          className="rounded-control underline underline-offset-4 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                         >
                           Ver na Agenda
                         </Link>
@@ -117,7 +117,7 @@ export function CalendarFeatureToggles({
               </div>
 
               {item.unavailable ? (
-                <span className="font-mono text-micro uppercase tracking-wide text-white/40">
+                <span className="font-mono text-micro uppercase tracking-wide text-subtle">
                   indisponível
                 </span>
               ) : (
@@ -132,11 +132,11 @@ export function CalendarFeatureToggles({
             </div>
 
             {item.unavailable && (
-              <p className="mt-3 text-xs text-white/50">{item.unavailable}</p>
+              <p className="mt-3 text-xs text-subtle">{item.unavailable}</p>
             )}
 
             {item.enabled && !item.unavailable && panels?.[item.key] && (
-              <div className="mt-4 border-t border-white/10 pt-4">{panels[item.key]}</div>
+              <div className="mt-4 border-t border-line pt-4">{panels[item.key]}</div>
             )}
           </Card>
         );

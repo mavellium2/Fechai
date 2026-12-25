@@ -20,16 +20,16 @@ export function InstagramRepliesControl({ agentReplies, unitId }: { agentReplies
         <span
           aria-hidden
           className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-            on ? "bg-success/20 text-success" : "bg-white/10 text-white/60"
+            on ? "bg-success/20 text-success" : "bg-raised text-muted"
           }`}
         >
           <Bot size={18} />
         </span>
         <div className="min-w-0">
-          <p className="font-medium text-white">
+          <p className="font-medium text-fg">
             {on ? "O agente responde no Instagram" : "O agente não responde no Instagram"}
           </p>
-          <p id="instagram-replies-desc" className="mt-0.5 max-w-prose text-sm text-white/65">
+          <p id="instagram-replies-desc" className="mt-0.5 max-w-prose text-sm text-muted">
             {on
               ? "Desligue para só receber as mensagens: elas continuam chegando em Conversas para a equipe."
               : "As mensagens chegam em Conversas para a equipe, sem resposta automática. Ligue para o agente voltar a responder."}
@@ -71,8 +71,8 @@ export function InstagramDisconnectControl({ unitId }: { unitId?: string }) {
           <Unplug size={18} />
         </span>
         <div className="min-w-0">
-          <p className="font-medium text-white">Desconectar Instagram</p>
-          <p className="mt-0.5 max-w-prose text-sm text-white/65">
+          <p className="font-medium text-fg">Desconectar Instagram</p>
+          <p className="mt-0.5 max-w-prose text-sm text-muted">
             O agente para de receber e responder mensagens do Direct. As conversas já feitas ficam salvas em Conversas.
           </p>
         </div>

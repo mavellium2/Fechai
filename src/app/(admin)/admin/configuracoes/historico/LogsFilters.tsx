@@ -17,7 +17,7 @@ const GRUPOS: Opt[] = Object.entries(AUDIT_GROUPS).map(([value, label]) => ({ va
 const AUTORES: Opt[] = [
   { value: "cliente", label: "Clientes", dot: "bg-iris" },
   { value: "admin", label: "Admin", dot: "bg-signal" },
-  { value: "sistema", label: "Sistema", dot: "bg-white/30" },
+  { value: "sistema", label: "Sistema", dot: "bg-line-strong" },
 ];
 
 /**
@@ -29,7 +29,7 @@ const TIPOS: Opt[] = [
   { value: "create", label: "Criações", dot: "bg-success" },
   { value: "update", label: "Alterações", dot: "bg-iris" },
   { value: "delete", label: "Exclusões", dot: "bg-danger" },
-  { value: "auth", label: "Entradas", dot: "bg-white/30" },
+  { value: "auth", label: "Entradas", dot: "bg-line-strong" },
   { value: "access", label: "Acessos", dot: "bg-warn" },
 ];
 
@@ -145,7 +145,7 @@ export function LogsFilters({ values }: { values: LogFilterValues }) {
         <SlidersHorizontal size={15} aria-hidden />
         Filtrar
         {chips.length > 0 && (
-          <span className="rounded-full bg-iris px-1.5 font-mono text-micro tabular-nums text-white">
+          <span className="rounded-full bg-iris-solid px-1.5 font-mono text-micro tabular-nums text-white">
             {chips.length}
           </span>
         )}
@@ -185,10 +185,10 @@ export function LogsFilters({ values }: { values: LogFilterValues }) {
               type="button"
               onClick={c.remove}
               aria-label={`Remover filtro ${c.label}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-iris/40 bg-iris/15 py-1 pl-3 pr-2 text-sm text-white transition-colors hover:border-iris/60 hover:bg-iris/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+              className="inline-flex items-center gap-1.5 rounded-full border border-iris/40 bg-iris/15 py-1 pl-3 pr-2 text-sm text-fg transition-colors hover:border-iris/60 hover:bg-iris/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
             >
               {c.label}
-              <X size={13} aria-hidden className="text-white/60" />
+              <X size={13} aria-hidden className="text-muted" />
             </button>
           ))}
           {chips.length > 1 && (

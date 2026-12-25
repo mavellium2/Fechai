@@ -30,20 +30,20 @@ export function PriceTimeline({ tenantId, rows, today, currentStartsOn, before }
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-white">Valor cobrado</h3>
-          <p className="mt-1 text-sm text-white/55">Registro para a ficha e os relatórios: não emite cobrança.</p>
+          <h3 className="text-sm font-semibold text-fg">Valor cobrado</h3>
+          <p className="mt-1 text-sm text-muted">Registro para a ficha e os relatórios: não emite cobrança.</p>
         </div>
         <Button type="button" size="sm" variant="soft" aria-haspopup="dialog" onClick={() => setOpen({ row: null })}><Plus size={14} aria-hidden />Registrar valor</Button>
       </div>
-      <ol className="divide-y divide-white/10 rounded-control border border-white/10">
+      <ol className="divide-y divide-line rounded-control border border-line">
         {rows.map((row) => {
           const state = row.startsOn > today ? "Agendado" : row.startsOn === currentStartsOn ? "Em vigor" : "Anterior";
           return (
             <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-3">
-              <span className="font-display w-28 text-base font-semibold tabular-nums text-white">{formatBRL(row.priceCents)}</span>
-              <span className="min-w-0 flex-1 text-sm text-white/85">
+              <span className="font-display w-28 text-base font-semibold tabular-nums text-fg">{formatBRL(row.priceCents)}</span>
+              <span className="min-w-0 flex-1 text-sm text-fg-soft">
                 a partir de {calendarDateLabel(row.startsOn)}
-                {row.note && <span className="block break-words text-xs text-white/55">{row.note}</span>}
+                {row.note && <span className="block break-words text-xs text-muted">{row.note}</span>}
               </span>
               <Badge tone={state === "Em vigor" ? "success" : state === "Agendado" ? "signal" : "neutral"}>{state}</Badge>
               <Button type="button" size="sm" variant="ghost" aria-haspopup="dialog" aria-label={`Editar o valor de ${calendarDateLabel(row.startsOn)}`} onClick={() => setOpen({ row })}>Editar</Button>
@@ -51,8 +51,8 @@ export function PriceTimeline({ tenantId, rows, today, currentStartsOn, before }
           );
         })}
         <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-3">
-          <span className="font-display w-28 text-base font-semibold tabular-nums text-white/70">{formatBRL(before.priceCents)}</span>
-          <span className="min-w-0 flex-1 text-sm text-white/60">{before.label}{rows.length ? ", antes dos registros acima" : ""}</span>
+          <span className="font-display w-28 text-base font-semibold tabular-nums text-muted">{formatBRL(before.priceCents)}</span>
+          <span className="min-w-0 flex-1 text-sm text-muted">{before.label}{rows.length ? ", antes dos registros acima" : ""}</span>
           {!currentStartsOn && <Badge tone="success">Em vigor</Badge>}
         </li>
       </ol>
@@ -93,7 +93,7 @@ function PriceModal({ tenantId, row, today, onClose }: { tenantId: string; row: 
           <Input {...fieldProps(`${id}-note`)} maxLength={200} autoComplete="off" placeholder="Ex.: valor de entrada combinado com os donos" value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
         <FormFeedback error={error} />
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
           {row && (removing
             ? <Button type="button" size="sm" variant="destructive" className="mr-auto" disabled={feedback.saving} onClick={() => void run(() => removePriceAction(tenantId, row.id))}>Confirmar exclusão</Button>
             : <Button type="button" size="sm" variant="ghost" className="mr-auto text-danger" onClick={() => setRemoving(true)}>Excluir</Button>)}

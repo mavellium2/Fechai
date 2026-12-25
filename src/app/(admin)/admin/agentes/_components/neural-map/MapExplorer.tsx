@@ -31,7 +31,7 @@ function ExplorerFilters({ map }: { map: AgentMapState }) {
   const set = (patch: Partial<GraphFilters>) => setFilters((prev) => ({ ...prev, ...patch }));
   const companies = [{ value: "all", label: "Toda empresa" }, ...graph.linkedCompanies.map((item) => ({ value: item.tenantId, label: item.tenantName }))];
   return (
-    <div className="space-y-3 border-b border-ink/10 p-4 panel:border-white/10">
+    <div className="space-y-3 border-b border-line p-4">
       <SearchField value={filters.search} onChange={(search) => set({ search })} label="Buscar no agente" placeholder="Buscar no agente" />
       <FilterPills size="sm" label="Filtrar por privacidade" options={SCOPES} value={filters.scope} onChange={(scope) => set({ scope })} />
       <div className="flex flex-wrap gap-2">
@@ -57,21 +57,21 @@ function CategoryBranch({ entry, open, onOpen, map }: { entry: CategoryEntry; op
 
   return (
     <li ref={row}>
-      <button type="button" aria-expanded={open} onClick={onOpen} className={cn("flex w-full items-center gap-2 rounded-control px-2 py-2.5 text-left text-sm text-ink transition-colors hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset panel:text-white panel:hover:bg-white/5", actionFocus)}>
-        <ChevronRight size={14} aria-hidden className={cn("shrink-0 text-neutral transition-transform motion-reduce:transition-none panel:text-white/50", open && "rotate-90")} />
+      <button type="button" aria-expanded={open} onClick={onOpen} className={cn("flex w-full items-center gap-2 rounded-control px-2 py-2.5 text-left text-sm text-fg transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset", actionFocus)}>
+        <ChevronRight size={14} aria-hidden className={cn("shrink-0 text-subtle transition-transform motion-reduce:transition-none", open && "rotate-90")} />
         <span className={cn("min-w-0 flex-1 truncate", open && "font-medium")}>{category.shortLabel}</span>
-        <span className="tabular-nums text-neutral panel:text-white/60">{entryCount(entry, map.narrowed).toLocaleString("pt-BR")}</span>
+        <span className="tabular-nums text-muted">{entryCount(entry, map.narrowed).toLocaleString("pt-BR")}</span>
       </button>
       {open && (
-        <ul className="mb-2 ml-4 border-l border-ink/10 pl-2 panel:border-white/10">
-          {items.length === 0 && <li className="px-2 py-1.5 text-sm text-neutral panel:text-white/60">Nada aqui ainda.</li>}
+        <ul className="mb-2 ml-4 border-l border-line pl-2">
+          {items.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">Nada aqui ainda.</li>}
           {items.map((item) => {
             const active = map.selected?.id === item.id;
             return (
               <li key={item.id}>
                 <button type="button" aria-current={active || undefined} title={item.label} onClick={() => map.select(item.id)} className={cn(
                   "flex w-full items-center gap-2 rounded-control px-2 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset", actionFocus,
-                  active ? "bg-ink/10 font-medium text-ink panel:bg-white/15 panel:text-white" : "text-neutral hover:bg-ink/5 hover:text-ink panel:text-white/65 panel:hover:bg-white/5 panel:hover:text-white",
+                  active ? "bg-line-strong font-medium text-fg" : "text-muted hover:bg-raised hover:text-fg",
                 )}>
                   <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", !item.clonable && "border-[1.5px]")} style={item.clonable ? { backgroundColor: color } : { borderColor: color }} />
                   <span className="min-w-0 truncate">{item.label}</span>
@@ -97,7 +97,7 @@ export function MapExplorer({ map }: { map: AgentMapState }) {
   const searching = filters.search.trim().length > 0;
 
   return (
-    <section aria-label="Itens do agente" className="flex h-full min-h-0 flex-col overflow-hidden rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5">
+    <section aria-label="Itens do agente" className="flex h-full min-h-0 flex-col overflow-hidden rounded-surface border border-line bg-surface">
       <ExplorerFilters map={map} />
       <div data-list className="relative min-h-0 flex-1 overflow-y-auto p-2">
         {view.entries.length > 0 ? (
@@ -107,12 +107,12 @@ export function MapExplorer({ map }: { map: AgentMapState }) {
             ))}
           </ul>
         ) : (
-          <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-neutral panel:text-white/60"><SearchX size={20} aria-hidden />Nada encontrado com esses filtros.</div>
+          <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted"><SearchX size={20} aria-hidden />Nada encontrado com esses filtros.</div>
         )}
       </div>
       {map.narrowed && (
-        <div className="flex items-center justify-between gap-2 border-t border-ink/10 px-4 py-2 text-sm panel:border-white/10">
-          <p role="status" className="tabular-nums text-neutral panel:text-white/60">{map.searching ? "Buscando em tudo" : `${view.matchCount.toLocaleString("pt-BR")} ${view.matchCount === 1 ? "item" : "itens"}`}{map.searchCapped && ". Há mais: escreva mais uma palavra."}</p>
+        <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm">
+          <p role="status" className="tabular-nums text-muted">{map.searching ? "Buscando em tudo" : `${view.matchCount.toLocaleString("pt-BR")} ${view.matchCount === 1 ? "item" : "itens"}`}{map.searchCapped && ". Há mais: escreva mais uma palavra."}</p>
           <button type="button" onClick={() => map.setFilters(EMPTY_GRAPH_FILTERS)} className={cn("inline-flex items-center gap-1 rounded-control px-2 py-1 font-medium focus-visible:outline-none focus-visible:ring-2", actionText, actionFocus)}><X size={14} aria-hidden />Limpar filtros</button>
         </div>
       )}

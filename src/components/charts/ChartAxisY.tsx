@@ -20,10 +20,10 @@ export function ChartAxisY({ max, ticks, formatValue = String }: { max: number; 
           className="absolute inset-x-0 flex -translate-y-1/2 items-center"
           style={{ top: `${(1 - v / max) * 100}%` }}
         >
-          <span className="pr-2 font-mono text-[10px] tabular-nums text-neutral panel:text-white/40">
+          <span className="pr-2 font-mono text-[10px] tabular-nums text-subtle">
             {formatValue(v)}
           </span>
-          <div className="h-px flex-1 bg-ink/8 panel:bg-white/10" />
+          <div className="h-px flex-1 bg-raised" />
         </div>
       ))}
     </div>

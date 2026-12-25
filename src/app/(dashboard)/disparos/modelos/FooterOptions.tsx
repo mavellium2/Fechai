@@ -70,7 +70,7 @@ export function FooterOptions({ id, footer, onFooter, showFooter, onShowFooter, 
         )}
       </div>
       {marketing && !footer && (
-        <p className="text-xs text-white/55">
+        <p className="text-xs text-muted">
           Em promoções, dizer como parar de receber reduz denúncias do seu número.
         </p>
       )}

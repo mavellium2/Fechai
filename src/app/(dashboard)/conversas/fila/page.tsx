@@ -26,7 +26,7 @@ const SLA_TONE = {
   ok: "bg-success/10 text-success",
   alert: "bg-warn/10 text-warn",
   late: "bg-danger/10 text-danger",
-  unknown: "bg-ink/5 text-neutral panel:bg-white/10 panel:text-white/60",
+  unknown: "bg-raised text-muted",
 } as const;
 
 /** Fila da recepção: quem está cuidando de cada conversa agora. */
@@ -67,13 +67,13 @@ export default async function ServiceQueuePage({ searchParams }: { searchParams:
           const meta = SERVICE_COLUMNS.find(({ key }) => key === column.key)!;
           return (
             <section key={column.key} aria-labelledby={`fila-${column.key}`}
-              className={cn("min-w-0 space-y-3 rounded-xl bg-ink/[0.03] p-3 panel:bg-white/[0.04]", column.key === "waiting" && "max-md:order-first")}>
+              className={cn("min-w-0 space-y-3 rounded-xl bg-soft p-3", column.key === "waiting" && "max-md:order-first")}>
               <h2 id={`fila-${column.key}`} className="flex items-center justify-between gap-2 font-display text-sm font-semibold">
                 {meta.title}
-                <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs tabular-nums text-neutral panel:bg-white/10 panel:text-white/60">{column.total}</span>
+                <span className="rounded-full bg-raised px-2 py-0.5 text-xs tabular-nums text-muted">{column.total}</span>
               </h2>
               {column.cards.length === 0
-                ? <p className="px-1 py-3 text-sm text-neutral panel:text-white/55">{meta.empty}</p>
+                ? <p className="px-1 py-3 text-sm text-muted">{meta.empty}</p>
                 : <ul className="space-y-2">
                     {column.cards.map((card) => (
                       <li key={card.id}>
@@ -82,7 +82,7 @@ export default async function ServiceQueuePage({ searchParams }: { searchParams:
                     ))}
                   </ul>}
               {column.total > column.cards.length && (
-                <p className="px-1 text-xs text-neutral panel:text-white/55">
+                <p className="px-1 text-xs text-muted">
                   Mostrando {column.cards.length} de {column.total}. <Link href="/conversas" className="text-signal underline">Ver na lista</Link>
                 </p>
               )}
@@ -105,14 +105,14 @@ function QueueCardView({ card, situation, sla, now, crm, canAttend }: {
   return (
     <Card className="space-y-2 p-3">
       <div className="min-w-0">
-        <Link href={`/conversas?id=${card.id}`} prefetch={false} className="block truncate text-sm font-semibold text-ink hover:underline panel:text-white">{card.name}</Link>
-        <p className="mt-1 line-clamp-2 text-xs text-neutral [overflow-wrap:anywhere] panel:text-white/60">{card.preview ?? "Sem mensagens"}</p>
+        <Link href={`/conversas?id=${card.id}`} prefetch={false} className="block truncate text-sm font-semibold text-fg hover:underline">{card.name}</Link>
+        <p className="mt-1 line-clamp-2 text-xs text-muted [overflow-wrap:anywhere]">{card.preview ?? "Sem mensagens"}</p>
       </div>
       {card.unanswered && <p className="text-xs font-medium">A IA não soube responder. A equipe precisa retornar.</p>}
       {situation === "waiting"
         ? <p className={cn("inline-block rounded-md px-2 py-1 text-xs font-medium", SLA_TONE[crmSlaLevel(minutes, sla)])}>{crmSlaLabel(minutes, sla)}</p>
-        : <p className="text-xs font-medium text-ink panel:text-white/80">{attendant}</p>}
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral panel:text-white/55">
+        : <p className="text-xs font-medium text-fg-soft">{attendant}</p>}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         <time dateTime={card.lastActivityAt.toISOString()}>{formatInZone(card.lastActivityAt, CRM_TIME_ZONE)}</time>
         {crm && <Link href={`/crm?lead=${card.leadId}`} prefetch={false} className="text-signal underline">Ver no CRM</Link>}
       </p>

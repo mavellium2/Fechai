@@ -35,19 +35,19 @@ export function RolesManager({ roles }: { roles: Row[] }) {
         <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
           <caption className="sr-only">Funções cadastradas</caption>
           <thead>
-            <tr className="border-b border-white/10 text-xs text-white/55">
+            <tr className="border-b border-line text-xs text-muted">
               {["Função", "Prefixo no nome", "Pessoas"].map((label) => <th key={label} scope="col" className="pb-2 pr-4 font-medium">{label}</th>)}
               <th scope="col" className="pb-2 text-right font-medium">Ações</th>
             </tr>
           </thead>
           <tbody>
             {roles.map((role) => (
-              <tr key={role.id} onClick={() => setOpen({ role })} className="cursor-pointer border-t border-white/10 transition-colors first:border-t-0 hover:bg-white/5">
-                <th scope="row" className="py-3 pr-4 font-medium text-white">
+              <tr key={role.id} onClick={() => setOpen({ role })} className="cursor-pointer border-t border-line transition-colors first:border-t-0 hover:bg-raised">
+                <th scope="row" className="py-3 pr-4 font-medium text-fg">
                   <button type="button" aria-haspopup="dialog" className="cursor-pointer rounded-control text-left focus-visible:ring-2 focus-visible:ring-iris">{role.name}</button>
                 </th>
-                <td className="py-3 pr-4 text-white/70">{[role.prefix, role.prefixFeminine].filter(Boolean).join(" / ") || "—"}</td>
-                <td className="py-3 pr-4 tabular-nums text-white/70">{role.used}</td>
+                <td className="py-3 pr-4 text-muted">{[role.prefix, role.prefixFeminine].filter(Boolean).join(" / ") || "—"}</td>
+                <td className="py-3 pr-4 tabular-nums text-muted">{role.used}</td>
                 <td className="py-1.5 text-right" onClick={(event) => event.stopPropagation()}>
                   <ConfirmButton size="sm" variant="ghost" disabled={role.used > 0 || removal.saving}
                     aria-label={`Excluir ${role.name}`}
@@ -98,11 +98,11 @@ function RoleModal({ role, onClose }: { role: Row | null; onClose: () => void })
           {input("prefix", "Prefixo no nome", "Ex.: Dr.", 20)}
           {input("prefixFeminine", "Prefixo feminino", "Ex.: Dra.", 20)}
         </div>
-        <p className="text-sm text-white/60">
-          {values.prefix.trim() || values.prefixFeminine.trim() ? <>Aparece como <strong className="font-medium text-white">{preview(false)}</strong> ou <strong className="font-medium text-white">{preview(true)}</strong>.</> : "Sem prefixo, o nome não muda."}
+        <p className="text-sm text-muted">
+          {values.prefix.trim() || values.prefixFeminine.trim() ? <>Aparece como <strong className="font-medium text-fg">{preview(false)}</strong> ou <strong className="font-medium text-fg">{preview(true)}</strong>.</> : "Sem prefixo, o nome não muda."}
         </p>
         <FormFeedback error={error} />
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
           {role && (removing ? (
             <Button type="button" size="sm" variant="destructive" className="mr-auto" disabled={save.saving} onClick={() => void run(() => deleteRoleAction(role.id))}>Confirmar exclusão</Button>
           ) : (

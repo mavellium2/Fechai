@@ -50,7 +50,7 @@ export function Switch({
       className={cn(
         "relative h-6 w-11 shrink-0 rounded-full transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-        "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+        "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
         accent === "signal" ? actionFocus : "focus-visible:ring-iris",
         "disabled:cursor-not-allowed disabled:opacity-50",
         checked ? (accent === "signal" ? "bg-signal" : "bg-iris-solid") : "bg-neutral/40 panel:bg-line-strong",
@@ -58,7 +58,7 @@ export function Switch({
       )}
     >
       {loading ? (
-        <LoadingDots size={3} label={null} className="absolute inset-0 justify-center text-white" />
+        <LoadingDots size={3} label={null} className="absolute inset-0 justify-center text-fg" />
       ) : (
         <span
           aria-hidden

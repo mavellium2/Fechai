@@ -17,7 +17,7 @@ const TABS = [
 export function DisparosNav({ actions }: { actions?: React.ReactNode }) {
   const pathname = usePathname() ?? "/disparos";
   return (
-    <header className="flex flex-col gap-3 border-b border-white/10 lg:flex-row lg:items-end lg:justify-between">
+    <header className="flex flex-col gap-3 border-b border-line lg:flex-row lg:items-end lg:justify-between">
       {/* As abas já dizem onde a pessoa está; o título fica só para leitor de tela. */}
       <h1 className="sr-only">Disparos</h1>
       <nav aria-label="Seções de Disparos" className="-mb-px flex shrink-0 gap-6 overflow-x-auto">
@@ -30,11 +30,11 @@ export function DisparosNav({ actions }: { actions?: React.ReactNode }) {
               aria-current={on ? "page" : undefined}
               className={cn(
                 "whitespace-nowrap border-b-2 pb-3 pt-1 text-sm font-medium transition-colors",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
                 actionFocus,
                 on
-                  ? "border-signal-ink panel:border-signal text-white"
-                  : "border-transparent text-white/55 hover:border-white/25 hover:text-white",
+                  ? "border-signal-ink panel:border-signal text-fg"
+                  : "border-transparent text-muted hover:border-line-strong hover:text-fg",
               )}
             >
               {tab.label}

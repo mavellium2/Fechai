@@ -36,12 +36,12 @@ export function ImportAgentButton({ usage, variant = "button" }: { usage: AgentU
         ref={dialogRef}
         onCancel={(event) => { event.preventDefault(); close(); }}
         aria-labelledby="importar-agente-titulo"
-        className="m-auto w-[min(32rem,92vw)] rounded-surface border border-white/10 bg-ink p-6 text-white backdrop:bg-ink/70"
+        className="m-auto w-[min(32rem,92vw)] rounded-surface border border-line bg-overlay p-6 text-fg backdrop:bg-ink/70"
       >
         <h2 id="importar-agente-titulo" className="font-display text-xl font-bold">
           Importar agente
         </h2>
-        <p className="mt-1 text-sm leading-relaxed text-white/65">
+        <p className="mt-1 text-sm leading-relaxed text-muted">
           Selecione um arquivo exportado pelo fechai. A cópia nasce desligada para você revisar antes
           de colocá-la em atendimento.
         </p>
@@ -58,7 +58,7 @@ export function ImportAgentButton({ usage, variant = "button" }: { usage: AgentU
               name="agentPackage"
               accept=".json,application/json,application/vnd.fechai.agent+json"
               required
-              className="w-full text-sm text-white/70 file:mr-3 file:rounded-control file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-sm file:text-white hover:file:bg-white/15"
+              className="w-full text-sm text-muted file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-2 file:text-sm file:text-fg hover:file:bg-raised"
             />
           </Field>
 

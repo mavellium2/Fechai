@@ -118,10 +118,10 @@ export function IdentificationForm({ tenantId, initial, initialRegistry, history
         return result;
       }}>
       {company.partners && company.partners.length > 0 && (
-        <details open className="rounded-lg border border-white/10 px-4 py-3 text-sm text-white/70">
-          <summary className="cursor-pointer font-medium text-white">Sócios no cadastro da Receita ({company.partners.length})</summary>
+        <details open className="rounded-lg border border-line px-4 py-3 text-sm text-muted">
+          <summary className="cursor-pointer font-medium text-fg">Sócios no cadastro da Receita ({company.partners.length})</summary>
           <p className="mt-2">{company.partners.join(", ")}.</p>
-          <p role="status" className="mt-1 text-xs text-white/55">{company.team ?? "Ao salvar, quem ainda não estiver na Equipe é adicionado como Sócio."}</p>
+          <p role="status" className="mt-1 text-xs text-muted">{company.team ?? "Ao salvar, quem ainda não estiver na Equipe é adicionado como Sócio."}</p>
         </details>
       )}
       <div className="grid items-start gap-4 md:grid-cols-2">
@@ -130,10 +130,10 @@ export function IdentificationForm({ tenantId, initial, initialRegistry, history
         <Field label="CNPJ" htmlFor={`${id}-cnpj`}>
           <Input {...fieldProps(`${id}-cnpj`)} inputMode="numeric" placeholder="00.000.000/0000-00" autoComplete="off" aria-busy={company.loading || undefined}
             value={values.cnpj} onChange={(event) => changeCnpj(event.target.value)} />
-          <p className="mt-1 text-xs text-white/55 empty:hidden">
+          <p className="mt-1 text-xs text-muted empty:hidden">
             <span role="status">{company.message}</span>
             {isValidCnpj(values.cnpj) && !company.loading && (
-              <button type="button" onClick={() => void fillFromCnpj(values.cnpj)} className="ml-1 cursor-pointer font-medium text-iris underline panel:text-white">
+              <button type="button" onClick={() => void fillFromCnpj(values.cnpj)} className="ml-1 cursor-pointer font-medium text-iris underline">
                 {company.message ? "Buscar de novo" : "Buscar dados pelo CNPJ"}
               </button>
             )}
@@ -143,7 +143,7 @@ export function IdentificationForm({ tenantId, initial, initialRegistry, history
         <Field label="CEP" htmlFor={`${id}-zipCode`}>
           <Input {...fieldProps(`${id}-zipCode`)} inputMode="numeric" placeholder="00000-000" autoComplete="off" aria-busy={cepStatus === "loading" || undefined}
             value={values.zipCode} onChange={(event) => void changeCep(event.target.value)} />
-          <p role="status" className="mt-1 text-xs text-white/55 empty:hidden">
+          <p role="status" className="mt-1 text-xs text-muted empty:hidden">
             {cepStatus === "loading" ? "Buscando endereço…" : cepStatus === "notfound" ? "Não achamos esse CEP. Preencha o endereço à mão." : ""}
           </p>
         </Field>

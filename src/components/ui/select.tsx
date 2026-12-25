@@ -38,10 +38,10 @@ export const Select = React.forwardRef<
         Icon && (size === "sm" ? "pl-8" : "pl-10"),
         // a opção-placeholder fica cinza enquanto nada foi escolhido, como um
         // `placeholder:` de input — sem isso ela parece um valor já preenchido
-        "[&:invalid]:text-neutral panel:[&:invalid]:text-white/50",
+        "[&:invalid]:text-subtle",
         // no painel escuro o menu aberto é desenhado pelo SO: sem isto as
         // opções saem em texto branco sobre fundo branco em alguns navegadores
-        "panel:[&>option]:bg-ink panel:[&>option]:text-white",
+        "panel:[&>option]:bg-overlay panel:[&>option]:text-fg",
         className,
       )}
       {...props}
@@ -57,7 +57,7 @@ export const Select = React.forwardRef<
       <Icon
         size={size === "sm" ? 14 : 16}
         className={cn(
-          "pointer-events-none absolute inset-y-0 my-auto text-neutral panel:text-white/50",
+          "pointer-events-none absolute inset-y-0 my-auto text-subtle",
           size === "sm" ? "left-2.5" : "left-3",
         )}
         aria-hidden

@@ -70,12 +70,12 @@ export function CampaignAdsPanel({
       </CardTitle>
 
       {ads.length ? (
-        <ul className="divide-y divide-ink/10 panel:divide-white/10">
+        <ul className="divide-y divide-line">
           {ads.map((ad) => (
             <li key={ad.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
-                <p className="wrap-anywhere text-sm font-medium text-ink panel:text-white">{ad.displayName}</p>
-                <p className="text-sm text-neutral panel:text-white/60">
+                <p className="wrap-anywhere text-sm font-medium text-fg">{ad.displayName}</p>
+                <p className="text-sm text-muted">
                   {[
                     ad.code && `código ${ad.code}`,
                     ad.adId && `anúncio ${ad.adId}`,
@@ -114,21 +114,21 @@ export function CampaignAdsPanel({
       )}
 
       {editable && (
-        <div className="mt-6 space-y-6 border-t border-ink/10 pt-6 panel:border-white/10">
+        <div className="mt-6 space-y-6 border-t border-line pt-6">
           <section>
-            <h3 className="font-display text-base font-semibold text-ink panel:text-white">Anúncios que já trouxeram leads</h3>
+            <h3 className="font-display text-base font-semibold text-fg">Anúncios que já trouxeram leads</h3>
             {available.length ? (
               <ul className="mt-3 space-y-2">
                 {available.slice(0, 30).map((ad) => (
                   <li
                     key={ad.key}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-ink/10 p-3 panel:border-white/15"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line-strong p-3"
                   >
                     <div className="min-w-0">
-                      <p className="wrap-anywhere text-sm font-medium text-ink panel:text-white">
+                      <p className="wrap-anywhere text-sm font-medium text-fg">
                         {ad.code ? (ad.name ? `${ad.code} - ${ad.name}` : ad.code) : ad.name ?? `Anúncio ${ad.adId}`}
                       </p>
-                      <p className="text-sm text-neutral panel:text-white/60">
+                      <p className="text-sm text-muted">
                         {ad.leads} lead{ad.leads === 1 ? "" : "s"}
                         {ad.adId ? ` · anúncio ${ad.adId}` : ""}
                       </p>
@@ -158,7 +158,7 @@ export function CampaignAdsPanel({
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-neutral panel:text-white/60">
+              <p className="mt-2 text-sm text-muted">
                 {captured.length
                   ? "Todos os anúncios capturados já estão nesta campanha."
                   : "Nenhum anúncio trouxe lead ainda. Vincule pelo id ou pelo código abaixo."}
@@ -174,8 +174,8 @@ export function CampaignAdsPanel({
               if (result.ok) setManual({ adId: "", adsetId: "", metaCampaignId: "", code: "", displayName: "" });
             }}
           >
-            <h3 className="font-display text-base font-semibold text-ink panel:text-white">Vincular à mão</h3>
-            <p className="text-sm text-neutral panel:text-white/60">
+            <h3 className="font-display text-base font-semibold text-fg">Vincular à mão</h3>
+            <p className="text-sm text-muted">
               O WhatsApp entrega o id do anúncio e o código escrito nele (como AD37). Informe pelo menos um dos dois; conjunto e
               campanha da Meta ficam como referência.
             </p>

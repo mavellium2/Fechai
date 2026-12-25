@@ -16,13 +16,13 @@ const ERRORS = {
 export function PrivacyExportForm({ contactId, error }: { contactId: string; error?: keyof typeof ERRORS }) {
   return (
     <form action={`/api/contatos/${encodeURIComponent(contactId)}/privacidade/exportar`} method="post" className="max-w-prose space-y-4">
-      <p className="text-sm text-white/70">
+      <p className="text-sm text-muted">
         Revise o arquivo antes da entrega. As mensagens podem citar outras pessoas. Remova dados de terceiros quando necessário e entregue por um canal seguro.
       </p>
       <fieldset className="space-y-2">
-        <legend className="mb-2 text-sm font-medium text-white">Como a clínica verificou a solicitação?</legend>
+        <legend className="mb-2 text-sm font-medium text-fg">Como a clínica verificou a solicitação?</legend>
         {VERIFICATIONS.map(({ value, label }) => (
-          <label key={value} className="flex items-start gap-2 text-sm text-white/85">
+          <label key={value} className="flex items-start gap-2 text-sm text-fg-soft">
             <input type="radio" name="identityVerification" value={value} required className="mt-1 size-4 shrink-0 accent-iris" />
             <span>{label}</span>
           </label>

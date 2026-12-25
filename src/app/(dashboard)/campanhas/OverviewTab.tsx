@@ -59,11 +59,11 @@ export function OverviewTab({ results }: { campaign: CampaignView; results: Camp
       {goal && (
         <Card className="p-4 sm:p-6">
           <CardTitle>Progresso da meta</CardTitle>
-          <p className="text-sm text-ink panel:text-white/90">
+          <p className="text-sm text-fg-soft">
             {goal.reached} de {goal.value} {GOAL_TYPE_LABEL[goal.type as GoalType] ?? goal.type} ({goal.percent}%)
           </p>
           <div
-            className="mt-3 h-2 overflow-hidden rounded-full bg-ink/10 panel:bg-white/10"
+            className="mt-3 h-2 overflow-hidden rounded-full bg-line"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={goal.value}
@@ -78,7 +78,7 @@ export function OverviewTab({ results }: { campaign: CampaignView; results: Camp
       {empty ? (
         <Card className="p-4 sm:p-6">
           <CardTitle>Ainda sem leads</CardTitle>
-          <p className="text-sm text-neutral panel:text-white/60">
+          <p className="text-sm text-muted">
             Os leads entram pelos anúncios e disparos vinculados, pelas palavras-chave ou adicionados à mão na aba Leads.
           </p>
         </Card>
@@ -152,7 +152,7 @@ export function OverviewTab({ results }: { campaign: CampaignView; results: Camp
               ]}
             />
           ) : (
-            <p className="text-sm text-neutral panel:text-white/60">Nenhum disparo vinculado a esta campanha.</p>
+            <p className="text-sm text-muted">Nenhum disparo vinculado a esta campanha.</p>
           )}
         </Card>
       </div>

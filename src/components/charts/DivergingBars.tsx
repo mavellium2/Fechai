@@ -26,7 +26,7 @@ export function DivergingBars({
 
   const total = points.reduce((s, p) => s + Math.abs(p.value), 0);
   if (total === 0) {
-    return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhum dado no período.</p>;
+    return <p className="py-8 text-center text-sm text-muted">Nenhum dado no período.</p>;
   }
 
   const max = Math.max(1, ...points.map((p) => Math.abs(p.value)));
@@ -76,7 +76,7 @@ export function DivergingBars({
           );
         })}
       </div>
-      <div aria-hidden className="-mt-[calc(50%+0.5px)] h-px w-full bg-ink/15 panel:bg-white/20" />
+      <div aria-hidden className="-mt-[calc(50%+0.5px)] h-px w-full bg-line-strong" />
       {active !== null && (
         <ChartTooltip
           left={((active + 0.5) / points.length) * 100}
@@ -93,7 +93,7 @@ export function DivergingBars({
           }}
         />
       )}
-      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral panel:text-white/55">
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-success" aria-hidden />

@@ -12,13 +12,13 @@ export function CrmReminders({ reminders, params }: { reminders: Awaited<ReturnT
       <ul className="space-y-1 text-sm">
         {reminders.slice(0, CRM_REMINDER_LIMIT).map(({ id, text, dueAt, lead }) => (
           <li key={id} className="[overflow-wrap:anywhere]">
-            <Link className="text-ink hover:underline panel:text-white" prefetch={false} href={crmBoardHref(params, { lead: lead.id, antes: null })}>
-              {text} <span className="text-neutral panel:text-white/55">· {lead.name?.trim() || "Contato sem nome"} · <time dateTime={dueAt.toISOString()}>{dateTimeLabel(dueAt)}</time></span>
+            <Link className="text-fg hover:underline" prefetch={false} href={crmBoardHref(params, { lead: lead.id, antes: null })}>
+              {text} <span className="text-muted">· {lead.name?.trim() || "Contato sem nome"} · <time dateTime={dueAt.toISOString()}>{dateTimeLabel(dueAt)}</time></span>
             </Link>
           </li>
         ))}
       </ul>
-      {reminders.length > CRM_REMINDER_LIMIT && <p className="text-xs text-neutral panel:text-white/55">Mostrando as {CRM_REMINDER_LIMIT} tarefas com os prazos mais próximos.</p>}
+      {reminders.length > CRM_REMINDER_LIMIT && <p className="text-xs text-muted">Mostrando as {CRM_REMINDER_LIMIT} tarefas com os prazos mais próximos.</p>}
     </Card>
   );
 }

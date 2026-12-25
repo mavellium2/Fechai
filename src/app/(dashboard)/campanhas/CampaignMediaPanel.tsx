@@ -79,7 +79,7 @@ export function CampaignMediaPanel({ campaignId, editable, assets }: { campaignI
       {editable && (
         <form
           ref={formRef}
-          className="mt-6 space-y-4 border-t border-ink/10 pt-6 panel:border-white/10"
+          className="mt-6 space-y-4 border-t border-line pt-6"
           onSubmit={async (event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
@@ -89,7 +89,7 @@ export function CampaignMediaPanel({ campaignId, editable, assets }: { campaignI
             if (result.ok) formRef.current?.reset();
           }}
         >
-          <h3 className="font-display text-base font-semibold text-ink panel:text-white">Adicionar mídia</h3>
+          <h3 className="font-display text-base font-semibold text-fg">Adicionar mídia</h3>
           <Field
             label="Arquivo"
             htmlFor={`${base}-file`}
@@ -103,13 +103,13 @@ export function CampaignMediaPanel({ campaignId, editable, assets }: { campaignI
               required
               accept={ASSET_ACCEPT}
               className={
-                "block w-full rounded-control border border-ink/10 p-2 text-sm text-ink panel:border-white/15 panel:text-white/90 " +
+                "block w-full rounded-control border border-line-strong p-2 text-sm text-fg-soft " +
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
               }
             />
           </Field>
           <div>
-            <p id={`${base}-usage`} className="mb-2 text-sm font-medium text-ink panel:text-white/90">
+            <p id={`${base}-usage`} className="mb-2 text-sm font-medium text-fg-soft">
               Quem usa
             </p>
             <SelectMenu label="Quem usa" labelledBy={`${base}-usage`} value={usage} onChange={setUsage} options={USAGE_OPTIONS} />
@@ -155,20 +155,20 @@ function AssetRow({
   const id = useId();
 
   return (
-    <li className="rounded-control border border-ink/10 p-4 panel:border-white/15">
+    <li className="rounded-control border border-line-strong p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           {asset.kind === "image" ? (
             // eslint-disable-next-line @next/next/no-img-element -- arquivo da CDN da própria conta
             <img src={asset.url} alt="" className="size-12 shrink-0 rounded-control object-cover" />
           ) : (
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-ink/5 panel:bg-white/10">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-raised">
               <Icon size={20} aria-hidden />
             </span>
           )}
           <div className="min-w-0">
-            <p className="wrap-anywhere text-sm font-medium text-ink panel:text-white">{asset.name}</p>
-            <p className="text-sm text-neutral panel:text-white/60">
+            <p className="wrap-anywhere text-sm font-medium text-fg">{asset.name}</p>
+            <p className="text-sm text-muted">
               {ASSET_KIND_LABEL[asset.kind as AssetKind] ?? asset.kind} · {sizeLabel(asset.size)} ·{" "}
               {ASSET_USAGE_LABEL[asset.usage as keyof typeof ASSET_USAGE_LABEL] ?? asset.usage}
             </p>
@@ -193,7 +193,7 @@ function AssetRow({
       {editable ? (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <p id={`${id}-usage`} className="mb-2 text-sm font-medium text-ink panel:text-white/90">
+            <p id={`${id}-usage`} className="mb-2 text-sm font-medium text-fg-soft">
               Quem usa
             </p>
             <SelectMenu label="Quem usa" labelledBy={`${id}-usage`} value={usage} onChange={setUsage} options={USAGE_OPTIONS} />
@@ -210,7 +210,7 @@ function AssetRow({
           )}
         </div>
       ) : (
-        asset.instruction && <p className="mt-3 text-sm text-ink panel:text-white/90">{asset.instruction}</p>
+        asset.instruction && <p className="mt-3 text-sm text-fg-soft">{asset.instruction}</p>
       )}
     </li>
   );

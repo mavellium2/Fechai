@@ -1,6 +1,6 @@
 /* Criar agente: chat ao lado da ficha. Herda os tokens do painel (tenant-shell.css); os da linha abaixo repetem os de /primeiro-agente. */
-.criar-agente{--tenant-muted:#4d586d;--agent-success:#08715d;--agent-warn:#8a5200;--agent-danger:#ad231a;display:flex;flex-direction:column;gap:16px;padding:24px 32px;min-height:0;overflow:auto;flex:1}
-[data-surface="dark"] .criar-agente{--tenant-muted:#b0b9ce;--agent-success:var(--color-success);--agent-warn:#ffc66b;--agent-danger:#ff9992}
+.criar-agente{--agent-success:var(--color-success);--agent-warn:var(--color-warn);--agent-danger:var(--color-danger);display:flex;flex-direction:column;gap:16px;padding:24px 32px;min-height:0;overflow:auto;flex:1}
+[data-surface="light"] .criar-agente{--tenant-muted:#4d586d;--muted:var(--tenant-muted);--subtle:var(--tenant-muted);--agent-success:#08715d;--agent-warn:#8a5200;--agent-danger:#ad231a}
 .criar-agente-header{display:flex;align-items:center;gap:12px}
 .criar-agente-header h1{font-size:24px;font-weight:600;line-height:1.2}
 .criar-agente-header p{margin:4px 0 0;font-size:14px;color:var(--tenant-muted)}

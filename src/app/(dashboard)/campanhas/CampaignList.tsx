@@ -16,14 +16,14 @@ export type ListedCampaign = CampaignView & {
  * quando os dois diferem. Campanha sem disparo mostra um traço.
  */
 function CostCell({ cost }: { cost: CampaignCost }) {
-  if (!cost.broadcasts) return <span className="text-neutral panel:text-white/55">—</span>;
+  if (!cost.broadcasts) return <span className="text-muted">—</span>;
   return (
     <span className="block whitespace-nowrap">
       <span className="block">{formatBRL(cost.totalCents)}</span>
       {cost.periodCents !== cost.totalCents && (
-        <span className="block text-sm text-neutral panel:text-white/60">Gasto no período: {formatBRL(cost.periodCents)}</span>
+        <span className="block text-sm text-muted">Gasto no período: {formatBRL(cost.periodCents)}</span>
       )}
-      {cost.withoutCost > 0 && <span className="block text-sm text-neutral panel:text-white/60">{withoutCostShort(cost.withoutCost)}</span>}
+      {cost.withoutCost > 0 && <span className="block text-sm text-muted">{withoutCostShort(cost.withoutCost)}</span>}
     </span>
   );
 }
@@ -45,11 +45,11 @@ function goalProgress(campaign: ListedCampaign): { text: string; percent: number
 
 function GoalBar({ campaign }: { campaign: ListedCampaign }) {
   const goal = goalProgress(campaign);
-  if (!goal) return <span className="text-neutral panel:text-white/55">Sem meta</span>;
+  if (!goal) return <span className="text-muted">Sem meta</span>;
   return (
     <span className="block min-w-32">
       <span className="block whitespace-nowrap text-sm">{goal.text}</span>
-      <span className="mt-1 block h-1 overflow-hidden rounded-full bg-ink/10 panel:bg-white/10" aria-hidden>
+      <span className="mt-1 block h-1 overflow-hidden rounded-full bg-line" aria-hidden>
         <span className="block h-full rounded-full bg-iris" style={{ width: `${Math.min(goal.percent, 100)}%` }} />
       </span>
     </span>
@@ -59,9 +59,9 @@ import { CampaignStatusBadge } from "./CampaignStatusBadge";
 
 /** Link do nome: o mesmo nos dois formatos da lista, com o foco do produto. */
 const NAME_LINK =
-  "font-display font-semibold text-ink underline-offset-4 hover:underline panel:text-white " +
+  "font-display font-semibold text-fg underline-offset-4 hover:underline " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 " +
-  "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink rounded-control";
+  "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface rounded-control";
 
 /**
  * A lista de campanhas, em dois formatos para a mesma informação:
@@ -108,13 +108,13 @@ export function CampaignList({ campaigns }: { campaigns: ListedCampaign[] }) {
       <ul className="space-y-3 md:hidden">
         {campaigns.map((campaign) => (
           <li key={campaign.id}>
-            <Card className="relative p-4 transition-colors hover:bg-ink/5 panel:hover:bg-white/10">
+            <Card className="relative p-4 transition-colors hover:bg-raised">
               <div className="flex items-start justify-between gap-3">
                 {/* Link esticado: o `::before` cobre o cartão e leva o foco visível. */}
                 <Link
                   href={`/campanhas/${campaign.id}`}
                   className={
-                    "min-w-0 wrap-anywhere font-display text-base font-semibold text-ink panel:text-white " +
+                    "min-w-0 wrap-anywhere font-display text-base font-semibold text-fg " +
                     "before:absolute before:inset-0 before:rounded-surface focus-visible:outline-none " +
                     "focus-visible:before:ring-2 focus-visible:before:ring-iris"
                   }
@@ -123,18 +123,18 @@ export function CampaignList({ campaigns }: { campaigns: ListedCampaign[] }) {
                 </Link>
                 <CampaignStatusBadge status={campaign.status} className="shrink-0" />
               </div>
-              <p className="mt-2 text-sm text-neutral panel:text-white/60">{campaign.period}</p>
-              <p className="mt-1 text-sm text-ink panel:text-white/85">
+              <p className="mt-2 text-sm text-muted">{campaign.period}</p>
+              <p className="mt-1 text-sm text-fg-soft">
                 {campaign.numbers.leads} leads · {campaign.numbers.scheduled} agendados · {campaign.numbers.attended} compareceram
               </p>
               {campaign.cost.broadcasts > 0 && (
-                <p className="mt-1 text-sm text-ink panel:text-white/85">
+                <p className="mt-1 text-sm text-fg-soft">
                   Custo dos disparos: {formatBRL(campaign.cost.totalCents)}
                   {campaign.cost.periodCents !== campaign.cost.totalCents && (
-                    <span className="block text-neutral panel:text-white/60">Gasto no período: {formatBRL(campaign.cost.periodCents)}</span>
+                    <span className="block text-muted">Gasto no período: {formatBRL(campaign.cost.periodCents)}</span>
                   )}
                   {campaign.cost.withoutCost > 0 && (
-                    <span className="block text-neutral panel:text-white/60">{withoutCostShort(campaign.cost.withoutCost)}</span>
+                    <span className="block text-muted">{withoutCostShort(campaign.cost.withoutCost)}</span>
                   )}
                 </p>
               )}

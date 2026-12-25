@@ -55,20 +55,20 @@ export function MonthlyMetricFields({ report: r, value, onChange }: {
       {input("qualified", "Leads qualificados")}{input("handoffs", "Transbordos para humano")}{input("unanswered", "Perguntas sem resposta")}
       {input("aiOnlyConversations", "Conversas sem resposta humana")}{input("assumedHours", "Horas devolvidas à equipe (h)", "nullable")}
     </div>
-    {auto.time && <div className="space-y-3 border-t border-ink/10 pt-4 panel:border-white/10">
+    {auto.time && <div className="space-y-3 border-t border-line pt-4">
       <h4 className="text-sm font-medium">Tempo devolvido à equipe</h4>
-      <p className="text-sm text-neutral panel:text-white/55">Mensagens e minutos de áudio entram na economia quando o tempo por mensagem está preenchido. Horas devolvidas, se ajustadas acima, substituem esse cálculo.</p>
+      <p className="text-sm text-muted">Mensagens e minutos de áudio entram na economia quando o tempo por mensagem está preenchido. Horas devolvidas, se ajustadas acima, substituem esse cálculo.</p>
       <div className="grid items-end gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {input("time.textMessages", "Mensagens de texto respondidas pelo agente")}{input("time.audios", "Áudios ouvidos e respondidos")}
         {input("time.audioMinutes", "Minutos de áudio ouvidos", "decimal")}{input("time.unmeasuredAudios", "Áudios sem duração medida")}
         {input("time.longAudios", "Áudios acima de 2 min")}{input("time.longestAudioSeconds", "Maior áudio (s)", "nullable")}
       </div>
     </div>}
-    {([ ["conversations", "Conversas atendidas"], ["scheduled", "Avaliações agendadas pelo agente"], ["attended", "Avaliações realizadas"] ] as const).map(([key, label]) => <div key={key} className="space-y-3 border-t border-ink/10 pt-4 panel:border-white/10"><h4 className="text-sm font-medium">{label}</h4><div className="grid gap-5 sm:grid-cols-3">
+    {([ ["conversations", "Conversas atendidas"], ["scheduled", "Avaliações agendadas pelo agente"], ["attended", "Avaliações realizadas"] ] as const).map(([key, label]) => <div key={key} className="space-y-3 border-t border-line pt-4"><h4 className="text-sm font-medium">{label}</h4><div className="grid gap-5 sm:grid-cols-3">
       {input(`${key}.inside`, `${label} · dentro do horário`)}{input(`${key}.outside`, `${label} · fora do horário`)}{input(`${key}.unclassified`, `${label} · sem classificação`)}
     </div></div>)}
     <div className="grid gap-5 sm:grid-cols-2">{input("attendanceUnknown", "Avaliações com presença pendente")}{input("untypedAppointments", "Agendamentos sem tipo")}</div>
-    <div className="space-y-4 border-t border-ink/10 pt-5 panel:border-white/10"><CardTitle as="h3" hint="As realizadas fora do horário devem somar o total informado acima.">Indicadores por procedimento</CardTitle>
+    <div className="space-y-4 border-t border-line pt-5"><CardTitle as="h3" hint="As realizadas fora do horário devem somar o total informado acima.">Indicadores por procedimento</CardTitle>
       {rows.map((p, i) => <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
         <Field label="Nome do procedimento" htmlFor={`data-procedure-${period}-${i}`}><Input {...fieldProps(`data-procedure-${period}-${i}`)} name={`data-procedure-${period}-${i}`} value={p.name} maxLength={60} onChange={(e) => set({ ...overrides, procedures: rows.map((row, j) => ({ name: j === i ? e.target.value : row.name, qualified: row.qualified, attendedOutside: row.attendedOutside })) })} /></Field>
         {(["qualified", "attendedOutside"] as const).map((key) => <Field key={key} label={key === "qualified" ? "Qualificados por procedimento" : "Realizadas fora por procedimento"} htmlFor={`data-${period}-${key}-${i}`}><Input {...fieldProps(`data-${period}-${key}-${i}`)} name={`data-${period}-${key}-${i}`} inputMode="numeric" value={display(p[key])} onChange={(e) => set({ ...overrides, procedures: rows.map((row, j) => ({ name: row.name, qualified: row.qualified, attendedOutside: row.attendedOutside, ...(j === i ? { [key]: e.target.value === "" ? NaN : Number(e.target.value) } : {}) })) })} /></Field>)}
@@ -76,7 +76,7 @@ export function MonthlyMetricFields({ report: r, value, onChange }: {
       </div>)}
       <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" disabled={rows.length >= 40} onClick={() => set({ ...overrides, procedures: [...rows.map(({ name, qualified, attendedOutside }) => ({ name, qualified, attendedOutside })), { name: "", qualified: 0, attendedOutside: 0 }] })}><Plus size={14} aria-hidden />Indicadores de procedimento</Button>{overrides.procedures && <Button type="button" size="sm" variant="ghost" onClick={() => { const next = { ...overrides }; delete next.procedures; set(next); }}><RotateCcw size={14} aria-hidden />Restaurar procedimentos</Button>}</div>
     </div>
-    <div className="space-y-4 border-t border-ink/10 pt-5 panel:border-white/10"><CardTitle as="h3">Horários de pico</CardTitle>{peaks.map((p, i) => <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+    <div className="space-y-4 border-t border-line pt-5"><CardTitle as="h3">Horários de pico</CardTitle>{peaks.map((p, i) => <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
       {(["hour", "messages"] as const).map((key) => <Field key={key} label={key === "hour" ? "Hora local (0 a 23)" : "Mensagens no horário de pico"} htmlFor={`peak-${period}-${key}-${i}`}><Input {...fieldProps(`peak-${period}-${key}-${i}`)} name={`peak-${period}-${key}-${i}`} inputMode="numeric" value={display(p[key])} onChange={(e) => set({ ...overrides, peaks: peaks.map((row, j) => j === i ? { ...row, [key]: e.target.value === "" ? NaN : Number(e.target.value) } : row) })} /></Field>)}
       <Button type="button" size="icon" variant="ghost" aria-label={`Remover pico ${i + 1}`} onClick={() => set({ ...overrides, peaks: peaks.filter((_, j) => j !== i) })}><Trash2 size={15} aria-hidden /></Button>
     </div>)}<div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" disabled={peaks.length >= 3} onClick={() => set({ ...overrides, peaks: [...peaks, { hour: 0, messages: 0 }] })}><Plus size={14} aria-hidden />Horário de pico</Button>{overrides.peaks && <Button type="button" size="sm" variant="ghost" onClick={() => { const next = { ...overrides }; delete next.peaks; set(next); }}><RotateCcw size={14} aria-hidden />Restaurar picos</Button>}</div></div>

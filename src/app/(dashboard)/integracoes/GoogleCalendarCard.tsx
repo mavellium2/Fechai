@@ -31,7 +31,7 @@ export function GoogleCalendarCard({ state }: { state: GoogleState }) {
 
   if (!state.configured) {
     return (
-      <p className="text-sm text-white/55">
+      <p className="text-sm text-muted">
         Integração indisponível nesta instalação — faltam as credenciais do Google no servidor.
         Seus horários continuam sendo salvos aqui normalmente.
       </p>
@@ -41,7 +41,7 @@ export function GoogleCalendarCard({ state }: { state: GoogleState }) {
   if (!state.connected) {
     return (
       <div>
-        <p className="text-sm text-white/55">
+        <p className="text-sm text-muted">
           Conecte para que todo horário marcado aqui apareça também na sua agenda do Google.
         </p>
         {/* `<a>` puro, não `<Link>`: o destino é uma rota de API que redireciona
@@ -63,13 +63,13 @@ export function GoogleCalendarCard({ state }: { state: GoogleState }) {
     <div className="space-y-3">
       <div className="flex items-start gap-2">
         <CalendarCheck2 size={16} aria-hidden className="mt-0.5 shrink-0 text-success" />
-        <p className="min-w-0 truncate text-sm text-white/70">
+        <p className="min-w-0 truncate text-sm text-muted">
           {state.accountEmail ?? "conta do Google"}
         </p>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <p id="google-sync-desc" className="text-sm text-white/65">
+        <p id="google-sync-desc" className="text-sm text-muted">
           Espelhar novos horários no Google
         </p>
         <Switch

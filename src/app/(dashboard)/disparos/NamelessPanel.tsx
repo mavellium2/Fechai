@@ -53,13 +53,13 @@ export function NamelessPanel({
   return (
     <section
       aria-labelledby="nameless-title"
-      className="space-y-4 rounded-control border border-white/10 p-5"
+      className="space-y-4 rounded-control border border-line p-5"
     >
       <div>
-        <h3 id="nameless-title" className="text-sm font-medium text-white">
+        <h3 id="nameless-title" className="text-sm font-medium text-fg">
           Quem não tem nome
         </h3>
-        <p className="mt-1 text-xs text-white/60">
+        <p className="mt-1 text-xs text-muted">
           {count === 0
             ? "Todos os contatos escolhidos têm nome. Isto vale se entrar alguém sem nome."
             : count === 1
@@ -76,7 +76,7 @@ export function NamelessPanel({
               key={o.value}
               className={cn(
                 "rounded-control border p-3 transition-colors",
-                on ? "border-iris bg-iris/10" : "border-white/10",
+                on ? "border-iris bg-iris/10" : "border-line",
                 o.disabled && "opacity-70",
               )}
             >
@@ -89,13 +89,13 @@ export function NamelessPanel({
                   disabled={disabled || o.disabled}
                   onChange={() => onMode(o.value)}
                 />
-                <span className="text-white">{o.title}</span>
+                <span className="text-fg">{o.title}</span>
               </label>
 
               {o.value === "template" && !alternatives.length && (
-                <p className="mt-2 pl-7 text-xs text-white/60">
+                <p className="mt-2 pl-7 text-xs text-muted">
                   Você ainda não tem a versão sem o nome desta mensagem.{" "}
-                  <Link href={createHref} className="text-white underline underline-offset-2">
+                  <Link href={createHref} className="text-fg underline underline-offset-2">
                     Criar versão sem o nome
                   </Link>{" "}
                   — a Meta precisa aprovar antes de usar.
@@ -137,7 +137,7 @@ export function NamelessPanel({
                 </div>
               )}
               {o.value === "skip" && on && count > 0 && (
-                <p className="mt-2 pl-7 text-xs text-white/60">
+                <p className="mt-2 pl-7 text-xs text-muted">
                   {count === 1 ? "Esse contato fica" : `Esses ${count} contatos ficam`} fora deste disparo.
                 </p>
               )}

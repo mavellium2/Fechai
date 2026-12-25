@@ -24,14 +24,14 @@ export function Disclosure({ label, openLabel, icon: Icon, variant = "button", c
   const panel = variant === "panel";
   const accent = "text-signal-ink panel:text-signal";
   return (
-    <details className={cn("group/disclosure text-sm", panel && "overflow-hidden rounded-control border border-ink/10 panel:border-white/10", className)}>
+    <details className={cn("group/disclosure text-sm", panel && "overflow-hidden rounded-control border border-line", className)}>
       <summary
         className={cn(
           "flex cursor-pointer select-none list-none items-center gap-2 rounded-control transition-colors [&::-webkit-details-marker]:hidden",
           "focus-visible:outline-none focus-visible:ring-2", actionFocus,
-          variant === "button" && "min-h-10 w-fit border border-ink/15 px-3 py-2 font-medium text-ink hover:bg-ink/5 panel:border-white/20 panel:text-white panel:hover:bg-white/10",
-          variant === "plain" && "w-fit py-1 text-neutral hover:text-ink panel:text-white/65 panel:hover:text-white",
-          panel && "min-h-11 px-4 py-2 font-medium text-ink hover:bg-ink/5 focus-visible:ring-inset panel:text-white/85 panel:hover:bg-white/5",
+          variant === "button" && "min-h-10 w-fit border border-line-strong px-3 py-2 font-medium text-fg hover:bg-raised",
+          variant === "plain" && "w-fit py-1 text-muted hover:text-fg",
+          panel && "min-h-11 px-4 py-2 font-medium text-fg-soft hover:bg-raised focus-visible:ring-inset",
         )}
       >
         {Icon && <Icon size={16} aria-hidden className={cn("shrink-0", accent)} />}

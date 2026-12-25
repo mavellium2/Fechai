@@ -139,7 +139,7 @@ export async function CalendarIntegrationScreen({ feature }: { feature: Calendar
         <div className="flex justify-end">
           <Link
             href="/agenda"
-            className="rounded-control font-mono text-micro uppercase tracking-[0.15em] text-white/60 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="rounded-control font-mono text-micro uppercase tracking-[0.15em] text-muted underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             Ver na Agenda
           </Link>
@@ -150,7 +150,7 @@ export async function CalendarIntegrationScreen({ feature }: { feature: Calendar
         />
         {!enabled && !unavailable && (
           <Card className="p-4">
-            <p className="text-sm text-white/60">
+            <p className="text-sm text-muted">
               Esta integração está desligada na sua conta. Ligue o interruptor acima para configurá-la.
             </p>
           </Card>

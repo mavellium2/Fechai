@@ -117,8 +117,8 @@ export function CampaignActions({ campaign }: { campaign: CampaignView }) {
             // No celular vira um painel suspenso sob o botão (opaco: sobrepõe o conteúdo).
             // Ancorado à ESQUERDA: no celular o gatilho fica na borda esquerda, abaixo do título.
             "max-sm:absolute max-sm:left-0 max-sm:top-full max-sm:z-20 max-sm:mt-2 max-sm:w-60 max-sm:flex-col max-sm:gap-1",
-            "max-sm:rounded-surface max-sm:border max-sm:border-ink/10 max-sm:bg-white max-sm:p-2 max-sm:shadow-sm",
-            "panel:max-sm:border-white/15 panel:max-sm:bg-ink",
+            "max-sm:rounded-surface max-sm:border max-sm:border-line-strong max-sm:bg-overlay max-sm:p-2 max-sm:shadow-sm",
+            "panel:max-sm:border-line-strong panel:max-sm:bg-overlay",
           ],
         )}
       >

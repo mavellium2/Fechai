@@ -86,7 +86,7 @@ export function CrmStageList({ stages }: { stages: Stage[] }) {
   useActionToast(state, pending, { entity: "etapa", action: "update", gender: "f" });
 
   return (
-    <ol className="divide-y divide-ink/10 panel:divide-white/10" aria-label="Ordem das etapas do pipeline">
+    <ol className="divide-y divide-line" aria-label="Ordem das etapas do pipeline">
       {stages.map((stage, index) => (
         <li key={stage.id} className="py-3 first:pt-0 last:pb-0">
           <CrmStageForms position={index + 1} stage={stage} previousId={stages[index - 1]?.id} nextId={stages[index + 1]?.id}
@@ -112,11 +112,11 @@ function CrmStageForms({ position, stage, previousId, nextId, destinations, arch
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink/5 font-mono text-xs text-neutral panel:bg-white/10 panel:text-white/70">{position}</span>
+        <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-raised font-mono text-xs text-muted">{position}</span>
         <div className="min-w-0 flex-1 basis-56"><StageNameForm stage={stage} /></div>
         <div className="flex shrink-0 items-center gap-2">
           <Badge tone={stage.system ? "neutral" : "iris"}>{stage.system ? "Sistema" : "Personalizada"}</Badge>
-          <span className="min-w-16 text-right text-sm tabular-nums text-neutral panel:text-white/60">
+          <span className="min-w-16 text-right text-sm tabular-nums text-muted">
             {stage.leadCount.toLocaleString("pt-BR")} {stage.leadCount === 1 ? unit : `${unit}s`}
           </span>
           <StageOrderForm stage={stage} previousId={previousId} nextId={nextId} />

@@ -53,9 +53,9 @@ export function AddMember({ roleOptions, units, full }: { roleOptions: Option[];
       >
         {open && (access ? (
           <div className="space-y-4">
-            <dl className="space-y-2 rounded-lg border border-white/10 p-4 text-sm">
-              <div><dt className="text-white/55">E-mail</dt><dd className="break-all font-mono text-white">{access.email}</dd></div>
-              <div><dt className="text-white/55">Senha temporária</dt><dd className="break-all font-mono text-white">{access.password}</dd></div>
+            <dl className="space-y-2 rounded-lg border border-line p-4 text-sm">
+              <div><dt className="text-muted">E-mail</dt><dd className="break-all font-mono text-fg">{access.email}</dd></div>
+              <div><dt className="text-muted">Senha temporária</dt><dd className="break-all font-mono text-fg">{access.password}</dd></div>
             </dl>
             <div className="flex flex-wrap justify-end gap-2">
               <CopyButton value={`E-mail: ${access.email}\nSenha temporária: ${access.password}`} size="sm" variant="soft" label="Copiar acesso" />
@@ -63,7 +63,7 @@ export function AddMember({ roleOptions, units, full }: { roleOptions: Option[];
             </div>
           </div>
         ) : full ? (
-          <p className="text-sm text-white/70">{full}</p>
+          <p className="text-sm text-muted">{full}</p>
         ) : (
           <div className="space-y-5">
             <SegmentedControl label="Como adicionar" value={mode} options={MODES} onSelect={setMode} />

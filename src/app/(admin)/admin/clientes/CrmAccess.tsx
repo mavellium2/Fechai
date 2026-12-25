@@ -32,11 +32,11 @@ export function CrmAccess({ tenantId, tenantName, enabled, active }: {
   }
 
   return (
-    <section className="space-y-3 border-t border-white/10 pt-5">
-      <div className="flex items-start justify-between gap-4 rounded-control border border-white/10 bg-white/[0.03] p-3">
+    <section className="space-y-3 border-t border-line pt-5">
+      <div className="flex items-start justify-between gap-4 rounded-control border border-line bg-soft p-3">
         <div>
-          <p className="text-sm font-medium text-white/85">CRM do Fechai</p>
-          <p id={helpId} className="mt-1 text-sm text-white/50">
+          <p className="text-sm font-medium text-fg-soft">CRM do Fechai</p>
+          <p id={helpId} className="mt-1 text-sm text-subtle">
             {active || enabled
               ? "Ao liberar, o sistema prepara o pipeline e classifica os leads existentes. Desativar mantém as etapas e o histórico."
               : "Reative o cliente antes de liberar o CRM."}

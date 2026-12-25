@@ -20,7 +20,7 @@ export function GapTrend({ months }: { months: GapStats["months"] }) {
         Perguntas sem resposta por mês
       </CardTitle>
       {total === 0 ? (
-        <p className="py-6 text-center text-sm text-neutral panel:text-white/55">
+        <p className="py-6 text-center text-sm text-muted">
           Nenhuma pergunta sem resposta registrada nos últimos seis meses.
         </p>
       ) : (
@@ -30,13 +30,13 @@ export function GapTrend({ months }: { months: GapStats["months"] }) {
               const partial = i === months.length - 1;
               return (
                 <li key={m.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="font-mono text-xs tabular-nums text-ink panel:text-white/80">{m.count}</span>
+                  <span className="font-mono text-xs tabular-nums text-fg-soft">{m.count}</span>
                   <span
                     aria-hidden
                     className={partial ? "w-full max-w-10 rounded-t-sm border border-dashed border-iris/60 bg-iris/15" : "w-full max-w-10 rounded-t-sm bg-iris"}
                     style={{ height: m.count ? `${Math.max(4, (m.count / max) * 100)}%` : "1px" }}
                   />
-                  <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+                  <span className="font-mono text-micro uppercase tracking-wide text-muted">
                     {m.label}
                     <span className="sr-only">: {m.count}{partial ? " (mês em andamento)" : ""}</span>
                   </span>
@@ -44,7 +44,7 @@ export function GapTrend({ months }: { months: GapStats["months"] }) {
               );
             })}
           </ol>
-          <p className="mt-4 text-sm text-neutral panel:text-white/60">
+          <p className="mt-4 text-sm text-muted">
             {change === null
               ? "O mês atual está em andamento."
               : change < 0

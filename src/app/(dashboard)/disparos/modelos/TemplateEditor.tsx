@@ -112,7 +112,7 @@ export function TemplateEditor({ initial }: { initial: TemplateEditorInitial | n
         <CategorySection value={category} onChange={setCategory} promotional={promotional} pending={pending} />
 
         <section aria-labelledby="msg-title" className="space-y-4">
-          <h2 id="msg-title" className="font-display text-lg font-semibold text-white">
+          <h2 id="msg-title" className="font-display text-lg font-semibold text-fg">
             Mensagem
           </h2>
 
@@ -176,8 +176,8 @@ export function TemplateEditor({ initial }: { initial: TemplateEditorInitial | n
           pending={pending}
         />
 
-        <footer className="sticky bottom-0 -mx-6 -mb-6 flex flex-col gap-3 rounded-b-surface border-t border-white/10 bg-ink/95 px-6 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-white/65" aria-live="polite">
+        <footer className="sticky bottom-0 -mx-6 -mb-6 flex flex-col gap-3 rounded-b-surface border-t border-line bg-overlay px-6 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted" aria-live="polite">
             {missing.length
               ? `Para enviar: ${missing.join(", ")}.`
               : "Pronto. A Meta costuma responder em minutos ou algumas horas."}
@@ -190,7 +190,7 @@ export function TemplateEditor({ initial }: { initial: TemplateEditorInitial | n
       </Card>
 
       <aside className="h-fit space-y-3 lg:sticky lg:top-24" aria-label="Prévia da mensagem">
-        <p className="text-xs text-white/55">Como o contato vai receber</p>
+        <p className="text-xs text-muted">Como o contato vai receber</p>
         <WhatsAppBubble
           media={headerMedia}
           header={headerText}
@@ -201,7 +201,7 @@ export function TemplateEditor({ initial }: { initial: TemplateEditorInitial | n
           labels={text.labels}
         />
         {count > 0 && (
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-subtle">
             Os destaques são as partes que mudam para cada contato.
           </p>
         )}
@@ -219,7 +219,7 @@ function CategorySection({ value, onChange, promotional, pending }: {
 }) {
   return (
     <section aria-labelledby="cat-title" className="space-y-3">
-      <h2 id="cat-title" className="font-display text-lg font-semibold text-white">
+      <h2 id="cat-title" className="font-display text-lg font-semibold text-fg">
         Para que serve esta mensagem?
       </h2>
       <div role="radiogroup" aria-labelledby="cat-title" className="grid gap-3 sm:grid-cols-2">
@@ -236,11 +236,11 @@ function CategorySection({ value, onChange, promotional, pending }: {
               className={cn(
                 "rounded-control border p-4 text-left transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
-                on ? "border-iris bg-iris/10" : "border-white/10 bg-white/5 hover:border-white/25",
+                on ? "border-iris bg-iris/10" : "border-line bg-soft hover:border-line-strong",
               )}
             >
-              <span className="block font-medium text-white">{c.title}</span>
-              <span className="mt-1 block text-sm text-white/60">{c.text}</span>
+              <span className="block font-medium text-fg">{c.title}</span>
+              <span className="mt-1 block text-sm text-muted">{c.text}</span>
             </button>
           );
         })}
@@ -273,10 +273,10 @@ function NameSection({ id, value, savedName, onChange, error, pending }: {
 }) {
   return (
     <section aria-labelledby="name-title" className="space-y-2">
-      <h2 id="name-title" className="font-display text-lg font-semibold text-white">
+      <h2 id="name-title" className="font-display text-lg font-semibold text-fg">
         Nome do modelo
       </h2>
-      <label htmlFor={id} className="block text-sm text-white/60">
+      <label htmlFor={id} className="block text-sm text-muted">
         Só você vê. Sugerimos pelo texto; troque se quiser.
       </label>
       <Input
@@ -291,7 +291,7 @@ function NameSection({ id, value, savedName, onChange, error, pending }: {
         aria-invalid={error ? true : undefined}
       />
       {savedName && savedName !== value.trim() && (
-        <p className="font-mono text-xs text-white/55">Será salvo como {savedName}</p>
+        <p className="font-mono text-xs text-muted">Será salvo como {savedName}</p>
       )}
       {error && <p className="text-sm text-danger">{error}</p>}
     </section>

@@ -11,7 +11,7 @@ export function GuideIcon({ id, size = 22 }: { id: GuideId; size?: number }) {
     case "google": return <BrandIcon brand="googleCalendar" size={size} />;
     case "icloud": return <BrandIcon brand="apple" size={size} />;
     case "widget": return <Globe size={size} aria-hidden className="text-iris" />;
-    case "clinicorp": return <Stethoscope size={size} aria-hidden className="text-white/60" />;
-    case "bitrix24": return <Building2 size={size} aria-hidden className="text-white/60" />;
+    case "clinicorp": return <Stethoscope size={size} aria-hidden className="text-muted" />;
+    case "bitrix24": return <Building2 size={size} aria-hidden className="text-muted" />;
   }
 }

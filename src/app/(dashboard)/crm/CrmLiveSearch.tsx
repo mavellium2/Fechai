@@ -91,7 +91,7 @@ export function CrmLiveSearch({ params, term, name, label, placeholder, classNam
         }}
         className={`pl-9 focus-visible:border-signal-ink panel:focus-visible:border-signal ${actionFocus} ${text || hotkey ? "pr-9" : ""} ${inputClassName ?? ""}`} />
       {!text && hotkey && (
-        <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 font-mono text-xs text-neutral md:block panel:text-white/45">{hotkey}</kbd>
+        <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 font-mono text-xs text-subtle md:block">{hotkey}</kbd>
       )}
       {text && (
         <button type="button" aria-label={`Limpar: ${label.toLowerCase()}`} title="Limpar busca"

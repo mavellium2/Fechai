@@ -26,23 +26,23 @@ export function CompanyRegistry({ cnaes, companyData, onChange }: { cnaes: Cnae[
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 border-t border-white/10 pt-4">
-      <h3 id={`${id}-title`} className="text-sm font-semibold text-white">CNAEs e dados na Receita</h3>
+    <section aria-labelledby={`${id}-title`} className="space-y-3 border-t border-line pt-4">
+      <h3 id={`${id}-title`} className="text-sm font-semibold text-fg">CNAEs e dados na Receita</h3>
       {cnaes.length ? (
-        <ul className="divide-y divide-white/10 rounded-control border border-white/10">
+        <ul className="divide-y divide-line rounded-control border border-line">
           {cnaes.map((item, index) => (
             <li key={item.code} className="flex items-center gap-3 px-3 py-2 text-sm">
-              <span className="shrink-0 font-mono text-xs text-white/80">{maskCnae(item.code)}</span>
-              <span className="min-w-0 flex-1 break-words text-white/90">{item.description || "Sem descrição"}</span>
-              {index === 0 ? <span className="shrink-0 text-xs font-medium text-white">Principal</span>
-                : <button type="button" onClick={() => onChange([item, ...cnaes.filter((other) => other !== item)])} className="shrink-0 cursor-pointer text-xs text-white/60 underline hover:text-white">Tornar principal</button>}
-              <button type="button" aria-label={`Remover CNAE ${maskCnae(item.code)}`} onClick={() => onChange(cnaes.filter((other) => other !== item))} className="shrink-0 cursor-pointer rounded-control p-1 text-white/60 hover:bg-white/10 hover:text-white">
+              <span className="shrink-0 font-mono text-xs text-fg-soft">{maskCnae(item.code)}</span>
+              <span className="min-w-0 flex-1 break-words text-fg-soft">{item.description || "Sem descrição"}</span>
+              {index === 0 ? <span className="shrink-0 text-xs font-medium text-fg">Principal</span>
+                : <button type="button" onClick={() => onChange([item, ...cnaes.filter((other) => other !== item)])} className="shrink-0 cursor-pointer text-xs text-muted underline hover:text-fg">Tornar principal</button>}
+              <button type="button" aria-label={`Remover CNAE ${maskCnae(item.code)}`} onClick={() => onChange(cnaes.filter((other) => other !== item))} className="shrink-0 cursor-pointer rounded-control p-1 text-muted hover:bg-raised hover:text-fg">
                 <X size={14} aria-hidden />
               </button>
             </li>
           ))}
         </ul>
-      ) : <p className="text-sm text-white/60">Nenhum CNAE. Digite o CNPJ ou use “Buscar dados pelo CNPJ”.</p>}
+      ) : <p className="text-sm text-muted">Nenhum CNAE. Digite o CNPJ ou use “Buscar dados pelo CNPJ”.</p>}
       <div className="flex flex-wrap gap-2">
         <Input aria-label="Código do CNAE" inputMode="numeric" placeholder="0000-0/00" className="w-32" value={code} onChange={(event) => setCode(maskCnae(event.target.value))} onKeyDown={onKeyDown} />
         <Input aria-label="Descrição do CNAE" placeholder="Descrição (opcional)" maxLength={200} className="min-w-48 flex-1" value={description} onChange={(event) => setDescription(event.target.value)} onKeyDown={onKeyDown} />
@@ -51,7 +51,7 @@ export function CompanyRegistry({ cnaes, companyData, onChange }: { cnaes: Cnae[
       {companyData && (
         <dl className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
           {companyDataLines(companyData).map(([label, value]) => (
-            <div key={label}><dt className="text-xs text-white/55">{label}</dt><dd className="mt-1 break-words text-white">{value}</dd></div>
+            <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-words text-fg">{value}</dd></div>
           ))}
         </dl>
       )}

@@ -83,14 +83,14 @@ export function NewAppointmentDialog({
         ref={ref}
         onCancel={(event) => { event.preventDefault(); close(); }}
         aria-labelledby={kindLabelId + "-novo-agendamento-title"}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-surface border border-white/15 bg-ink p-6 text-white backdrop:bg-ink/70"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-surface border border-line-strong bg-overlay p-6 text-fg backdrop:bg-ink/70"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id={kindLabelId + "-novo-agendamento-title"} className="font-display text-lg font-semibold">
               Marcar horário
             </h2>
-            <p className="mt-1 text-sm text-white/55">
+            <p className="mt-1 text-sm text-muted">
               Para quem ligou ou passou na loja. Aqui você pode marcar fora do horário de
               atendimento — o limite vale só para o agente.
             </p>
@@ -99,7 +99,7 @@ export function NewAppointmentDialog({
             type="button"
             onClick={close}
             aria-label="Fechar"
-            className="shrink-0 rounded-control p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="shrink-0 rounded-control p-1 text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             <X size={18} aria-hidden />
           </button>
@@ -160,7 +160,7 @@ export function NewAppointmentDialog({
                       onClick={() => {
                         if (durationRef.current) durationRef.current.value = String(d.minutes);
                       }}
-                      className="rounded-control border border-white/15 px-2.5 py-1 text-xs text-white/70 transition-colors hover:border-iris/60 hover:bg-iris/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                      className="rounded-control border border-line-strong px-2.5 py-1 text-xs text-muted transition-colors hover:border-iris/60 hover:bg-iris/15 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                     >
                       {d.label} · {d.minutes} min
                     </button>
@@ -184,8 +184,8 @@ export function NewAppointmentDialog({
           {/* Tipo e procedimento são perguntas diferentes: "avaliação para implante". */}
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <p id={kindLabelId} className="mb-1.5 text-sm font-medium text-white/80">
-                Tipo <span className="font-normal text-white/45">(opcional)</span>
+              <p id={kindLabelId} className="mb-1.5 text-sm font-medium text-fg-soft">
+                Tipo <span className="font-normal text-subtle">(opcional)</span>
               </p>
               <SelectMenu
                 options={KIND_OPTIONS}

@@ -35,8 +35,8 @@ export function CloneAlerts({ alerts, onFix }: { alerts: CloneDependencyAlert[];
         <li key={alert.id} className="flex flex-wrap items-center gap-3 rounded-control border border-warn/35 bg-warn/10 px-4 py-3">
           <TriangleAlert size={16} aria-hidden className="shrink-0 text-amber-700 panel:text-warn" />
           <div className="min-w-0 flex-[1_1_16rem] text-sm">
-            <p className="font-medium text-ink panel:text-white">{alert.title}</p>
-            <p className="mt-1 text-ink/75 panel:text-white/70">{alert.detail}</p>
+            <p className="font-medium text-fg">{alert.title}</p>
+            <p className="mt-1 text-fg-soft">{alert.detail}</p>
           </div>
           {onFix && alert.fixLabel && <Button type="button" size="sm" variant="action" onClick={() => onFix(alert)}>{alert.fixLabel}</Button>}
         </li>
@@ -54,8 +54,8 @@ export function CloneContentStep({ studio, blueprint, sameTenant }: { studio: Cl
     <div className="space-y-6">
       <section aria-labelledby="clone-presets" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="clone-presets" className="font-display text-base font-semibold text-ink panel:text-white">Comece por um conjunto pronto</h2>
-          {!preset && selection.items.length > 0 && <p role="status" className="text-sm text-neutral panel:text-white/60">Seleção personalizada</p>}
+          <h2 id="clone-presets" className="font-display text-base font-semibold text-fg">Comece por um conjunto pronto</h2>
+          {!preset && selection.items.length > 0 && <p role="status" className="text-sm text-muted">Seleção personalizada</p>}
         </div>
         <RadioCards
           name="clone-preset" columns={3} className="grid-cols-1" value={preset}
@@ -67,8 +67,8 @@ export function CloneContentStep({ studio, blueprint, sameTenant }: { studio: Cl
       <CloneAlerts alerts={studio.alerts} onFix={(alert) => setSelection((prev) => applyFix(blueprint, prev, alert))} />
 
       <section aria-labelledby="clone-parts" className="space-y-3">
-        <h2 id="clone-parts" className="font-display text-base font-semibold text-ink panel:text-white">Ajuste o que vai na cópia</h2>
-        <div className="divide-y divide-ink/10 overflow-hidden rounded-surface border border-ink/10 bg-white panel:divide-white/10 panel:border-white/10 panel:bg-white/5">
+        <h2 id="clone-parts" className="font-display text-base font-semibold text-fg">Ajuste o que vai na cópia</h2>
+        <div className="divide-y divide-line overflow-hidden rounded-surface border border-line bg-surface">
           {blueprint.categories.map((category) => (
             <CloneCategory
               key={category.id} category={category} blueprint={blueprint} selection={selection} onChange={setSelection}
@@ -81,17 +81,17 @@ export function CloneContentStep({ studio, blueprint, sameTenant }: { studio: Cl
       </section>
 
       {sameTenant && (
-        <div className="flex items-center justify-between gap-4 rounded-surface border border-ink/10 bg-white p-4 panel:border-white/10 panel:bg-white/5">
+        <div className="flex items-center justify-between gap-4 rounded-surface border border-line bg-surface p-4">
           <div>
-            <p className="text-sm font-medium text-ink panel:text-white">Tirar o nome da empresa dos textos</p>
-            <p className="mt-1 text-sm text-neutral panel:text-white/60">Na cópia para outra empresa isso é automático. Aqui o destino é a mesma empresa, então você escolhe.</p>
+            <p className="text-sm font-medium text-fg">Tirar o nome da empresa dos textos</p>
+            <p className="mt-1 text-sm text-muted">Na cópia para outra empresa isso é automático. Aqui o destino é a mesma empresa, então você escolhe.</p>
           </div>
           <Switch accent="signal" checked={selection.sanitizeBusinessReferences} label="Tirar o nome da empresa dos textos" onCheckedChange={(on) => setSelection((prev) => ({ ...prev, sanitizeBusinessReferences: on }))} />
         </div>
       )}
 
       <Modal open={Boolean(preview)} onClose={() => setPreview(null)} size="wide" title={preview?.title ?? "Prévia"} description={preview?.note}>
-        <p className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-control border border-ink/10 bg-paper p-4 text-sm leading-relaxed text-ink panel:border-white/10 panel:bg-black/30 panel:text-white/85">{preview?.content}</p>
+        <p className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-control border border-line bg-paper p-4 text-sm leading-relaxed text-fg-soft panel:bg-black/30">{preview?.content}</p>
       </Modal>
     </div>
   );

@@ -81,12 +81,12 @@ export function MetaReminderTemplatePicker({
     : null;
 
   return (
-    <div className="space-y-3 rounded-control border border-white/10 p-4">
+    <div className="space-y-3 rounded-control border border-line p-4">
       <div>
-        <p className="text-sm font-medium text-white/85">
+        <p className="text-sm font-medium text-fg-soft">
           {professionalExample === undefined ? "Contatos fora da janela de 24h da Meta" : "Modelo Meta desta regra"}
         </p>
-        <p className="mt-1 text-sm text-white/60">
+        <p className="mt-1 text-sm text-muted">
           Para quem não falou com seu número nas últimas 24h (inclusive {v.people} marcados direto
           no Clinicorp), a Meta só aceita template aprovado — escolha qual usar. Sem template,
           esses contatos não recebem lembrete.
@@ -95,12 +95,12 @@ export function MetaReminderTemplatePicker({
 
       {value && (
         <div className="space-y-3">
-          <p className="font-mono text-micro uppercase tracking-wider text-white/55">
+          <p className="font-mono text-micro uppercase tracking-wider text-muted">
             {value.name} · {value.language}
           </p>
           {value.variables.map((variable, index) => (
             <div key={index} className="grid items-center gap-2 sm:grid-cols-[4rem_1fr]">
-              <p id={`${id}-var-${index}`} className="font-mono text-xs text-white/70">
+              <p id={`${id}-var-${index}`} className="font-mono text-xs text-muted">
                 {`{{${index + 1}}}`}
               </p>
               <SelectMenu
@@ -119,7 +119,7 @@ export function MetaReminderTemplatePicker({
             </div>
           ))}
           {preview ? (
-            <p className="whitespace-pre-line rounded-control border border-white/5 bg-black/20 px-3 py-2 text-sm leading-relaxed text-white/80">
+            <p className="whitespace-pre-line rounded-control border border-line bg-black/20 px-3 py-2 text-sm leading-relaxed text-fg-soft">
               {preview}
             </p>
           ) : (
@@ -132,7 +132,7 @@ export function MetaReminderTemplatePicker({
 
       {templates && (
         <div className="space-y-2">
-          <p id={`${id}-choose`} className="text-sm text-white/70">Escolha o template</p>
+          <p id={`${id}-choose`} className="text-sm text-muted">Escolha o template</p>
           <SelectMenu
             label="Escolha o template"
             labelledBy={`${id}-choose`}

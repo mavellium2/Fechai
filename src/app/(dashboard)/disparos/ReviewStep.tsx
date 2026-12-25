@@ -56,9 +56,9 @@ export function ReviewStep({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <section aria-labelledby="review-contacts" className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 id="review-contacts" className="text-sm font-medium text-white">
+            <h3 id="review-contacts" className="text-sm font-medium text-fg">
               Contatos
-              <span className="ml-2 font-normal text-white/60">
+              <span className="ml-2 font-normal text-muted">
                 {review.recipients.length} {review.recipients.length === 1 ? "vai receber" : "vão receber"}
               </span>
             </h3>
@@ -66,7 +66,7 @@ export function ReviewStep({
               <div className="relative w-full sm:w-64">
                 <Search
                   size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
                   aria-hidden
                 />
                 <Input
@@ -79,9 +79,9 @@ export function ReviewStep({
               </div>
             )}
           </div>
-          <div className="max-h-[calc(100vh-15rem)] min-h-64 overflow-auto rounded-control border border-white/10">
+          <div className="max-h-[calc(100vh-15rem)] min-h-64 overflow-auto rounded-control border border-line">
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-ink text-xs text-white/55">
+              <thead className="sticky top-0 bg-overlay text-xs text-muted">
                 <tr>
                   <th scope="col" className="px-4 py-2 font-medium">Nome</th>
                   <th scope="col" className="px-4 py-2 font-medium">Telefone</th>
@@ -90,13 +90,13 @@ export function ReviewStep({
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-line">
                 {rows.map((r) => (
-                  <tr key={r.row} className="hover:bg-white/5">
-                    <td className="max-w-0 truncate px-4 py-2 text-white">
-                      {r.name || <span className="text-white/45">Sem nome</span>}
+                  <tr key={r.row} className="hover:bg-raised">
+                    <td className="max-w-0 truncate px-4 py-2 text-fg">
+                      {r.name || <span className="text-subtle">Sem nome</span>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-white/60">
+                    <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-muted">
                       {formatPhone(r.phone)}
                     </td>
                     {without.length > 0 && (
@@ -104,7 +104,7 @@ export function ReviewStep({
                         {r.variant === "nameless" ? (
                           <Badge tone="iris">sem nome</Badge>
                         ) : (
-                          <span className="text-xs text-white/45">com nome</span>
+                          <span className="text-xs text-subtle">com nome</span>
                         )}
                       </td>
                     )}
@@ -112,7 +112,7 @@ export function ReviewStep({
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="px-4 py-6 text-center text-sm text-white/55">
+                    <td colSpan={3} className="px-4 py-6 text-center text-sm text-muted">
                       Ninguém com esse nome ou telefone na lista.
                     </td>
                   </tr>
@@ -125,7 +125,7 @@ export function ReviewStep({
         <aside className="space-y-4" aria-label="Prévia e teste">
           <div className="space-y-3 rounded-control bg-black/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-white/55">
+              <p className="text-xs text-muted">
                 {sample ? `Como fica para ${sample.name || formatPhone(sample.phone)}` : "Prévia"}
               </p>
               {hasBoth && (
@@ -147,9 +147,9 @@ export function ReviewStep({
             />
           </div>
 
-          <section aria-labelledby="test-title" className="space-y-2 rounded-control border border-white/10 p-4">
-            <h3 id="test-title" className="text-sm font-medium text-white">
-              Testar no seu WhatsApp <span className="font-normal text-white/50">(opcional)</span>
+          <section aria-labelledby="test-title" className="space-y-2 rounded-control border border-line p-4">
+            <h3 id="test-title" className="text-sm font-medium text-fg">
+              Testar no seu WhatsApp <span className="font-normal text-subtle">(opcional)</span>
             </h3>
             <div className="flex gap-2">
               <Input

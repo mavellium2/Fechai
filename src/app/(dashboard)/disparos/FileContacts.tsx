@@ -79,7 +79,7 @@ export function FileContacts({
     <div className="space-y-5">
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <label htmlFor="broadcast-file" className="mb-2 block text-sm text-white/80">
+          <label htmlFor="broadcast-file" className="mb-2 block text-sm text-fg-soft">
             Planilha de contatos
           </label>
           <input
@@ -93,9 +93,9 @@ export function FileContacts({
               setRows(null);
               if (next) void read(next);
             }}
-            className="block w-full rounded-control border border-dashed border-white/25 p-4 text-sm text-white/70 file:mr-3 file:rounded-control file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="block w-full rounded-control border border-dashed border-line-strong p-4 text-sm text-muted file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-2 file:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           />
-          <p className="mt-2 text-xs text-white/60" aria-live="polite">
+          <p className="mt-2 text-xs text-muted" aria-live="polite">
             {reading
               ? "Lendo o arquivo…"
               : file && rows !== null
@@ -104,11 +104,11 @@ export function FileContacts({
           </p>
         </div>
         <div className="space-y-3 rounded-control bg-black/20 p-5">
-          <p className="flex items-center gap-2 text-sm font-medium text-white">
+          <p className="flex items-center gap-2 text-sm font-medium text-fg">
             <FileSpreadsheet size={16} className="text-iris" aria-hidden />
             Não tem planilha pronta?
           </p>
-          <p className="text-sm text-white/65">
+          <p className="text-sm text-muted">
             Baixe o modelo com as colunas certas para esta mensagem. Telefone com
             DDI e DDD (ex.: 5511987654321), guardado como texto no Excel.
             {template.mediaFormat && " A coluna link_arquivo é usada só no modo “Link na planilha”."}
@@ -127,10 +127,10 @@ export function FileContacts({
       {error && <Alert tone="danger">{error}</Alert>}
 
       {columns.length > 0 && (
-        <div className="space-y-3 border-t border-white/10 pt-5">
+        <div className="space-y-3 border-t border-line pt-5">
           <div>
-            <h3 className="font-medium text-white">Qual coluna é o quê?</h3>
-            <p className="mt-1 text-sm text-white/60">
+            <h3 className="font-medium text-fg">Qual coluna é o quê?</h3>
+            <p className="mt-1 text-sm text-muted">
               Já sugerimos pelas colunas com nomes conhecidos. Confira antes de seguir.
             </p>
           </div>
@@ -196,7 +196,7 @@ function MappingField({
   const id = `map-${label.replace(/\W+/g, "-")}`;
   return (
     <div>
-      <p id={id} className="mb-2 text-sm text-white/70">
+      <p id={id} className="mb-2 text-sm text-muted">
         {label}
       </p>
       <SelectMenu

@@ -137,7 +137,7 @@ export function AgendaLiveRefresh({
   return (
     <div className="flex items-center gap-3">
       {/* Sem aria-live: o texto troca a cada 15s e seria lido toda vez. */}
-      <p className="flex items-center gap-1.5 font-mono text-micro uppercase tracking-wider text-white/50">
+      <p className="flex items-center gap-1.5 font-mono text-micro uppercase tracking-wider text-subtle">
         <span aria-hidden className="relative flex h-2 w-2">
           {!failed && (
             <span className="absolute inline-flex h-full w-full rounded-full bg-success/60 motion-safe:animate-ping" />

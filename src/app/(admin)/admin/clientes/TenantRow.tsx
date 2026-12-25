@@ -53,14 +53,14 @@ export function TenantRow(t: Props) {
 
   return (
     <tr
-      className={`cursor-pointer border-t border-white/5 hover:bg-white/5 ${suspended ? "bg-danger/10" : ""}`}
+      className={`cursor-pointer border-t border-line hover:bg-raised ${suspended ? "bg-danger/10" : ""}`}
       onClick={(event) => {
         // O nome é o link (teclado); o resto da linha só repete o atalho, sem atropelar botões.
         if (!(event.target as HTMLElement).closest("a, button")) router.push(href);
       }}
     >
       <td className="px-4 py-2.5">
-        <p className="flex flex-wrap items-center gap-2 font-medium text-white">
+        <p className="flex flex-wrap items-center gap-2 font-medium text-fg">
           <Link href={href} className="underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-iris">
             {t.name}
           </Link>
@@ -74,7 +74,7 @@ export function TenantRow(t: Props) {
           )}
           {t.planIsTrial && !trialActive && <Badge tone="danger">teste encerrado</Badge>}
         </p>
-        <p className="font-mono text-micro uppercase tracking-wide text-white/45">
+        <p className="font-mono text-micro uppercase tracking-wide text-subtle">
           {t.counts.users} usr · {t.counts.leads} leads · {t.counts.conversations} conv ·{" "}
           {t.createdAt}
         </p>
@@ -83,22 +83,22 @@ export function TenantRow(t: Props) {
       {/* Preço personalizado aparece sob o plano: quem varre a lista precisa
           ver que o valor daquela conta não é o de tabela, senão o ROI do
           relatório dela parece errado sem explicação. */}
-      <td className="px-4 py-2.5 text-white/80">
+      <td className="px-4 py-2.5 text-fg-soft">
         {planOf(t.planKey).name}
         {t.price.negotiated && (
           <span className="mt-0.5 block font-mono text-micro uppercase tracking-wide text-signal">
             {formatBRL(t.price.priceCents)}/mês
           </span>
         )}
-        {t.next && <span className="mt-0.5 block text-xs text-white/55">{formatBRL(t.next.priceCents)} em {calendarDateLabel(t.next.startsOn)}</span>}
+        {t.next && <span className="mt-0.5 block text-xs text-muted">{formatBRL(t.next.priceCents)} em {calendarDateLabel(t.next.startsOn)}</span>}
       </td>
 
       {/* Cota em texto: o override é a exceção, e só ele merece destaque. */}
       <td className="px-4 py-2.5">
-        <span className="font-mono text-xs tabular-nums text-white/80">
+        <span className="font-mono text-xs tabular-nums text-fg-soft">
           {effectiveLimit.toLocaleString("pt-BR")}
         </span>
-        <span className="ml-1 font-mono text-micro uppercase tracking-wide text-white/40">
+        <span className="ml-1 font-mono text-micro uppercase tracking-wide text-subtle">
           msg/mês
         </span>
         {t.messageLimitOverride != null && (
@@ -109,10 +109,10 @@ export function TenantRow(t: Props) {
       </td>
 
       <td className="px-4 py-2.5">
-        <span className="inline-flex items-center gap-1.5 font-mono text-micro uppercase tracking-wide text-white/60">
+        <span className="inline-flex items-center gap-1.5 font-mono text-micro uppercase tracking-wide text-muted">
           <span
             aria-hidden
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${WHATSAPP_DOT[t.whatsappStatus] ?? "bg-white/25"}`}
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${WHATSAPP_DOT[t.whatsappStatus] ?? "bg-line-strong"}`}
           />
           {WHATSAPP_PT[t.whatsappStatus] ?? t.whatsappStatus}
         </span>

@@ -87,9 +87,9 @@ E o `globals.css` declara a variante que os primitivos consomem:
 @custom-variant panel (&:where([data-surface="dark"] *));
 ```
 
-Num componente novo, escreva o estilo claro e adicione a variante escura no mesmo lugar: `text-ink panel:text-white`, `border-ink/10 panel:border-white/10`. **Nunca** `className="border-white/20 bg-transparent text-white/70"` no local de uso.
+Num componente novo, use os papéis abaixo. A variante `panel:` fica para quando o escuro pede outra cor de ação ou de estado, como `text-signal-ink panel:text-signal`. **Nunca** `className="border-white/20 bg-transparent text-white/70"` no local de uso.
 
-Telas migradas para a paleta por papéis (hoje, só `/inicio`) usam uma classe só para os dois temas: `text-fg`, `text-muted`, `bg-surface`, `border-line`. No escuro delas, o menu é neutro e só o item ativo tem cor, em `iris`. Papéis, regras e como migrar: [`docs/plataforma/interface/paleta.md`](docs/plataforma/interface/paleta.md).
+As telas do painel e do admin usam uma classe só para os dois temas: `text-fg`, `text-muted`, `bg-surface`, `border-line`. No escuro, o menu é neutro e só o item ativo tem cor, em `iris`. Papéis, regras e exceções: [`docs/plataforma/interface/paleta.md`](docs/plataforma/interface/paleta.md).
 
 ## Regras de interação (não negociáveis)
 

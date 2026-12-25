@@ -37,7 +37,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const LINK =
-  "wrap-anywhere rounded-control font-medium text-ink underline-offset-4 hover:underline panel:text-white " +
+  "wrap-anywhere rounded-control font-medium text-fg underline-offset-4 hover:underline " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris";
 
 /**
@@ -163,7 +163,7 @@ export function CampaignBroadcastsPanel({
               },
             ]}
           />
-          <p className="mt-3 text-sm text-neutral panel:text-white/60">
+          <p className="mt-3 text-sm text-muted">
             Pediram para parar: {totals.stopped} · Bloqueados: {totals.blocked} · Compareceram: {totals.attended}
           </p>
         </>
@@ -177,8 +177,8 @@ export function CampaignBroadcastsPanel({
       )}
 
       {editable && metaEnabled && (
-        <div className="mt-6 space-y-3 border-t border-ink/10 pt-6 panel:border-white/10">
-          <p id={labelId} className="text-sm font-medium text-ink panel:text-white/90">
+        <div className="mt-6 space-y-3 border-t border-line pt-6">
+          <p id={labelId} className="text-sm font-medium text-fg-soft">
             Vincular disparo existente
           </p>
           {available.length ? (
@@ -210,7 +210,7 @@ export function CampaignBroadcastsPanel({
               </Button>
             </div>
           ) : (
-            <p className="text-sm text-neutral panel:text-white/60">Todos os disparos da conta já pertencem a uma campanha.</p>
+            <p className="text-sm text-muted">Todos os disparos da conta já pertencem a uma campanha.</p>
           )}
         </div>
       )}

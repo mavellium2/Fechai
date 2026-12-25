@@ -22,9 +22,9 @@ export function MessagePreview({
 }) {
   const parts = template.body.split(/({{\d+}})/g);
   return (
-    <div className="space-y-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-white/85">
+    <div className="space-y-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-soft">
       {template.mediaFormat && <MediaSlot format={template.mediaFormat} media={media} />}
-      {template.header && <p className="font-semibold text-white">{template.header}</p>}
+      {template.header && <p className="font-semibold text-fg">{template.header}</p>}
       <p>
         {parts.map((part, i) => {
           const slot = /^{{(\d+)}}$/.exec(part);
@@ -35,7 +35,7 @@ export function MessagePreview({
               key={i}
               className={cn(
                 "rounded px-1 py-0.5",
-                value ? "bg-iris/25 text-white" : "bg-white/10 font-mono text-xs text-white/70",
+                value ? "bg-iris/25 text-fg" : "bg-raised font-mono text-xs text-muted",
               )}
               title={`Variável ${part}`}
             >
@@ -44,7 +44,7 @@ export function MessagePreview({
           );
         })}
       </p>
-      {template.footer && <p className="text-xs text-white/50">{template.footer}</p>}
+      {template.footer && <p className="text-xs text-subtle">{template.footer}</p>}
       <ButtonRow buttons={template.buttons} />
     </div>
   );
@@ -66,7 +66,7 @@ function MediaSlot({
       <img src={url} alt="" className="max-h-40 w-full rounded-control bg-black/30 object-contain" />
     );
   return (
-    <span className="flex h-20 items-center justify-center gap-2 rounded-control bg-black/25 px-3 text-xs text-white/60">
+    <span className="flex h-20 items-center justify-center gap-2 rounded-control bg-black/25 px-3 text-xs text-muted">
       <Icon size={16} aria-hidden />
       <span className="truncate">
         {media?.filename || `${MEDIA_RULES[format].label} escolhido no disparo`}
@@ -142,20 +142,20 @@ export function TemplatePicker({
                 "disabled:cursor-not-allowed disabled:opacity-60",
                 on
                   ? "border-iris bg-iris/10"
-                  : "border-white/10 bg-white/5 enabled:hover:border-white/30",
+                  : "border-line bg-soft enabled:hover:border-line-strong",
               )}
             >
               <span className="mb-3 flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-xs text-white/55">{t.name}</span>
+                <span className="truncate font-mono text-xs text-muted">{t.name}</span>
                 {on ? (
-                  <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-white">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-iris">
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-iris-solid">
                       <Check size={12} aria-hidden />
                     </span>
                     Escolhida
                   </span>
                 ) : (
-                  <span className="h-5 w-5 shrink-0 rounded-full border border-white/25" aria-hidden />
+                  <span className="h-5 w-5 shrink-0 rounded-full border border-line-strong" aria-hidden />
                 )}
               </span>
               <MessagePreview template={t} />
@@ -163,20 +163,20 @@ export function TemplatePicker({
           );
         })}
       </div>
-      <p className="text-xs text-white/55">
+      <p className="text-xs text-muted">
         Imagem, vídeo e documento vão no topo de uma mensagem aprovada com esse espaço. Áudio a
         Meta não aceita em mensagem de disparo.
       </p>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/55">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         Não achou a mensagem?
-        <Link href="/disparos/modelos/novo" className="underline underline-offset-2 hover:text-white">
+        <Link href="/disparos/modelos/novo" className="underline underline-offset-2 hover:text-fg">
           Escrever um modelo novo
         </Link>
         <button
           type="button"
           onClick={onReload}
           disabled={loading}
-          className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-white disabled:opacity-60"
+          className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-fg disabled:opacity-60"
         >
           <RefreshCw size={12} aria-hidden className={loading ? "animate-spin motion-reduce:animate-none" : ""} />
           Atualizar lista

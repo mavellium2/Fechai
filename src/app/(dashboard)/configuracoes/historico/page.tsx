@@ -43,25 +43,25 @@ export default async function TenantHistoryPage({ searchParams }: {
       {rows.length ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead className="border-b border-white/15 text-xs text-white/60">
+            <thead className="border-b border-line-strong text-xs text-muted">
               <tr>{["Data e hora", "Pessoa", "Evento", "Unidade", "IP"].map((heading) => (
                 <th key={heading} scope="col" className="px-2 py-2 font-medium">{heading}</th>
               ))}</tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-line">
               {rows.map((row) => (
-                <tr key={row.id} className="align-top text-white/80">
+                <tr key={row.id} className="align-top text-fg-soft">
                   <td className="px-2 py-3"><time dateTime={row.createdAt.toISOString()}>{dateLabel(row.createdAt)}, {timeLabel(row.createdAt)}</time></td>
-                  <td className="px-2 py-3"><div>{row.actorLabel}</div><div className="text-xs text-white/60">{row.roleLabel}</div></td>
+                  <td className="px-2 py-3"><div>{row.actorLabel}</div><div className="text-xs text-muted">{row.roleLabel}</div></td>
                   <td className="px-2 py-3">
-                    <div className="font-medium text-white">{row.eventLabel}</div>
+                    <div className="font-medium text-fg">{row.eventLabel}</div>
                     {row.supportDetail && (
-                      <p className="mt-1 text-xs text-white/70">
+                      <p className="mt-1 text-xs text-muted">
                         Chamado {row.supportDetail.ticket} · {row.supportDetail.reason}
                       </p>
                     )}
                     {row.retentionSummary && (
-                      <ul className="mt-1 space-y-1 text-xs text-white/70" aria-label="Resumo da simulação">
+                      <ul className="mt-1 space-y-1 text-xs text-muted" aria-label="Resumo da simulação">
                         {row.retentionSummary.map((item) => <li key={item}>{item}</li>)}
                       </ul>
                     )}

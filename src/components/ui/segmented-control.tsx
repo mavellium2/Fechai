@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string>({
       aria-busy={loading || undefined}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full p-1",
-        "bg-ink/5 panel:bg-white/10",
+        "bg-raised",
         className,
       )}
     >
@@ -55,11 +55,11 @@ export function SegmentedControl<T extends string>({
             className={cn(
               "rounded-full px-3 py-1 font-mono text-micro uppercase tracking-wide transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2",
-              "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+              "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
               "disabled:cursor-not-allowed disabled:opacity-60",
               on
-                ? "bg-iris text-white"
-                : "text-neutral enabled:hover:text-ink panel:text-white/60 panel:enabled:hover:text-white",
+                ? "bg-iris-solid text-white"
+                : "text-muted enabled:hover:text-fg",
             )}
           >
             {on && loading ? <LoadingDots size={3} label={null} /> : o.label}

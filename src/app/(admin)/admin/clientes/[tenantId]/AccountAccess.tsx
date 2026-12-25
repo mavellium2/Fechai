@@ -46,19 +46,19 @@ export function AccountAccess({ account: t, whatsappStatus }: { account: TenantA
           migratedAt={t.funnelsMigratedAt ? new Date(t.funnelsMigratedAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null} />
       )}
 
-      <section className="border-t border-white/10 pt-5">
-        <p className="text-sm font-medium text-white/85">WhatsApp</p>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-white/50">
+      <section className="border-t border-line pt-5">
+        <p className="text-sm font-medium text-fg-soft">WhatsApp</p>
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-subtle">
           <span
             aria-hidden
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${WHATSAPP_DOT[whatsappStatus] ?? "bg-white/25"}`}
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${WHATSAPP_DOT[whatsappStatus] ?? "bg-line-strong"}`}
           />
           {WHATSAPP_PT[whatsappStatus] ?? whatsappStatus}
         </p>
-        <div className="mt-4 flex items-start justify-between gap-4 rounded-control border border-white/10 bg-white/[0.03] p-3">
+        <div className="mt-4 flex items-start justify-between gap-4 rounded-control border border-line bg-soft p-3">
           <div>
-            <p className="text-sm font-medium text-white/85">API oficial da Meta</p>
-            <p id={`${t.id}-meta-whatsapp-help`} className="mt-1 text-sm text-white/50">
+            <p className="text-sm font-medium text-fg-soft">API oficial da Meta</p>
+            <p id={`${t.id}-meta-whatsapp-help`} className="mt-1 text-sm text-subtle">
               Quando ligada, o cliente pode conectar a API oficial em Integrações e mantê-la
               junto com o número por QR code. Ao desligar, só a conexão Meta é interrompida.
             </p>
@@ -72,10 +72,10 @@ export function AccountAccess({ account: t, whatsappStatus }: { account: TenantA
           />
         </div>
         <FormFeedback error={metaAccessError} info={metaAccessInfo} />
-        <div className="mt-3 flex items-start justify-between gap-4 rounded-control border border-white/10 bg-white/[0.03] p-3">
+        <div className="mt-3 flex items-start justify-between gap-4 rounded-control border border-line bg-soft p-3">
           <div>
-            <p className="text-sm font-medium text-white/85">WhatsApp por QR code (Evolution)</p>
-            <p id={`${t.id}-evolution-whatsapp-help`} className="mt-1 text-sm text-white/50">
+            <p className="text-sm font-medium text-fg-soft">WhatsApp por QR code (Evolution)</p>
+            <p id={`${t.id}-evolution-whatsapp-help`} className="mt-1 text-sm text-subtle">
               Ao desligar, o cliente para de receber e enviar pelo número do QR e não consegue
               gerar novo QR. A sessão é mantida: ao ligar de novo, volta sem ler o QR outra vez.
               A conexão Meta não é afetada.

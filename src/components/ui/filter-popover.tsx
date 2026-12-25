@@ -204,7 +204,7 @@ export function FilterPopover({
               <button
                 type="button"
                 onClick={() => onChange({ ...value, ...c.clear })}
-                className="inline-flex h-8 items-center gap-1 rounded-full bg-iris/20 px-3 text-xs text-white transition-colors hover:bg-iris/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-iris/20 px-3 text-xs text-fg transition-colors hover:bg-iris/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                 aria-label={`Remover filtro: ${c.text}`}
               >
                 {c.text}
@@ -226,7 +226,7 @@ export function FilterPopover({
           <Filter size={16} aria-hidden />
           Filtros
           {active > 0 && (
-            <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-iris px-1 font-mono text-xs text-white">
+            <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-iris-solid px-1 font-mono text-xs text-white">
               {active}
             </span>
           )}
@@ -236,14 +236,14 @@ export function FilterPopover({
             id={panelId}
             role="dialog"
             aria-label={label}
-            className="absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] space-y-4 rounded-surface border border-white/15 bg-ink p-4 shadow-xl"
+            className="absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] space-y-4 rounded-surface border border-line-strong bg-overlay p-4 shadow-xl"
           >
             {fields.map((f) => {
               const fieldId = `${panelId}-${f.type === "select" ? f.key : f.from}`;
               if (f.type === "select")
                 return (
                   <div key={f.key} className="space-y-2">
-                    <span id={fieldId} className="block text-sm text-white/80">
+                    <span id={fieldId} className="block text-sm text-fg-soft">
                       {f.label}
                     </span>
                     <SelectMenu
@@ -261,7 +261,7 @@ export function FilterPopover({
               const to = draft[f.to] ?? "";
               return (
                 <div key={f.from} className="space-y-2">
-                  <span id={fieldId} className="block text-sm text-white/80">
+                  <span id={fieldId} className="block text-sm text-fg-soft">
                     {f.label}
                   </span>
                   <SelectMenu
@@ -280,7 +280,7 @@ export function FilterPopover({
                   />
                   {preset === "custom" && (
                     <div className="grid grid-cols-2 gap-3">
-                      <label className="text-xs text-white/70">
+                      <label className="text-xs text-muted">
                         De
                         <Input
                           type="date"
@@ -290,7 +290,7 @@ export function FilterPopover({
                           onChange={(e) => setDraft({ ...draft, [f.from]: e.target.value })}
                         />
                       </label>
-                      <label className="text-xs text-white/70">
+                      <label className="text-xs text-muted">
                         Até
                         <Input
                           type="date"
@@ -307,11 +307,11 @@ export function FilterPopover({
                       A data inicial precisa ser antes da final.
                     </p>
                   )}
-                  {f.hint && <p className="text-xs text-white/50">{f.hint}</p>}
+                  {f.hint && <p className="text-xs text-subtle">{f.hint}</p>}
                 </div>
               );
             })}
-            <div className="flex justify-between gap-2 border-t border-white/10 pt-4">
+            <div className="flex justify-between gap-2 border-t border-line pt-4">
               <Button
                 variant="ghost"
                 size="sm"

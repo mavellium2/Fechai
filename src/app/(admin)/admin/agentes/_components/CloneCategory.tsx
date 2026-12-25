@@ -24,8 +24,8 @@ type Props = {
   classifyingId: string | null;
 };
 
-const box = "h-4 w-4 shrink-0 accent-iris disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink";
-const muted = "text-sm text-neutral panel:text-white/60";
+const box = "h-4 w-4 shrink-0 accent-iris disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface";
+const muted = "text-sm text-muted";
 
 function CheckAll({ checked, partial, disabled, label, onChange }: { checked: boolean; partial: boolean; disabled: boolean; label: string; onChange: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -35,7 +35,7 @@ function CheckAll({ checked, partial, disabled, label, onChange }: { checked: bo
 
 function Choice({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-control px-2 py-2 text-sm text-ink hover:bg-ink/5 panel:text-white/85 panel:hover:bg-white/5">
+    <label className="flex cursor-pointer items-start gap-3 rounded-control px-2 py-2 text-sm text-fg-soft hover:bg-raised">
       <input type="checkbox" className={cn(box, "mt-0.5")} checked={checked} onChange={onChange} />
       <span className="min-w-0">{children}</span>
     </label>
@@ -53,7 +53,7 @@ function ItemChoices({ item, blueprint, selection, onChange }: Pick<Props, "blue
   if (item.id === "rules.variables") {
     return blueprint.variables.map((variable) => (
       <Choice key={variable.key} checked={selection.variableKeys.includes(variable.key)} onChange={() => onChange((prev) => toggleVariable(prev, variable.key))}>
-        <span className="font-medium">{variable.key}</span>{variable.description && <span className="text-neutral panel:text-white/60"> {variable.description}</span>}
+        <span className="font-medium">{variable.key}</span>{variable.description && <span className="text-muted"> {variable.description}</span>}
       </Choice>
     ));
   }
@@ -70,7 +70,7 @@ function ItemRow({ item, ...rest }: Pick<Props, "blueprint" | "selection" | "onC
         <label className={cn("flex min-w-0 flex-1 items-start gap-3", item.available ? "cursor-pointer" : "cursor-not-allowed")}>
           <input type="checkbox" className={cn(box, "mt-1")} checked={checked} disabled={!item.available} onChange={() => onChange((prev) => setItems(blueprint, prev, [item.id], !checked))} />
           <span className="min-w-0">
-            <span className={cn("block text-sm font-medium", item.available ? "text-ink panel:text-white" : "text-neutral panel:text-white/60")}>{item.label}</span>
+            <span className={cn("block text-sm font-medium", item.available ? "text-fg" : "text-muted")}>{item.label}</span>
             <span className={cn("mt-1 block", muted)}>{item.available ? item.sanitizedNote ?? item.description : item.unavailableReason ?? "Não configurado na origem."}</span>
           </span>
         </label>
@@ -79,7 +79,7 @@ function ItemRow({ item, ...rest }: Pick<Props, "blueprint" | "selection" | "onC
         )}
       </div>
       {checked && hasChoices && (
-        <div role="group" aria-label={item.label} className="ml-5 mt-2 max-h-64 overflow-y-auto border-l border-ink/10 pl-3 panel:border-white/10"><ItemChoices item={item} blueprint={blueprint} selection={selection} onChange={onChange} /></div>
+        <div role="group" aria-label={item.label} className="ml-5 mt-2 max-h-64 overflow-y-auto border-l border-line pl-3"><ItemChoices item={item} blueprint={blueprint} selection={selection} onChange={onChange} /></div>
       )}
     </li>
   );
@@ -91,7 +91,7 @@ function DocumentRow({ doc, selection, onChange, onPreview, onClassify, classify
       <label className={cn("flex min-w-0 flex-[1_1_16rem] items-start gap-3", doc.eligible ? "cursor-pointer" : "cursor-not-allowed")}>
         <input type="checkbox" className={cn(box, "mt-1")} checked={doc.eligible && selection.documentIds.includes(doc.id)} disabled={!doc.eligible} onChange={() => onChange((prev) => toggleDocument(prev, doc.id))} />
         <span className="min-w-0">
-          <span className={cn("block break-words text-sm font-medium", doc.eligible ? "text-ink panel:text-white" : "text-neutral panel:text-white/60")}>{doc.title}</span>
+          <span className={cn("block break-words text-sm font-medium", doc.eligible ? "text-fg" : "text-muted")}>{doc.title}</span>
           <span className={cn("mt-1 flex items-start gap-1.5", muted)}>
             {!doc.eligible && <Lock size={14} aria-hidden className="mt-0.5 shrink-0" />}
             {doc.eligible ? DOCUMENT_SOURCE_LABEL[doc.sourceKind] ?? "Documento" : doc.blockReason}
@@ -125,7 +125,7 @@ export function CloneCategory(props: Props) {
         <CheckAll checked={all > 0 && done === all} partial={done > 0 && done < all} disabled={all === 0} label={`Copiar ${category.label}`} onChange={onToggleAll} />
         <button type="button" disabled={!canOpen} aria-expanded={open} aria-controls={`clone-${category.id}`} onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-control py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-ink panel:focus-visible:ring-signal">
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-ink panel:text-white">{category.label}</span>
+            <span className="block text-sm font-medium text-fg">{category.label}</span>
             <span className={cn("mt-1 line-clamp-2", muted)}>{category.description}</span>
           </span>
           <span className={cn("shrink-0 tabular-nums", muted)}>{all === 0 ? "Nada a copiar" : `${done} de ${all}`}</span>
@@ -133,7 +133,7 @@ export function CloneCategory(props: Props) {
         </button>
       </div>
       {open && (
-        <ul id={`clone-${category.id}`} className="divide-y divide-ink/10 border-t border-ink/10 bg-paper/50 px-4 pl-11 sm:px-6 sm:pl-14 panel:divide-white/10 panel:border-white/10 panel:bg-black/15">
+        <ul id={`clone-${category.id}`} className="divide-y divide-line border-t border-line bg-paper/50 px-4 pl-11 sm:px-6 sm:pl-14 panel:bg-black/15">
           {isDocs
             ? blueprint.documents.map((doc) => <DocumentRow key={doc.id} doc={doc} {...props} />)
             : category.items.map((item) => <ItemRow key={item.id} item={item} {...props} />)}

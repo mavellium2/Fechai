@@ -26,7 +26,7 @@ import { IntegrationsDirectory, type DirectoryItem } from "./IntegrationsDirecto
 
 export const metadata: Metadata = { title: "Integrações" };
 
-const ICON = "text-white/60";
+const ICON = "text-muted";
 
 /**
  * Visão geral: só o catálogo. Cada integração se configura na própria sub-rota

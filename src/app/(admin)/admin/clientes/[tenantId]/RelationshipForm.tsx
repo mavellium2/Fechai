@@ -68,10 +68,10 @@ export function RelationshipForm({ tenantId, person, initial, history }: {
           {menu("usage", USAGE)}
         </div>
         <fieldset>
-          <legend className="mb-2 text-xs text-white/55">{RELATIONSHIP_LABELS.clinicDays}</legend>
+          <legend className="mb-2 text-xs text-muted">{RELATIONSHIP_LABELS.clinicDays}</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {WEEKDAYS.map((day) => (
-              <label key={day.value} className="flex cursor-pointer items-center gap-2 text-sm text-white/85">
+              <label key={day.value} className="flex cursor-pointer items-center gap-2 text-sm text-fg-soft">
                 <input type="checkbox" checked={values.clinicDays.includes(day.value)} onChange={(e) => toggleDay(day.value, e.target.checked)} className="h-4 w-4 accent-iris" />
                 {day.label}
               </label>
@@ -98,8 +98,8 @@ export function RelationshipForm({ tenantId, person, initial, history }: {
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-4 border-b border-white/10 pb-5">
-      <h3 className="text-sm font-semibold text-white">{title}</h3>
+    <div className="space-y-4 border-b border-line pb-5">
+      <h3 className="text-sm font-semibold text-fg">{title}</h3>
       {children}
     </div>
   );

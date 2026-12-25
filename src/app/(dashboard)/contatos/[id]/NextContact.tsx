@@ -18,14 +18,14 @@ export function NextContact({ leadId, tasks, users, canOperate, optedOut, startO
   return (
     <div className="space-y-4">
       {tasks.length === 0 ? (
-        <p className="text-sm text-white/60">{optedOut ? "Este contato pediu para não receber envios." : <span className="text-warn">Sem próximo passo marcado.</span>}</p>
+        <p className="text-sm text-muted">{optedOut ? "Este contato pediu para não receber envios." : <span className="text-warn">Sem próximo passo marcado.</span>}</p>
       ) : (
-        <ul className="divide-y divide-white/10">
+        <ul className="divide-y divide-line">
           {tasks.map((task, index) => (
             <li key={task.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0 flex-1 basis-56">
-                <p className={index ? "break-words text-sm text-white/80" : "break-words text-sm font-medium text-white"}>{task.text}</p>
-                <p className="text-xs text-white/55">
+                <p className={index ? "break-words text-sm text-fg-soft" : "break-words text-sm font-medium text-fg"}>{task.text}</p>
+                <p className="text-xs text-muted">
                   {task.when} · {task.channelName} · {task.assignee ?? "Sem responsável"}
                   {task.opportunity && ` · ${task.opportunity}`}
                   {task.createdBy && ` · marcado por ${task.createdBy}`}
@@ -45,7 +45,7 @@ export function NextContact({ leadId, tasks, users, canOperate, optedOut, startO
       )}
       {canOperate && (
         <details key={String(startOpen)} open={startOpen}>
-          <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-control border border-ink/15 px-4 text-sm font-medium text-ink panel:border-white/20 panel:text-white">Marcar retorno</summary>
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-control border border-line-strong px-4 text-sm font-medium text-fg">Marcar retorno</summary>
           <div className="mt-3"><CrmTaskForm leadId={leadId} users={users} /></div>
         </details>
       )}
@@ -75,13 +75,13 @@ function TaskDialog({ leadId, action: { kind, task }, users, suggestNext, onClos
             {rescheduling ? <CrmTaskFields users={users} pending={pending} defaults={task} /> : (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-white">Marcar o próximo contato</span>
+                  <span className="text-sm text-fg">Marcar o próximo contato</span>
                   <Switch accent="signal" label="Marcar o próximo contato" checked={scheduleNext} onCheckedChange={setScheduleNext} disabled={pending} />
                 </div>
                 {scheduleNext
                   ? <><input type="hidden" name="scheduleNext" value="on" />
                       <CrmTaskFields users={users} pending={pending} prefix="next." defaults={{ text: "", dueAt: "", channel: task.channel, assignedUserId: task.assignedUserId }} /></>
-                  : <p className="text-xs text-white/55">Sem outro contato marcado, esta pessoa aparece em “Sem próximo passo”.</p>}
+                  : <p className="text-xs text-muted">Sem outro contato marcado, esta pessoa aparece em “Sem próximo passo”.</p>}
               </>
             )}
             <div className="flex justify-end gap-2">

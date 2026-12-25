@@ -47,9 +47,9 @@ export function LinkGenerator({
   return (
     <Card>
       <CardTitle>Seus links de divulgação</CardTitle>
-      <p className="mt-2 text-sm leading-relaxed text-neutral panel:text-white/60">
+      <p className="mt-2 text-sm leading-relaxed text-muted">
         Cada link marca a indicação por {" "}
-        <strong className="font-medium text-ink panel:text-white/85">30 dias</strong>: se a pessoa
+        <strong className="font-medium text-fg-soft">30 dias</strong>: se a pessoa
         clicar hoje e assinar em duas semanas, a comissão é sua.
       </p>
 
@@ -83,7 +83,7 @@ export function LinkGenerator({
         </p>
       )}
 
-      <p className="mt-6 border-t border-ink/10 pt-4 text-xs leading-relaxed text-neutral panel:border-white/10 panel:text-white/50">
+      <p className="mt-6 border-t border-line pt-4 text-xs leading-relaxed text-subtle">
         Comissão de {bpsToPercentLabel(commissionBps)} sobre cada mensalidade paga, enquanto o
         cliente indicado mantiver a assinatura.
       </p>
@@ -110,23 +110,23 @@ function LinkRow({
         "rounded-control border p-4",
         destaque
           ? "border-iris/40 bg-iris/5 panel:border-iris/40 panel:bg-iris/10"
-          : "border-ink/10 panel:border-white/10",
+          : "border-line",
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-display text-sm font-semibold text-ink panel:text-white">
+          <p className="flex items-center gap-2 font-display text-sm font-semibold text-fg">
             <Link2 size={14} className="text-iris" aria-hidden />
             {titulo}
           </p>
-          <p className="mt-1 text-xs text-neutral panel:text-white/55">{descricao}</p>
+          <p className="mt-1 text-xs text-muted">{descricao}</p>
         </div>
         <CopyButton value={url} onCopyError={onCopyError} />
       </div>
 
       {/* O link fica visível e selecionável: nem todo mundo confia num botão
           "copiar" sem ver o que foi copiado. */}
-      <p className="mt-3 overflow-x-auto whitespace-nowrap rounded-sm bg-ink/5 px-3 py-2 font-mono text-xs text-ink/70 panel:bg-white/5 panel:text-white/60">
+      <p className="mt-3 overflow-x-auto whitespace-nowrap rounded-sm bg-raised px-3 py-2 font-mono text-xs text-fg-soft">
         {url}
       </p>
     </div>

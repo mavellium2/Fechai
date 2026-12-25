@@ -27,12 +27,12 @@ export function MemberPermissions({ teamRole, chosen, onChange, actor, disabled 
         const locked = disabled || fromRole || (!checked && !hasPermission(actor, permission));
         return (
           <li key={permission}>
-            <label className="flex items-start gap-2 text-sm text-white/80">
+            <label className="flex items-start gap-2 text-sm text-fg-soft">
               <input type="checkbox" className="mt-1 accent-iris" checked={checked} disabled={locked}
                 onChange={(event) => toggle(permission, event.target.checked)} />
               <span>
                 {PERMISSIONS[permission]}
-                {fromRole && <span className="text-xs text-white/50"> · do cargo</span>}
+                {fromRole && <span className="text-xs text-subtle"> · do cargo</span>}
               </span>
             </label>
           </li>

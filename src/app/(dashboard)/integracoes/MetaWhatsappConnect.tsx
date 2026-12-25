@@ -102,10 +102,10 @@ export function MetaWhatsappConnect(props: Props) {
       {props.connected ? (
         <>
           <div className="space-y-1">
-            <p className="font-display text-xl font-semibold text-white">
+            <p className="font-display text-xl font-semibold text-fg">
               {props.displayPhone || "Número oficial conectado"}
             </p>
-            <p className="text-sm text-white/60">
+            <p className="text-sm text-muted">
               {props.connectedSince && formatSince(props.connectedSince) !== "—" && `Conectado desde ${formatSince(props.connectedSince)} · `}
               {props.agentReplies ? "O agente responde por este número." : "Só para Disparos: o agente não responde."}
             </p>
@@ -115,7 +115,7 @@ export function MetaWhatsappConnect(props: Props) {
             <div className="space-y-5">
               <MetaEmbeddedSignup config={props.embeddedSignup} hasCredentials={props.hasCredentials} disabled={pending} unitId={props.unitId} />
               {props.usesEmbeddedSignup ? (
-                <p className="text-sm text-white/60">
+                <p className="text-sm text-muted">
                   As novas mensagens chegam sozinhas: a conexão com a Meta já configurou o recebimento.
                 </p>
               ) : (
@@ -126,9 +126,9 @@ export function MetaWhatsappConnect(props: Props) {
                 provider="meta"
                 unitId={props.unitId}
                 agentReplies={props.agentReplies}
-                className="border-t border-white/10 pt-5"
+                className="border-t border-line pt-5"
               />
-              <DisconnectControl provider="meta" unitId={props.unitId} className="border-t border-white/10 pt-5" />
+              <DisconnectControl provider="meta" unitId={props.unitId} className="border-t border-line pt-5" />
             </div>
           </Collapsible>
         </>
@@ -137,7 +137,7 @@ export function MetaWhatsappConnect(props: Props) {
           <MetaEmbeddedSignup config={props.embeddedSignup} hasCredentials={props.hasCredentials} disabled={pending} unitId={props.unitId} />
           {props.hasCredentials && (
             <div className="space-y-2">
-              <p className="text-sm text-white/60">
+              <p className="text-sm text-muted">
                 As credenciais estão salvas. Revalide para voltar a receber mensagens.
               </p>
               <Button onClick={reconnect} loading={pending} loadingLabel="Validando">
@@ -149,8 +149,8 @@ export function MetaWhatsappConnect(props: Props) {
           <Collapsible title="Prefiro configurar manualmente" defaultOpen={manualSetupOpenByDefault(state)}>
             <div className="space-y-4">
               <div>
-                <p className="font-display text-lg font-semibold text-white">Credenciais da Meta</p>
-                <p className="mt-1 max-w-prose text-sm text-white/60">
+                <p className="font-display text-lg font-semibold text-fg">Credenciais da Meta</p>
+                <p className="mt-1 max-w-prose text-sm text-muted">
                   Use um token permanente de usuário do sistema. O token e o App Secret são
                   cifrados antes de serem guardados.
                 </p>
@@ -166,13 +166,13 @@ export function MetaWhatsappConnect(props: Props) {
         </>
       )}
 
-      <p className="max-w-prose text-sm text-white/55">
+      <p className="max-w-prose text-sm text-muted">
         {props.agentReplies
           ? "Use um número diferente do conectado por QR code enquanto o agente responder também pela Meta."
           : "Com a Meta só para Disparos, as conversas são recebidas apenas pelo QR code. Mantenha o QR conectado para acompanhar e responder às mensagens."}
       </p>
-      <p className="max-w-prose text-xs text-white/55">
-        <strong className="font-medium text-white/70">Regra da API oficial:</strong> texto livre só vai dentro da
+      <p className="max-w-prose text-xs text-muted">
+        <strong className="font-medium text-muted">Regra da API oficial:</strong> texto livre só vai dentro da
         janela de atendimento aberta pelo cliente. Fora dela, a Meta exige um modelo aprovado; follow-ups e
         lembretes sem modelo podem ser recusados.
       </p>
@@ -200,15 +200,15 @@ function Collapsible({
   children: ReactNode;
 }) {
   return (
-    <details open={defaultOpen || undefined} className={cn("group rounded-control border border-white/10", !quiet && "bg-white/[0.02]")}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-4 py-3 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris [&::-webkit-details-marker]:hidden">
+    <details open={defaultOpen || undefined} className={cn("group rounded-control border border-line", !quiet && "bg-soft")}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-4 py-3 text-sm font-medium text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris [&::-webkit-details-marker]:hidden">
         <span>
           {title}
-          {hint && <span className="ml-2 font-normal text-white/55">{hint}</span>}
+          {hint && <span className="ml-2 font-normal text-muted">{hint}</span>}
         </span>
-        <ChevronDown size={16} aria-hidden className="shrink-0 text-white/60 transition-transform group-open:rotate-180" />
+        <ChevronDown size={16} aria-hidden className="shrink-0 text-muted transition-transform group-open:rotate-180" />
       </summary>
-      <div className="border-t border-white/10 p-4">{children}</div>
+      <div className="border-t border-line p-4">{children}</div>
     </details>
   );
 }
@@ -248,22 +248,22 @@ function TechnicalData(
 ) {
   const body = (
     <>
-      <p className="text-sm text-white/60">
-        No app da Meta, configure o webhook abaixo e assine o campo <span className="font-mono text-white/80">messages</span>.
+      <p className="text-sm text-muted">
+        No app da Meta, configure o webhook abaixo e assine o campo <span className="font-mono text-fg-soft">messages</span>.
       </p>
       <dl className="mt-4 space-y-3 text-sm">
         <div>
-          <dt className="text-white/50">Callback URL</dt>
+          <dt className="text-subtle">Callback URL</dt>
           <dd className="mt-1 flex flex-wrap items-center gap-2">
-            <code className="min-w-0 break-all text-white/85">{props.webhookUrl}</code>
+            <code className="min-w-0 break-all text-fg-soft">{props.webhookUrl}</code>
             <CopyButton value={props.webhookUrl} label="Copiar URL" />
           </dd>
         </div>
         {props.verifyToken && (
           <div>
-            <dt className="text-white/50">Verify token</dt>
+            <dt className="text-subtle">Verify token</dt>
             <dd className="mt-1 flex flex-wrap items-center gap-2">
-              <code className="min-w-0 break-all text-white/85">{props.verifyToken}</code>
+              <code className="min-w-0 break-all text-fg-soft">{props.verifyToken}</code>
               <CopyButton value={props.verifyToken} label="Copiar token" />
             </dd>
           </div>

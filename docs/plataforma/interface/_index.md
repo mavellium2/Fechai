@@ -8,7 +8,7 @@ Reúne a navegação, aparência e feedback de salvamento que as telas do client
 | Navegação | [ShellNav](../../../src/components/shell/ShellNav.tsx) |
 | Convenções de interface | [CONVENTIONS.md](../../../CONVENTIONS.md) |
 | Cor de ação (laranja) | [Regra, tokens e exemplos](cores-acao.md) |
-| Paleta por papéis (piloto no Início) | [Papéis, regras e migração](paleta.md) |
+| Paleta por papéis | [Papéis, regras e exceções](paleta.md) |
 | Estado de rascunho | [Proteção de alterações não salvas](../../../src/components/ui/UNSAVED_CHANGES.md) |
 
 ## Regras que afetam várias telas
@@ -19,7 +19,7 @@ Reúne a navegação, aparência e feedback de salvamento que as telas do client
 - Em `<dialog>` modal, mantenha `FormFeedback` inline. O diálogo torna o toast externo inalcançável. [Contrato dos toasts](../../../src/components/ui/toast/TOASTS.md)
 - Use [`SelectMenu`](../../../src/components/ui/select-menu.tsx) no painel escuro e no cadastro para aplicar os tokens da marca. Se a seleção vazia for válida, inclua uma opção vazia, pois um valor fora da lista exibe a primeira opção. Valide campos obrigatórios no servidor. O componente não oferece `onFocus` ou `onMouseDown` para busca sob demanda.
 - Use [`Disclosure`](../../../src/components/ui/disclosure.tsx) para blocos que abrem e fecham. Ele troca o triângulo do navegador por uma seta em SVG e mantém o `<details>` nativo.
-- O laranja (`signal`/`signal-ink`) indica ações, com até um CTA preenchido por seção. No menu principal, a cor aparece nos ícones e na barra da página ativa. Na paleta escura nova, [só o item ativo tem cor](paleta.md#menu). [Cor de ação](cores-acao.md)
+- O laranja (`signal`/`signal-ink`) indica ações, com até um CTA preenchido por seção. No menu principal, a cor aparece nos ícones e na barra da página ativa. No escuro, [só o item ativo tem cor](paleta.md#menu). [Cor de ação](cores-acao.md)
 - Respeite a preferência por movimento reduzido. [Animações e bibliotecas](animations.md)
 
 ## Lista e detalhe no admin
@@ -37,6 +37,7 @@ Reúne a navegação, aparência e feedback de salvamento que as telas do client
 
 ## Histórico
 
+- 2026-12-24 — A paleta escura por papéis passou a valer em todas as telas da clínica e do admin, e o escuro antigo saiu do código. [Papéis, regras e exceções](paleta.md)
 - 2026-12-24 — A tela Início virou piloto da paleta escura por papéis. As outras telas mantêm as cores antigas até serem migradas. [Papéis, regras e migração](paleta.md)
 - 2026-12-24 — As telas de agentes e perguntas do admin passaram a compartilhar os componentes de lista e detalhe.
 

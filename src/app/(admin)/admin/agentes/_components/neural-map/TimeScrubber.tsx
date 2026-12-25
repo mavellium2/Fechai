@@ -45,7 +45,7 @@ export function TimeScrubber({ nodes, cutoff, onChange, reducedMotion }: { nodes
         onChange={(event) => { setPlaying(false); const next = Number(event.target.value); onChange(next >= last ? null : stops[next]); }}
         className="h-8 min-w-16 flex-1 cursor-pointer accent-signal"
       />
-      <output className="w-20 shrink-0 text-right text-sm tabular-nums text-neutral panel:text-white/70">{cutoff ? day(cutoff) : "Hoje"}</output>
+      <output className="w-20 shrink-0 text-right text-sm tabular-nums text-muted">{cutoff ? day(cutoff) : "Hoje"}</output>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function FunnelChart({ steps, className }: { steps: FunnelStep[]; classNa
 
   const first = steps[0]?.count ?? 0;
   if (first === 0) {
-    return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhuma conversa no período.</p>;
+    return <p className="py-8 text-center text-sm text-muted">Nenhuma conversa no período.</p>;
   }
 
   const summary = steps.map((s, i) => `${s.name}: ${s.count}${i > 0 ? ` (${Math.round((s.count / first) * 100)}%)` : ""}`).join(", ");
@@ -38,8 +38,8 @@ export function FunnelChart({ steps, className }: { steps: FunnelStep[]; classNa
         return (
           <div key={step.name} className="relative">
             <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-              <span className="text-ink panel:text-white">{step.name}</span>
-              <span className="font-mono text-xs tabular-nums text-neutral panel:text-white/55">
+              <span className="text-fg">{step.name}</span>
+              <span className="font-mono text-xs tabular-nums text-muted">
                 {step.count}
                 {dropPct !== null && <span className="ml-1.5">· {dropPct}% do anterior</span>}
               </span>
@@ -48,7 +48,7 @@ export function FunnelChart({ steps, className }: { steps: FunnelStep[]; classNa
               type="button"
               tabIndex={0}
               aria-label={`${step.name}: ${step.count}, ${Math.round(pct)}% do primeiro degrau`}
-              className="h-6 w-full rounded-control bg-ink/5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:bg-white/10"
+              className="h-6 w-full rounded-control bg-raised text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
               onPointerMove={() => setActive(i)}
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(i)}

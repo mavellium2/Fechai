@@ -26,11 +26,11 @@ export function TestResult({ result }: { result: AiTestResult }) {
   if (!result.ok) {
     return (
       <div role="status" className="rounded-control border border-danger/40 bg-danger/10 p-4">
-        <p className="flex items-center gap-2 font-medium text-white">
+        <p className="flex items-center gap-2 font-medium text-fg">
           <XCircle size={16} aria-hidden className="shrink-0 text-danger" />
           Nenhum modelo respondeu
         </p>
-        <p className="mt-1 wrap-anywhere text-sm text-white/70">{result.error}</p>
+        <p className="mt-1 wrap-anywhere text-sm text-muted">{result.error}</p>
       </div>
     );
   }
@@ -45,7 +45,7 @@ export function TestResult({ result }: { result: AiTestResult }) {
 
   return (
     <div role="status" className={`rounded-control border p-4 ${result.usedFallback ? "border-warn/40 bg-warn/10" : "border-success/40 bg-success/10"}`}>
-      <p className="flex items-start gap-2 font-medium text-white">
+      <p className="flex items-start gap-2 font-medium text-fg">
         {result.usedFallback
           ? <TriangleAlert size={16} aria-hidden className="mt-1 shrink-0 text-warn" />
           : <CheckCircle2 size={16} aria-hidden className="mt-1 shrink-0 text-success" />}
@@ -53,13 +53,13 @@ export function TestResult({ result }: { result: AiTestResult }) {
       </p>
       {/* Quando quem responde não é quem está configurado, isso precisa aparecer. */}
       {result.usedFallback && (
-        <p className="mt-1 text-sm text-white/80">
+        <p className="mt-1 text-sm text-fg-soft">
           O primeiro não respondeu e uma reserva assumiu. É ela que está falando com os leads agora.
         </p>
       )}
-      <p className="mt-2 wrap-anywhere text-sm tabular-nums text-white/70">{details.join(" · ")}</p>
+      <p className="mt-2 wrap-anywhere text-sm tabular-nums text-muted">{details.join(" · ")}</p>
       {/* A identidade vem do SDK, não do texto: já houve modelo dizendo ser outro. */}
-      {result.reply && <p className="mt-1 wrap-anywhere text-sm text-white/60">Texto recebido: “{result.reply}”</p>}
+      {result.reply && <p className="mt-1 wrap-anywhere text-sm text-muted">Texto recebido: “{result.reply}”</p>}
     </div>
   );
 }

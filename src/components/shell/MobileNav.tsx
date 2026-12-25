@@ -58,17 +58,17 @@ export function MobileNav({
       <dialog
         ref={ref}
         aria-label="Menu de navegação"
-        className={`mr-auto ml-0 h-full max-h-none w-64 max-w-[85vw] border-r p-0 backdrop:bg-ink/70 md:hidden ${tenant ? "tenant-mobile-nav" : "border-white/10 bg-ink"}`}
+        className={`mr-auto ml-0 h-full max-h-none w-64 max-w-[85vw] border-r p-0 backdrop:bg-ink/70 md:hidden ${tenant ? "tenant-mobile-nav" : "border-line bg-overlay"}`}
       >
         <div className="flex h-full flex-col">
           <div className="flex items-start justify-between gap-2 px-5 pb-5 pt-5">
             <div className="min-w-0">
-              <p className={`font-display text-lg font-bold ${tenant ? "tenant-wordmark" : "text-white"}`}>
+              <p className={`font-display text-lg font-bold ${tenant ? "tenant-wordmark" : "text-fg"}`}>
                 {title}
                 <span className={tenant ? undefined : "text-signal"}>.</span>
               </p>
               {subtitle && (
-                <p className={`mt-1 truncate font-mono text-micro uppercase tracking-[0.2em] ${tenant ? "tenant-account-note" : "text-white/55"}`}>
+                <p className={`mt-1 truncate font-mono text-micro uppercase tracking-[0.2em] ${tenant ? "tenant-account-note" : "text-muted"}`}>
                   {subtitle}
                 </p>
               )}

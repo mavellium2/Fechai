@@ -35,7 +35,7 @@ export function FilterSelectionDialog<Key extends string>({
           const chosen = selected[key];
           return (
             <div key={key}>
-              <p className="mb-2 text-sm font-medium text-white/85">{label}</p>
+              <p className="mb-2 text-sm font-medium text-fg-soft">{label}</p>
               {chosen.length > 0 && (
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {chosen.map((value) => {
@@ -46,10 +46,10 @@ export function FilterSelectionDialog<Key extends string>({
                         type="button"
                         onClick={() => onRemove(key, value)}
                         aria-label={`Remover ${optionLabel} de ${label}`}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-iris/40 bg-iris/15 py-1 pl-3 pr-2 text-sm text-white transition-colors hover:border-iris/60 hover:bg-iris/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-iris/40 bg-iris/15 py-1 pl-3 pr-2 text-sm text-fg transition-colors hover:border-iris/60 hover:bg-iris/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                       >
                         {optionLabel}
-                        <X size={13} aria-hidden className="text-white/60" />
+                        <X size={13} aria-hidden className="text-muted" />
                       </button>
                     );
                   })}
@@ -67,7 +67,7 @@ export function FilterSelectionDialog<Key extends string>({
           );
         })}
 
-        <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-5">
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
           <Button variant="ghost" size="sm" disabled={count === 0} onClick={onClear}>
             Limpar
           </Button>

@@ -19,17 +19,17 @@ const FILTERS: { value: TokenFilter; label: string }[] = [
   { value: "revoked", label: "Revogados" },
 ];
 const SCOPE: Record<string, string> = { read: "Lê", simulate: "Simula", propose: "Propõe" };
-const card = "rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5";
-const muted = "text-neutral panel:text-white/65";
+const card = "rounded-surface border border-line bg-surface";
+const muted = "text-muted";
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString("pt-BR")} ${count === 1 ? one : many}`;
 
 /** O retrato em uma frase, como nas telas de agentes e perguntas. */
 function Summary({ rows }: { rows: TokenRow[] }) {
   const active = rows.filter((row) => row.state === "active");
   const soon = active.filter((row) => row.expiresSoon).length;
-  const strong = "font-medium tabular-nums text-ink panel:text-white";
+  const strong = "font-medium tabular-nums text-fg";
   return (
-    <p className="max-w-prose text-base leading-relaxed text-neutral panel:text-white/70">
+    <p className="max-w-prose text-base leading-relaxed text-muted">
       {active.length === 0 ? "Nenhum token ativo. Nenhuma ferramenta acessa os agentes agora." : (
         <><span className={strong}>{plural(active.length, "token ativo", "tokens ativos")}</span> em {plural(new Set(active.map((row) => row.tenantId)).size, "empresa", "empresas")}.{soon > 0 && <> <span className={strong}>{plural(soon, "vence", "vencem")}</span> nos próximos 7 dias.</>}</>
       )}
@@ -42,7 +42,7 @@ function Token({ token }: { token: TokenRow }) {
     <li className={listRow}>
       <div className="min-w-0 flex-[1_1_16rem]">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="break-words font-medium text-ink panel:text-white">{token.label}</span>
+          <span className="break-words font-medium text-fg">{token.label}</span>
           {token.state === "expired" && <Badge tone="warn">Vencido</Badge>}
           {token.state === "revoked" && <Badge tone="neutral">Revogado</Badge>}
         </div>

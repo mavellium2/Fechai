@@ -21,16 +21,16 @@ export function Links({ leadId, links, canAttend }: { leadId: string; links: Con
   const save = useSaveFeedback({ entity: "ligação" });
   return (
     <div className="space-y-5">
-      {links.length === 0 ? <p className="text-sm text-white/60">Nenhuma ligação registrada.</p> : (
-        <ul className="divide-y divide-white/10">
+      {links.length === 0 ? <p className="text-sm text-muted">Nenhuma ligação registrada.</p> : (
+        <ul className="divide-y divide-line">
           {links.map((link) => {
             const name = link.other.name?.trim() || "Sem nome";
             return (
               <li key={link.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-white/55">{shownLink(link.kind, link.outgoing)}</p>
-                  <Link href={`/contatos/${link.other.id}`} className="break-words text-sm font-medium text-white hover:underline">{name}</Link>
-                  <p className="text-xs text-white/55">{phoneLabel(link.other.phone)}</p>
+                  <p className="text-xs text-muted">{shownLink(link.kind, link.outgoing)}</p>
+                  <Link href={`/contatos/${link.other.id}`} className="break-words text-sm font-medium text-fg hover:underline">{name}</Link>
+                  <p className="text-xs text-muted">{phoneLabel(link.other.phone)}</p>
                 </div>
                 {canAttend && (
                   <ConfirmButton variant="action" size="icon" aria-label={`Remover a ligação com ${name}`}
@@ -75,7 +75,7 @@ function AddLink({ leadId }: { leadId: string }) {
   const results = !chosen && found?.term === text ? found.people : null;
 
   return (
-    <form action={submit} className="space-y-3 border-t border-white/10 pt-4">
+    <form action={submit} className="space-y-3 border-t border-line pt-4">
       <input type="hidden" name="leadId" value={leadId} />
       <input type="hidden" name="otherId" value={chosen?.id ?? ""} />
       <Field label="A outra pessoa é" htmlFor={`${id}-kind`} labelId={`${id}-kind-label`}>
@@ -83,7 +83,7 @@ function AddLink({ leadId }: { leadId: string }) {
           disabled={pending} options={[{ value: "", label: "Escolha o tipo de ligação" }, ...LINK_CHOICES.map(({ value, label }) => ({ value, label }))]} />
       </Field>
       {chosen ? (
-        <div className="flex items-center gap-2 text-sm text-white">
+        <div className="flex items-center gap-2 text-sm text-fg">
           <span className="min-w-0 break-words">{chosen.name?.trim() || "Sem nome"} · {phoneLabel(chosen.phone)}</span>
           <Button type="button" variant="action" size="sm" onClick={() => setChosen(null)}>Trocar</Button>
         </div>
@@ -94,7 +94,7 @@ function AddLink({ leadId }: { leadId: string }) {
           </Field>
           <div aria-live="polite">
             {results && (results.length === 0
-              ? <p className="text-sm text-white/55">Nenhum contato encontrado. Cadastre a pessoa em Contatos antes de ligar.</p>
+              ? <p className="text-sm text-muted">Nenhum contato encontrado. Cadastre a pessoa em Contatos antes de ligar.</p>
               : (
                 <ul className="space-y-1">
                   {results.map((person) => (

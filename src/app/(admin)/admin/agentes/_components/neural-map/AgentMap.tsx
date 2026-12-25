@@ -48,13 +48,13 @@ function HoverCard({ hovered: { node, at, low }, width }: { hovered: Hovered; wi
   const group = MAP_GROUPS[GROUP_OF[node.categoryId]];
   return (
     <div
-      className={cn("pointer-events-none absolute z-20 w-max -translate-x-1/2 rounded-control border px-3 py-2 text-xs shadow-lg panel:border-white/15 panel:bg-[#1c212c] panel:text-white", low && "-translate-y-full")}
+      className={cn("pointer-events-none absolute z-20 w-max -translate-x-1/2 rounded-control border px-3 py-2 text-xs shadow-lg panel:border-line-strong panel:bg-[#232139] panel:text-fg", low && "-translate-y-full")}
       style={{ left: Math.min(width - half, Math.max(half, at.x)), top: at.y + (low ? -14 : 14), maxWidth: half * 2 }}
     >
-      <p className="flex items-center gap-1.5 panel:text-white/65"><span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: group.stage }} />{NEURAL_CATEGORY_BY_ID[node.categoryId].shortLabel}</p>
+      <p className="flex items-center gap-1.5 panel:text-muted"><span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: group.stage }} />{NEURAL_CATEGORY_BY_ID[node.categoryId].shortLabel}</p>
       <p className="mt-1 line-clamp-2 text-sm font-medium">{node.label}</p>
-      {node.subtitle && <p className="mt-0.5 truncate panel:text-white/75">{node.subtitle}</p>}
-      <p className="mt-1 panel:text-white/65">{needsAttention(node) ? "Precisa de atenção" : node.clonable ? "Pode ir em cópias" : "Fica nesta empresa"}</p>
+      {node.subtitle && <p className="mt-0.5 truncate panel:text-muted">{node.subtitle}</p>}
+      <p className="mt-1 panel:text-muted">{needsAttention(node) ? "Precisa de atenção" : node.clonable ? "Pode ir em cópias" : "Fica nesta empresa"}</p>
     </div>
   );
 }
@@ -76,7 +76,7 @@ function HubButton({ hub, mode, count, dim, active, register, onHover, onOpen, o
     >
       <span
         className={"flex h-full w-full items-center justify-center rounded-full border-2 transition-[filter] group-hover:brightness-125"}
-        style={{ borderColor: color, backgroundColor: active ? color : "#181d28", color: active ? "#10131b" : color }}
+        style={{ borderColor: color, backgroundColor: active ? color : "#1a192e", color: active ? "#111020" : color }}
       >
         <Icon size={inline ? 14 : 18} aria-hidden />
       </span>
@@ -84,8 +84,8 @@ function HubButton({ hub, mode, count, dim, active, register, onHover, onOpen, o
         className={cn("absolute flex gap-1.5 whitespace-nowrap text-[13px] leading-none", inline ? "left-[33px] top-1/2 -translate-y-1/2" : "left-1/2 -translate-x-1/2")}
         style={inline ? undefined : { top: "var(--drop)" }}
       >
-        <span className="font-medium group-hover:underline panel:text-white">{shortLabel}</span>
-        <span className="font-mono tabular-nums panel:text-white/65">{count.toLocaleString("pt-BR")}</span>
+        <span className="font-medium group-hover:underline panel:text-fg">{shortLabel}</span>
+        <span className="font-mono tabular-nums panel:text-muted">{count.toLocaleString("pt-BR")}</span>
       </span>
     </button>
   );
@@ -206,14 +206,14 @@ export function AgentMap({ ref, nodes, edges, view, narrowed, mode, full, signal
       {measured && core && (
         <button
           type="button" ref={(element) => { register(core.id, element); return () => register(core.id, null); }} onClick={() => onSelect(core.id)} aria-label={`Ver as instruções de ${core.node.label}`}
-          className={cn("absolute left-0 top-0 -ml-[54px] -mt-[54px] flex h-[108px] w-[108px] flex-col items-center justify-center gap-1 rounded-full bg-iris px-3 will-change-transform hover:bg-[#5f51f5] panel:text-white", focusRing)}
+          className={cn("absolute left-0 top-0 -ml-[54px] -mt-[54px] flex h-[108px] w-[108px] flex-col items-center justify-center gap-1 rounded-full bg-iris-solid px-3 will-change-transform hover:bg-[#5f51f5] panel:text-white", focusRing)}
         >
           <Bot size={22} aria-hidden />
           <span className="max-w-full truncate text-sm font-semibold">{core.node.label.split(/\s+/)[0]}</span>
         </button>
       )}
       {hovered && size && !dragging && <HoverCard hovered={hovered} width={size.width} />}
-      {wheelHint && <p className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-control px-4 py-2 text-sm shadow-lg panel:bg-[#1c212c] panel:text-white">Segure Ctrl e role para aproximar</p>}
+      {wheelHint && <p className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-control px-4 py-2 text-sm shadow-lg panel:bg-[#232139] panel:text-fg">Segure Ctrl e role para aproximar</p>}
     </div>
   );
 }

@@ -104,7 +104,7 @@ export default async function ContasPage({
         eyebrow="admin"
         title="Clientes"
         actions={
-          <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+          <span className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
             {/* Com filtro ativo o número é do recorte, não do total — dizer
                 "10 tenants" filtrando 3 seria mentira. E cheio até o limite
                 escolhido, o "+" avisa que pode haver mais além do corte:
@@ -120,10 +120,10 @@ export default async function ContasPage({
         <section className="space-y-3 rounded-surface border border-signal/40 p-4">
           <h2 className="font-medium">WhatsApp por QR fora do ar</h2>
           {incidents.map((incident) => (
-            <div key={incident.id} id={`qr-${incident.id}`} className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm">
+            <div key={incident.id} id={`qr-${incident.id}`} className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-sm">
               <div>
                 <p>{incident.tenant.name} · {incident.qrPhone ? "+" + incident.qrPhone : "Linha " + incident.instanceId}</p>
-                <p className="text-white/70">{qrIncidentLabel(incident.kind)} · desde {incident.startedAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} BRT</p>
+                <p className="text-muted">{qrIncidentLabel(incident.kind)} · desde {incident.startedAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} BRT</p>
               </div>
               {incident.acknowledgedAt ? <span>Em atendimento</span>
                 : <AssumeQrIncident tenantId={incident.tenantId} id={incident.id} />}
@@ -149,7 +149,7 @@ export default async function ContasPage({
       />
 
       {tenants.length === 0 ? (
-        <div className="rounded-surface border border-white/10 bg-white/5">
+        <div className="rounded-surface border border-line bg-soft">
           <EmptyState
             icon={Building2}
             title={
@@ -178,13 +178,13 @@ export default async function ContasPage({
           tabIndex={0}
           role="region"
           aria-label="Tabela de clientes (rolagem horizontal)"
-          className="overflow-x-auto rounded-surface border border-white/10 bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+          className="overflow-x-auto rounded-surface border border-line bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         >
           <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Clientes da plataforma, com plano, status do WhatsApp e situação.
             </caption>
-            <thead className="font-mono text-micro uppercase tracking-[0.15em] text-white/55">
+            <thead className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
               <tr>
                 {COLUMNS.map((c) => (
                   <th

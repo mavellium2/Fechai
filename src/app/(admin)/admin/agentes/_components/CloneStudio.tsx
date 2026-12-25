@@ -30,9 +30,9 @@ function ActionBar({ studio, blocked }: { studio: CloneStudioState; blocked: str
   const { items, documentIds } = studio.selection;
   const summary = `${plural(items.filter((id) => id !== "knowledge.reusableDocs").length, "item", "itens")} e ${plural(documentIds.length, "documento", "documentos")}`;
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-surface border border-ink/10 bg-white px-4 py-3 panel:border-white/10 panel:bg-ink">
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-surface border border-line bg-overlay px-4 py-3">
       {index > 0 && <Button type="button" variant="action" disabled={studio.submitting} onClick={() => studio.setStep(CLONE_STEPS[index - 1].id)}><ArrowLeft size={16} aria-hidden />Voltar</Button>}
-      <p role="status" className="order-first w-full text-sm empty:hidden sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 text-neutral panel:text-white/65">{blocked ?? (studio.step === "route" ? "" : summary)}</p>
+      <p role="status" className="order-first w-full text-sm empty:hidden sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 text-muted">{blocked ?? (studio.step === "route" ? "" : summary)}</p>
       {last ? (
         <Button type="button" variant="cta" className="ml-auto text-ink" disabled={Boolean(blocked)} loading={studio.submitting} loadingLabel="Criando a cópia" onClick={() => void studio.submit()}><Copy size={16} aria-hidden />Criar cópia</Button>
       ) : (

@@ -34,15 +34,15 @@ type FooterProps = {
 export function WizardFooter(props: FooterProps) {
   const { step, missing, review, start, hasTemplate, busy, preparing, sending, onGo, onReview, onSend } = props;
   return (
-    <footer className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 border-t border-white/10 bg-ink/95 px-1 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-white/65" aria-live="polite">
+    <footer className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 border-t border-line bg-overlay px-1 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-muted" aria-live="polite">
         {footerMessage(props)}
       </p>
       <div className="flex gap-2">
         {step === 1 ? (
           <Link
             href="/disparos"
-            className="inline-flex h-10 items-center rounded-control px-4 text-sm text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="inline-flex h-10 items-center rounded-control px-4 text-sm text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             Cancelar
           </Link>

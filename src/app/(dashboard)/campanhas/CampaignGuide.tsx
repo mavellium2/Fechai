@@ -13,7 +13,7 @@ import { SidePanel } from "@/components/ui/side-panel";
  */
 function GuideContent() {
   return (
-    <div className="space-y-6 text-sm text-ink panel:text-white/90">
+    <div className="space-y-6 text-sm text-fg-soft">
       <section className="space-y-2">
         <h3 className="font-display text-base font-semibold">O que é uma campanha</h3>
         <p>
@@ -38,19 +38,19 @@ function GuideContent() {
             ["Revisar e ativar", "Confira o resumo e ative. Antes de ativar, nada muda no atendimento."],
           ].map(([title, text], index) => (
             <li key={title} className="flex gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-iris/15 font-mono text-sm text-iris panel:text-white">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-iris/15 font-mono text-sm text-iris">
                 {index + 1}
               </span>
               <span>
                 <strong className="block font-medium">{title}</strong>
-                <span className="text-neutral panel:text-white/60">{text}</span>
+                <span className="text-muted">{text}</span>
               </span>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="space-y-2 rounded-control border border-ink/10 p-4 panel:border-white/15">
+      <section className="space-y-2 rounded-control border border-line-strong p-4">
         <h3 className="font-display text-base font-semibold">Exemplo: evento de implantes</h3>
         <ul className="list-disc space-y-1 pl-5">
           <li>Período: 01 a 19/11. Agente: cópia da Paula, chamada “Paula – Implantes”.</li>
@@ -58,7 +58,7 @@ function GuideContent() {
           <li>Se o contato não puder: transferir para a equipe.</li>
           <li>Leads: o anúncio AD37 e a palavra-chave IMPLANTE.</li>
         </ul>
-        <p className="text-neutral panel:text-white/60">
+        <p className="text-muted">
           Quem pedir dia 20 ouve as opções 18 ou 19. Depois do dia 19 tudo volta ao normal sozinho.
         </p>
       </section>
@@ -114,7 +114,7 @@ export function CampaignIntro() {
       <button
         type="button"
         aria-label="Fechar o guia"
-        className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full text-neutral hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/60 panel:hover:text-white"
+        className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         onClick={() => {
           try {
             window.localStorage.setItem(DISMISS_KEY, "1");
@@ -126,8 +126,8 @@ export function CampaignIntro() {
       >
         <X size={16} aria-hidden />
       </button>
-      <h2 className="pr-12 font-display text-lg font-semibold text-ink panel:text-white">Como as campanhas funcionam</h2>
-      <p className="mt-2 max-w-prose text-sm text-neutral panel:text-white/60">
+      <h2 className="pr-12 font-display text-lg font-semibold text-fg">Como as campanhas funcionam</h2>
+      <p className="mt-2 max-w-prose text-sm text-muted">
         Crie a campanha, escolha quem atende, diga os dias e horários do evento e de onde vêm os contatos. Ative, e o agente passa a
         seguir essas regras só com os contatos da campanha, até a data de fim.
       </p>

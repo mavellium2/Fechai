@@ -18,7 +18,7 @@ export function CrmUndoBar({ name, href, from, to, reverted, undoName, redoName,
   const mac = isMacKeyboard();
   const lead = <Link href={href} prefetch={false} className="font-medium underline underline-offset-2">{name}</Link>;
   return (
-    <div data-crm-undo className="flex shrink-0 flex-wrap items-center justify-end gap-2 rounded-control border border-ink/10 bg-ink/[0.03] px-3 py-2 text-sm panel:border-white/10 panel:bg-white/[0.04]">
+    <div data-crm-undo className="flex shrink-0 flex-wrap items-center justify-end gap-2 rounded-control border border-line bg-soft px-3 py-2 text-sm">
       <p role="status" className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
         {reverted ? <>Movimentação desfeita: {lead} voltou para {from}.</> : <>Você moveu {lead} de {from} para {to}.</>}
       </p>

@@ -189,17 +189,17 @@ export function WhatsappConnect(props: Props) {
       ) : view === "connected" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="font-display text-xl font-semibold text-white">
+            <p className="font-display text-xl font-semibold text-fg">
               {phone ? phoneLabel(phone) : "Seu número"} está atendendo
             </p>
             {connectedSince && (
-              <p className="text-sm text-white/70">conectado desde {connectedSince}</p>
+              <p className="text-sm text-muted">conectado desde {connectedSince}</p>
             )}
           </div>
 
           {inboundLast7 !== undefined && (
-            <p className="text-sm text-white/70">
-              <span className="font-mono tabular-nums text-white">{inboundLast7}</span>{" "}
+            <p className="text-sm text-muted">
+              <span className="font-mono tabular-nums text-fg">{inboundLast7}</span>{" "}
               {inboundLast7 === 1 ? "mensagem recebida" : "mensagens recebidas"} de clientes nos
               últimos 7 dias.
             </p>
@@ -207,7 +207,7 @@ export function WhatsappConnect(props: Props) {
 
           <div aria-live="polite">{error && <Alert tone="danger">{error}</Alert>}</div>
 
-          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             <Button
               variant="outline"
               onClick={() => run(refreshWhatsappStatus)}
@@ -245,8 +245,8 @@ export function WhatsappConnect(props: Props) {
 
           <div className="space-y-6">
             <div aria-live="polite" className="space-y-1">
-              <p className="font-display text-lg font-semibold text-white">{copy.heading}</p>
-              {copy.hint && <p className="max-w-prose text-sm text-white/65">{copy.hint}</p>}
+              <p className="font-display text-lg font-semibold text-fg">{copy.heading}</p>
+              {copy.hint && <p className="max-w-prose text-sm text-muted">{copy.hint}</p>}
             </div>
 
             <WhatsappQrSteps />

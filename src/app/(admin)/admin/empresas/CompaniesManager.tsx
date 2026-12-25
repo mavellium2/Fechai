@@ -24,18 +24,18 @@ export function CompaniesManager({ companies }: { companies: CompanyView[] }) {
   return (
     <Card className="settings-surface p-5 lg:p-6">
       <CardTitle hint="Marketing, tráfego pago e softwares dos clientes: quem usa cada um, quem já saiu e por quê." action={add}>Empresas e softwares</CardTitle>
-      {!companies.length && <p className="text-sm text-white/60">Nenhuma ainda. Cadastre aqui ou direto na ficha do cliente, em Parceiros e momento.</p>}
+      {!companies.length && <p className="text-sm text-muted">Nenhuma ainda. Cadastre aqui ou direto na ficha do cliente, em Parceiros e momento.</p>}
       <ul className="grid gap-3 xl:grid-cols-2">
         {companies.map((company) => {
           const active = company.clients.filter((client) => !client.endedOn);
           const past = company.clients.filter((client) => client.endedOn);
           const services = [...new Set(company.clients.map((client) => client.service))];
           return (
-            <li key={company.id} className="min-w-0 space-y-3 rounded-control border border-white/10 bg-white/5 p-4">
+            <li key={company.id} className="min-w-0 space-y-3 rounded-control border border-line bg-soft p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="font-display break-words text-base font-semibold text-white">{company.name}</h3>
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/55">
+                  <h3 className="font-display break-words text-base font-semibold text-fg">{company.name}</h3>
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                     {services.map((service) => <Badge key={service}>{serviceLabel(service)}</Badge>)}
                     {active.length} {active.length === 1 ? "cliente hoje" : "clientes hoje"}{past.length ? ` · ${past.length} já saíram` : ""}
                   </p>
@@ -44,19 +44,19 @@ export function CompaniesManager({ companies }: { companies: CompanyView[] }) {
               </div>
               <SupplierContacts contacts={company.contacts} />
               {(company.website || company.instagram) && (
-                <p className="flex flex-wrap gap-x-3 text-xs text-white/70">
+                <p className="flex flex-wrap gap-x-3 text-xs text-muted">
                   {company.website && <a href={company.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all underline">{company.website}<ExternalLink size={12} aria-hidden /></a>}
                   {company.instagram && <span>Instagram: {company.instagram}</span>}
                 </p>
               )}
-              {company.notes && <p className="whitespace-pre-line break-words text-sm text-white/80">{company.notes}</p>}
+              {company.notes && <p className="whitespace-pre-line break-words text-sm text-fg-soft">{company.notes}</p>}
               {company.clients.length > 0 && (
-                <ul className="space-y-1 border-t border-white/10 pt-3 text-sm">
+                <ul className="space-y-1 border-t border-line pt-3 text-sm">
                   {company.clients.map((client, index) => (
                     <li key={`${client.tenantId}-${index}`} className="break-words">
-                      <Link href={`/admin/clientes/${client.tenantId}?secao=parceiros`} className="text-white/90 underline decoration-white/30">{client.name}</Link>
-                      <span className="text-xs text-white/55"> · {serviceLabel(client.service)} {periodLabel(client)}</span>
-                      {client.endedOn && <span className="block text-xs text-white/70">{client.endReason ? `Saiu porque: ${client.endReason}` : "Saiu; motivo não informado."}</span>}
+                      <Link href={`/admin/clientes/${client.tenantId}?secao=parceiros`} className="text-fg-soft underline decoration-subtle">{client.name}</Link>
+                      <span className="text-xs text-muted"> · {serviceLabel(client.service)} {periodLabel(client)}</span>
+                      {client.endedOn && <span className="block text-xs text-muted">{client.endReason ? `Saiu porque: ${client.endReason}` : "Saiu; motivo não informado."}</span>}
                     </li>
                   ))}
                 </ul>
@@ -105,10 +105,10 @@ function CompanyModal({ company, onClose }: { company: CompanyView | null; onClo
         <Field label="Observações" htmlFor={`${id}-notes`}>
           <Textarea {...fieldProps(`${id}-notes`)} maxLength={600} value={values.notes} onChange={(e) => setValues((now) => ({ ...now, notes: e.target.value }))} />
         </Field>
-        <div className="space-y-3 border-t border-white/10 pt-4">
-          <p className="text-sm font-semibold text-white">Contatos</p>
+        <div className="space-y-3 border-t border-line pt-4">
+          <p className="text-sm font-semibold text-fg">Contatos</p>
           {contacts.map((contact, index) => (
-            <fieldset key={index} className="space-y-2 rounded-control border border-white/10 p-3">
+            <fieldset key={index} className="space-y-2 rounded-control border border-line p-3">
               <legend className="sr-only">Contato {index + 1}</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Input aria-label={`Nome do contato ${index + 1}`} placeholder="Nome" maxLength={80} required value={contact.name} onChange={(e) => setContact(index, { name: e.target.value })} />
@@ -122,7 +122,7 @@ function CompanyModal({ company, onClose }: { company: CompanyView | null; onClo
           {contacts.length < 10 && <Button type="button" size="sm" variant="outline" onClick={() => setContacts((now) => [...now, { ...EMPTY }])}><Plus size={14} aria-hidden />Adicionar contato</Button>}
         </div>
         <FormFeedback error={error} />
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
           {company && !company.clients.length && (removing
             ? <Button type="button" size="sm" variant="destructive" className="mr-auto" disabled={feedback.saving} onClick={() => void run(() => deleteCompanyAction(company.id))}>Confirmar exclusão</Button>
             : <Button type="button" size="sm" variant="ghost" className="mr-auto text-danger" onClick={() => setRemoving(true)}>Excluir empresa</Button>)}

@@ -22,7 +22,7 @@ const SOURCES: { value: Source; label: string; icon: typeof Users }[] = [
 
 function SourceTabs({ value, disabled, onChange }: { value: Source; disabled: boolean; onChange: (source: Source) => void }) {
   return (
-    <div role="radiogroup" aria-label="De onde vêm os contatos" className="flex flex-wrap gap-1 rounded-control bg-white/5 p-1">
+    <div role="radiogroup" aria-label="De onde vêm os contatos" className="flex flex-wrap gap-1 rounded-control bg-soft p-1">
       {SOURCES.map((o) => {
         const on = o.value === value;
         return (
@@ -39,7 +39,7 @@ function SourceTabs({ value, disabled, onChange }: { value: Source; disabled: bo
             className={cn(
               "inline-flex h-8 items-center gap-2 rounded-control px-3 text-sm transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
-              on ? "bg-iris text-white" : "text-white/70 hover:text-white",
+              on ? "bg-iris-solid text-white" : "text-muted hover:text-fg",
             )}
           >
             <o.icon size={14} aria-hidden />
@@ -62,11 +62,11 @@ function MessageColumn({ state, template, busy, onChangeTemplate }: {
   const { source, listContacts, variables, media, mediaFromColumn } = state.audience;
   return (
     <aside className="space-y-4" aria-label="Mensagem">
-      <section className="space-y-3 rounded-control border border-white/10 bg-white/5 p-4">
+      <section className="space-y-3 rounded-control border border-line bg-soft p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="min-w-0 truncate text-sm font-medium text-white">
+          <h2 className="min-w-0 truncate text-sm font-medium text-fg">
             Mensagem
-            <span className="ml-2 font-mono text-xs font-normal text-white/50">{template.name}</span>
+            <span className="ml-2 font-mono text-xs font-normal text-subtle">{template.name}</span>
           </h2>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => onChangeTemplate()}>
             Trocar
@@ -78,10 +78,10 @@ function MessageColumn({ state, template, busy, onChangeTemplate }: {
           media={mediaFromColumn ? null : media}
         />
         {sample && source !== "file" && template.parameterCount > 0 && (
-          <p className="text-xs text-white/50">Exemplo para {sample.name || formatPhone(sample.phone)}</p>
+          <p className="text-xs text-subtle">Exemplo para {sample.name || formatPhone(sample.phone)}</p>
         )}
         {source === "file" && template.parameterCount > 0 && (
-          <p className="text-xs text-white/55">Os espaços destacados vêm das colunas da planilha.</p>
+          <p className="text-xs text-muted">Os espaços destacados vêm das colunas da planilha.</p>
         )}
       </section>
       {template.mediaFormat && (
@@ -139,7 +139,7 @@ export function AudienceStep({ state, template, issues, busy, onChangeTemplate, 
 
       <section aria-labelledby="who-title" className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="who-title" className="font-display text-lg font-semibold text-white">
+          <h2 id="who-title" className="font-display text-lg font-semibold text-fg">
             Quem vai receber?
           </h2>
           <SourceTabs value={source} disabled={busy} onChange={onSource} />
@@ -168,13 +168,13 @@ export function AudienceStep({ state, template, issues, busy, onChangeTemplate, 
 function IssueList({ issues }: { issues: Issue[] }) {
   return (
     <div className="rounded-control border border-danger/30 bg-danger/10 p-4" role="alert">
-      <h3 className="font-semibold text-white">
+      <h3 className="font-semibold text-fg">
         Corrija {issues.length === 1 ? "este contato" : `estes ${issues.length} contatos`} e tente de novo
       </h3>
-      <ul className="mt-3 max-h-60 space-y-2 overflow-auto text-sm text-white/75">
+      <ul className="mt-3 max-h-60 space-y-2 overflow-auto text-sm text-muted">
         {issues.map((i) => (
           <li key={i.row}>
-            {i.label ? <span className="font-mono text-white">{i.label}</span> : <>Linha {i.row}</>}: {i.error}
+            {i.label ? <span className="font-mono text-fg">{i.label}</span> : <>Linha {i.row}</>}: {i.error}
           </li>
         ))}
       </ul>
