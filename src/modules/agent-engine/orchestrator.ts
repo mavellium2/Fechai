@@ -9,6 +9,7 @@ import { resolveAgent } from "./agent-resolver";
 import { appendMessage } from "@/modules/crm/conversation";
 import { maybeAppendHolidayPhrase } from "./holiday-phrase-turn";
 import { withRecessNotice } from "./recess-notice";
+import { removeNumberedMenu } from "./natural-conversation";
 import { sanitizeUnresolvedPlaceholders } from "./reply-sanitizer";
 import { newLoopState, runToolLoop, type LoopOutcome, type LoopState } from "./tool-loop";
 import { hasToolMarkup } from "./tool-markup";
@@ -144,7 +145,8 @@ async function finishTurn(
   // A tool pode ter aprendido um valor neste mesmo turno. Releia antes de
   // substituir tokens; ausentes somem em vez de chegar como {{nome}}.
   const latestVariableValues = await loadConversationVariables(tenantId, conversationId).catch(() => turn.variableValues);
-  const sanitizedReply = sanitizeUnresolvedPlaceholders(content, latestVariableValues);
+  const resolvedReply = sanitizeUnresolvedPlaceholders(content, latestVariableValues);
+  const sanitizedReply = removeNumberedMenu(resolvedReply);
   if (hasToolMarkup(sanitizedReply) || (retried && !sanitizedReply.trim())
     || (recoveringSchedule && !ctx.rescheduleConfirmed)) return null;
   if (!input.dryRunScheduling && toolsUsed.includes("reschedule_meeting") && !ctx.rescheduleConfirmed) {
@@ -152,7 +154,7 @@ async function finishTurn(
     // respeita needsHuman e não dispara a esteira genérica nessa situação.
     return null;
   }
-  if (sanitizedReply !== content.trim()) {
+  if (resolvedReply !== content.trim()) {
     console.warn("[orchestrator] variável de template removida da resposta da IA");
   }
   const withRecess = await withRecessNotice(input, turn, sanitizedReply || "Certo!");

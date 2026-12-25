@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { isAiError, type LlmMessage } from "@/modules/ai";
 import { getUsageSummary } from "@/modules/billing/usage";
 import { INJECTION_GUARD } from "@/modules/agent-engine/injection-guard";
+import { removeNumberedMenu } from "@/modules/agent-engine/natural-conversation";
 import { sanitizeUnresolvedPlaceholders } from "@/modules/agent-engine/reply-sanitizer";
 import { completeBackgroundText } from "@/modules/agent-engine/summary";
 import { DEFAULT_AGENT_TIMEZONE, nowLabel, transcriptStamp } from "@/modules/agent-engine/time-context";
@@ -97,7 +98,7 @@ export async function composeFollowUp(input: {
     ];
 
     const raw = await completeBackgroundText(messages, input.tenantId);
-    const text = sanitizeUnresolvedPlaceholders(stripQuotes(raw), input.values)
+    const text = removeNumberedMenu(sanitizeUnresolvedPlaceholders(stripQuotes(raw), input.values))
       .slice(0, MAX_FOLLOWUP_MESSAGE_LENGTH)
       .trim();
     return text ? { text, byAi: true } : fallback;

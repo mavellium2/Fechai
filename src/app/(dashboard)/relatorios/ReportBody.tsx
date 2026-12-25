@@ -12,6 +12,7 @@ import { LeadQualityView } from "./LeadQualityView";
 import { MonthlyReportDocument } from "./monthly-v2/MonthlyReportDocument";
 import { MonthlyReportEvidence } from "./monthly-v2/MonthlyReportEvidence";
 import { MonthlyView } from "./MonthlyView";
+import { NaturalnessView } from "./NaturalnessView";
 import { OperationalView, RecoveryView } from "./OperationalView";
 import type { CampaignData, ReportData } from "./report-data";
 import type { ReportLinks, ReportSearch, View } from "./report-params";
@@ -67,6 +68,9 @@ export function ReportBody({ view, tenantId, units, range, monthly, data, links,
       <div key={links.exportHref()} className="space-y-4">
         <Suspense fallback={<ReportSkeleton />}>
           <OperationalView tenantId={tenantId} range={range} units={units} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <NaturalnessView tenantId={tenantId} range={range} units={units} />
         </Suspense>
         <Suspense fallback={null}>
           <RecoveryView tenantId={tenantId} range={range} units={units} />

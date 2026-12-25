@@ -1,5 +1,11 @@
 # Agentes — Histórico
 
+### 2026-12-24 — Conversa natural
+
+- **Arquivos** `natural-conversation.ts`, `turn-prompt.ts`, `orchestrator.ts` e `follow-up/compose.ts`.
+- **Razão** O tom natural dependia do texto escrito em cada agente.
+- **Impacto** Todos os agentes seguem a mesma regra de conversa, e o menu numerado não chega ao contato.
+
 ### 2026-12-17 — Simulação visível na lista
 
 A lista de recessos mostra o teste em andamento com contagem regressiva e ações para retomar ou encerrar.
