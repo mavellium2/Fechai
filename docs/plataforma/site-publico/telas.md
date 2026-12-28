@@ -65,24 +65,39 @@ São MP4 (H.264) sem áudio, de 5 a 10 segundos e até cerca de 550 KB. O vídeo
 
 ## Peças comuns
 
-A página inicial e a [de afiliados](../afiliados/telas.md) dividem estas peças, em [_components/](../../../src/app/(marketing)/_components). Mudou uma delas, confira as duas.
+A página inicial, a [de afiliados](../afiliados/telas.md) e o [painel das telas de acesso](../autenticacao/telas.md#painel-ao-lado-do-formulário) dividem estas peças, em [_components/](../../../src/app/(marketing)/_components). Mudou uma delas, confira onde ela aparece.
 
-| Peça | Papel |
+| Peça | Onde aparece | Papel |
+| --- | --- | --- |
+| `Secao.tsx` | Início e afiliados | Largura, respiro e linha de separação das seções claras |
+| `Faq.tsx` | Início e afiliados | Perguntas em `<details>`. Recebe a lista de cada página |
+| `filmes/` | Início e afiliados | Passos com um vídeo cada, que tocam em sequência e param no fim |
+| `Bolha.tsx` | Início e acesso | Balão de conversa. O do agente espera a pergunta ser lida. `quem` diz quem escreveu, quando não é óbvio |
+| `blocos/` | Afiliados e acesso | Motor dos blocos 3D: enquadramento, desenho, luz, sombra e reflexo |
+| `webgl/` | Os três | Compila sem travar a página, desenha só o que está na tela e reduz a resolução se o aparelho não acompanhar |
+| `observaTela.ts` | Os três | Avisa quando algo entra na tela. Use no lugar de `IntersectionObserver`: ele lê o último aviso, e não o primeiro, quando chegam vários juntos |
+
+### Motor dos blocos
+
+| Arquivo de [blocos/](../../../src/app/(marketing)/_components/blocos) | Papel |
 | --- | --- |
-| `Secao.tsx` | Largura, respiro e linha de separação das seções claras |
-| `Faq.tsx` | Perguntas em `<details>`. Recebe a lista de cada página |
-| `filmes/` | Passos com um vídeo cada, que tocam em sequência e param no fim |
-| `webgl/` | Compila sem travar a página, desenha só o que está na tela e reduz a resolução se o aparelho não acompanhar |
-| `observaTela.ts` | Avisa quando algo entra na tela. Use no lugar de `IntersectionObserver`: ele lê o último aviso, e não o primeiro, quando chegam vários juntos |
+| `blocos.ts` | O que uma cena entrega a cada quadro: lugar, tamanho, cor e impresso de cada bloco, brilho do chão e o que a câmera enquadra |
+| `camera.ts` | Enquadra: recebe o que precisa caber e onde, e calcula a câmera |
+| `cena.ts`, `shader.ts`, `recursos.ts` e `malha.ts` | Desenho, luz, sombra e reflexo. "noite" reflete no chão, e "dia" só faz sombra |
+| `useBlocos.ts` | Liga a cena ao canvas quando ela chega perto da tela. Recebe os impressos, em uma lista que não pode mudar |
+
+- **Impressos:** textos e desenhos em branco na frente dos blocos, como os dias da agenda no acesso. Cada um é uma função que desenha em um canvas 2D, e o bloco diz qual usa em `rotulo`.
+- **Blocos no ar:** a sombra suave supõe que cada pilha vai até o chão. Quando há blocos soltos, `flutua` diz quanto, de 0 a 1. Sem isso aparecem manchas embaixo deles.
 
 ## Menos movimento e sem JavaScript
 
 - Com `prefers-reduced-motion`, o check aparece pronto, as faces trocam sem girar, o quadro do CRM já vem montado e os vídeos esperam o clique.
-- Use [`useCalmo`](../../../src/app/(marketing)/_components/useCalmo.ts) em vez de `useReducedMotion` quando a preferência mudar o HTML. O segundo responde já na primeira renderização e quebra a hidratação.
+- Use [`useCalmo`](../../../src/app/(marketing)/_components/useCalmo.ts) em vez de `useReducedMotion` quando a preferência mudar o HTML. O segundo responde já na primeira renderização e quebra a hidratação. Para outro pedido de CSS, como a largura da tela, use `useMidia`.
 - Sem JavaScript, os textos, planos e perguntas continuam na página.
 
 ## O que conferir ao mudar
 
 - `npx vitest run tests/landing-home.test.ts` cobre preços no FAQ, arquivos dos vídeos, ordem da jornada, o quadro do CRM e a pose do check.
 - Larguras de 360, 390, 768, 1024, 1440 e 1920 px, sem rolagem lateral.
-- `/afiliados`, `/privacidade` e `/termos`, que usam o mesmo menu e rodapé, e o login, que usa o `HeroChat`.
+- `/afiliados`, `/privacidade` e `/termos`, que usam o mesmo menu e rodapé.
+- `/login` e `/cadastro`, se a mudança for em `Bolha.tsx`, `blocos/`, `webgl/`, nas etapas de `_home/crm/pessoas.ts` ou nas conversas de `segmentos.ts`.

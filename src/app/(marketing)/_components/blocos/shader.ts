@@ -11,6 +11,7 @@ uniform sampler2DShadow uSombra;
 uniform sampler2D uAltura;
 uniform vec4 uPlanta;   // canto e tamanho do chão visto de cima
 uniform float uTeto,uDia;
+uniform float uCheio;   // 1 = o que se vê de cima vai até o chão, 0 = há blocos no ar
 uniform vec2 uTela;
 const vec3 CORAL=vec3(1.,.147,.069),IRIS=vec3(.07,.045,.87);
 const vec3 LUZ=normalize(vec3(-.55,.8,.6));
@@ -57,13 +58,16 @@ uniform mat4 uMatriz;
 uniform float uEspelho;
 out vec3 vP,vN,vL;
 out vec4 vTinta;
+out float vLargo;         // largura da frente, em alturas
 const float RAIO=.075;
 void main(){
-  float r=min(RAIO,min(aMeio.x,min(aMeio.y,aMeio.z)));
+  // Bloco grande pede canto mais redondo. Nos de tamanho comum nada muda.
+  float menor=min(aMeio.x,min(aMeio.y,aMeio.z)),r=min(RAIO+max(0.,menor-.6)*.45,menor);
   vP=aCentro+aCanto*(aMeio-r)+aNormal*r;
   vN=aNormal;
   vL=(vP-aCentro)/aMeio;
   vTinta=aTinta;
+  vLargo=aMeio.x/aMeio.y;
   vec3 p=vP;
   if(uEspelho>.5)p.y=-p.y;
   gl_Position=uMatriz*vec4(p,1.);
@@ -73,10 +77,20 @@ export const FRAGMENTO_BLOCO = `#version 300 es
 ${COMUM.replace("RAIO_SOMBRA", "2.6")}
 in vec3 vP,vN,vL;
 in vec4 vTinta;
+in float vLargo;
 uniform vec3 uOlho;
 uniform vec4 uCena;        // centro e raio do que está em cena
 uniform float uEspelho;
+uniform sampler2D uRotulos;
 out vec4 cor;
+
+// O que está impresso na frente do bloco. A folha tem quatro rótulos por linha, de 512 por 128.
+float impresso(){
+  vec2 grade=vec2(textureSize(uRotulos,0))/vec2(512.,128.);
+  float i=max(floor(vTinta.w)-1.,0.);
+  vec2 uv=vec2(mod(i,4.)+.5+vL.x*vLargo*.125,floor(i*.25)+.5-vL.y*.5)/grade;
+  return texture(uRotulos,uv,-.5).r*fract(vTinta.w)*step(1.,vTinta.w)*step(.7,vN.z);
+}
 
 float janela(vec2 q,vec2 c,vec2 s,float b){
   vec2 d=abs(q-c)-s;
@@ -116,7 +130,7 @@ void main(){
   vec3 l=normalize(vec3(-1.5,2.3,2.4)-o),contra=normalize(vec3(.9,0.,-.45));
   float coral=vTinta.x,clarao=vTinta.y;
   float nv=clamp(dot(n,v),0.,1.),wrap=clamp(dot(n,l)*.62+.38,0.,1.);
-  float luz=sombra(vP+n*.03),s=mix(.3,1.,luz),a=ceu(vP,n);
+  float luz=sombra(vP+n*.03),s=mix(.3,1.,luz),a=mix(1.,ceu(vP,n),mix(.6,1.,uCheio));
   float queda=1.15/(1.+.16*dot(vec3(-1.5,2.3,2.4)-o,vec3(-1.5,2.3,2.4)-o)*.35);
   vec3 base=mix(vec3(.085,.06,.86),CORAL,coral);
   vec3 c=base*(wrap*wrap*1.9*queda*s+mix(.1,.42,uDia)*a);
@@ -126,7 +140,8 @@ void main(){
   float f=.05+.95*pow(1.-nv,5.);
   c+=estudio(vP,reflect(-v,n))*f*mix(.35,1.,a)*mix(.55,1.,luz)*1.25;
   c+=vec3(1.,.95,.9)*pow(clamp(dot(n,normalize(l+v)),0.,1.),70.)*.55*luz;
-  c+=base*clarao*.9;
+  c=c*(1.+min(clarao,0.))+base*max(clarao,0.)*.9;
+  c=mix(c,vec3(1.08,1.06,1.1)*(.5+.5*luz),impresso());
   if(uEspelho>.5){
     vec3 t=tom(c)*exp(-vP.y*.8)*.42*some;
     cor=vec4(t,clamp(max(t.r,max(t.g,t.b))*1.25,0.,1.));
@@ -179,7 +194,7 @@ void main(){
   vec2 d=max(abs(vP.xz-uBrasa.xy)-uBrasa.zw,0.);
   // De perto o mesmo brilho tomaria a tela: a brasa encolhe junto com a cena.
   vec3 luz=CORAL*.42*exp(-length(d)*(1.3+6./uCena.w))*mix(.4,1.,s);
-  luz+=IRIS*.5*(1.-a);
+  luz+=IRIS*.5*(1.-a)*uCheio;
   vec3 c=tom(luz)*some;
   float forca=clamp(max(c.r,max(c.g,c.b))*1.25,0.,1.);
   cor=vec4(c,forca);

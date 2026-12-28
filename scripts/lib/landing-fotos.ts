@@ -5,8 +5,8 @@
 import type { EstadoDaCena } from "../../src/app/(marketing)/_components/webgl/programa";
 import { criaCena as criaCenaDoSinal, type Quadro as QuadroDoSinal } from "../../src/app/(marketing)/_home/sinal/cena";
 import { GIRO_CHECK, ZOOM } from "../../src/app/(marketing)/_home/sinal/motor";
-import type { Quadro as QuadroDeBlocos } from "../../src/app/(marketing)/afiliados/_blocos/blocos";
-import { criaCena as criaCenaDeBlocos, type Tom } from "../../src/app/(marketing)/afiliados/_blocos/cena";
+import type { Quadro as QuadroDeBlocos } from "../../src/app/(marketing)/_components/blocos/blocos";
+import { criaCena as criaCenaDeBlocos, type Tom } from "../../src/app/(marketing)/_components/blocos/cena";
 import { DURACAO_S, escadaEm, PARTIDA_S, primeiroBlocoEm } from "../../src/app/(marketing)/afiliados/_blocos/escada";
 import { criaMostruario } from "../../src/app/(marketing)/afiliados/_blocos/mostruario";
 import { CARTEIRA_INICIAL } from "../../src/app/(marketing)/afiliados/conteudo";

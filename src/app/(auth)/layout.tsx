@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HeroChat } from "../(marketing)/_components/HeroChat";
 import { FadeIn } from "@/components/ui/FadeIn";
+import { Palco } from "./_components/palco/Palco";
 
 /**
  * As telas de auth são client components, que não podem exportar `metadata` —
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 /**
  * Tela de conversão: sem navegação completa, um único caminho (completar o form).
- * Desktop: split — form à esquerda (paper), demo ao vivo do produto à direita (ink).
+ * Desktop: split — form à esquerda (paper), cenas do produto em blocos à direita (ink).
  * Mobile: só o form, com o wordmark no topo.
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -41,29 +41,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </p>
       </div>
 
-      {/* Painel demo (desktop): o produto funcionando, ao vivo */}
-      <div className="relative hidden items-center justify-center overflow-hidden bg-ink p-12 lg:flex">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full bg-iris/25 blur-[130px]"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)",
-            backgroundSize: "56px 56px",
-          }}
-        />
-        <div className="relative w-full max-w-[380px]">
-          <HeroChat />
-          <p className="mt-6 text-center text-sm leading-relaxed text-white/55">
-            É isso que o agente vai fazer pelos seus leads enquanto você termina este cadastro:
-            responder na hora e fechar o próximo passo.
-          </p>
-        </div>
-      </div>
+      <Palco />
     </div>
   );
 }

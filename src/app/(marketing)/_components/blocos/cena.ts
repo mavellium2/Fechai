@@ -1,7 +1,17 @@
-import { criaPrograma, type EstadoDaCena, type Programa } from "../../_components/webgl/programa";
-import { CAMPOS, filma, LADO, type Quadro } from "./blocos";
+import { criaPrograma, type EstadoDaCena, type Programa } from "../webgl/programa";
+import { CAMPOS, filma, type Quadro } from "./blocos";
 import { cobre, type Caixa, type Camera } from "./camera";
-import { alvoDaPlanta, alvoDaSombra, criaGeometria, LADO_DA_PLANTA, LADO_DA_SOMBRA, numerosDoChao, UNIDADE } from "./recursos";
+import {
+  alvoDaPlanta,
+  alvoDaSombra,
+  criaGeometria,
+  folhaDeRotulos,
+  LADO_DA_PLANTA,
+  LADO_DA_SOMBRA,
+  numerosDoChao,
+  UNIDADE,
+  type Rotulo,
+} from "./recursos";
 import { FRAGMENTO_ALTURA, FRAGMENTO_BLOCO, FRAGMENTO_CHAO, FRAGMENTO_NADA, VERTICE_BLOCO, VERTICE_CHAO } from "./shader";
 
 /** "noite" tem brasa e reflexo no chão; "dia" tem só sombra, para ficar sobre o papel. */
@@ -16,7 +26,7 @@ export type Cena = {
 
 const UNIFORMES = [
   "uMatriz", "uLuz", "uSombra", "uAltura", "uPlanta", "uTeto", "uDia", "uOlho", "uEspelho",
-  "uCena", "uChao", "uTela", "uBrasa", "uMeses", "uNumeros",
+  "uCena", "uChao", "uTela", "uBrasa", "uCheio", "uMeses", "uNumeros", "uRotulos",
 ] as const;
 type Parte = { programa: WebGLProgram; lugar: Record<(typeof UNIFORMES)[number], WebGLUniformLocation | null> };
 
@@ -31,7 +41,7 @@ type Palco = {
 
 type Vista4 = [number, number, number, number];
 /** O que vale para o quadro inteiro, em todos os passos do desenho. */
-type Ambiente = { sol: Float32Array; planta: Vista4; chao: Vista4; teto: number; cena: Vista4 };
+type Ambiente = { sol: Float32Array; planta: Vista4; chao: Vista4; teto: number; cena: Vista4; flutua: number };
 
 const tamanho = ({ min, max }: Caixa) => [max[0] - min[0], max[1] - min[1], max[2] - min[2]] as const;
 
@@ -41,7 +51,7 @@ function terreno(caixa: Caixa, margem: number): Vista4 {
   return [caixa.min[0] - margem, caixa.min[2] - margem, largura + 2 * margem, fundo + 2 * margem];
 }
 
-function ambienteDe(caixa: Caixa): Ambiente {
+function ambienteDe(caixa: Caixa, flutua = 0): Ambiente {
   const { min, max } = caixa;
   // Bloco caindo passa do alto da caixa: a sombra dele também precisa caber.
   const comFolga: Caixa = { min: [min[0] - 0.6, 0, min[2] - 0.6], max: [max[0] + 0.6, max[1] + 2.4, max[2] + 0.6] };
@@ -51,6 +61,7 @@ function ambienteDe(caixa: Caixa): Ambiente {
     chao: terreno(caixa, 4.2),
     teto: max[1] + 2.5,
     cena: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2, Math.hypot(...tamanho(caixa)) / 2],
+    flutua,
   };
 }
 
@@ -64,17 +75,19 @@ function deCima([x, z, largura, fundo]: Vista4, teto: number) {
   ]);
 }
 
-function usa({ gl, dia }: Palco, { programa, lugar }: Parte, matriz: Float32Array, { sol, planta, teto, cena }: Ambiente) {
+function usa({ gl, dia }: Palco, { programa, lugar }: Parte, matriz: Float32Array, { sol, planta, teto, cena, flutua }: Ambiente) {
   gl.useProgram(programa);
   gl.uniformMatrix4fv(lugar.uMatriz, false, matriz);
   gl.uniformMatrix4fv(lugar.uLuz, false, sol);
   gl.uniform1i(lugar.uSombra, UNIDADE.sombra);
   gl.uniform1i(lugar.uAltura, UNIDADE.altura);
   gl.uniform1i(lugar.uNumeros, UNIDADE.numeros);
+  gl.uniform1i(lugar.uRotulos, UNIDADE.rotulos);
   gl.uniform4fv(lugar.uPlanta, planta);
   gl.uniform4fv(lugar.uCena, cena);
   gl.uniform1f(lugar.uTeto, teto);
   gl.uniform1f(lugar.uDia, dia ? 1 : 0);
+  gl.uniform1f(lugar.uCheio, 1 - flutua);
   gl.uniform2f(lugar.uTela, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.uniform1f(lugar.uEspelho, 0);
   return lugar;
@@ -116,13 +129,11 @@ function desenhaReflexo(palco: Palco, ambiente: Ambiente, camera: Camera, total:
   gl.frontFace(gl.CCW);
 }
 
-function desenhaChao(palco: Palco, ambiente: Ambiente, camera: Camera, meses: number) {
+function desenhaChao(palco: Palco, ambiente: Ambiente, camera: Camera, { meses, brasa = [0, 0, 0, 0] }: Quadro) {
   const { gl, partes, geometria } = palco;
   const lugar = usa(palco, partes.chao, camera.matriz, ambiente);
   gl.uniform4fv(lugar.uChao, ambiente.chao);
-  // A fileira coral vai do mês 1 ao mês de agora: é dela que sai a brasa.
-  const comprimento = Math.max(1, meses) - 1;
-  gl.uniform4f(lugar.uBrasa, 1 + comprimento / 2, 0, (comprimento + LADO) / 2, LADO / 2);
+  gl.uniform4f(lugar.uBrasa, ...brasa);
   gl.uniform1f(lugar.uMeses, meses);
   gl.enable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
@@ -163,8 +174,9 @@ function montaPalco(gl: WebGL2RenderingContext, dia: boolean, programas: Record<
   return palco;
 }
 
-function desenhaQuadro(palco: Palco, { blocos, total, meses }: Quadro, ambiente: Ambiente, camera: Camera) {
+function desenhaQuadro(palco: Palco, quadro: Quadro, ambiente: Ambiente, camera: Camera) {
   const { gl } = palco;
+  const { blocos, total } = quadro;
   gl.bindBuffer(gl.ARRAY_BUFFER, palco.geometria.blocos);
   gl.bufferData(gl.ARRAY_BUFFER, blocos.subarray(0, total * CAMPOS), gl.DYNAMIC_DRAW);
   desenhaMapas(palco, ambiente, total);
@@ -173,14 +185,16 @@ function desenhaQuadro(palco: Palco, { blocos, total, meses }: Quadro, ambiente:
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if (!palco.dia) desenhaReflexo(palco, ambiente, camera, total);
-  desenhaChao(palco, ambiente, camera, meses);
+  desenhaChao(palco, ambiente, camera, quadro);
   // Nada do que está acima do chão fica atrás do que está abaixo dele.
   gl.clear(gl.DEPTH_BUFFER_BIT);
   desenhaBlocos(palco, ambiente, camera, total);
 }
 
+type Impressos = { rotulos?: readonly Rotulo[]; aoImprimir?: () => void };
+
 /** Monta a cena. Devolve `null` sem WebGL2: quem chama mantém a imagem parada. */
-export function criaCena(canvas: HTMLCanvasElement, tom: Tom): Cena | null {
+export function criaCena(canvas: HTMLCanvasElement, tom: Tom, { rotulos = [], aoImprimir }: Impressos = {}): Cena | null {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
     antialias: true,
@@ -203,13 +217,16 @@ export function criaCena(canvas: HTMLCanvasElement, tom: Tom): Cena | null {
       if (estados.includes("falhou")) return "falhou";
       if (estados.includes("compilando")) return "compilando";
       palco = montaPalco(gl, tom === "dia", { bloco, altura, sombra, chao });
+      folhaDeRotulos(gl, []);
+      // A letra do site pode chegar depois da cena: os rótulos esperam por ela e pedem outro quadro.
+      if (rotulos.length) document.fonts.ready.then(() => folhaDeRotulos(gl, rotulos)).then(aoImprimir);
       return "pronta";
     },
     desenha(quadro, giro) {
       const proporcao = canvas.width / canvas.height;
       const vista = quadro.vista(proporcao);
       const camera = filma(vista, proporcao, giro);
-      if (palco) desenhaQuadro(palco, quadro, ambienteDe(vista.caixa), camera);
+      if (palco) desenhaQuadro(palco, quadro, ambienteDe(vista.caixa, quadro.flutua), camera);
       return camera;
     },
     // Sem `loseContext()`: o React monta o efeito duas vezes em desenvolvimento e

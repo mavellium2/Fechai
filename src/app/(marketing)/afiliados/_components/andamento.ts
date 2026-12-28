@@ -1,4 +1,4 @@
-import type { Quadro } from "../_blocos/blocos";
+import type { Quadro } from "../../_components/blocos/blocos";
 import { DURACAO_S, escadaEm, MESES, mesEm, PARTIDA_S } from "../_blocos/escada";
 
 /** Tempo para ler o título antes de o segundo mês chegar. */

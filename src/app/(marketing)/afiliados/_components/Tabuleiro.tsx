@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCalmo } from "../../_components/useCalmo";
 import { criaMostruario, type Carteira } from "../_blocos/mostruario";
-import { useBlocos } from "../_blocos/useBlocos";
+import { useBlocos } from "../../_components/blocos/useBlocos";
 
 /**
  * Os clientes do simulador em blocos. É decorativo: os números estão todos no texto ao

@@ -8,7 +8,7 @@ import { CADASTRO_AFILIADO } from "@/modules/affiliates/config";
 import { useCalmo } from "../../_components/useCalmo";
 import { useNaTela } from "../../_components/filmes/useNaTela";
 import { PARTIDA_S, primeiroBlocoEm } from "../_blocos/escada";
-import { useBlocos } from "../_blocos/useBlocos";
+import { useBlocos } from "../../_components/blocos/useBlocos";
 
 /** O bloco espera no alto até `solta()`. */
 function criaQueda() {

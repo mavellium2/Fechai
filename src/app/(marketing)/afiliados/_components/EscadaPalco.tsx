@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { bpsToPercentLabel } from "@/modules/affiliates/config";
 import { useCalmo } from "../../_components/useCalmo";
 import { DEITADA, DURACAO_S, EM_PE, lugarDoValor, lugarParado, mesDaSimulacao, MESES, PARTIDA_S } from "../_blocos/escada";
-import { useBlocos, type Direcao } from "../_blocos/useBlocos";
+import { useBlocos, type Direcao } from "../../_components/blocos/useBlocos";
 import { PLANO_EXEMPLO } from "../conteudo";
 import { COMECO, criaAndamento, FIM, type Placar } from "./andamento";
 

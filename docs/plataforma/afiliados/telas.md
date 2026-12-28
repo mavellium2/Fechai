@@ -19,15 +19,12 @@ Pública e estática. Uma imagem conta o programa inteiro: **um bloco é um clie
 
 ### Blocos 3D
 
-A escada, o simulador e o bloco do fim são a mesma cena, em WebGL2 sem biblioteca, em [_blocos/](../../../src/app/(marketing)/afiliados/_blocos).
+A escada, o simulador e o bloco do fim são a mesma cena, em WebGL2 sem biblioteca. Aqui fica só o que é desta página, em [_blocos/](../../../src/app/(marketing)/afiliados/_blocos). Câmera, luz e desenho são o [motor comum](../site-publico/telas.md#motor-dos-blocos), que o painel do login também usa.
 
 | Arquivo | Papel |
 | --- | --- |
 | `escada.ts` | Em que lugar está cada bloco em cada segundo da simulação do topo |
 | `carteira.ts` e `mostruario.ts` | Os lugares do simulador e o movimento de quem entra, sai ou sobe de nível |
-| `camera.ts` | Enquadra: recebe o que precisa caber e onde, e calcula a câmera |
-| `cena.ts`, `shader.ts`, `recursos.ts` e `malha.ts` | Desenho, luz, sombra e reflexo. "noite" reflete no chão, e "dia" só faz sombra |
-| `useBlocos.ts` | Liga a cena ao canvas quando ela chega perto da tela |
 
 - **Escada:** simula um cliente novo por mês no plano recomendado, sem cancelamentos. A legenda da página diz isso. A altura do bloco é a comissão, então ela dobra no quinto mês, quando o nível muda.
 - **Simulador:** abre com os doze clientes em que a escada termina. Cada nível tem um tabuleiro, e o próximo nível começa quando ele enche. O volume dos blocos é o ganho do mês.

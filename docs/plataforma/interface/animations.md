@@ -6,20 +6,20 @@
 
 | Lib | Onde | Uso |
 |---|---|---|
-| **Motion** (`motion/react`) | Todo o app | HeroChat, FadeIn de páginas, tambor da página inicial, moldura dos vídeos, useReducedMotion |
+| **Motion** (`motion/react`) | Todo o app | FadeIn de páginas, balões de conversa, tambor da página inicial, moldura dos vídeos, useReducedMotion |
 | CSS ligado à rolagem (`.chega-rolando` em `globals.css`) | Site público | Balões de `/afiliados` que chegam conforme a página rola |
-| WebGL2 sem biblioteca | Página inicial e `/afiliados` | Objeto 3D da marca e blocos do programa de afiliados |
+| WebGL2 sem biblioteca | Página inicial, `/afiliados` e telas de acesso | Objeto 3D da marca, blocos do programa de afiliados e cenas do painel de acesso |
 | CSS puro (keyframes em `globals.css`) | Todo o app | Assinatura `TypingToCheck` (pontos + check desenhado) |
 
 ## Onde cada coisa vive
 
 - `src/components/ui/TypingToCheck.tsx` — **assinatura da marca** ("digitando → check"). Estados: `typing` (3 pontos) e `done` (check coral/success/branco). É o indicador padrão de carregando/sucesso do produto — não criar spinners paralelos. Keyframes: `globals.css` (`.ttc-*`).
-  - Usado em: loading dos botões de login/cadastro, bolha "digitando" do Sandbox (`conversas/Sandbox.tsx`), e (versão estática) painel do auth layout.
-- `src/app/(marketing)/_components/HeroChat.tsx` — demonstração do painel lateral de login e cadastro: **conversa sequencial auto-atendida** (máquina de estados + Motion/AnimatePresence, sem cenas absolutas sobrepostas — o antigo `HeroShowcase` GSAP foi removido por bugs de sobreposição). Loop com pausa; reduced-motion → conversa completa estática.
+  - Usado em: loading dos botões de login/cadastro, bolha "digitando" do Sandbox (`conversas/Sandbox.tsx`) e passo a passo do onboarding.
+- `src/app/(auth)/_components/palco/` — painel ao lado do login e do cadastro: cinco cenas do produto com os mesmos blocos 3D. Elas têm pausa, reagem ao formulário e esperam quem está digitando. [Como funciona](../autenticacao/telas.md#painel-ao-lado-do-formulário)
 - `src/components/ui/FadeIn.tsx` — entrada de página/bloco (Motion). Usado em `/planos` e no form do auth.
 - `src/app/(marketing)/_home/` — página inicial: objeto 3D (`sinal/`), jornada com tambor girado pela rolagem (`jornada/`), quadro do CRM que se monta ao chegar à tela (`crm/`) e vídeos do painel (`funciona/`). [Como cada peça funciona](../site-publico/telas.md)
 - `src/app/(marketing)/afiliados/` — escada de doze meses, simulador e bloco final (`_blocos/`). [Como cada peça funciona](../afiliados/telas.md)
-- `src/app/(marketing)/_components/webgl/` e `filmes/` — laço de desenho e passos filmados, comuns às duas páginas.
+- `src/app/(marketing)/_components/webgl/`, `blocos/` e `filmes/` — laço de desenho, motor dos blocos 3D e passos filmados. [Onde cada peça aparece](../site-publico/telas.md#peças-comuns)
 - `src/app/(marketing)/_components/ScrollProgress.tsx` — barra de progresso de leitura no topo de `/termos` e `/privacidade` (Motion `useScroll` + spring; só observa o scroll nativo).
 - `Navbar.tsx` — destaque da seção em leitura (`useSecaoAtiva`) e cor conforme a seção de trás (`useTom`).
 - Âncoras do menu: `html { scroll-behavior: smooth; scroll-padding-top: 76px }` em `globals.css` — suave e sem cortar o topo da seção sob o header fixo.

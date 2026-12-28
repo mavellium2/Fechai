@@ -2,35 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Pause, RotateCcw } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import { cn } from "@/lib/utils";
+import { AnimatePresence } from "motion/react";
+import { Bolha } from "../../_components/Bolha";
 import { useCalmo } from "../../_components/useCalmo";
 import { Sinal3D } from "../sinal/Sinal3D";
 import { PASSO_PARADO, ROTEIRO, conversaDo } from "./roteiro";
 
 const ULTIMO = ROTEIRO.length - 1;
-
-function Bolha({ minha, children }: { minha?: boolean; children: string }) {
-  return (
-    <motion.p
-      initial={{ opacity: 0, y: 14, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.28, ease: "easeOut", delay: minha ? 0.6 : 0 }}
-      className={cn(
-        "absolute max-w-[78%] rounded-surface px-4 py-3 text-sm leading-snug sm:text-base sm:leading-snug lg:max-w-xs",
-        minha
-          ? "bottom-[6%] right-0 origin-bottom-right rounded-br-sm bg-iris text-white lg:bottom-[14%]"
-          : "left-0 top-[4%] origin-top-left rounded-tl-sm bg-white text-ink lg:top-[10%]",
-      )}
-    >
-      {children}
-      <span className={cn("float-right ml-2 mt-1.5 font-mono text-micro", minha ? "text-white/85" : "text-neutral")}>
-        21:47
-      </span>
-    </motion.p>
-  );
-}
+const HORA = "21:47";
+const LARGURA = "absolute max-w-[78%] lg:max-w-xs";
 
 /** A conversa chega, as três bolas "digitam" e viram um check quando a resposta sai. */
 export function HeroPalco() {
@@ -58,15 +38,17 @@ export function HeroPalco() {
     <div className="relative mx-auto h-[clamp(13rem,34svh,20rem)] w-full max-w-md lg:order-2 lg:h-auto lg:max-w-none">
       <div
         role="img"
-        aria-label={`Exemplo de conversa. Às 21:47 alguém pergunta: “${conversa.pergunta}” O agente responde na hora: “${conversa.resposta}”`}
+        aria-label={`Exemplo de conversa. Às ${HORA} alguém pergunta: “${conversa.pergunta}” O agente responde na hora: “${conversa.resposta}”`}
         className="relative h-full lg:aspect-square"
       >
         <Sinal3D estado={estado} className="absolute inset-x-0 -inset-y-[8%] lg:-inset-x-[8%]" />
         <div aria-hidden>
           <AnimatePresence mode="popLayout" initial={false}>
-            <Bolha key={`${chave}-pergunta`}>{conversa.pergunta}</Bolha>
+            <Bolha key={`${chave}-pergunta`} hora={HORA} className={`${LARGURA} left-0 top-[4%] lg:top-[10%]`}>
+              {conversa.pergunta}
+            </Bolha>
             {estado === "pronto" && (
-              <Bolha key={`${chave}-resposta`} minha>
+              <Bolha key={`${chave}-resposta`} minha hora={HORA} className={`${LARGURA} bottom-[6%] right-0 lg:bottom-[14%]`}>
                 {conversa.resposta}
               </Bolha>
             )}

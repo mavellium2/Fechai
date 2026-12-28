@@ -9,8 +9,7 @@ import {
   MIN_PAYOUT_CENTS,
   REFERRAL_COOKIE_DAYS,
 } from "@/modules/affiliates/config";
-import { CAMPOS, filma, type Quadro } from "@/app/(marketing)/afiliados/_blocos/blocos";
-import { naTela } from "@/app/(marketing)/afiliados/_blocos/camera";
+import { CAMPOS, type Quadro } from "@/app/(marketing)/_components/blocos/blocos";
 import { lugaresAMostra, MAXIMO_DE_CLIENTES, VAGAS } from "@/app/(marketing)/afiliados/_blocos/carteira";
 import {
   DEITADA,
@@ -35,6 +34,7 @@ import {
   RESUMO,
 } from "@/app/(marketing)/afiliados/conteudo";
 import { clientesEm, posicaoDe } from "@/app/(marketing)/afiliados/regua";
+import { ladosDe } from "./helpers/quadro-de-blocos";
 
 const naPagina = (arquivo: string) => existsSync(join(process.cwd(), "public/landing", arquivo));
 const resposta = (pergunta: string) => PERGUNTAS_AFILIADOS.find(({ q }) => q === pergunta)!.a;
@@ -45,16 +45,6 @@ function lidos({ blocos, total }: Quadro) {
     const campos = blocos.subarray(i * CAMPOS, (i + 1) * CAMPOS);
     return { x: campos[0], base: campos[1] - campos[4], altura: campos[4] * 2, coral: campos[6] === 1, vaga: campos[8] === 1 };
   });
-}
-
-/** Onde começam e terminam os blocos na largura do palco, de 0 a 1. */
-function lados({ blocos, total, vista }: Quadro, proporcao: number) {
-  const camera = filma(vista(proporcao), proporcao);
-  const cantos = Array.from({ length: total }, (_, i) => blocos.subarray(i * CAMPOS, (i + 1) * CAMPOS)).flatMap(
-    ([x, y, z, largura, altura, fundo]) =>
-      [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => naTela(camera, [x + a * largura, y + b * altura, z + c * fundo])[0]))),
-  );
-  return [Math.min(...cantos), Math.max(...cantos)];
 }
 
 /** Instantes da escada, do primeiro bloco no chão ao fim. */
@@ -148,7 +138,7 @@ describe("afiliados: escada do topo", () => {
   it("abre a câmera a tempo: nenhuma coluna chega à borda do palco", () => {
     for (const instante of INSTANTES) {
       for (const proporcao of [EM_PE, DEITADA]) {
-        const [esquerda, direita] = lados(escadaEm(instante), proporcao);
+        const [esquerda, direita] = ladosDe(escadaEm(instante), proporcao);
         expect(esquerda).toBeGreaterThan(0.04);
         expect(direita).toBeLessThan(0.96);
       }
@@ -207,7 +197,7 @@ describe("afiliados: simulador", () => {
     mostruario.salta();
     mostruario.muda({ clientes: 1, centavosPorCliente });
     for (let i = 0; i < 90; i++) {
-      const [esquerda, direita] = lados(mostruario.anda(1 / 60), 1.5);
+      const [esquerda, direita] = ladosDe(mostruario.anda(1 / 60), 1.5);
       expect(esquerda).toBeGreaterThan(0.04);
       expect(direita).toBeLessThan(0.96);
     }

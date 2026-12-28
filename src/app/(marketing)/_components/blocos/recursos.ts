@@ -4,7 +4,7 @@ import { cuboRedondo } from "./malha";
 export const LADO_DA_SOMBRA = 1024;
 export const LADO_DA_PLANTA = 256;
 /** Em que unidade fica cada textura. */
-export const UNIDADE = { sombra: 0, altura: 1, numeros: 2 } as const;
+export const UNIDADE = { sombra: 0, altura: 1, numeros: 2, rotulos: 3 } as const;
 const MESES_NO_CHAO = 12;
 
 type GL = WebGL2RenderingContext;
@@ -62,6 +62,34 @@ export function numerosDoChao(gl: GL) {
   }
   textura(gl, UNIDADE.numeros, gl.LINEAR_MIPMAP_LINEAR);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, folha);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
+
+/** Desenha em branco o que vai impresso em um bloco. A origem é o meio dele, e `altura` é a altura da face. */
+export type Rotulo = (tinta: CanvasRenderingContext2D, altura: number) => void;
+
+/** Cada rótulo cabe em uma face de até quatro vezes a altura. O shader conhece estas medidas. */
+const ROTULO = { largura: 512, altura: 128, porLinha: 4 };
+
+/** Escreve todos os rótulos em uma folha só, em preto e branco. */
+export function folhaDeRotulos(gl: GL, rotulos: readonly Rotulo[]) {
+  const { largura, altura, porLinha } = ROTULO;
+  const folha = document.createElement("canvas");
+  folha.width = porLinha * largura;
+  folha.height = Math.max(1, Math.ceil(rotulos.length / porLinha)) * altura;
+  const tinta = folha.getContext("2d");
+  if (tinta) {
+    tinta.fillRect(0, 0, folha.width, folha.height);
+    rotulos.forEach((desenha, i) => {
+      tinta.save();
+      tinta.translate(((i % porLinha) + 0.5) * largura, (Math.floor(i / porLinha) + 0.5) * altura);
+      tinta.fillStyle = tinta.strokeStyle = "#fff";
+      desenha(tinta, altura);
+      tinta.restore();
+    });
+  }
+  textura(gl, UNIDADE.rotulos, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, folha);
   gl.generateMipmap(gl.TEXTURE_2D);
 }
 

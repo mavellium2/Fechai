@@ -1,5 +1,10 @@
 # Site público: histórico
 
+### 2026-12-28 — Blocos 3D também nas telas de acesso
+
+- O motor dos blocos saiu da pasta de afiliados para as [peças comuns](telas.md#peças-comuns), porque o [painel do login e do cadastro](../autenticacao/telas.md#painel-ao-lado-do-formulário) passou a usá-lo. A página de afiliados continua com a mesma aparência.
+- No topo da página inicial, a resposta anterior sai junto com a pergunta anterior. Antes ela ficava mais de meio segundo junto da conversa nova.
+
 ### 2026-12-28 — Página de afiliados refeita
 
 - `/afiliados` ganhou cenas 3D, simulador e vídeos próprios. [O que mudou no programa e na página](../afiliados/changelog.md)

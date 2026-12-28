@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TypingToCheck } from "@/components/ui/TypingToCheck";
 import { EmailField, PasswordField } from "../../_components/fields";
+import { useAvisaPalco } from "../../_components/palco/avisos";
 import { GoogleButton } from "./GoogleButton";
 import { VerificationCodeField } from "./VerificationCodeField";
 import { loginBlockStatus } from "./actions";
@@ -43,6 +44,7 @@ export function LoginForm({
   // bloquear" são as duas coisas que a pessoa precisa saber).
   const [throttleWarning, setThrottleWarning] = useState<string | null>(null);
   const submitDisabled = phase !== "idle" || (blocked && !needsVerification);
+  useAvisaPalco(phase, formError, throttleWarning);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

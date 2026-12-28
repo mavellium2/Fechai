@@ -37,6 +37,7 @@ import {
   PhoneField,
   SelectField,
 } from "../../_components/fields";
+import { useAvisaPalco } from "../../_components/palco/avisos";
 import {
   isValidPhone,
   BRAZILIAN_STATES,
@@ -168,6 +169,7 @@ export function CadastroForm({ turnstileSiteKey, resumed }: { turnstileSiteKey: 
   const [errors, setErrors] = useState<Errors>({});
   const [phase, setPhase] = useState<Phase>("idle");
   const [formError, setFormError] = useState<string | null>(null);
+  useAvisaPalco(phase, formError);
   const [robotToken, setRobotToken] = useState<string | null>(null);
   // O token vale uma vez: depois de um envio recusado, o widget é recriado.
   const [robotAttempt, setRobotAttempt] = useState(0);

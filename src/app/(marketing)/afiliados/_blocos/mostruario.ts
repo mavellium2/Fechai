@@ -1,6 +1,6 @@
-import { CAMPOS, comImpulso, entre, escreve, LADO, limita, type Quadro } from "./blocos";
+import { CAMPOS, comImpulso, entre, escreve, LADO, limita, type Quadro } from "../../_components/blocos/blocos";
+import { aproxima, distanciaEntre } from "../../_components/blocos/camera";
 import { caixaDaCarteira, lugaresAMostra, MAXIMO_DE_CLIENTES, VAGAS } from "./carteira";
-import type { Caixa, Ponto } from "./camera";
 
 /** Quanto um cliente rende por mês vira a altura do bloco: o volume todo é o ganho do mês. */
 const ALTURA_DE_CEM_REAIS = 1.45;
@@ -16,9 +16,6 @@ const OLHAR = { guinada: 0.6, arfagem: 0.52, distancia: 4 };
 const MOLDURA = { x0: 0.05, y0: 0.06, x1: 0.95, y1: 0.9 };
 
 const puxa = (atual: number, alvo: number, dt: number, forca: number) => atual + (alvo - atual) * (1 - Math.exp(-dt * forca));
-const puxaPonto = (a: Ponto, b: Ponto, dt: number): Ponto => [puxa(a[0], b[0], dt, 5), puxa(a[1], b[1], dt, 5), puxa(a[2], b[2], dt, 5)];
-const distancia = (a: Caixa, b: Caixa) =>
-  Math.max(...a.min.map((v, i) => Math.abs(v - b.min[i])), ...a.max.map((v, i) => Math.abs(v - b.max[i])));
 
 /** Os blocos do simulador: quem entra cai do alto, quem sai encolhe, e o nível novo ergue todos. */
 export function criaMostruario(inicial: Carteira) {
@@ -95,10 +92,10 @@ export function criaMostruario(inicial: Carteira) {
       if (presenca[i] > 0) emCena = Math.max(emCena, i + 1);
     }
     const alvo = caixaDaCarteira(emCena, altura);
-    const agora = { min: puxaPonto(caixa.min, alvo.min, dt), max: puxaPonto(caixa.max, alvo.max, dt) };
+    const agora = aproxima(caixa, alvo, dt);
     caixa = agora;
     const vista = () => ({ caixa: agora, olhar: OLHAR, moldura: MOLDURA });
-    return { blocos, total, meses: 0, vista, segue: segue || distancia(agora, alvo) > 0.004 };
+    return { blocos, total, meses: 0, vista, segue: segue || distanciaEntre(agora, alvo) > 0.004 };
   }
 
   return { muda, salta, anda };

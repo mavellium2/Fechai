@@ -1,6 +1,6 @@
 import { commissionOf, DEFAULT_COMMISSION_BPS, tierFor } from "@/modules/affiliates/config";
-import { CAMPOS, comImpulso, entre, escreve, filma, LADO, limita, type Quadro, type Vista } from "./blocos";
-import { naTela, type Camera } from "./camera";
+import { CAMPOS, comImpulso, entre, escreve, filma, LADO, limita, type Quadro, type Vista } from "../../_components/blocos/blocos";
+import { naTela, type Camera } from "../../_components/blocos/camera";
 
 /** A simulação do topo da página: um cliente novo por mês, sem ninguém cancelar. */
 export const MESES = 12;
@@ -108,6 +108,12 @@ function blocoEm({ mes, t, percorre, compasso }: Gesto, i: number, y: number) {
 
 const folha = () => new Float32Array(MAXIMO_DE_BLOCOS * CAMPOS);
 
+/** A luz coral sai da fileira da primeira indicação, do mês 1 ao mês de agora. */
+function brasaAte(meses: number) {
+  const comprimento = Math.max(1, meses) - 1;
+  return [1 + comprimento / 2, 0, (comprimento + LADO) / 2, LADO / 2] as const;
+}
+
 /**
  * A escada em um instante. Cada mês repete o anterior, e o cliente novo cai em cima: é
  * por isso que a primeira indicação atravessa a base inteira.
@@ -128,7 +134,7 @@ export function escadaEm(segundos: number, blocos: Float32Array = folha()): Quad
       y += bloco.inteira;
     }
   }
-  return { blocos, total, meses, vista: (proporcao) => vistaDaEscada(segundos, proporcao) };
+  return { blocos, total, meses, brasa: brasaAte(meses), vista: (proporcao) => vistaDaEscada(segundos, proporcao) };
 }
 
 /** Onde fica escrito o valor do mês: acima da quina de trás da coluna da vez, em frações do palco. */

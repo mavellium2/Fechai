@@ -7,7 +7,7 @@ Gerencia entrada por senha ou Google, verificação em duas etapas, sessão e re
 | Entrada | `/login`, `/esqueci-senha` e `/redefinir-senha/[token]` |
 | Segunda etapa | `/login/segundo-fator` para Google, formulário de login para senha e `/configuracoes/seguranca` para ativação |
 | Acesso | As telas de convidado redirecionam sessões ativas. O link de redefinição fica acessível fora desse grupo. |
-| Código | [Auth.js](../../../src/auth.ts), [guards de sessão](../../../src/lib/session.ts) |
+| Código | [Auth.js](../../../src/auth.ts), [guards de sessão](../../../src/lib/session.ts), [painel das telas de acesso](telas.md#painel-ao-lado-do-formulário) |
 
 ## Arquivos desta pasta
 

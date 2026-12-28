@@ -43,6 +43,16 @@ export function cantos({ min, max }: Caixa): Ponto[] {
   ]);
 }
 
+/** Leva uma caixa na direção da outra, um quadro por vez: a câmera acompanha sem solavanco. */
+export function aproxima(agora: Caixa, alvo: Caixa, dt: number): Caixa {
+  const k = 1 - Math.exp(-dt * 5);
+  return { min: combina(agora.min, 1 - k, alvo.min, k), max: combina(agora.max, 1 - k, alvo.max, k) };
+}
+
+/** Quanto falta para uma caixa ser a outra, no canto que está mais longe. */
+export const distanciaEntre = (a: Caixa, b: Caixa) =>
+  Math.max(...a.min.map((v, i) => Math.abs(v - b.min[i])), ...a.max.map((v, i) => Math.abs(v - b.max[i])));
+
 /** Direita, alto e frente de quem olha na direção `frente`. */
 function base(frente: Ponto): [Ponto, Ponto, Ponto] {
   const direita = unitario(vetorial(frente, [0, 1, 0]));

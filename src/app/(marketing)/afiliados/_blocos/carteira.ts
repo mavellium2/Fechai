@@ -1,6 +1,6 @@
 import { nextTierFor } from "@/modules/affiliates/config";
-import { LADO } from "./blocos";
-import type { Caixa } from "./camera";
+import { LADO } from "../../_components/blocos/blocos";
+import type { Caixa } from "../../_components/blocos/camera";
 
 /** Até onde o simulador vai: um pouco além do último nível. */
 export const MAXIMO_DE_CLIENTES = 120;

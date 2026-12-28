@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { observaTela } from "../../_components/observaTela";
-import { criaLaco, type Laco } from "../../_components/webgl/laco";
-import { criaMira } from "../../_components/webgl/mira";
+import { observaTela } from "../observaTela";
+import { criaLaco, type Laco } from "../webgl/laco";
+import { criaMira } from "../webgl/mira";
 import type { Quadro } from "./blocos";
 import type { Camera } from "./camera";
 import { criaCena, type Tom } from "./cena";
+import type { Rotulo } from "./recursos";
 
 export type Direcao = {
   /** Anda no tempo e diz o que desenhar. `segue` = ainda há o que mexer. */
@@ -19,8 +20,10 @@ export type Situacao = "espera" | "viva" | "parada";
 /** Longe disto da tela, a cena nem é criada: a página abre sem pagar pelo que ninguém viu. */
 const PERTO = "300px";
 
-function liga(canvas: HTMLCanvasElement, tom: Tom, direcao: Direcao, avisa: (situacao: Situacao) => void) {
-  const cena = criaCena(canvas, tom);
+type Peca = { tom: Tom; direcao: Direcao; rotulos?: readonly Rotulo[] };
+
+function liga(canvas: HTMLCanvasElement, { tom, direcao, rotulos }: Peca, avisa: (situacao: Situacao) => void) {
+  const cena = criaCena(canvas, tom, { rotulos, aoImprimir: () => laco.pede() });
   if (!cena) {
     avisa("parada");
     return null;
@@ -51,8 +54,11 @@ function liga(canvas: HTMLCanvasElement, tom: Tom, direcao: Direcao, avisa: (sit
   };
 }
 
-/** Liga uma cena de blocos ao canvas. Enquanto não estiver "viva", vale a imagem parada de quem chama. */
-export function useBlocos(tom: Tom, direcao: Direcao | null) {
+/**
+ * Liga uma cena de blocos ao canvas. Enquanto não estiver "viva", vale a imagem parada de quem
+ * chama. `rotulos` é o que os blocos podem trazer impresso, e precisa ser sempre a mesma lista.
+ */
+export function useBlocos(tom: Tom, direcao: Direcao | null, rotulos?: readonly Rotulo[]) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const laco = useRef<Laco | null>(null);
   const [situacao, setSituacao] = useState<Situacao>("espera");
@@ -62,7 +68,7 @@ export function useBlocos(tom: Tom, direcao: Direcao | null) {
     if (!el || !direcao) return;
     let ligada: ReturnType<typeof liga> = null;
     const monta = () => {
-      ligada = liga(el, tom, direcao, setSituacao);
+      ligada = liga(el, { tom, direcao, rotulos }, setSituacao);
       laco.current = ligada?.laco ?? null;
     };
     const desmonta = () => {
@@ -94,7 +100,7 @@ export function useBlocos(tom: Tom, direcao: Direcao | null) {
       desmonta();
       setSituacao("espera");
     };
-  }, [direcao, tom]);
+  }, [direcao, rotulos, tom]);
 
   const acorda = useCallback(() => laco.current?.acorda(), []);
   return { canvas, situacao, acorda };
