@@ -1,5 +1,13 @@
 # Site público: histórico
 
+### 2026-12-28 — Página de afiliados refeita
+
+- `/afiliados` ganhou cenas 3D, simulador e vídeos próprios. [O que mudou no programa e na página](../afiliados/changelog.md)
+- Seção, perguntas, vídeos e laço de desenho da página inicial viraram peças comuns às duas páginas.
+- `/afiliados` entrou no `sitemap.xml` e no `/llms.txt`, e ganhou imagem de compartilhamento própria. As perguntas dela tinham o mesmo identificador das da página inicial no JSON-LD.
+- Saíram `LandingMotion` e a classe `.reveal`, que só essa página usava.
+- Correção nas duas páginas: com o aparelho ocupado, uma cena 3D ou um vídeo podia ficar parado para sempre, porque o código lia o aviso mais antigo de "está na tela".
+
 ### 2026-12-24 — Seção de CRM e relacionamento
 
 - A página citava o quadro de vendas só como uma linha embaixo da jornada, e não mostrava o que acontece depois da venda. A seção nova mostra o quadro, a ficha e o próximo contato de seis pessoas de exemplo, com link no menu e no rodapé.

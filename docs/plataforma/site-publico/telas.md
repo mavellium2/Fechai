@@ -12,7 +12,7 @@ Rota `/`, pública e estática. Conta uma história só: uma mensagem chega às 
 | 4 | `#como-funciona` | [Funciona](../../../src/app/(marketing)/_home/funciona/Funciona.tsx) | Quatro passos com vídeos curtos do painel |
 | 5 | `#recursos` | [Recursos](../../../src/app/(marketing)/_home/Recursos.tsx) | Definição do produto e lista completa de recursos |
 | 6 | `#planos` | [Planos](../../../src/app/(marketing)/_home/Planos.tsx) | Preços e limites lidos de `PLANS`, e o convite para afiliados |
-| 7 | `#faq` | [Faq](../../../src/app/(marketing)/_home/Faq.tsx) | Perguntas em `<details>`, com a resposta no HTML mesmo fechada |
+| 7 | `#faq` | [Faq](../../../src/app/(marketing)/_components/Faq.tsx) | Perguntas em `<details>`, com a resposta no HTML mesmo fechada |
 | 8 | | [Final](../../../src/app/(marketing)/_home/Final.tsx) | Convite final. Diz "Amanhã" depois das 21h47 de quem lê |
 
 Os textos ficam em [content.ts](../../../src/app/(marketing)/_components/content.ts), que também alimenta o JSON-LD e o `/llms.txt`. As conversas de exemplo ficam em [segmentos.ts](../../../src/app/(marketing)/_home/jornada/segmentos.ts), com nomes e números fictícios.
@@ -31,10 +31,10 @@ As três bolas do "digitando" e o check são a mesma forma, desenhada em WebGL2 
 | --- | --- |
 | `shader.ts` | Forma, luz e cores |
 | `pose.ts` | Onde fica cada bola entre "digitando" e "check" |
-| `motor.ts` | Laço de desenho. Para quando o check está pronto ou fora da tela e reduz a resolução se o aparelho não acompanhar |
+| `motor.ts` | O que muda a cada quadro. Para quando o check está pronto |
 | `Sinal3D.tsx` | Imagem parada do servidor com o canvas por cima |
 
-A imagem parada continua valendo sem JavaScript, sem WebGL2 e com menos movimento. Mudou a forma ou a luz? Rode `npx tsx scripts/landing-imagens.ts` para refazer `sinal-pontos.webp`, `sinal-check.webp` e `sinal-check.png` com o mesmo shader. O PNG é usado na [imagem de compartilhamento](../../../src/app/opengraph-image.tsx).
+A imagem parada continua valendo sem JavaScript, sem WebGL2 e com menos movimento. Mudou a forma ou a luz? Rode `npx tsx scripts/landing-imagens.ts sinal` para refazer `sinal-pontos.webp`, `sinal-check.webp` e `sinal-check.png` com o mesmo shader. O PNG é usado na [imagem de compartilhamento](../../../src/app/opengraph-image.tsx).
 
 ## Jornada
 
@@ -62,6 +62,18 @@ Um clipe por passo, na ordem de `FILMES`, em `public/landing/`:
 | Celular | 720×900 | `<nome>-m.mp4` e `<nome>-m.webp` |
 
 São MP4 (H.264) sem áudio, de 5 a 10 segundos e até cerca de 550 KB. O vídeo só é baixado quando chega a vez dele e só na versão da tela da pessoa. As gravações usam uma clínica fictícia em base local. Ao trocar uma, grave de novo com dados inventados, nunca de um cliente. O WebP é um quadro do próprio clipe, o que melhor resume o passo.
+
+## Peças comuns
+
+A página inicial e a [de afiliados](../afiliados/telas.md) dividem estas peças, em [_components/](../../../src/app/(marketing)/_components). Mudou uma delas, confira as duas.
+
+| Peça | Papel |
+| --- | --- |
+| `Secao.tsx` | Largura, respiro e linha de separação das seções claras |
+| `Faq.tsx` | Perguntas em `<details>`. Recebe a lista de cada página |
+| `filmes/` | Passos com um vídeo cada, que tocam em sequência e param no fim |
+| `webgl/` | Compila sem travar a página, desenha só o que está na tela e reduz a resolução se o aparelho não acompanhar |
+| `observaTela.ts` | Avisa quando algo entra na tela. Use no lugar de `IntersectionObserver`: ele lê o último aviso, e não o primeiro, quando chegam vários juntos |
 
 ## Menos movimento e sem JavaScript
 

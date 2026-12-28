@@ -1,5 +1,6 @@
 import { PLANS } from "@/modules/billing/plans";
 import { DEFINICAO, FRASE_TESTE, PASSOS, PERGUNTAS, RECURSOS } from "@/app/(marketing)/_components/content";
+import { PERGUNTAS_AFILIADOS, RESUMO } from "@/app/(marketing)/afiliados/conteudo";
 import { ORGANIZATION, SITE_URL } from "@/lib/seo";
 
 /**
@@ -15,6 +16,8 @@ import { ORGANIZATION, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-static";
 
+const perguntas = (lista: readonly { q: string; a: string }[]) => lista.map((f) => `### ${f.q}\n${f.a}`).join("\n\n");
+
 export function GET() {
   const planos = PLANS.map(
     (p) =>
@@ -26,8 +29,6 @@ export function GET() {
   const recursos = RECURSOS.map(
     ({ grupo, itens }) => `### ${grupo}\n${itens.map((item) => `- ${item}`).join("\n")}`,
   ).join("\n\n");
-
-  const faq = PERGUNTAS.map((f) => `### ${f.q}\n${f.a}`).join("\n\n");
 
   const body = `# fechai
 
@@ -79,7 +80,13 @@ Prisma, Redis/BullMQ para filas de follow-up, Stripe para assinaturas.
 
 ## Perguntas frequentes
 
-${faq}
+${perguntas(PERGUNTAS)}
+
+## Programa de afiliados
+
+${RESUMO}
+
+${perguntas(PERGUNTAS_AFILIADOS)}
 
 ## Links
 
@@ -87,6 +94,7 @@ ${faq}
 - CRM e relacionamento: ${SITE_URL}/#crm
 - Planos e preços: ${SITE_URL}/#planos
 - Criar conta grátis: ${SITE_URL}/cadastro
+- Programa de afiliados: ${SITE_URL}/afiliados
 - Entrar: ${SITE_URL}/login
 - Política de privacidade: ${SITE_URL}/privacidade
 - Termos de uso: ${SITE_URL}/termos

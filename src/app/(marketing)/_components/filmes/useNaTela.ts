@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
+import { observaTela } from "../observaTela";
 
 /** O elemento está (pelo menos pela metade) na tela? */
 export function useNaTela(alvo: RefObject<HTMLElement | null>, quanto = 0.5) {
@@ -7,11 +8,7 @@ export function useNaTela(alvo: RefObject<HTMLElement | null>, quanto = 0.5) {
   useEffect(() => {
     const el = alvo.current;
     if (!el) return;
-    const observador = new IntersectionObserver(([entrada]) => setNaTela(entrada.isIntersecting), {
-      threshold: quanto,
-    });
-    observador.observe(el);
-    return () => observador.disconnect();
+    return observaTela(el, ({ isIntersecting }) => setNaTela(isIntersecting), { threshold: quanto });
   }, [alvo, quanto]);
 
   return naTela;

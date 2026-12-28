@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
+import { observaTela } from "../../_components/observaTela";
 import { useCalmo } from "../../_components/useCalmo";
 
 /** As mensagens ainda não viraram fichas. */
@@ -48,22 +49,22 @@ export function useAbertura(quadro: RefObject<HTMLElement | null>, total: number
     const el = quadro.current;
     if (!el || calmo) return;
     let armada = false;
-    const observador = new IntersectionObserver(
-      ([{ isIntersecting, boundingClientRect }]) => {
+    const paraDeObservar = observaTela(
+      el,
+      ({ isIntersecting, boundingClientRect }) => {
         // Só desmonta o que ainda não foi visto: quem já passou por ele encontra tudo no lugar.
         if (!isIntersecting && !armada && boundingClientRect.top > 0) {
           armada = true;
           setPasso(SOLTAS);
         } else if (isIntersecting) {
-          observador.disconnect();
+          paraDeObservar();
           if (armada) setPasso(0);
         }
       },
       // Uma linha na metade da tela, e não uma fração do quadro: serve até com o celular deitado.
       { rootMargin: "0px 0px -45% 0px" },
     );
-    observador.observe(el);
-    return () => observador.disconnect();
+    return paraDeObservar;
   }, [quadro, calmo]);
 
   useEffect(() => {

@@ -124,14 +124,14 @@ export function OrganizationJsonLd({ recursos }: { recursos: readonly string[] }
   return <LdScript data={{ "@context": "https://schema.org", "@graph": graph }} />;
 }
 
-/** FAQPage — alimenta o rich result de perguntas e é muito citado por LLMs. */
-export function FaqJsonLd({ items }: { items: readonly FaqItem[] }) {
+/** FAQPage — alimenta o rich result de perguntas e é muito citado por LLMs. `path` é a página que as mostra. */
+export function FaqJsonLd({ items, path = "/" }: { items: readonly FaqItem[]; path?: string }) {
   return (
     <LdScript
       data={{
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        "@id": `${SITE_URL}/#faq`,
+        "@id": absoluteUrl(`${path}#faq`),
         inLanguage: ORGANIZATION.language,
         isPartOf: { "@id": SITE_ID },
         mainEntity: items.map((item) => ({

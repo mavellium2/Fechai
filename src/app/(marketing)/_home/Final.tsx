@@ -3,7 +3,7 @@
 import { useRef, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { FRASE_TESTE } from "../_components/content";
-import { useNaTela } from "./funciona/useNaTela";
+import { useNaTela } from "../_components/filmes/useNaTela";
 import { Sinal3D } from "./sinal/Sinal3D";
 
 const HORA_DA_PAGINA = 21 * 60 + 47;

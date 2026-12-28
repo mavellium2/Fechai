@@ -123,7 +123,7 @@ export default async function AfiliadoPage() {
         </div>
       </FadeIn>
 
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <LinkGenerator
           code={affiliate.code}
           siteUrl={SITE_URL}

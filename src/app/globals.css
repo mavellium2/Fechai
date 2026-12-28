@@ -262,17 +262,22 @@ html {
   .sla-timeline::before, .sla-step, .sla-dot::after { animation: none; }
 }
 
-/* Reveals de scroll da landing (LandingMotion.tsx). Só escondem quando o JS ativa. */
-[data-animate="on"] .reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.55s ease-out,
-    transform 0.55s ease-out;
+/* Site público: o elemento chega conforme a página rola, sem JavaScript. Onde o navegador
+   não conhece essa animação, ou a pessoa pediu menos movimento, ele já está no lugar. */
+@keyframes chega-rolando {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
 }
-[data-animate="on"] .reveal.is-revealed {
-  opacity: 1;
-  transform: none;
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .chega-rolando {
+      animation: chega-rolando linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 15%;
+    }
+  }
 }
 
 /* Respeita a preferência do usuário por menos movimento (Parte B). */

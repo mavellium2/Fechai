@@ -79,6 +79,9 @@ export const REFERRAL_PARAM = "ref";
 /** Parâmetro opcional que marca qual plano o link divulga: ?plano=PRO */
 export const REFERRAL_PLAN_PARAM = "plano";
 
+/** Cadastro que já entra no programa. O `/cadastro` comum cria a conta só como cliente. */
+export const CADASTRO_AFILIADO = "/cadastro?tipo=afiliado";
+
 export function bpsToPercentLabel(bps: number) {
   const pct = bps / 100;
   // Sem casa decimal quando é redondo (20%), com uma casa quando não (12,5%).

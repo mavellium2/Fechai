@@ -4,17 +4,17 @@ import { usePathname } from "next/navigation";
 import { motion, useScroll, useSpring } from "motion/react";
 import { useCalmo } from "./useCalmo";
 
-/**
- * Barra de progresso de leitura das páginas de texto (scroll nativo, Motion só observa).
- * A home fica sem ela: a própria jornada já mostra o andamento.
- */
+/** Páginas para ler de cima a baixo. Nas outras, as próprias seções já mostram o andamento. */
+const DE_TEXTO = ["/termos", "/privacidade"];
+
+/** Barra de progresso de leitura das páginas de texto (scroll nativo, Motion só observa). */
 export function ScrollProgress() {
   const calmo = useCalmo();
-  const naHome = usePathname() === "/";
+  const deTexto = DE_TEXTO.includes(usePathname());
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
-  if (calmo || naHome) return null;
+  if (calmo || !deTexto) return null;
   return (
     <motion.div
       aria-hidden

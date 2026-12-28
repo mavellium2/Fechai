@@ -1,4 +1,4 @@
-import { Secao, Titulo } from "../Secao";
+import { Secao, Titulo } from "../../_components/Secao";
 import { Quadro } from "./Quadro";
 
 const PONTOS = [

@@ -136,6 +136,7 @@ o painel/relatório: libera para saque o que passou de `COMMISSION_HOLD_DAYS`.
 
 - **Landing pública:** `src/app/(marketing)/afiliados/` (+ convite na seção
   de planos da home e links na Navbar/Footer). O simulador usa os preços reais de `billing/plans`.
+  [Seções e o que ela não promete](../../../docs/plataforma/afiliados/telas.md)
 - **Captura do `?ref=`:** `src/proxy.ts` grava o cookie (cobre toda rota pública
   do matcher); `_components/ReferralTracker.tsx` + `/api/afiliados/clique`
   registram só a métrica de clique (o proxy roda em prefetch e infla a contagem).

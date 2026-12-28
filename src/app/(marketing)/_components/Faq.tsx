@@ -1,9 +1,9 @@
 import { Plus } from "lucide-react";
-import { PERGUNTAS, WHATSAPP_CONTATO } from "../_components/content";
+import { WHATSAPP_CONTATO } from "./content";
 import { COLUNA_PRESA, DUAS_COLUNAS, LINK_NO_TEXTO, Secao, Titulo } from "./Secao";
 
 /** `<details>` nativo: a resposta está no HTML mesmo fechada, e abre sem JavaScript. */
-export function Faq() {
+export function Faq({ perguntas }: { perguntas: readonly { q: string; a: string }[] }) {
   return (
     <Secao id="faq" className={DUAS_COLUNAS}>
       <div className={COLUNA_PRESA}>
@@ -16,7 +16,7 @@ export function Faq() {
         </p>
       </div>
       <div className="border-b border-ink/10">
-        {PERGUNTAS.map(({ q, a }, i) => (
+        {perguntas.map(({ q, a }, i) => (
           <details key={q} name="faq" open={i === 0} className="group border-t border-ink/10 first:border-t-0">
             <summary className="flex cursor-pointer list-none items-baseline justify-between gap-6 rounded-control py-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris [&::-webkit-details-marker]:hidden">
               <h3 className="font-display text-lg font-semibold leading-snug">{q}</h3>

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CADASTRO_AFILIADO } from "@/modules/affiliates/config";
 import { useSecaoAtiva } from "./useSecaoAtiva";
 import { useSobreClaro } from "./useTom";
 
@@ -23,12 +24,11 @@ const HOME_LINKS: NavLink[] = [
 
 // Seções da própria página de afiliados: as âncoras da home não existem lá.
 const AFILIADOS_LINKS: NavLink[] = [
-  { href: "#como-funciona-afiliados", id: "como-funciona-afiliados", label: "Como funciona" },
-  { href: "#niveis", id: "niveis", label: "Níveis" },
-  { href: "#quanto-ganha", id: "quanto-ganha", label: "Simulador" },
-  { href: "#para-quem", id: "para-quem", label: "Para quem" },
-  { href: "#faq-afiliados", id: "faq-afiliados", label: "Perguntas" },
-  { href: "/", label: "Produto" },
+  { href: "#ganhos", id: "ganhos", label: "Ganhos" },
+  { href: "#como-funciona", id: "como-funciona", label: "Como funciona" },
+  { href: "#quando-indicar", id: "quando-indicar", label: "Quando indicar" },
+  { href: "#faq", id: "faq", label: "Perguntas" },
+  { href: "/", label: "O produto" },
 ];
 
 // Páginas de texto (termos, privacidade) não têm seções: os links voltam para a home.
@@ -37,9 +37,18 @@ const FORA_DA_HOME: NavLink[] = HOME_LINKS.map((link) => (link.id ? { href: `/${
 const idsDe = (links: NavLink[]) => links.flatMap((link) => (link.id ? [link.id] : []));
 const IDS = new Map([HOME_LINKS, AFILIADOS_LINKS, FORA_DA_HOME].map((links) => [links, idsDe(links)]));
 
+const naPaginaDeAfiliados = (pathname: string | null) => Boolean(pathname?.startsWith("/afiliados"));
+
 function linksDe(pathname: string | null) {
-  if (pathname?.startsWith("/afiliados")) return AFILIADOS_LINKS;
+  if (naPaginaDeAfiliados(pathname)) return AFILIADOS_LINKS;
   return pathname === "/" ? HOME_LINKS : FORA_DA_HOME;
+}
+
+/** Quem se cadastra a partir da página de afiliados já entra no programa. */
+function cadastroDe(pathname: string | null) {
+  return naPaginaDeAfiliados(pathname)
+    ? { href: CADASTRO_AFILIADO, curto: "Ser afiliado", longo: "Quero ser afiliado" }
+    : { href: "/cadastro", curto: "Criar conta", longo: "Criar minha conta grátis" };
 }
 
 const FOCO = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-iris";
@@ -68,6 +77,7 @@ export function Navbar() {
   const links = linksDe(pathname);
   const ativa = useSecaoAtiva(IDS.get(links)!, pathname);
   const claro = useSobreClaro(pathname);
+  const cadastro = cadastroDe(pathname);
   const menu = useRef<HTMLDialogElement>(null);
   const fecha = () => menu.current?.close();
 
@@ -102,14 +112,14 @@ export function Navbar() {
             Entrar
           </Link>
           <ButtonLink
-            href="/cadastro"
+            href={cadastro.href}
             variant="outline"
             className={cn(
               "hidden transition-colors duration-500 lg:inline-flex",
               claro ? "border-ink/20 bg-transparent text-ink" : "border-white/30 bg-transparent text-white",
             )}
           >
-            Criar conta
+            {cadastro.curto}
           </ButtonLink>
           <button
             type="button"
@@ -151,8 +161,8 @@ export function Navbar() {
             ))}
           </nav>
           <div className="mt-auto grid gap-3 pt-8">
-            <ButtonLink href="/cadastro" onClick={fecha} variant="cta" size="lg" className="text-ink">
-              Criar minha conta grátis
+            <ButtonLink href={cadastro.href} onClick={fecha} variant="cta" size="lg" className="text-ink">
+              {cadastro.longo}
             </ButtonLink>
             <ButtonLink href="/login" onClick={fecha} variant="outline" size="lg" className="border-white/30 bg-transparent text-white">
               Entrar

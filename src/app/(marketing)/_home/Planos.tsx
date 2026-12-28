@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { bpsToPercentLabel, MAX_COMMISSION_BPS } from "@/modules/affiliates/config";
 import type { Plan } from "@/modules/billing/plans";
 import { FRASE_TESTE, PLANOS_PAGOS } from "../_components/content";
-import { LINK_NO_TEXTO, Secao, Titulo } from "./Secao";
+import { LINK_NO_TEXTO, Secao, Titulo } from "../_components/Secao";
 
 const numero = (n: number) => n.toLocaleString("pt-BR");
 /** Com este teto, nenhuma habilidade fica de fora. */

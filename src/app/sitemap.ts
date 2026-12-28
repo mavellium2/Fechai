@@ -16,6 +16,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    {
+      url: absoluteUrl("/afiliados"),
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
     // /planos NÃO entra: exige sessão (requireTenant) e redireciona o crawler
     // para o login. Os preços públicos vivem na âncora /#planos da home.
     {

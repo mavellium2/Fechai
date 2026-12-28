@@ -11,7 +11,7 @@ Cuida dos links de indicação, comissões recorrentes e visão de resultados do
 ## Arquivos desta pasta
 
 - [Modelos e regras de negócio](domain.md)
-- [Rotas, componentes e operação](telas.md)
+- [Página pública e painel](telas.md)
 - [Leituras e filtros](queries.md)
 - [Escritas e validação](actions.md)
 - [Padrões de implementação](patterns.md)

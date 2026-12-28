@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { FaqJsonLd, HowToJsonLd } from "@/components/seo/JsonLd";
 import { SITE_TITLE } from "@/lib/seo";
 import { FRASE_TESTE, PASSOS, PERGUNTAS } from "./_components/content";
+import { Faq } from "./_components/Faq";
 import { Crm } from "./_home/crm/Crm";
-import { Faq } from "./_home/Faq";
 import { Final } from "./_home/Final";
 import { Funciona } from "./_home/funciona/Funciona";
 import { Hero } from "./_home/hero/Hero";
@@ -35,7 +35,7 @@ export default function LandingPage() {
       <Funciona />
       <Recursos />
       <Planos />
-      <Faq />
+      <Faq perguntas={PERGUNTAS} />
       <Final />
     </>
   );

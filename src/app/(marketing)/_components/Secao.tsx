@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Seção clara da home: mesma largura, respiro e linha de separação em todas. */
+/** Seção clara das páginas públicas: mesma largura, respiro e linha de separação em todas. */
 export function Secao({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
   return (
     <section id={id} data-tom="dia" aria-labelledby={`${id}-titulo`} className="bg-paper text-ink">

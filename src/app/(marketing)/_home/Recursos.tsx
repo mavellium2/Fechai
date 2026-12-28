@@ -1,6 +1,6 @@
 import { siApple, siGooglecalendar, siInstagram, siMeta, siWhatsapp, type SimpleIcon } from "simple-icons";
 import { DEFINICAO, RECURSOS } from "../_components/content";
-import { COLUNA_PRESA, DUAS_COLUNAS, Secao, Titulo } from "./Secao";
+import { COLUNA_PRESA, DUAS_COLUNAS, Secao, Titulo } from "../_components/Secao";
 
 /** Logotipos dos serviços citados em cada grupo. O nome já está no texto. */
 const MARCAS: Record<string, SimpleIcon[]> = {

@@ -28,7 +28,7 @@ mudar só o `.env` do runtime, o HTML continua publicado com o domínio antigo.
 | `src/app/sitemap.ts` | `/sitemap.xml` só com rotas públicas |
 | `src/app/robots.ts` | `/robots.txt` — bloqueia área logada, libera crawlers de IA |
 | `src/app/llms.txt/route.ts` | `/llms.txt` — resumo do produto para motores de resposta (GEO) |
-| `src/app/opengraph-image.tsx` | Card 1200×630 gerado no build |
+| `src/app/opengraph-image.tsx` e `src/app/(marketing)/afiliados/opengraph-image.tsx` | Card 1200×630 de cada página, gerado no build. O desenho comum fica em `src/components/seo/cartao-social.tsx` |
 | `src/app/icon.tsx` | Ícone 512×512 (favicon + logo do JSON-LD) |
 | `src/app/manifest.ts` | Web app manifest |
 | `src/components/seo/JsonLd.tsx` | JSON-LD: Organization, WebSite, SoftwareApplication, FAQPage, HowTo, Breadcrumb |
@@ -43,7 +43,8 @@ Páginas privadas (`(dashboard)`, `(admin)`, `/planos`, onboarding) declaram
 O Google exige que o conteúdo marcado em JSON-LD seja **o mesmo** que o usuário
 vê. Duas cópias divergentes fazem o rich result ser removido — e podem gerar
 ação manual por spam de dados estruturados. Com uma fonte só, não há divergência
-possível. Ao editar o FAQ, edite `content.ts` e mais nada.
+possível. Ao editar o FAQ, edite `content.ts` e mais nada. O da página de
+afiliados fica em `src/app/(marketing)/afiliados/conteudo.ts`.
 
 ## Fora do código (o que falta para ranquear)
 

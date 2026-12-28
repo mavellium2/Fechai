@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   FRASE_TESTE,
   PASSOS,
@@ -8,6 +8,7 @@ import {
   PLANOS_PAGOS,
   TESTE,
 } from "@/app/(marketing)/_components/content";
+import { observaTela } from "@/app/(marketing)/_components/observaTela";
 import { COLUNAS, ESTREIA, PESSOAS, colunaEm, quadroEm } from "@/app/(marketing)/_home/crm/pessoas";
 import { PASSO, VOO } from "@/app/(marketing)/_home/crm/useAbertura";
 import { FILMES } from "@/app/(marketing)/_home/funciona/filmes";
@@ -128,5 +129,22 @@ describe("landing: objeto 3D", () => {
   it("mostra a primeira conversa já respondida a quem pede menos movimento", () => {
     expect(ROTEIRO[PASSO_PARADO].estado).toBe("pronto");
     expect(conversaDo(PASSO_PARADO).resposta).toBeTruthy();
+  });
+});
+
+describe("landing: aviso de que um elemento está na tela", () => {
+  it("fica com o último, quando o navegador entrega vários de uma vez", () => {
+    const entregas: ((avisos: { isIntersecting: boolean }[]) => void)[] = [];
+    vi.stubGlobal("IntersectionObserver", function (aoMudar: (typeof entregas)[number]) {
+      entregas.push(aoMudar);
+      return { observe() {}, disconnect() {} };
+    });
+    const vistos: boolean[] = [];
+    observaTela({} as Element, ({ isIntersecting }) => vistos.push(isIntersecting));
+    vi.unstubAllGlobals();
+
+    entregas[0]([{ isIntersecting: false }, { isIntersecting: true }]);
+    entregas[0]([{ isIntersecting: true }, { isIntersecting: false }]);
+    expect(vistos).toEqual([true, false]);
   });
 });

@@ -1,47 +1,48 @@
 import type { Metadata } from "next";
-import { LandingMotion } from "../_components/LandingMotion";
-import { HeroAfiliados } from "./_components/HeroAfiliados";
-import { ComoFuncionaAfiliados } from "./_components/ComoFuncionaAfiliados";
-import { Niveis } from "./_components/Niveis";
-import { Calculadora } from "./_components/Calculadora";
-import { ParaQuem } from "./_components/ParaQuem";
-import { FAQAfiliados } from "./_components/FAQAfiliados";
-import { PERGUNTAS_AFILIADOS } from "./_components/perguntas";
-import { CTAAfiliados } from "./_components/CTAAfiliados";
-import { FaqJsonLd, BreadcrumbJsonLd } from "@/components/seo/JsonLd";
+import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/seo/JsonLd";
+import { SITE_NAME } from "@/lib/seo";
+import { Faq } from "../_components/Faq";
+import { PassosFilmados } from "../_components/filmes/PassosFilmados";
+import { Deixas } from "./_components/Deixas";
+import { Final } from "./_components/Final";
+import { Ganhos } from "./_components/Ganhos";
+import { Hero } from "./_components/Hero";
+import { FILMES_AFILIADO, PASSOS_AFILIADO, PERGUNTAS_AFILIADOS, RESUMO } from "./conteudo";
+
+const description = `${RESUMO} Entrar é grátis e não há meta mínima.`;
+const cartao = { title: `Programa de afiliados do ${SITE_NAME}`, description };
 
 export const metadata: Metadata = {
   title: "Programa de afiliados",
-  description:
-    "Ganhe de 5% a 20% de comissão recorrente indicando o fechai — o percentual sobe conforme suas vendas. Você recebe todo mês enquanto o cliente indicado mantiver a assinatura. Sem custo para entrar e sem meta mínima.",
+  description,
   alternates: { canonical: "/afiliados" },
-  openGraph: {
-    title: "Programa de afiliados do fechai",
-    description:
-      "Comissão recorrente de 5% a 20% por cada assinatura indicada — todo mês, enquanto o cliente continuar pagando.",
-    url: "/afiliados",
-  },
+  openGraph: { ...cartao, type: "website", locale: "pt_BR", siteName: SITE_NAME, url: "/afiliados" },
+  twitter: { ...cartao, card: "summary_large_image" },
 };
 
+/** Uma indicação, doze meses, quantos clientes. Ver docs/plataforma/afiliados/telas.md. */
 export default function AfiliadosPage() {
   return (
     <>
-      <FaqJsonLd items={PERGUNTAS_AFILIADOS} />
+      <FaqJsonLd items={PERGUNTAS_AFILIADOS} path="/afiliados" />
       <BreadcrumbJsonLd
         items={[
           { name: "Início", path: "/" },
           { name: "Programa de afiliados", path: "/afiliados" },
         ]}
       />
-      <LandingMotion>
-        <HeroAfiliados />
-        <ComoFuncionaAfiliados />
-        <Niveis />
-        <Calculadora />
-        <ParaQuem />
-        <FAQAfiliados />
-        <CTAAfiliados />
-      </LandingMotion>
+      <Hero />
+      <Ganhos />
+      <PassosFilmados
+        id="como-funciona"
+        titulo={"Você indica. O\u00a0painel faz a conta."}
+        passos={PASSOS_AFILIADO}
+        filmes={FILMES_AFILIADO}
+        legenda="Gravado no painel do fechai, com indicações fictícias."
+      />
+      <Deixas />
+      <Faq perguntas={PERGUNTAS_AFILIADOS} />
+      <Final />
     </>
   );
 }
