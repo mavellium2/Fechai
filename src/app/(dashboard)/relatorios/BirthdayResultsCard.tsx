@@ -44,15 +44,15 @@ export function BirthdayResultsCard({ results, valuePerLeadCents }: {
         />
       }>{title}</CardTitle>
       {sent === 0 ? (
-        <p className="text-sm text-neutral panel:text-white/60">Nenhuma mensagem de aniversário enviada neste período.</p>
+        <p className="text-sm text-muted">Nenhuma mensagem de aniversário enviada neste período.</p>
       ) : (
         <div className="grid items-center gap-6 md:grid-cols-[2fr_3fr]">
-          <div className="space-y-2 text-sm text-neutral panel:text-white/65">
+          <div className="space-y-2 text-sm text-muted">
             <p>Retorno estimado</p>
             {valuePerLeadCents === null ? (
               <p>Defina o valor do lead acima para estimar o retorno dos agendamentos.</p>
             ) : (<>
-              <p className="font-display text-3xl font-bold tabular-nums text-ink panel:text-white">{estimate}</p>
+              <p className="font-display text-3xl font-bold tabular-nums text-fg">{estimate}</p>
               <p>{booked} {booked === 1 ? "agendamento" : "agendamentos"} × {formatBRL(valuePerLeadCents)}</p>
             </>)}
             <p>{hint}</p>

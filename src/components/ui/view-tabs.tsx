@@ -48,7 +48,7 @@ export function ViewTabs<T extends string>({
           >
             <Icon size={16} aria-hidden className={viewTabIcon(on)} />
             {text}
-            {count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}
+            {count !== undefined && <span className="tabular-nums opacity-90">{count}</span>}
           </button>
         );
       })}

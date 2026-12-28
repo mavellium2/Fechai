@@ -87,11 +87,11 @@ export default async function InstagramIntegrationPage({
         <Card className="md:p-8">
           <CardTitle as="h2" action={<StatusDot tone="neutral">Indisponível</StatusDot>}>
             <span className="inline-flex items-center gap-2">
-              <AtSign size={18} aria-hidden className="text-white/40" />
+              <AtSign size={18} aria-hidden className="text-subtle" />
               Instagram Direct
             </span>
           </CardTitle>
-          <p className="mt-3 max-w-prose text-sm text-white/60">
+          <p className="mt-3 max-w-prose text-sm text-muted">
             O Instagram ainda não está disponível nesta instalação: falta uma configuração do servidor. Fale com o
             suporte para ativar.
           </p>
@@ -118,14 +118,14 @@ export default async function InstagramIntegrationPage({
           <dl className="grid gap-4 text-sm sm:grid-cols-2">
             {status.connectedAt && (
               <div>
-                <dt className="text-white/60">Conectado desde</dt>
-                <dd className="mt-0.5 font-medium text-white">{dateLabel(status.connectedAt)}</dd>
+                <dt className="text-muted">Conectado desde</dt>
+                <dd className="mt-0.5 font-medium text-fg">{dateLabel(status.connectedAt)}</dd>
               </div>
             )}
             {status.tokenExpiresAt && (
               <div>
-                <dt className="text-white/60">Acesso válido até</dt>
-                <dd className="mt-0.5 font-medium text-white">{dateLabel(status.tokenExpiresAt)}</dd>
+                <dt className="text-muted">Acesso válido até</dt>
+                <dd className="mt-0.5 font-medium text-fg">{dateLabel(status.tokenExpiresAt)}</dd>
               </div>
             )}
           </dl>
@@ -143,14 +143,14 @@ export default async function InstagramIntegrationPage({
             </Alert>
           )}
 
-          <div className="space-y-6 border-t border-white/10 pt-6">
+          <div className="space-y-6 border-t border-line pt-6">
             <InstagramRepliesControl agentReplies={status.agentReplies} unitId={unitId} />
-            <div className="border-t border-white/10 pt-6">
+            <div className="border-t border-line pt-6">
               <InstagramDisconnectControl unitId={unitId} />
             </div>
           </div>
 
-          <p className="flex items-start gap-2 border-t border-white/10 pt-4 text-xs text-white/60">
+          <p className="flex items-start gap-2 border-t border-line pt-4 text-xs text-muted">
             <CalendarClock size={14} aria-hidden className="mt-0.5 shrink-0" />
             O agente só responde até 24 horas depois da última mensagem do cliente.
           </p>
@@ -159,28 +159,28 @@ export default async function InstagramIntegrationPage({
         <Card className="space-y-6 md:p-8">
           <CardTitle as="h2" action={<StatusDot tone="neutral">Não conectado</StatusDot>}>
             <span className="inline-flex items-center gap-2">
-              <AtSign size={18} aria-hidden className="text-white/60" />
+              <AtSign size={18} aria-hidden className="text-muted" />
               Instagram Direct
             </span>
           </CardTitle>
 
-          <p className="max-w-prose text-sm text-white/75">
+          <p className="max-w-prose text-sm text-muted">
             O agente responde as mensagens que chegam no Direct do seu Instagram, com a mesma personalidade e a mesma
             base de conhecimento do WhatsApp. Tudo aparece em Conversas.
           </p>
 
           <section aria-labelledby="ig-requisitos" className="space-y-3">
-            <h3 id="ig-requisitos" className="font-display text-base font-semibold text-white">
+            <h3 id="ig-requisitos" className="font-display text-base font-semibold text-fg">
               Antes de conectar
             </h3>
-            <ol className="max-w-prose list-decimal space-y-2 pl-5 text-sm text-white/75">
+            <ol className="max-w-prose list-decimal space-y-2 pl-5 text-sm text-muted">
               <li>
-                Use uma conta <strong className="font-medium text-white">profissional</strong> do Instagram (comercial
+                Use uma conta <strong className="font-medium text-fg">profissional</strong> do Instagram (comercial
                 ou criador). Conta pessoal não funciona.
               </li>
               <li>
-                No Instagram, abra <strong className="font-medium text-white">Configurações → Privacidade →
-                Mensagens</strong> e ative <strong className="font-medium text-white">Permitir acesso às
+                No Instagram, abra <strong className="font-medium text-fg">Configurações → Privacidade →
+                Mensagens</strong> e ative <strong className="font-medium text-fg">Permitir acesso às
                 mensagens</strong>.
               </li>
               <li>Clique em Conectar Instagram e aceite as permissões que o Instagram mostrar.</li>
@@ -194,7 +194,7 @@ export default async function InstagramIntegrationPage({
 
           <div className="flex flex-wrap items-center gap-4">
             {connectLink("Conectar Instagram")}
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/60">
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted">
               <ShieldCheck size={14} aria-hidden />
               Você será levado ao Instagram para autorizar e volta para esta tela.
             </span>

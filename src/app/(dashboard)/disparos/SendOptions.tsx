@@ -25,12 +25,12 @@ export function ScheduleSection({ name, onName, schedule, onSchedule, total, bus
 }) {
   const { start, date, time, timezone, windowStart, windowEnd } = schedule;
   return (
-    <section aria-labelledby="when-title" className="space-y-4 rounded-control border border-white/10 p-4">
-      <h3 id="when-title" className="text-sm font-medium text-white">
+    <section aria-labelledby="when-title" className="space-y-4 rounded-control border border-line p-4">
+      <h3 id="when-title" className="text-sm font-medium text-fg">
         Quando enviar
       </h3>
-      <label className="block text-xs text-white/70">
-        Nome do disparo <span className="text-white/45">(só você vê)</span>
+      <label className="block text-xs text-muted">
+        Nome do disparo <span className="text-subtle">(só você vê)</span>
         <Input className="mt-1" value={name} maxLength={100} onChange={(e) => onName(e.target.value)} disabled={busy} />
       </label>
       <SegmentedControl
@@ -45,29 +45,29 @@ export function ScheduleSection({ name, onName, schedule, onSchedule, total, bus
       />
       {start === "scheduled" ? (
         <div className="grid grid-cols-3 gap-2">
-          <label className="text-xs text-white/70">
+          <label className="text-xs text-muted">
             Data
             <Input type="date" className="mt-1" value={date} onChange={(e) => onSchedule({ date: e.target.value })} disabled={busy} />
           </label>
-          <label className="text-xs text-white/70">
+          <label className="text-xs text-muted">
             Começa às
             <Input type="time" className="mt-1" value={time} onChange={(e) => onSchedule({ time: e.target.value })} disabled={busy} />
           </label>
-          <label className="text-xs text-white/70">
+          <label className="text-xs text-muted">
             Último envio às
             <Input type="time" className="mt-1" value={windowEnd} onChange={(e) => onSchedule({ windowEnd: e.target.value })} disabled={busy} />
           </label>
-          <p className="col-span-3 text-xs text-white/50">
+          <p className="col-span-3 text-xs text-subtle">
             Se não terminar até o último horário, para e continua no dia seguinte
             {time ? ` às ${time}` : " no mesmo horário de início"}.
           </p>
         </div>
       ) : (
         <fieldset>
-          <legend className="text-xs text-white/70">Enviar todos os dias entre</legend>
+          <legend className="text-xs text-muted">Enviar todos os dias entre</legend>
           <div className="mt-1 flex items-center gap-2">
             <Input type="time" aria-label="Começar a enviar às" value={windowStart} onChange={(e) => onSchedule({ windowStart: e.target.value })} disabled={busy} />
-            <span className="text-sm text-white/55">e</span>
+            <span className="text-sm text-muted">e</span>
             <Input type="time" aria-label="Parar de enviar às" value={windowEnd} onChange={(e) => onSchedule({ windowEnd: e.target.value })} disabled={busy} />
           </div>
         </fieldset>
@@ -80,7 +80,7 @@ export function ScheduleSection({ name, onName, schedule, onSchedule, total, bus
         windowEnd={windowEnd}
       />
       <details>
-        <summary className="cursor-pointer text-xs text-white/60">Fuso horário</summary>
+        <summary className="cursor-pointer text-xs text-muted">Fuso horário</summary>
         <SelectMenu
           label="Fuso horário"
           value={timezone}
@@ -124,7 +124,7 @@ export function SendConfirmations({ recent, acknowledge, onAcknowledge, consent,
         </Alert>
       )}
 
-      <label className="flex items-start gap-3 rounded-control border border-white/10 p-4 text-sm text-white/85">
+      <label className="flex items-start gap-3 rounded-control border border-line p-4 text-sm text-fg-soft">
         <input
           type="checkbox"
           checked={consent}
@@ -134,7 +134,7 @@ export function SendConfirmations({ recent, acknowledge, onAcknowledge, consent,
         />
         <span>
           Estes contatos autorizaram receber mensagens da minha empresa pelo WhatsApp.
-          <span className="mt-1 block text-xs text-white/55">
+          <span className="mt-1 block text-xs text-muted">
             Fica registrado com seu usuário e horário.
           </span>
         </span>

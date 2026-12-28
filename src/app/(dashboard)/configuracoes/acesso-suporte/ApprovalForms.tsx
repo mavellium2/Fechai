@@ -25,8 +25,8 @@ export function SupportPolicyForm({ required }: { required: boolean }) {
       <div className="flex items-start gap-4">
         <Switch checked={checked} onCheckedChange={setDraft} disabled={pending} label={REQUIRE_APPROVAL} describedBy={descriptionId} />
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink panel:text-white">{REQUIRE_APPROVAL}</p>
-          <p id={descriptionId} className="mt-1 text-sm text-neutral panel:text-white/60">
+          <p className="text-sm font-medium text-fg">{REQUIRE_APPROVAL}</p>
+          <p id={descriptionId} className="mt-1 text-sm text-muted">
             {checked
               ? "O Dono decide cada pedido. O prazo para aprovar e o acesso concedido terminam 24 horas após a solicitação."
               : "Enquanto estiver no painel da sua conta, o Suporte Mavellium pode ver e responder conversas sem um pedido aprovado."}

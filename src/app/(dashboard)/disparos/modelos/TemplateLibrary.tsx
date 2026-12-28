@@ -145,7 +145,7 @@ export function TemplateLibrary({
             <div className="relative w-full sm:w-64">
               <Search
                 size={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
                 aria-hidden
               />
               <Input
@@ -176,7 +176,7 @@ export function TemplateLibrary({
       />
 
       {reviewing && (
-        <p className="text-sm text-white/60" aria-live="polite">
+        <p className="text-sm text-muted" aria-live="polite">
           A Meta está analisando {counts.pending === 1 ? "1 modelo" : `${counts.pending} modelos`}.
           Costuma levar de minutos a algumas horas; esta lista se atualiza sozinha.
         </p>
@@ -238,7 +238,7 @@ function TemplateCard({ t }: { t: ManagedTemplate }) {
   return (
     <Card className="flex h-full flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 truncate font-mono text-sm text-white" title={t.name}>
+        <p className="min-w-0 flex-1 truncate font-mono text-sm text-fg" title={t.name}>
           {t.name}
         </p>
         <Badge tone={status.tone}>{status.label}</Badge>
@@ -246,18 +246,18 @@ function TemplateCard({ t }: { t: ManagedTemplate }) {
         {t.headerMedia && <Badge tone="iris">{MEDIA_RULES[t.headerMedia].label}</Badge>}
       </div>
 
-      <div className="flex-1 text-sm leading-relaxed text-white/80">
-        {t.header && <p className="mb-1 font-semibold text-white">{t.header}</p>}
+      <div className="flex-1 text-sm leading-relaxed text-fg-soft">
+        {t.header && <p className="mb-1 font-semibold text-fg">{t.header}</p>}
         <p className={open ? "whitespace-pre-wrap break-words" : "line-clamp-4 whitespace-pre-wrap break-words"}>
           <HighlightedText text={t.body} />
         </p>
-        {t.footer && open && <p className="mt-2 text-xs text-white/50">{t.footer}</p>}
+        {t.footer && open && <p className="mt-2 text-xs text-subtle">{t.footer}</p>}
         {open && <ButtonRow buttons={t.buttons} />}
         {(long || t.footer || t.buttons?.length) && (
           <button
             type="button"
             onClick={() => setOpen(!open)}
-            className="mt-2 text-xs text-white/60 underline underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="mt-2 text-xs text-muted underline underline-offset-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             {open ? "Mostrar menos" : "Ver texto completo"}
           </button>
@@ -265,22 +265,22 @@ function TemplateCard({ t }: { t: ManagedTemplate }) {
       </div>
 
       {group === "rejected" && (
-        <p className="rounded-control bg-danger/10 p-3 text-sm text-white/85">
+        <p className="rounded-control bg-danger/10 p-3 text-sm text-fg-soft">
           {t.status === "REJECTED"
             ? templateRejectionLabel(t.rejectedReason ?? "")
             : "A Meta suspendeu este modelo, em geral por denúncias ou baixa qualidade. Crie uma versão nova."}
         </p>
       )}
       {t.createdAt && (
-        <p className="text-xs text-white/45">
+        <p className="text-xs text-subtle">
           Criado em {new Date(t.createdAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
         </p>
       )}
       {group === "pending" && (
-        <p className="text-xs text-white/55">Aguardando a Meta. Ainda não pode ser usado.</p>
+        <p className="text-xs text-muted">Aguardando a Meta. Ainda não pode ser usado.</p>
       )}
 
-      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
+      <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         {group === "approved" && (
           <ButtonLink href={`/disparos/novo?modelo=${encodeURIComponent(t.id)}`} size="sm">
             <Send size={14} aria-hidden />

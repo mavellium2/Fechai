@@ -58,22 +58,22 @@ function ClinicorpConnectForm() {
 
   return (
     <UnsavedForm action={action} result={result} label="Conexão Clinicorp" className="space-y-3">
-      <p className="text-sm text-white/55">
+      <p className="text-sm text-muted">
         Conecte para que os horários marcados aqui entrem na agenda da clínica, já ligados à ficha
         do paciente — e para o agente não oferecer um horário que a recepção já ocupou.
       </p>
 
-      <details className="rounded-surface border border-white/10 bg-white/5 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-white/80">
+      <details className="rounded-surface border border-line bg-soft p-3">
+        <summary className="cursor-pointer text-sm font-medium text-fg-soft">
           Onde encontro essas credenciais?
         </summary>
-        <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm text-white/60">
+        <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm text-muted">
           <li>Entre no Clinicorp.</li>
-          <li>Abra <span className="text-white/80">Gerenciar Assinatura</span>.</li>
-          <li>Clique em <span className="text-white/80">Acesso Externo e Integrações</span>.</li>
+          <li>Abra <span className="text-fg-soft">Gerenciar Assinatura</span>.</li>
+          <li>Clique em <span className="text-fg-soft">Acesso Externo e Integrações</span>.</li>
           <li>
-            Copie <span className="text-white/80">Usuário API</span> e{" "}
-            <span className="text-white/80">Token API</span>.
+            Copie <span className="text-fg-soft">Usuário API</span> e{" "}
+            <span className="text-fg-soft">Token API</span>.
           </li>
         </ol>
       </details>
@@ -214,7 +214,7 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
     <div className="space-y-4">
       <div className="flex items-start gap-2">
         <Stethoscope size={16} aria-hidden className="mt-0.5 shrink-0 text-success" />
-        <p className="min-w-0 truncate text-sm text-white/70">
+        <p className="min-w-0 truncate text-sm text-muted">
           assinante {state.subscriberId}
         </p>
       </div>
@@ -275,10 +275,10 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
           nativo, que o `SelectMenu` não é).
         */}
         <div>
-          <p id={`${id}-business-label`} className="text-sm font-medium text-ink panel:text-white/85">
+          <p id={`${id}-business-label`} className="text-sm font-medium text-fg-soft">
             Clínica
           </p>
-          <p className="mt-1 text-sm text-neutral panel:text-white/55">
+          <p className="mt-1 text-sm text-muted">
             Onde os horários marcados aqui vão entrar.
           </p>
           <div className="mt-2">
@@ -306,11 +306,11 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
         </div>
 
         <div>
-          <p id={`${id}-dentist-label`} className="flex items-center gap-1.5 text-sm font-medium text-ink panel:text-white/85">
+          <p id={`${id}-dentist-label`} className="flex items-center gap-1.5 text-sm font-medium text-fg-soft">
             Profissional padrão
-            <span className="font-normal text-neutral panel:text-white/50">(opcional)</span>
+            <span className="font-normal text-subtle">(opcional)</span>
           </p>
-          <p className="mt-1 text-sm text-neutral panel:text-white/55">
+          <p className="mt-1 text-sm text-muted">
             Escolha quem vai atender para o horário aparecer na agenda desse profissional.
           </p>
           {/* `onPointerDown` em captura: dispara ANTES do clique que abre o
@@ -347,15 +347,15 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
               ]}
             />
           </div>
-          {loadingPros && <p className="mt-1 text-xs text-white/50" role="status">Carregando profissionais…</p>}
+          {loadingPros && <p className="mt-1 text-xs text-subtle" role="status">Carregando profissionais…</p>}
         </div>
 
         <div>
-          <p id={`${id}-category-label`} className="flex items-center gap-1.5 text-sm font-medium text-ink panel:text-white/85">
+          <p id={`${id}-category-label`} className="flex items-center gap-1.5 text-sm font-medium text-fg-soft">
             Categoria do agendamento
-            <span className="font-normal text-neutral panel:text-white/50">(opcional)</span>
+            <span className="font-normal text-subtle">(opcional)</span>
           </p>
-          <p className="mt-1 text-sm text-neutral panel:text-white/55">
+          <p className="mt-1 text-sm text-muted">
             Selecione Avaliação para usar essa categoria e cor na agenda. O procedimento é um campo separado no Clinicorp.
           </p>
           <div className="mt-2" onPointerDownCapture={loadCategories}>
@@ -399,7 +399,7 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
               ]}
             />
           </div>
-          {loadingCategories && <p className="mt-1 text-xs text-white/50" role="status">Carregando categorias…</p>}
+          {loadingCategories && <p className="mt-1 text-xs text-subtle" role="status">Carregando categorias…</p>}
         </div>
 
         <Button type="submit" size="sm" variant="outline" loading={savingSettings}>
@@ -409,9 +409,9 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
         {settings?.ok && <Alert tone="success">{settings.info}</Alert>}
       </UnsavedForm>
 
-      <div className="space-y-3 border-t border-white/10 pt-3">
+      <div className="space-y-3 border-t border-line pt-3">
         <div className="flex items-center justify-between gap-3">
-          <p id="clinicorp-sync-desc" className="text-sm text-white/65">
+          <p id="clinicorp-sync-desc" className="text-sm text-muted">
             Enviar novos horários para o Clinicorp
           </p>
           <Switch
@@ -424,7 +424,7 @@ function ClinicorpConnected({ state }: { state: Extract<ClinicorpState, { connec
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <p id="clinicorp-avail-desc" className="text-sm text-white/65">
+          <p id="clinicorp-avail-desc" className="text-sm text-muted">
             Consultar a agenda da clínica antes de marcar
           </p>
           <Switch

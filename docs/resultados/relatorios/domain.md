@@ -13,6 +13,17 @@
 
 O Operacional agrupa as faltas pela data original e unidade. Acompanha até hoje os envios aceitos sem falha registrada, respostas reais em até sete dias antes do próximo envio de recuperação e novos horários vinculados por `recoveredFromId`. Uma falta conta uma vez, mesmo com novas tentativas. A taxa é a parcela das faltas com presença registrada na nova consulta. Cancelamentos não entram.
 
+### Naturalidade das conversas
+
+Leitura automática do texto, sem IA. A porcentagem é a parcela das respostas do agente sem nenhum destes sinais:
+
+- menu numerado;
+- mais de uma pergunta, sem contar "tudo bem?";
+- mais de 600 caracteres;
+- frase de 30 caracteres ou mais já dita pelo agente na mesma conversa, dentro do período.
+
+Uma resposta pode ter mais de um sinal. À parte, o cartão conta as conversas em que o contato, depois de uma resposta do agente, disse que não foi entendido ou perguntou se era um robô. Testes, mensagens recuperadas e respostas da equipe ficam fora. O período usa no máximo as 5.000 mensagens mais recentes e avisa quando atinge o teto. O indicador não mede se a resposta estava certa.
+
 ## Financeiro
 
 - `TenantLeadValue` e `TenantAttendanceCost` guardam premissas com vigência. A primeira estima valor por lead. A segunda usa minutos por contato e custo por hora para estimar economia da triagem.

@@ -28,7 +28,7 @@ export function TimelinePanel({ tenantId, items, people, today }: { tenantId: st
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-white">Histórico do cliente</h3>
+        <h3 className="text-sm font-semibold text-fg">Histórico do cliente</h3>
         <Button type="button" size="sm" variant="soft" aria-haspopup="dialog" onClick={() => setOpen({ item: null })}>
           <Plus size={14} aria-hidden />
           Registrar
@@ -37,7 +37,7 @@ export function TimelinePanel({ tenantId, items, people, today }: { tenantId: st
       <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
         {FILTERS.map((item) => (
           <button key={item.value} type="button" aria-pressed={filter === item.value} onClick={() => setFilter(item.value)}
-            className={cn("cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors", filter === item.value ? "border-iris bg-iris text-paper" : "border-white/15 text-white/70 hover:bg-white/10")}>
+            className={cn("cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors", filter === item.value ? "border-iris bg-iris-solid text-paper" : "border-line-strong text-muted hover:bg-raised")}>
             {item.label}
           </button>
         ))}
@@ -47,7 +47,7 @@ export function TimelinePanel({ tenantId, items, people, today }: { tenantId: st
           <Button type="button" size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => setOpen({ item })}>Editar</Button>
         )} />
       ) : (
-        <p className="rounded-lg border border-white/10 p-4 text-sm text-white/70">Nada deste tipo ainda. Use “Registrar” para anotar reuniões, decisões, campanhas e problemas.</p>
+        <p className="rounded-lg border border-line p-4 text-sm text-muted">Nada deste tipo ainda. Use “Registrar” para anotar reuniões, decisões, campanhas e problemas.</p>
       )}
       {open && <EventModal key={open.item?.id ?? "new"} tenantId={tenantId} item={open.item} people={people} today={today} initialKind={filter} onClose={() => setOpen(null)} />}
     </section>
@@ -103,7 +103,7 @@ function EventModal({ tenantId, item, people, today, initialKind, onClose }: { t
         {area("nextSteps", "Próximos passos", 1000, "Quem faz o quê, e até quando")}
         {values.kind === "problema" && (
           <>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-white/85">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg-soft">
               <input type="checkbox" checked={values.resolved} onChange={(e) => set("resolved", e.target.checked)} className="h-4 w-4 accent-iris" />
               Já foi resolvido
             </label>
@@ -112,10 +112,10 @@ function EventModal({ tenantId, item, people, today, initialKind, onClose }: { t
         )}
         {people.length > 0 && (
           <fieldset>
-            <legend className="mb-2 text-xs text-white/55">Quem da clínica participou</legend>
+            <legend className="mb-2 text-xs text-muted">Quem da clínica participou</legend>
             <div className="flex max-h-32 flex-wrap gap-x-4 gap-y-2 overflow-y-auto">
               {people.map((person) => (
-                <label key={person.key} className="flex cursor-pointer items-center gap-2 text-sm text-white/85">
+                <label key={person.key} className="flex cursor-pointer items-center gap-2 text-sm text-fg-soft">
                   <input type="checkbox" checked={values.participantKeys.includes(person.key)} onChange={(e) => toggle(person.key, e.target.checked)} className="h-4 w-4 accent-iris" />
                   {person.name}
                 </label>
@@ -124,7 +124,7 @@ function EventModal({ tenantId, item, people, today, initialKind, onClose }: { t
           </fieldset>
         )}
         <FormFeedback error={error} />
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
           {item && (removing ? (
             <Button type="button" size="sm" variant="destructive" className="mr-auto" disabled={feedback.saving} onClick={() => void run(() => removeEventAction(tenantId, item.id))}>Confirmar exclusão</Button>
           ) : (

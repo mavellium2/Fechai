@@ -60,13 +60,13 @@ export function PersonalFields({ idPrefix, initial, saidAddress, children }: {
       <Field label="Sexo" htmlFor={`${idPrefix}-sex`} labelId={`${idPrefix}-sex-label`} optional className="md:col-span-3">
         <SelectMenu name="sex" label="Sexo" labelledBy={`${idPrefix}-sex-label`} options={SEX_OPTIONS} value={values.sex} onChange={(value) => set("sex", value)} />
       </Field>
-      {saidAddress && <p className="break-words text-xs text-white/55 md:col-span-6">Na conversa, o contato disse sobre o endereço: “{saidAddress}”</p>}
+      {saidAddress && <p className="break-words text-xs text-muted md:col-span-6">Na conversa, o contato disse sobre o endereço: “{saidAddress}”</p>}
       <div className="md:col-span-2">
         <Field label="CEP" htmlFor={`${idPrefix}-zipCode`} optional>
           <Input {...fieldProps(`${idPrefix}-zipCode`)} name="zipCode" autoComplete="off" inputMode="numeric" placeholder="00000-000"
             value={values.zipCode} onChange={(event) => void changeCep(event.target.value)} />
         </Field>
-        <p aria-live="polite" className="mt-1 text-xs text-white/55 empty:hidden">
+        <p aria-live="polite" className="mt-1 text-xs text-muted empty:hidden">
           {cepStatus === "loading" ? "Buscando o endereço…" : cepStatus === "notfound" ? "CEP não encontrado. Preencha à mão." : ""}
         </p>
       </div>

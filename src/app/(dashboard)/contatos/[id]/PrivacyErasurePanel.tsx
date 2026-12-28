@@ -66,57 +66,57 @@ export function PrivacyErasurePanel({
     const reasonLabel = REASONS.find(({ value }) => value === request?.reason)?.label;
     return (
       <div className="space-y-3">
-        <p className="text-sm text-white/80">Os dados continuam disponíveis durante a revisão e após o registro da decisão.</p>
+        <p className="text-sm text-fg-soft">Os dados continuam disponíveis durante a revisão e após o registro da decisão.</p>
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-white/60">Protocolo</dt>
-            <dd className="break-all font-medium text-white">{protocol}</dd>
+            <dt className="text-muted">Protocolo</dt>
+            <dd className="break-all font-medium text-fg">{protocol}</dd>
           </div>
           {reasonLabel && (
             <div>
-              <dt className="text-white/60">Motivo</dt>
-              <dd className="text-white">{reasonLabel}</dd>
+              <dt className="text-muted">Motivo</dt>
+              <dd className="text-fg">{reasonLabel}</dd>
             </div>
           )}
           {requestedAt && request && (
             <div>
-              <dt className="text-white/60">Data do registro</dt>
-              <dd className="text-white">
+              <dt className="text-muted">Data do registro</dt>
+              <dd className="text-fg">
                 <time dateTime={request.requestedAt}>{dateLabel(requestedAt)} às {timeLabel(requestedAt)}</time>
               </dd>
             </div>
           )}
           <div>
-            <dt className="text-white/60">Situação</dt>
-            <dd className="text-white">{CONTACT_ERASURE_STATUS_LABELS[request?.status ?? "PENDING"]}</dd>
+            <dt className="text-muted">Situação</dt>
+            <dd className="text-fg">{CONTACT_ERASURE_STATUS_LABELS[request?.status ?? "PENDING"]}</dd>
           </div>
           {request?.reviewedAt && (
             <div>
-              <dt className="text-white/60">Última revisão</dt>
-              <dd className="text-white">
+              <dt className="text-muted">Última revisão</dt>
+              <dd className="text-fg">
                 <time dateTime={request.reviewedAt}>{dateLabel(new Date(request.reviewedAt))} às {timeLabel(new Date(request.reviewedAt))}</time>
               </dd>
             </div>
           )}
           {request?.reviewReference && (
             <div>
-              <dt className="text-white/60">Referência da aprovação</dt>
-              <dd className="text-white">{request.reviewReference}</dd>
+              <dt className="text-muted">Referência da aprovação</dt>
+              <dd className="text-fg">{request.reviewReference}</dd>
             </div>
           )}
           {request?.returnReason && (
             <div>
-              <dt className="text-white/60">Motivo da devolução</dt>
-              <dd className="text-white">{CONTACT_ERASURE_RETURN_REASON_LABELS[request.returnReason]}</dd>
+              <dt className="text-muted">Motivo da devolução</dt>
+              <dd className="text-fg">{CONTACT_ERASURE_RETURN_REASON_LABELS[request.returnReason]}</dd>
             </div>
           )}
         </dl>
         {request && canReview && <ReviewForm leadId={leadId} request={request} hasPreview={hasPreview} />}
         {canReview && request?.status === "APPROVED" && (
-          <section className="space-y-3 border-t border-white/10 pt-4">
-            <h3 className="font-medium text-white">Eliminação definitiva</h3>
+          <section className="space-y-3 border-t border-line pt-4">
+            <h3 className="font-medium text-fg">Eliminação definitiva</h3>
             {!executionEnabled ? (
-              <p className="text-sm text-white/75">A política de eliminação precisa estar habilitada para esta clínica.</p>
+              <p className="text-sm text-muted">A política de eliminação precisa estar habilitada para esta clínica.</p>
             ) : !hasPreview ? (
               <ButtonLink href={`/contatos/${leadId}?secao=privacidade&impacto=1#previa-de-eliminacao`} prefetch={false}
                 variant="outline" size="sm">Conferir prévia antes de eliminar</ButtonLink>
@@ -135,12 +135,12 @@ export function PrivacyErasurePanel({
 
   return (
     <form action={submit} className="max-w-lg space-y-4">
-      <p className="text-sm text-white/80">Registre o pedido para revisão pela equipe. Os dados continuam disponíveis nesta etapa.</p>
+      <p className="text-sm text-fg-soft">Registre o pedido para revisão pela equipe. Os dados continuam disponíveis nesta etapa.</p>
       <Field label="Motivo da solicitação" htmlFor={`${id}-reason`} labelId={`${id}-reason-label`}>
         <SelectMenu name="reason" accent="signal" label="Motivo da solicitação" labelledBy={`${id}-reason-label`}
           value={reason} onChange={setReason} options={REASON_OPTIONS} disabled={pending} />
       </Field>
-      <label className="flex items-start gap-2 text-sm text-white/80">
+      <label className="flex items-start gap-2 text-sm text-fg-soft">
         <input type="checkbox" name="confirmed" required disabled={pending} className="mt-1 size-4 shrink-0 accent-signal" />
         <span>Confirmei a identidade do titular ou a autorização de quem o representa.</span>
       </label>
@@ -155,7 +155,7 @@ function ErasureForm({ leadId, request, canSuppress }: { leadId: string; request
   const [state, submit, pending] = useActionState(eraseContact.bind(null, leadId, request.protocol, request.revision), null);
   useActionToast(state, pending, { entity: "dados do contato", plural: true, action: "delete" });
   return (
-    <form action={submit} className="max-w-lg space-y-3 text-sm text-white/80">
+    <form action={submit} className="max-w-lg space-y-3 text-sm text-fg-soft">
       <p>A ficha, as conversas, as consultas e os vínculos serão apagados. A remoção de áudios e de espelhos será solicitada aos serviços conectados. Esta operação é irreversível.</p>
       <Field label="Digite a referência da aprovação" htmlFor={id}>
         <Input id={id} name="reference" required maxLength={27} autoComplete="off" disabled={pending} />
@@ -184,7 +184,7 @@ function ReviewForm({ leadId, request, hasPreview }: { leadId: string; request: 
   useActionToast(state, pending, { entity: "revisão do pedido de eliminação", gender: "f", action: "update" });
 
   return (
-    <form action={submit} className="space-y-3 border-t border-white/10 pt-4">
+    <form action={submit} className="space-y-3 border-t border-line pt-4">
       {request.status !== "APPROVED" && !hasPreview && (
         <ButtonLink href={`/contatos/${leadId}?secao=privacidade&impacto=1#previa-de-eliminacao`} prefetch={false}
           variant="outline" size="sm">
@@ -228,7 +228,7 @@ function ReviewFields({ request, pending, error }: { request: Request; pending: 
         </Field>
       )}
       {decision && (
-        <label key={decision} className="flex items-start gap-2 text-sm text-white/80">
+        <label key={decision} className="flex items-start gap-2 text-sm text-fg-soft">
           <input type="checkbox" name="confirmed" required className="mt-1 size-4 shrink-0 accent-signal" />
           <span>{approving
             ? "Conferi a prévia e o escopo do pedido. A aprovação consta no registro informado."

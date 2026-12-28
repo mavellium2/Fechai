@@ -13,6 +13,9 @@ controle de publicação.
 
 ## Arquivos
 
+- `naturalness.ts`: naturalidade das respostas do agente. `summarizeNaturalness` (puro) conta os sinais e
+  `loadNaturalness` lê até 5.000 mensagens recentes do período. Só contagens saem, nunca o texto.
+  [Regras](../../../docs/resultados/relatorios/domain.md#naturalidade-das-conversas).
 - `monthly-config.ts`, `monthly.ts`, `monthly-pdf.ts`, `report-events/conversation.ts`: ROI mensal
   odontológico P-79, separado do Financeiro legado. Premissas mensais revisadas
   pelo superadmin, comparecimento confirmado, receita apenas da chegada fora

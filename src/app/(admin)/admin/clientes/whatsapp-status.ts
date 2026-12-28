@@ -8,5 +8,5 @@ export const WHATSAPP_PT: Record<string, string> = {
 export const WHATSAPP_DOT: Record<string, string> = {
   connected: "bg-success",
   pending_qr: "bg-warn",
-  disconnected: "bg-white/25",
+  disconnected: "bg-line-strong",
 };

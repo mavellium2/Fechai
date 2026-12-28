@@ -49,11 +49,11 @@ export function CooldownSetting({ minutes }: { minutes: number }) {
   }
 
   return (
-    <section aria-labelledby="espera-titulo" className="rounded-surface border border-white/10 bg-white/5 p-4 @2xl:p-6">
+    <section aria-labelledby="espera-titulo" className="rounded-surface border border-line bg-soft p-4 @2xl:p-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <div className="min-w-[min(100%,18rem)] max-w-prose flex-1">
-          <h3 id="espera-titulo" className="font-display text-base font-semibold text-white">Espera quando a cota acaba</h3>
-          <p className="mt-1 text-sm leading-relaxed text-white/70">
+          <h3 id="espera-titulo" className="font-display text-base font-semibold text-fg">Espera quando a cota acaba</h3>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
             A chave sem cota fica parada por este tempo e a reserva responde no lugar. Planos grátis costumam
             renovar em minutos; cotas diárias, só no dia seguinte.
           </p>
@@ -70,7 +70,7 @@ export function CooldownSetting({ minutes }: { minutes: number }) {
         />
       </div>
       {dirty && (
-          <div className="mt-4 flex justify-end gap-2 border-t border-white/10 pt-4">
+          <div className="mt-4 flex justify-end gap-2 border-t border-line pt-4">
             <Button size="sm" onClick={save} loading={pending} loadingLabel="Salvando">
               Salvar
             </Button>
@@ -85,7 +85,7 @@ export function CooldownSetting({ minutes }: { minutes: number }) {
             </Button>
           </div>
       )}
-      <p role="status" className="mt-3 text-sm text-white/70 empty:hidden">{saved && !dirty ? "Tempo de espera salvo." : ""}</p>
+      <p role="status" className="mt-3 text-sm text-muted empty:hidden">{saved && !dirty ? "Tempo de espera salvo." : ""}</p>
 
       {error && (
         <Alert tone="danger" className="mt-3">

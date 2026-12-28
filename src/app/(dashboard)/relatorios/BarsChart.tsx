@@ -33,7 +33,7 @@ export function BarsChart({
   const totalLeads = points.reduce((s, p) => s + p.leads, 0);
   const totalAppts = points.reduce((s, p) => s + p.appts, 0);
   if (totalLeads === 0 && totalAppts === 0) {
-    return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhum lead nem agendamento no período.</p>;
+    return <p className="py-8 text-center text-sm text-muted">Nenhum lead nem agendamento no período.</p>;
   }
 
   const rawMax = Math.max(1, ...points.flatMap((p) => [p.leads, p.appts]));
@@ -108,7 +108,7 @@ export function BarsChart({
           />
         )}
       </div>
-      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral panel:text-white/55">
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-iris" aria-hidden />

@@ -119,11 +119,11 @@ export function CampaignLeadsPanel({
 
       {canAdd && (
         <div className="mb-6 space-y-2">
-          <label htmlFor={searchId} className="text-sm font-medium text-ink panel:text-white/90">
+          <label htmlFor={searchId} className="text-sm font-medium text-fg-soft">
             Adicionar contato à campanha
           </label>
           <div className="relative">
-            <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral panel:text-white/55" />
+            <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <Input
               id={searchId}
               className="pl-8 max-sm:h-11"
@@ -133,16 +133,16 @@ export function CampaignLeadsPanel({
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          {searching && <p className="text-sm text-neutral panel:text-white/60">Buscando…</p>}
+          {searching && <p className="text-sm text-muted">Buscando…</p>}
           {!searching && searchable && !shown.length && (
-            <p className="text-sm text-neutral panel:text-white/60">Nenhum contato encontrado.</p>
+            <p className="text-sm text-muted">Nenhum contato encontrado.</p>
           )}
           {shown.length > 0 && (
-            <ul className="divide-y divide-ink/10 rounded-control border border-ink/10 panel:divide-white/10 panel:border-white/15">
+            <ul className="divide-y divide-line rounded-control border border-line-strong">
               {shown.map((lead) => (
                 <li key={lead.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                  <span className="min-w-0 text-sm text-ink panel:text-white/90">
-                    {lead.name} {lead.phone && <span className="text-neutral panel:text-white/60">· {phoneLabel(lead.phone)}</span>}
+                  <span className="min-w-0 text-sm text-fg-soft">
+                    {lead.name} {lead.phone && <span className="text-muted">· {phoneLabel(lead.phone)}</span>}
                   </span>
                   {lead.inCampaign ? (
                     <Badge tone="neutral">Já está</Badge>
@@ -184,7 +184,7 @@ export function CampaignLeadsPanel({
               cells: [
                 <span key="lead" className="block min-w-0">
                   <span className="wrap-anywhere">{lead.name ?? "Sem nome"}</span>
-                  {lead.phone && <span className="block text-sm font-normal text-neutral panel:text-white/60">{phoneLabel(lead.phone)}</span>}
+                  {lead.phone && <span className="block text-sm font-normal text-muted">{phoneLabel(lead.phone)}</span>}
                 </span>,
                 <span key="etapa" className="flex flex-wrap gap-1">
                   <Badge tone={lead.stage === "attended" ? "success" : lead.stage === "scheduled" ? "iris" : "neutral"}>{STAGE[lead.stage]}</Badge>

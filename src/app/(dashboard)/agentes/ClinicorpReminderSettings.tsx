@@ -63,10 +63,10 @@ export function ClinicorpReminderSettings({ value, onChange, connected, metaRemi
   for (const p of professionals) availableProfessionals.set(p.id, p.name);
 
   return (
-    <fieldset className="space-y-4 rounded-control border border-white/10 p-4" disabled={disabled}>
-      <legend className="px-1 text-sm font-medium text-white/85">Lembrete por profissional no Clinicorp</legend>
+    <fieldset className="space-y-4 rounded-control border border-line p-4" disabled={disabled}>
+      <legend className="px-1 text-sm font-medium text-fg-soft">Lembrete por profissional no Clinicorp</legend>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-white/70">Envia na véspera para consultas que correspondam aos filtros abaixo.</p>
+        <p className="text-sm text-muted">Envia na véspera para consultas que correspondam aos filtros abaixo.</p>
         <Switch checked={value.enabled} label="Ativar lembrete por profissional" onCheckedChange={(enabled) => update({ enabled })} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -111,7 +111,7 @@ export function ClinicorpReminderSettings({ value, onChange, connected, metaRemi
       ))}
       <Field label="Mensagem de texto" htmlFor={`${id}-text`} hint="Use {{profissional}} e {{hora}} onde devem entrar o nome e o horário da consulta.">
         <textarea id={`${id}-text`} rows={4} maxLength={500} value={value.template}
-          className="w-full rounded-control border border-white/15 bg-black/20 px-3 py-2 text-sm text-white/85"
+          className="w-full rounded-control border border-line-strong bg-black/20 px-3 py-2 text-sm text-fg-soft"
           onChange={(event) => update({ template: event.target.value })} />
       </Field>
       {metaReminders && <MetaReminderTemplatePicker value={value.metaTemplate ?? null} location={location}

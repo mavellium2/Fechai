@@ -37,7 +37,7 @@ export async function DataTab({ contact, tenantId, users, canAttend, canOperate,
     <>
       <ContactForm leadId={lead.id} data={data} personal={personal} saidAddress={contact.saidAddress} />
       {label === "tudo" && (
-        <div className="mt-6 border-t border-white/10 pt-5">
+        <div className="mt-6 border-t border-line pt-5">
           <RelationshipForm key={`${lead.ownerUserId}:${lead.originChannel}:${lead.types.join()}:${lead.patientAt?.getTime()}`} leadId={lead.id}
             types={lead.types} patient={Boolean(lead.patientAt)} ownerUserId={lead.ownerUserId ?? ""} users={users} origin={lead.originChannel ?? ""}
             origins={!lead.adOrigin && canDeclareOrigin(lead.originChannel)
@@ -70,14 +70,14 @@ export async function DataTab({ contact, tenantId, users, canAttend, canOperate,
               ...(lead.disqualifiedReason ? [["Fora do perfil", reasonLabel(lead.disqualifiedReason)] as [string, string]] : []),
             ]} />
             <div>
-              <p className="mb-1 text-xs text-white/55">Aceita disparos</p>
+              <p className="mb-1 text-xs text-muted">Aceita disparos</p>
               <OptOutSwitch leadId={lead.id} optedOut={Boolean(lead.optOutAt)} askedToStop={lead.conversation?.followUpReason === "stop"} disabled={!canAttend} />
             </div>
             {showCrm && (
               <div>
-                <p className="mb-1 text-xs text-white/55">Etiquetas</p>
+                <p className="mb-1 text-xs text-muted">Etiquetas</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-white">{lead.tags.join(", ") || "Nenhuma"}</span>
+                  <span className="text-sm text-fg">{lead.tags.join(", ") || "Nenhuma"}</span>
                   {canOperate && (
                     <EditDialog label="Etiqueta" title="Etiquetas do contato" icon="add">
                       <CrmLeadTags leadId={lead.id} tags={allTags} attached={allTags.filter((tag) => lead.tags.includes(tag.name)).map((tag) => tag.id)} />
@@ -115,29 +115,29 @@ function ValueBlock({ value }: { value: ContactProfile["value"] }) {
     <Block title="Valor do contato">
       <dl className="grid grid-cols-2 gap-3">
         <div>
-          <dt className="text-xs text-white/55">Já aprovou</dt>
+          <dt className="text-xs text-muted">Já aprovou</dt>
           {/* O verde puro não tem contraste no fundo claro: escurece só lá. */}
           <dd className="font-display text-2xl font-semibold tabular-nums text-[color-mix(in_srgb,var(--color-success)_55%,var(--color-ink))] panel:text-success">{formatBRLWhole(value.approvedCents)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-white/55">Em aberto</dt>
+          <dt className="text-xs text-muted">Em aberto</dt>
           <dd className="font-display text-2xl font-semibold tabular-nums text-signal-ink panel:text-signal">{formatBRLWhole(value.openCents)}</dd>
         </div>
       </dl>
-      <p className="mt-4 text-xs text-white/55">Por paciente</p>
-      <ul className="mt-1 divide-y divide-white/10">
+      <p className="mt-4 text-xs text-muted">Por paciente</p>
+      <ul className="mt-1 divide-y divide-line">
         {value.patients.map((person) => (
-          <li key={person.name ?? ""} className="flex flex-wrap justify-between gap-2 py-2 text-sm text-white">
+          <li key={person.name ?? ""} className="flex flex-wrap justify-between gap-2 py-2 text-sm text-fg">
             <span className="min-w-0 break-words">{person.name ? displayName(person.name) : "Sem paciente informado"}</span>
             <span className="tabular-nums">
               {formatBRLWhole(person.approvedCents)}
-              {person.openCents > 0 && <span className="text-white/55"> · {formatBRLWhole(person.openCents)} em aberto</span>}
+              {person.openCents > 0 && <span className="text-muted"> · {formatBRLWhole(person.openCents)} em aberto</span>}
             </span>
           </li>
         ))}
       </ul>
       {value.since && (
-        <p className="mt-3 text-xs text-white/55">
+        <p className="mt-3 text-xs text-muted">
           Soma dos tratamentos aprovados de todos os pacientes deste número, desde {monthYear.format(value.since)}. É o valor aprovado, não o pago.
         </p>
       )}

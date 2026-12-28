@@ -65,7 +65,7 @@ export function AgentStatusToggle({
 
   return (
     <div className="inline-flex items-center gap-3">
-      <span className="flex items-center gap-2 text-sm font-medium text-white">
+      <span className="flex items-center gap-2 text-sm font-medium text-fg">
         <span
           aria-hidden
           className={cn("h-2 w-2 rounded-full", value ? "bg-success" : "bg-danger")}

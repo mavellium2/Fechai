@@ -54,7 +54,7 @@ export function ReportToolbar({ view, links, units, affiliateOnly, isAffiliate, 
       {!affiliateOnly && (
         <FilterTabs
           accent="signal"
-          className="gap-1 border-b border-ink/10 pb-3 panel:border-white/10 [&>a]:rounded-control [&>a:not([aria-current])]:text-neutral panel:[&>a:not([aria-current])]:text-white/75"
+          className="gap-1 border-b border-line pb-3 [&>a]:rounded-control [&>a:not([aria-current])]:text-muted"
           label="Visão dos relatórios"
           options={[
             { key: "operacional", label: "Operacional" },

@@ -65,7 +65,7 @@ export function HandoffSettings({ agentId, config }: { agentId: string; config: 
   }
 
   return (
-    <UnsavedForm action={formAction} result={state} label="Transferência" className="space-y-5 border-t border-white/10 pt-5">
+    <UnsavedForm action={formAction} result={state} label="Transferência" className="space-y-5 border-t border-line pt-5">
       <input type="hidden" name="agentId" value={agentId} />
       {/* Grupo escolhido vai sempre por aqui, venha da lista ou do ID colado:
           o controle visível muda conforme a lista carregou ou não. */}
@@ -95,7 +95,7 @@ export function HandoffSettings({ agentId, config }: { agentId: string; config: 
 
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          {/* Cores do tema da tela de agentes (`--tenant-*`): `text-white` some no tema claro. */}
+          {/* Cores do tema da tela de agentes (`--tenant-*`): `text-fg` some no tema claro. */}
           <p className="text-sm font-medium text-[var(--tenant-text)]">Avisar a equipe em um grupo do WhatsApp</p>
           <p id="handoff-group-desc" className="mt-0.5 text-sm text-[var(--tenant-muted)]">
             Ao transferir, a equipe recebe no grupo abaixo nome, número, origem, resumo, motivo e o link do card.

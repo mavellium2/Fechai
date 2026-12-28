@@ -29,8 +29,8 @@ export function MeterChart({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-mono text-micro uppercase tracking-[0.2em] text-neutral panel:text-white/55">{label}</p>
-        <p className="font-display text-2xl font-bold tabular-nums text-ink panel:text-white">{pct}%</p>
+        <p className="font-mono text-micro uppercase tracking-[0.2em] text-muted">{label}</p>
+        <p className="font-display text-2xl font-bold tabular-nums text-fg">{pct}%</p>
       </div>
       <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-iris/15 panel:bg-iris/20">
         <div className="h-full rounded-full bg-iris transition-[width]" style={{ width: `${pct}%` }} />
@@ -39,14 +39,14 @@ export function MeterChart({
         <p
           className={cn(
             "mt-1.5 text-xs",
-            delta > 0 ? "text-success" : delta < 0 ? "text-warn" : "text-neutral panel:text-white/55",
+            delta > 0 ? "text-success" : delta < 0 ? "text-warn" : "text-muted",
           )}
         >
           <span aria-hidden>{delta > 0 ? "↑" : delta < 0 ? "↓" : "="}</span>{" "}
           {delta === 0 ? "igual ao período anterior" : `${Math.abs(Math.round(delta * 100))}pp vs. período anterior`}
         </p>
       )}
-      {hint && <p className="mt-1 text-xs text-neutral panel:text-white/55">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   );
 }

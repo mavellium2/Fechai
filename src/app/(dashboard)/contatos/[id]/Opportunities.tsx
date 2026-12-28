@@ -35,23 +35,23 @@ export function Opportunities({ contact, opportunities, funnels, interests, user
           <Plus size={14} aria-hidden />Nova oportunidade
         </Button>
       )}
-      {opportunities.length === 0 ? <p className="text-sm text-white/60">{empty}</p> : (
-        <ul className="divide-y divide-white/10">
+      {opportunities.length === 0 ? <p className="text-sm text-muted">{empty}</p> : (
+        <ul className="divide-y divide-line">
           {opportunities.map((item) => (
             <li key={item.id} className="flex flex-wrap items-start gap-3 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0 flex-1 basis-56">
-                <p className="break-words text-sm font-medium text-white">
+                <p className="break-words text-sm font-medium text-fg">
                   {item.title}{item.valueCents !== null && <span className="font-mono"> · {formatBRL(item.valueCents)}</span>}
                 </p>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/55">
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                   <Badge tone={item.stage.outcome === "won" ? "success" : item.stage.outcome === "lost" ? "warn" : "iris"}>{item.stage.name}</Badge>
                   {item.stage.pipeline.name} · aberta em {dateLabel(item.openedAt)}
                   {item.closedAt && ` · encerrada em ${dateLabel(item.closedAt)}`}
                   {item.stage.outcome === "open" && ` · parada há ${Math.max(0, Math.floor((now - item.stageChangedAt.getTime()) / 86_400_000))} dias`}
                 </p>
-                <p className="mt-1 text-xs text-white/55">Responsável: {item.owner ? item.owner.name?.trim() || item.owner.email : "ninguém"}</p>
+                <p className="mt-1 text-xs text-muted">Responsável: {item.owner ? item.owner.name?.trim() || item.owner.email : "ninguém"}</p>
                 {item.lossReason && (
-                  <p className="mt-1 break-words text-xs text-white/55">Motivo: {LOSS_REASON_LABELS[item.lossReason]}{item.lossNote ? ` — ${item.lossNote}` : ""}</p>
+                  <p className="mt-1 break-words text-xs text-muted">Motivo: {LOSS_REASON_LABELS[item.lossReason]}{item.lossNote ? ` — ${item.lossNote}` : ""}</p>
                 )}
               </div>
               {canOperate && (

@@ -81,7 +81,7 @@ export function AgendaNotices({ google, primaryAgent, actionEnabled }: {
           passo “Ações” do agente para ele combinar data e hora durante a conversa —{" "}
           <Link
             href={`/agentes/${primaryAgent.id}`}
-            className="underline underline-offset-2 hover:text-white"
+            className="underline underline-offset-2 hover:text-fg"
           >
             abrir {primaryAgent.name}
           </Link>

@@ -52,11 +52,11 @@ export default async function EquipePage() {
               hint="Cada pessoa entra com o próprio e-mail e senha, e o cargo define o que ela vê e faz. Desativar encerra as sessões da pessoa e passa os atendimentos e tarefas dela para quem você escolher. O nome continua nas mensagens e no histórico."
               action={
                 <div className="flex flex-wrap items-center gap-4">
-                  <RolesHelp className="flex items-center gap-1.5 text-sm font-medium text-iris panel:text-white">
+                  <RolesHelp className="flex items-center gap-1.5 text-sm font-medium text-iris">
                     <Info size={16} aria-hidden />
                     Entenda os cargos
                   </RolesHelp>
-                  <span className="text-xs text-white/60">{limits.users.used} de {limits.users.limit} no plano</span>
+                  <span className="text-xs text-muted">{limits.users.used} de {limits.users.limit} no plano</span>
                   <AddMember
                     roleOptions={roleOptions}
                     units={showUnits ? activeUnits : []}
@@ -95,7 +95,7 @@ export default async function EquipePage() {
               <CardTitle hint="O link vale por 72 horas e uma vez só. Reenviar gera um link novo e o anterior deixa de valer.">
                 Convites em aberto
               </CardTitle>
-              <ul className="divide-y divide-white/5">
+              <ul className="divide-y divide-line">
                 {invitations.map((invitation) => (
                   <InvitationRow
                     key={invitation.id}

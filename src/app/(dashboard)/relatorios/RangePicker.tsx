@@ -75,25 +75,25 @@ export function RangePicker({
     >
       <summary
         className={cn(
-          "flex h-10 cursor-pointer list-none select-none items-center gap-2 rounded-control border border-ink/15 bg-white px-3 text-sm transition-colors",
-          "hover:border-ink/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
-          "panel:border-white/20 panel:bg-white/5 panel:hover:border-white/30",
+          "flex h-10 cursor-pointer list-none select-none items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-sm transition-colors",
+          "hover:border-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
+          "panel:border-line-strong panel:bg-soft panel:hover:border-line-strong",
           "[&::-webkit-details-marker]:hidden",
         )}
       >
-        <span className="sr-only sm:not-sr-only sm:font-mono sm:text-micro sm:uppercase sm:tracking-wide sm:text-neutral panel:sm:text-white/55">
+        <span className="sr-only sm:not-sr-only sm:font-mono sm:text-micro sm:uppercase sm:tracking-wide sm:text-muted">
           Período
         </span>
-        <span className="font-medium text-ink panel:text-white">{summaryLabel}</span>
+        <span className="font-medium text-fg">{summaryLabel}</span>
         <ChevronDown
           size={14}
           aria-hidden
-          className="ml-auto text-neutral transition-transform group-open:rotate-180 panel:text-white/60"
+          className="ml-auto text-muted transition-transform group-open:rotate-180"
         />
       </summary>
 
-      <div className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-4rem)] rounded-surface border border-ink/10 bg-white p-3 shadow-lg panel:border-white/15 panel:bg-ink">
-        <p className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+      <div className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-4rem)] rounded-surface border border-line-strong bg-overlay p-3 shadow-lg">
+        <p className="font-mono text-micro uppercase tracking-wide text-muted">
           Período
         </p>
         <ul className="mt-2 grid grid-cols-2 gap-1">
@@ -109,7 +109,7 @@ export function RangePicker({
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
                     on
                       ? "bg-signal/10 font-semibold text-signal-ink panel:text-signal"
-                      : "text-ink hover:bg-ink/5 panel:text-white/80 panel:hover:bg-white/10 panel:hover:text-white",
+                      : "text-fg-soft hover:bg-raised panel:hover:text-fg",
                   )}
                 >
                   {p.label}
@@ -119,8 +119,8 @@ export function RangePicker({
           })}
         </ul>
 
-        <div className="mt-3 border-t border-ink/10 pt-3 panel:border-white/10">
-          <p className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+        <div className="mt-3 border-t border-line pt-3">
+          <p className="font-mono text-micro uppercase tracking-wide text-muted">
             Intervalo personalizado
           </p>
           <form method="get" action="/relatorios" className="mt-2 grid grid-cols-2 gap-2">
@@ -128,13 +128,13 @@ export function RangePicker({
             {secao && <input type="hidden" name="secao" value={secao} />}
             {unidade && <input type="hidden" name="unidade" value={unidade} />}
             <label className="flex min-w-0 flex-col gap-1">
-              <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+              <span className="font-mono text-micro uppercase tracking-wide text-muted">
                 De
               </span>
               <Input type="date" name="de" defaultValue={de ?? ""} className="h-8 min-w-0 px-1 text-xs" />
             </label>
             <label className="flex min-w-0 flex-col gap-1">
-              <span className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+              <span className="font-mono text-micro uppercase tracking-wide text-muted">
                 Até
               </span>
               <Input type="date" name="ate" defaultValue={ate ?? ""} className="h-8 min-w-0 px-1 text-xs" />

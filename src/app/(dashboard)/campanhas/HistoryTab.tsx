@@ -14,9 +14,9 @@ export function HistoryTab({ history, timezone }: { history: CampaignHistoryEntr
       {history.length ? (
         <ol className="space-y-3">
           {history.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-3 last:border-0 panel:border-white/10">
-              <span className="text-sm font-medium text-ink panel:text-white/90">{entry.label}</span>
-              <span className="text-sm text-neutral panel:text-white/60">
+            <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3 last:border-0">
+              <span className="text-sm font-medium text-fg-soft">{entry.label}</span>
+              <span className="text-sm text-muted">
                 {formatDateTime(entry.createdAt, timezone)} · {entry.actor}
               </span>
             </li>

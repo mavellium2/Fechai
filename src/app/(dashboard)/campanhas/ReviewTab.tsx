@@ -60,7 +60,7 @@ export function ReviewTab({
         <CardTitle as="h3">Resumo</CardTitle>
         <ul className="space-y-2">
           {checks.map((check) => (
-            <li key={check.text} className="flex items-start gap-2 text-sm text-ink panel:text-white/90">
+            <li key={check.text} className="flex items-start gap-2 text-sm text-fg-soft">
               {check.ok ? (
                 <CircleCheck size={16} aria-hidden className="mt-1 shrink-0 text-success" />
               ) : (
@@ -88,7 +88,7 @@ export function ReviewTab({
         canActivate && (
           <section className="space-y-4">
             <CardTitle as="h3">Ativar</CardTitle>
-            <p className="mb-4 text-sm text-neutral panel:text-white/60">
+            <p className="mb-4 text-sm text-muted">
               Ativada, a campanha começa a valer na data de início: os leads passam a entrar nela e as regras do agente valem até o
               fim. Antes disso, nada muda no atendimento.
             </p>

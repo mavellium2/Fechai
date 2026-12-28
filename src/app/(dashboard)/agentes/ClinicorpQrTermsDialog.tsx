@@ -23,15 +23,15 @@ export function ClinicorpQrTermsDialog({ pending, result, onClose, onAccept }: {
       setSubmitted(true);
       onAccept(new FormData(event.currentTarget));
     }}>
-      <div className="space-y-4 text-sm leading-relaxed text-white/75">
+      <div className="space-y-4 text-sm leading-relaxed text-muted">
         {QR_RISK_TERMS.map((p) => <section key={p.title}>
-          <h3 className="font-semibold text-white/90">{p.title}</h3>
+          <h3 className="font-semibold text-fg-soft">{p.title}</h3>
           <p className="mt-1">{p.text}</p>
         </section>)}
       </div>
-      <p className="text-xs text-white/55">Termos de aceite · versão {QR_RISK_TERMS_VERSION}</p>
+      <p className="text-xs text-muted">Termos de aceite · versão {QR_RISK_TERMS_VERSION}</p>
       <fieldset disabled={pending} className="min-w-0 space-y-4">
-        <label className="flex items-start gap-3 rounded-control border border-white/10 p-3 text-sm text-white/85">
+        <label className="flex items-start gap-3 rounded-control border border-line p-3 text-sm text-fg-soft">
           <input type="checkbox" name="clinicorpQrRiskAccepted" value="true" checked={accepted} required
             onChange={(event) => setAccepted(event.target.checked)} className="mt-1 accent-iris" />
           <span>{QR_RISK_CHECKBOX_TEXT}</span>
@@ -44,7 +44,7 @@ export function ClinicorpQrTermsDialog({ pending, result, onClose, onAccept }: {
       <input type="hidden" name="clinicorpQrRiskVersion" value={QR_RISK_TERMS_VERSION} />
       {/* The modal makes the global toast inaccessible, so validation stays here too. */}
       <FormFeedback error={submitted ? result?.error : undefined} />
-      {pending && <p role="status" className="text-sm text-white/65">Registrando o aceite e ativando as confirmações…</p>}
+      {pending && <p role="status" className="text-sm text-muted">Registrando o aceite e ativando as confirmações…</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>Cancelar</Button>
         <Button type="submit" disabled={!accepted || name.trim().length < 3} loading={pending} loadingLabel="Ativando confirmações">

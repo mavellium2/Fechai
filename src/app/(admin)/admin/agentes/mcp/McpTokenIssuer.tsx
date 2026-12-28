@@ -27,8 +27,8 @@ const TTL_OPTIONS = [{ value: "7", label: "7 dias" }, { value: "30", label: "30 
 const DAY_MS = 86_400_000;
 
 const section = "p-4 sm:p-6";
-const heading = "font-display text-base font-semibold text-ink panel:text-white";
-const muted = "text-neutral panel:text-white/65";
+const heading = "font-display text-base font-semibold text-fg";
+const muted = "text-muted";
 
 function Scopes({ value, onToggle }: { value: readonly string[]; onToggle: (scope: string) => void }) {
   return (
@@ -36,13 +36,13 @@ function Scopes({ value, onToggle }: { value: readonly string[]; onToggle: (scop
       <legend className={cn(heading, "float-left w-full")}>O que a ferramenta pode fazer?</legend>
       <div className="clear-both space-y-2 pt-4">
         {SCOPE_OPTIONS.map((scope) => (
-          <label key={scope.value} className={cn("flex cursor-pointer items-start gap-3 rounded-control border p-4 transition-colors", value.includes(scope.value) ? "border-signal/60 bg-signal/10" : "border-ink/10 hover:bg-ink/5 panel:border-white/10 panel:hover:bg-white/5")}>
+          <label key={scope.value} className={cn("flex cursor-pointer items-start gap-3 rounded-control border p-4 transition-colors", value.includes(scope.value) ? "border-signal/60 bg-signal/10" : "border-line hover:bg-raised")}>
             <input
               type="checkbox" checked={value.includes(scope.value)} disabled={!scope.available} onChange={() => onToggle(scope.value)}
               className={cn("mt-0.5 size-4 shrink-0 accent-signal focus-visible:outline-none focus-visible:ring-2", actionFocus)}
             />
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-ink panel:text-white">{scope.label}</span>
+              <span className="block text-sm font-medium text-fg">{scope.label}</span>
               <span className={cn("mt-1 block text-sm", muted)}>{scope.hint}</span>
             </span>
           </label>
@@ -97,7 +97,7 @@ export function McpTokenIssuer({ tenants, serverUrl, now, onIssued }: { tenants:
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
       <div className="min-w-0 space-y-4">
-        <div className="divide-y divide-ink/10 rounded-surface border border-ink/10 bg-white panel:divide-white/10 panel:border-white/10 panel:bg-white/5">
+        <div className="divide-y divide-line rounded-surface border border-line bg-surface">
           <section className={section}>
             <h2 id={`${uid}-tenant`} className={heading}>Para qual empresa?</h2>
             <SelectMenu
@@ -114,7 +114,7 @@ export function McpTokenIssuer({ tenants, serverUrl, now, onIssued }: { tenants:
             </Field>
           </section>
         </div>
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-surface border border-ink/10 bg-white px-4 py-3 panel:border-white/10 panel:bg-ink">
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-surface border border-line bg-overlay px-4 py-3">
           <p role="status" className={cn("w-full text-sm empty:hidden sm:w-auto sm:min-w-0 sm:flex-1", muted)}>{blocked}</p>
           <Button type="button" variant="cta" className="ml-auto text-ink" onClick={issue} loading={save.saving} loadingLabel="Criando o token" disabled={Boolean(blocked)}><KeyRound size={16} aria-hidden />Criar token</Button>
         </div>

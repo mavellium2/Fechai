@@ -35,18 +35,18 @@ export default async function SupportApprovalsPage() {
       <Card className="settings-surface p-5 lg:p-6">
         <CardTitle>Pedidos para consultar conversas e áudios</CardTitle>
         {requests.length ? (
-          <ul className="divide-y divide-ink/10 panel:divide-white/10">
+          <ul className="divide-y divide-line">
             {requests.map((request) => {
               const status = statuses[request.status];
               const canDecide = required && (request.status === "PENDING" || request.status === "APPROVED");
               return (
                 <li key={request.id} className="grid gap-3 py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="break-all text-sm font-medium text-ink panel:text-white">{request.ticket === PANEL_TICKET ? "Pedido do Suporte Mavellium" : `Chamado ${request.ticket}`}</h3>
+                    <h3 className="break-all text-sm font-medium text-fg">{request.ticket === PANEL_TICKET ? "Pedido do Suporte Mavellium" : `Chamado ${request.ticket}`}</h3>
                     <Badge tone={status?.tone}>{status?.label ?? "Indisponível"}</Badge>
                   </div>
-                  <p className="break-words text-sm text-ink panel:text-white/80">{request.reason}</p>
-                  <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-neutral panel:text-white/60">
+                  <p className="break-words text-sm text-fg-soft">{request.reason}</p>
+                  <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted">
                     <div>
                       <dt className="inline font-medium">Pedido em</dt>{" "}
                       <dd className="inline"><time dateTime={request.requestedAt.toISOString()}>{dateTimeLabel(request.requestedAt)}</time></dd>

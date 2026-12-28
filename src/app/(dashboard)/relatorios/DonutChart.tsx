@@ -35,7 +35,7 @@ export function DonutChart({
 
   const total = slices.reduce((s, x) => s + x.count, 0);
   if (total === 0) {
-    return <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhuma conversa no período.</p>;
+    return <p className="py-8 text-center text-sm text-muted">Nenhuma conversa no período.</p>;
   }
 
   const extra = slices.slice(4).reduce((s, x) => s + x.count, 0);
@@ -64,7 +64,7 @@ export function DonutChart({
     <div className="flex flex-col items-center gap-6 sm:flex-row">
       <div className={cn("relative shrink-0", className ?? "h-36 w-36")} onPointerLeave={() => setActive(null)}>
         <svg viewBox="0 0 42 42" role="img" aria-label={summary} className="h-full w-full -rotate-90">
-          <circle cx="21" cy="21" r={R} fill="none" strokeWidth={3.5} className="stroke-ink/5 panel:stroke-white/10" />
+          <circle cx="21" cy="21" r={R} fill="none" strokeWidth={3.5} className="stroke-line" />
           {withOffset.map((s) => (
             <circle
               key={s.name}
@@ -90,8 +90,8 @@ export function DonutChart({
           ))}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-display text-2xl font-bold tabular-nums text-ink panel:text-white">{total}</span>
-          <span className="text-xs text-neutral panel:text-white/55">conversas</span>
+          <span className="font-display text-2xl font-bold tabular-nums text-fg">{total}</span>
+          <span className="text-xs text-muted">conversas</span>
         </div>
         {activeSeg && (
           <ChartTooltip
@@ -108,8 +108,8 @@ export function DonutChart({
         {withOffset.map((s) => (
           <li key={s.name} className="flex items-center gap-2 text-sm">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
-            <span className="min-w-0 truncate text-ink panel:text-white">{s.name}</span>
-            <span className="ml-auto shrink-0 font-mono text-xs tabular-nums text-neutral panel:text-white/55">
+            <span className="min-w-0 truncate text-fg">{s.name}</span>
+            <span className="ml-auto shrink-0 font-mono text-xs tabular-nums text-muted">
               {s.count} · {Math.round((s.count / total) * 100)}%
             </span>
           </li>

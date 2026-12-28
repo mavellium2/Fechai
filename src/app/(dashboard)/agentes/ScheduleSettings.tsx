@@ -222,7 +222,7 @@ export function ScheduleSettings({
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       startTransition(() => formAction(data));
-    }} className="space-y-5 border-t border-white/10 pt-5">
+    }} className="space-y-5 border-t border-line pt-5">
       <input type="hidden" name="agentId" value={agentId} />
       <fieldset disabled={pending} className="min-w-0 space-y-5">
       <h3>Duração e local</h3>
@@ -261,7 +261,7 @@ export function ScheduleSettings({
         </Field>
 
         <div className="space-y-2">
-          <p id="schedule-tz-label" className="text-sm font-medium text-white/85">Fuso horário</p>
+          <p id="schedule-tz-label" className="text-sm font-medium text-fg-soft">Fuso horário</p>
           <SelectMenu name="timezone" label="Fuso horário" labelledBy="schedule-tz-label"
             options={TIMEZONES.some((tz) => tz.value === timezone) ? [...TIMEZONES] : [...TIMEZONES, { value: timezone, label: timezone }]}
             value={timezone} onChange={setTimezone} />
@@ -291,8 +291,8 @@ export function ScheduleSettings({
         ] as const).map(([key, label, description]) => (
           <div key={key} className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-white/85">{label}</p>
-              <p id={`schedule-${key}`} className="mt-1 text-sm text-white/60">{description}</p>
+              <p className="text-sm font-medium text-fg-soft">{label}</p>
+              <p id={`schedule-${key}`} className="mt-1 text-sm text-muted">{description}</p>
             </div>
             <Switch checked={options[key]} onCheckedChange={(checked) => saveOption(key, checked)}
               label={label} describedBy={`schedule-${key}`} />
@@ -303,7 +303,7 @@ export function ScheduleSettings({
 
 </details>
       <details className="agent-extra"><summary>+ Duração por tipo de atendimento</summary>      <fieldset className="min-w-0 space-y-3">
-        <legend className="flex items-center gap-1.5 text-sm font-medium text-white/85">
+        <legend className="flex items-center gap-1.5 text-sm font-medium text-fg-soft">
           Durações por tipo de atendimento
           <InfoHint label="durações por tipo de atendimento">
             Quando um tipo de atendimento ocupa mais ou menos tempo que o padrão. O agente
@@ -311,10 +311,10 @@ export function ScheduleSettings({
             ele usa a duração padrão.
           </InfoHint>
         </legend>
-        <p className="text-sm text-white/60">Opcional. Sem nenhuma variação, todo horário usa a duração padrão.</p>
+        <p className="text-sm text-muted">Opcional. Sem nenhuma variação, todo horário usa a duração padrão.</p>
         <input type="hidden" name="durations" value={JSON.stringify(durations)} />
         {durations.map((item, index) => (
-          <div key={index} className="grid items-end gap-3 rounded-control border border-white/10 p-3 sm:grid-cols-[1fr_auto_auto]">
+          <div key={index} className="grid items-end gap-3 rounded-control border border-line p-3 sm:grid-cols-[1fr_auto_auto]">
             <Field label="Tipo de atendimento" htmlFor={`duration-label-${index}`}>
               <Input id={`duration-label-${index}`} placeholder="Ex: limpeza" maxLength={60} required value={item.label}
                 onChange={(e) => setDurations((current) => current.map((d, i) => i === index ? { ...d, label: e.target.value } : d))} />
@@ -365,8 +365,8 @@ export function ScheduleSettings({
       {/* Logo depois da grade porque é a exceção dela: a grade diz que quarta
           é dia de atendimento, isto diz que ESTA quarta não é. */}
       <details className="agent-extra"><summary>Exceções · dias sem atendimento</summary>      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-white/85">Dias sem atendimento</legend>
-        <p className="text-sm text-white/60">
+        <legend className="text-sm font-medium text-fg-soft">Dias sem atendimento</legend>
+        <p className="text-sm text-muted">
           Feriados, recesso ou qualquer data em que o agente não deve marcar — mesmo caindo num
           dia liberado na grade acima.
         </p>
@@ -381,12 +381,12 @@ export function ScheduleSettings({
       */}
 
 
-      <fieldset className="min-w-0 space-y-4 border-t border-white/10 pt-5">
+      <fieldset className="min-w-0 space-y-4 border-t border-line pt-5">
         <legend className="sr-only">Lembrete de consulta</legend>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white/85">Lembrar o contato antes da consulta</p>
-            <p id="schedule-reminder-desc" className="mt-1 text-sm text-white/60">
+            <p className="text-sm font-medium text-fg-soft">Lembrar o contato antes da consulta</p>
+            <p id="schedule-reminder-desc" className="mt-1 text-sm text-muted">
               O agente manda uma mensagem sozinho antes do horário marcado. Se a pessoa responder,
               ele continua a conversa normalmente — inclusive para remarcar.
             </p>
@@ -415,8 +415,8 @@ export function ScheduleSettings({
             location={config.location}
             idPrefix="agente"
           />
-          {clinicorpConnected && <div className="mt-4 space-y-3 rounded-control border border-white/10 p-3">
-            <label className="flex items-start gap-2 text-sm text-white/85">
+          {clinicorpConnected && <div className="mt-4 space-y-3 rounded-control border border-line p-3">
+            <label className="flex items-start gap-2 text-sm text-fg-soft">
               <input ref={qrToggleRef} type="checkbox" checked={clinicorpQrEnabled} onChange={(event) => {
                 if (!event.target.checked) { setClinicorpQrEnabled(false); return; }
                 // The checkbox remains off until the acceptance is saved on the server.
@@ -424,9 +424,9 @@ export function ScheduleSettings({
               }} className="mt-1 accent-iris" />
               Confirmar pacientes do Clinicorp pelo WhatsApp conectado por QR, mesmo sem conversa anterior no Fechai
             </label>
-            <p className="text-sm text-white/60">Escolha os tipos autorizados acima. A confirmação usa a categoria cadastrada no Clinicorp e o número conectado por QR. Contatos que falam pela Meta continuam nesse canal.</p>
-            <p className="text-xs text-white/55">A ativação exige leitura dos riscos, aceite dos termos e identificação do responsável.</p>
-            {clinicorpQrEnabled && config.clinicorpQrRiskAcceptance && <p className="text-xs text-white/65">
+            <p className="text-sm text-muted">Escolha os tipos autorizados acima. A confirmação usa a categoria cadastrada no Clinicorp e o número conectado por QR. Contatos que falam pela Meta continuam nesse canal.</p>
+            <p className="text-xs text-muted">A ativação exige leitura dos riscos, aceite dos termos e identificação do responsável.</p>
+            {clinicorpQrEnabled && config.clinicorpQrRiskAcceptance && <p className="text-xs text-muted">
               Aceite registrado por {config.clinicorpQrRiskAcceptance.responsibleName}.
             </p>}
           </div>}

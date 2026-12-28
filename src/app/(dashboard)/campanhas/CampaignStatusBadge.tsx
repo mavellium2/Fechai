@@ -15,7 +15,7 @@ export function CampaignStatusBadge({ status, className }: { status: CampaignSta
     <Badge
       tone={STATUS_TONE[status]}
       icon={<Icon size={12} />}
-      className={cn("text-ink panel:text-white", className)}
+      className={cn("text-fg", className)}
     >
       {STATUS_LABEL[status]}
     </Badge>

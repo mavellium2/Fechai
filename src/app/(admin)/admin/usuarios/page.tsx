@@ -32,7 +32,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
         title="Usuários"
         actions={
           <div className="flex flex-wrap items-center gap-4">
-            <span className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+            <span className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
               {users.length}{users.length === PLATFORM_USERS_LIMIT ? "+" : ""} {users.length === 1 ? "usuário" : "usuários"}
             </span>
             <NewUser clients={clients} />
@@ -51,7 +51,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
       </form>
 
       {users.length === 0 ? (
-        <div className="rounded-surface border border-white/10 bg-white/5">
+        <div className="rounded-surface border border-line bg-soft">
           <EmptyState
             icon={Users}
             title={q ? `Nenhum usuário com “${q}”` : "Nenhum usuário ainda"}
@@ -63,11 +63,11 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
           tabIndex={0}
           role="region"
           aria-label="Tabela de usuários (rolagem horizontal)"
-          className="overflow-x-auto rounded-surface border border-white/10 bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+          className="overflow-x-auto rounded-surface border border-line bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         >
           <table className="w-full min-w-[56rem] text-left text-sm">
             <caption className="sr-only">Usuários de todos os clientes</caption>
-            <thead className="font-mono text-micro uppercase tracking-[0.15em] text-white/55">
+            <thead className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
               <tr>
                 {COLUMNS.map((label) => <th key={label} scope="col" className="px-4 py-3 font-medium">{label}</th>)}
                 <th scope="col" className="px-4 py-3 text-right font-medium">Ações</th>
@@ -79,16 +79,16 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
                 const suspended = user.tenant.status === "suspended";
                 const name = user.name?.trim() || user.email;
                 return (
-                  <tr key={user.id} className="border-t border-white/10">
-                    <th scope="row" className="px-4 py-3 font-medium text-white">
+                  <tr key={user.id} className="border-t border-line">
+                    <th scope="row" className="px-4 py-3 font-medium text-fg">
                       <span className="flex flex-wrap items-center gap-2">
                         {name}
                         {user.id === session.user.id && <Badge tone="iris">Você</Badge>}
                         {!user.active && <Badge tone="danger">Desativado</Badge>}
                       </span>
                     </th>
-                    <td className="px-4 py-3 text-white/70">{user.email}</td>
-                    <td className="px-4 py-3 text-white/70">
+                    <td className="px-4 py-3 text-muted">{user.email}</td>
+                    <td className="px-4 py-3 text-muted">
                       <span className="flex flex-wrap items-center gap-2">
                         {user.tenant.name}
                         {suspended && <Badge tone="danger">Suspenso</Badge>}
@@ -97,7 +97,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
                     <td className="px-4 py-3">
                       <Badge tone={superadmin ? "iris" : undefined}>{superadmin ? "Superadmin" : TEAM_ROLE_LABELS[user.teamRole]}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-white/70">
+                    <td className="px-4 py-3 text-muted">
                       {!user.active
                         ? `Desativado em ${user.deactivatedAt ? dateLabel(user.deactivatedAt) : "data não registrada"}`
                         : user.lastSeenAt ? `Último acesso ${relativeTime(user.lastSeenAt, now)}` : "Ainda não entrou"}

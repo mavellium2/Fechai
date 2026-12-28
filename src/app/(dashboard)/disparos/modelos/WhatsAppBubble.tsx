@@ -31,7 +31,7 @@ export function HighlightedText({
             title={`Variável ${part}`}
             className={cn(
               "rounded px-1 py-0.5",
-              value ? "bg-iris/25 text-white" : "bg-white/10 font-mono text-xs text-white/70",
+              value ? "bg-iris/25 text-fg" : "bg-raised font-mono text-xs text-muted",
             )}
           >
             {value || labels?.[n] || part}
@@ -65,24 +65,24 @@ export function WhatsAppBubble({
   labels?: string[];
 }) {
   return (
-    <div className="rounded-surface border border-white/10 bg-black/20 p-4">
+    <div className="rounded-surface border border-line bg-black/20 p-4">
       {body.trim() ? (
         <div className="ml-auto max-w-[90%]">
-          <div className="relative rounded-2xl rounded-tr-sm bg-white/10 px-3 pb-2 pt-2.5 text-sm leading-relaxed text-white/90 shadow-sm">
+          <div className="relative rounded-2xl rounded-tr-sm bg-raised px-3 pb-2 pt-2.5 text-sm leading-relaxed text-fg-soft shadow-sm">
             {media && <MediaPlaceholder format={media} />}
-            {header.trim() && <p className="mb-1 font-semibold text-white">{header}</p>}
+            {header.trim() && <p className="mb-1 font-semibold text-fg">{header}</p>}
             <p className="whitespace-pre-wrap break-words">
               <HighlightedText text={body} values={values} labels={labels} />
             </p>
-            {footer.trim() && <p className="mt-2 text-xs text-white/50">{footer}</p>}
-            <p className="mt-1 flex items-center justify-end gap-1 text-xs text-white/40">
+            {footer.trim() && <p className="mt-2 text-xs text-subtle">{footer}</p>}
+            <p className="mt-1 flex items-center justify-end gap-1 text-xs text-subtle">
               10:30 <CheckCheck size={14} className="text-iris" aria-hidden />
             </p>
           </div>
           <ButtonRow buttons={buttons} />
         </div>
       ) : (
-        <p className="py-6 text-center text-sm text-white/50">
+        <p className="py-6 text-center text-sm text-subtle">
           A mensagem aparece aqui enquanto você escreve.
         </p>
       )}
@@ -93,7 +93,7 @@ export function WhatsAppBubble({
 function MediaPlaceholder({ format }: { format: MediaFormat }) {
   const Icon = ICONS[format];
   return (
-    <span className="mb-2 flex h-24 items-center justify-center gap-2 rounded-xl bg-black/30 text-xs text-white/55">
+    <span className="mb-2 flex h-24 items-center justify-center gap-2 rounded-xl bg-black/30 text-xs text-muted">
       <Icon size={18} aria-hidden />
       {MEDIA_RULES[format].label} do disparo
     </span>

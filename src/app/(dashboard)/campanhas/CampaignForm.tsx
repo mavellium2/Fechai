@@ -190,7 +190,7 @@ function CampaignForm({
       </Field>
 
       <div>
-        <p id={`${ids.objectiveType}-rotulo`} className="mb-2 text-sm font-medium text-ink panel:text-white/90">
+        <p id={`${ids.objectiveType}-rotulo`} className="mb-2 text-sm font-medium text-fg-soft">
           Tipo de objetivo
         </p>
         <SelectMenu
@@ -217,7 +217,7 @@ function CampaignForm({
           defaultValue={campaign?.objective ?? ""}
           onChange={(event) => setObjectiveLength(event.target.value.length)}
         />
-        <p id={`${ids.objective}-contador`} className="mt-1 text-right text-xs tabular-nums text-neutral panel:text-white/55">
+        <p id={`${ids.objective}-contador`} className="mt-1 text-right text-xs tabular-nums text-muted">
           {objectiveLength}/{OBJECTIVE_MAX}
         </p>
       </Field>
@@ -262,7 +262,7 @@ function CampaignForm({
             />
           </Field>
         </div>
-        <p id={ids.period} className="mt-2 text-sm text-neutral panel:text-white/55">
+        <p id={ids.period} className="mt-2 text-sm text-muted">
           Datas no horário de Brasília. As regras do agente valem do início ao fim, depois que você ativar a campanha.
         </p>
       </div>
@@ -279,7 +279,7 @@ function CampaignForm({
           />
         </Field>
         <div>
-          <p id={`${ids.goalType}-rotulo`} className="mb-2 text-sm font-medium text-ink panel:text-white/90">
+          <p id={`${ids.goalType}-rotulo`} className="mb-2 text-sm font-medium text-fg-soft">
             Meta de
           </p>
           <SelectMenu

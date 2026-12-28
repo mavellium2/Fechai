@@ -93,7 +93,7 @@ export function CrmFiltersPanel({ filters, stages, tags, users, keep = {} }: {
       const data = new FormData(event.currentTarget);
       go({ etapa: stage.join(","), responsavel: assignee.join(","), origem: origin.join(","), etiqueta: tag.join(","),
         periodo: basis, de: String(data.get("de") ?? ""), ate: String(data.get("ate") ?? "") });
-    }} className="sticky top-0 z-20 grid min-w-0 grid-cols-1 items-end gap-3 rounded-surface border border-ink/10 bg-white p-3 shadow-lg panel:border-white/12 panel:bg-ink min-[400px]:grid-cols-2 sm:grid-cols-4 xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]">
+    }} className="sticky top-0 z-20 grid min-w-0 grid-cols-1 items-end gap-3 rounded-surface border border-line bg-overlay p-3 shadow-lg min-[400px]:grid-cols-2 sm:grid-cols-4 xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]">
       <Field className="min-w-0" label="Etapa" htmlFor="crm-stage" labelId="crm-stage-label">
         <SelectMenu multiple accent="signal" label="Etapa" labelledBy="crm-stage-label" placeholder="Todas as etapas" value={stage} onChange={setStage}
           options={stages.map(({ id, name }) => ({ value: id, label: name }))} />

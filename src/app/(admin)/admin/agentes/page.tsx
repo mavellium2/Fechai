@@ -25,7 +25,7 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
         actions={<ButtonLink href="/admin/agentes/mcp" variant="action" size="sm"><KeyRound size={14} aria-hidden />Acesso MCP</ButtonLink>}
       />
       {data.agents.length === 0 ? (
-        <div className="rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5">
+        <div className="rounded-surface border border-line bg-surface">
           <EmptyState icon={Bot} title="Nenhum agente ainda" description="Quando uma empresa criar o primeiro agente, ele aparece aqui." />
         </div>
       ) : (

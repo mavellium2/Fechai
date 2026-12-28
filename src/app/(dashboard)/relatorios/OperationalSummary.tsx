@@ -7,7 +7,7 @@ function Change({ value, previous, points = false }: { value: number; previous: 
   const delta = value - previous;
   const direction = delta > 0 ? "↑" : delta < 0 ? "↓" : "=";
   return (
-    <span className={`whitespace-nowrap text-xs font-medium tabular-nums ${delta > 0 ? "text-success" : delta < 0 ? "text-warn" : "text-neutral panel:text-white/65"}`}>
+    <span className={`whitespace-nowrap text-xs font-medium tabular-nums ${delta > 0 ? "text-success" : delta < 0 ? "text-warn" : "text-muted"}`}>
       <span aria-hidden>{direction}</span>
       <span className="sr-only">{delta > 0 ? "Aumento de" : delta < 0 ? "Queda de" : "Sem mudança"}</span>
       {delta !== 0 && ` ${formatCount(Math.abs(delta))}${points ? " p.p." : ""}`}
@@ -54,13 +54,13 @@ export function OperationalSummary({ kpis: k }: { kpis: PeriodKpis }) {
     <section aria-label="Indicadores do período" className="@container space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-1">
         <h2 className="font-display text-lg font-semibold">Visão geral</h2>
-        {prev && <p className="text-xs text-neutral panel:text-white/65">Variação em relação ao período anterior</p>}
+        {prev && <p className="text-xs text-muted">Variação em relação ao período anterior</p>}
       </div>
       <div className="grid gap-3 @min-[20rem]:grid-cols-2 @min-[64rem]:grid-cols-4">
         {metrics.map(({ Icon, ...metric }) => (
-          <div key={metric.label} className="flex min-w-0 flex-col rounded-surface border border-ink/10 bg-white p-3 @min-[32rem]:p-4 panel:border-white/10 panel:bg-white/5">
+          <div key={metric.label} className="flex min-w-0 flex-col rounded-surface border border-line bg-surface p-3 @min-[32rem]:p-4">
             <div className="flex min-h-9 items-center gap-1.5 text-sm font-medium leading-tight @min-[32rem]:min-h-5">
-              <Icon size={17} aria-hidden className="hidden shrink-0 @min-[32rem]:block text-neutral panel:text-white/65" />
+              <Icon size={17} aria-hidden className="hidden shrink-0 @min-[32rem]:block text-muted" />
               {metric.label}
               <InfoHint label={metric.label}>{metric.about}</InfoHint>
             </div>
@@ -70,8 +70,8 @@ export function OperationalSummary({ kpis: k }: { kpis: PeriodKpis }) {
               </strong>
               {metric.before !== undefined && <Change value={metric.value} previous={metric.before} points={metric.percent} />}
             </div>
-            <div className="flex flex-col items-start gap-y-1 border-t @min-[32rem]:flex-row @min-[32rem]:flex-wrap @min-[32rem]:items-center @min-[32rem]:justify-between @min-[32rem]:gap-x-2 border-ink/10 pt-3 text-xs panel:border-white/10">
-              <span className="text-neutral panel:text-white/65 min-h-8 @min-[32rem]:min-h-0">{metric.detail}</span>
+            <div className="flex flex-col items-start gap-y-1 border-t @min-[32rem]:flex-row @min-[32rem]:flex-wrap @min-[32rem]:items-center @min-[32rem]:justify-between @min-[32rem]:gap-x-2 border-line pt-3 text-xs">
+              <span className="text-muted min-h-8 @min-[32rem]:min-h-0">{metric.detail}</span>
               <span className="whitespace-nowrap font-semibold tabular-nums">{formatCount(metric.count)}{" "}
                 {metric.priorCount !== undefined && <Change value={metric.count} previous={metric.priorCount} />}
               </span>

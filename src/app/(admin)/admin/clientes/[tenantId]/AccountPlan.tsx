@@ -47,11 +47,11 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
       <section>
         <label
           htmlFor={`${t.id}-plano`}
-          className="block text-sm font-medium text-white/85"
+          className="block text-sm font-medium text-fg-soft"
         >
           Plano
         </label>
-        <p className="mt-1 text-sm text-white/50">
+        <p className="mt-1 text-sm text-subtle">
           Define a cota padrão e o que o cliente pode usar.
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -93,14 +93,14 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
         </div>
       </section>
 
-      <section className="border-t border-white/10 pt-5">
+      <section className="border-t border-line pt-5">
         <label
           htmlFor={`${t.id}-mensagens`}
-          className="block text-sm font-medium text-white/85"
+          className="block text-sm font-medium text-fg-soft"
         >
           Cota de mensagens
         </label>
-        <p className="mt-1 text-sm text-white/50">
+        <p className="mt-1 text-sm text-subtle">
           Respostas da IA por mês. O padrão do plano {planOf(t.planKey).name} é{" "}
           {planDefault.toLocaleString("pt-BR")}.
         </p>
@@ -114,9 +114,9 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
             disabled={pending}
             aria-invalid={limitInvalid || undefined}
             onChange={(e) => setLimitInput(e.target.value)}
-            className="w-28 rounded-control border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-xs text-white focus:border-iris focus:outline-none focus-visible:ring-2 focus-visible:ring-iris aria-invalid:border-danger"
+            className="w-28 rounded-control border border-line bg-soft px-2 py-1.5 font-mono text-xs text-fg focus:border-iris focus:outline-none focus-visible:ring-2 focus-visible:ring-iris aria-invalid:border-danger"
           />
-          <span className="font-mono text-micro uppercase tracking-wide text-white/55">
+          <span className="font-mono text-micro uppercase tracking-wide text-muted">
             msg/mês
           </span>
 
@@ -154,7 +154,7 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
             type="button"
             disabled={pending}
             onClick={() => start(() => setTenantUsageLimit(t.id, null))}
-            className="mt-2 font-mono text-micro uppercase tracking-wide text-white/55 underline underline-offset-2 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="mt-2 font-mono text-micro uppercase tracking-wide text-muted underline underline-offset-2 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             restaurar padrão do plano
           </button>
@@ -174,9 +174,9 @@ export function AccountPlan({ account: t }: { account: TenantAccount }) {
       {/* Período de teste: só faz sentido em plano de teste (grátis). Passada
           a data, a IA para e o cliente só volta assinando. */}
       {planIsTrial && (
-        <section className="border-t border-white/10 pt-5">
-          <p className="text-sm font-medium text-white/85">Período de teste</p>
-          <p className="mt-1 text-sm text-white/50">
+        <section className="border-t border-line pt-5">
+          <p className="text-sm font-medium text-fg-soft">Período de teste</p>
+          <p className="mt-1 text-sm text-subtle">
             {trialActive
               ? "Enquanto durar, a IA responde dentro da cota. Encerrado, ela cala até o cliente assinar."
               : "A IA está calada neste cliente. Dar mais dias devolve o atendimento automático."}

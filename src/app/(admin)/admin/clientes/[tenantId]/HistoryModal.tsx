@@ -11,22 +11,22 @@ export function LastChange({ title, history }: { title: string; history: History
   const last = history[0];
   return (
     <>
-      <p className="text-xs text-white/55">
+      <p className="text-xs text-muted">
         {last ? <>Última alteração em {last.when} por {last.by}. </> : "Ainda sem alterações. "}
         {last && (
-          <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="cursor-pointer font-medium text-iris underline panel:text-white">
+          <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="cursor-pointer font-medium text-iris underline">
             Ver histórico
           </button>
         )}
       </p>
       {open && (
         <Modal open onClose={() => setOpen(false)} size="wide" title={`Histórico · ${title}`}>
-          <ul className="divide-y divide-white/10 text-sm">
+          <ul className="divide-y divide-line text-sm">
             {history.map((entry) => (
               <li key={entry.id} className="space-y-1 py-3">
-                <p className="font-medium text-white">{entry.field}</p>
-                <p className="break-words text-white/70">{entry.before} → {entry.after}</p>
-                <p className="text-xs text-white/50">{entry.when} · {entry.by}</p>
+                <p className="font-medium text-fg">{entry.field}</p>
+                <p className="break-words text-muted">{entry.before} → {entry.after}</p>
+                <p className="text-xs text-subtle">{entry.when} · {entry.by}</p>
               </li>
             ))}
           </ul>

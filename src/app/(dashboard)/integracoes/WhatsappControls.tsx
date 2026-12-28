@@ -51,7 +51,7 @@ export function WhatsappControls({
   unitId?: string;
 }) {
   return (
-    <div className="space-y-4 border-t border-white/10 pt-6">
+    <div className="space-y-4 border-t border-line pt-6">
       <AttendanceControls
         agentName={agentName}
         agentEnabled={agentEnabled}
@@ -59,7 +59,7 @@ export function WhatsappControls({
         showGroups={provider === "evolution"}
       />
       {connected && (
-        <DisconnectControl provider={provider} unitId={unitId} className="border-t border-white/10 pt-4" />
+        <DisconnectControl provider={provider} unitId={unitId} className="border-t border-line pt-4" />
       )}
     </div>
   );
@@ -122,11 +122,11 @@ export function AttendanceControls({
   const ignore = groups.value;
 
   return (
-    <section className="space-y-4 [&>*+*]:border-t [&>*+*]:border-white/10 [&>*+*]:pt-4" aria-label="Regras da conta">
+    <section className="space-y-4 [&>*+*]:border-t [&>*+*]:border-line [&>*+*]:pt-4" aria-label="Regras da conta">
       <div>
-        <Heading className="font-display text-base font-semibold text-white">Regras da conta</Heading>
+        <Heading className="font-display text-base font-semibold text-fg">Regras da conta</Heading>
         {allNumbers && (
-          <p className="mt-0.5 text-xs text-white/70">Valem para todos os números conectados.</p>
+          <p className="mt-0.5 text-xs text-muted">Valem para todos os números conectados.</p>
         )}
       </div>
 
@@ -181,22 +181,22 @@ export function NumberRules({ unitId, numbers, as: Heading = "h2" }: { unitId?: 
   }, []);
   if (!current) return null;
   return (
-    <section ref={ref} className="space-y-4 [&>*+*]:border-t [&>*+*]:border-white/10 [&>*+*]:pt-4" aria-label="Regras do número">
+    <section ref={ref} className="space-y-4 [&>*+*]:border-t [&>*+*]:border-line [&>*+*]:pt-4" aria-label="Regras do número">
       <div className="space-y-2">
-        <Heading className="font-display text-base font-semibold text-white">Regras do número</Heading>
+        <Heading className="font-display text-base font-semibold text-fg">Regras do número</Heading>
         {numbers.length > 1 ? (
           <select
             aria-label="Número"
             value={current.slot}
             onChange={(e) => setSlot(Number(e.target.value))}
-            className="w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iris"
+            className="w-full rounded-lg border border-line-strong bg-transparent px-2 py-1.5 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-iris"
           >
             {numbers.map((n) => (
               <option key={n.slot} value={n.slot} className="text-ink">{n.name}</option>
             ))}
           </select>
         ) : (
-          <p className="text-xs text-white/70">{current.name}</p>
+          <p className="text-xs text-muted">{current.name}</p>
         )}
       </div>
       {/* key: trocar de número remonta a regra com o valor daquele número. */}
@@ -258,8 +258,8 @@ function RuleRow({
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-white">{title}</p>
-        <p id={descId} className="mt-0.5 text-xs leading-relaxed text-white/70">
+        <p className="text-sm font-medium text-fg">{title}</p>
+        <p id={descId} className="mt-0.5 text-xs leading-relaxed text-muted">
           {description}
         </p>
       </div>
@@ -304,16 +304,16 @@ export function AgentRepliesControl({
           <span
             aria-hidden
             className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-              on ? "bg-success/20 text-success" : "bg-white/10 text-white/60"
+              on ? "bg-success/20 text-success" : "bg-raised text-muted"
             }`}
           >
             <Bot size={18} />
           </span>
           <div className="min-w-0">
-            <p className="font-medium text-white">
+            <p className="font-medium text-fg">
               {on ? "O agente responde por este número" : provider === "meta" ? "Este número só faz disparos" : "O agente não responde por este número"}
             </p>
-            <p id={descId} className="mt-0.5 max-w-prose text-sm text-white/65">
+            <p id={descId} className="mt-0.5 max-w-prose text-sm text-muted">
               {provider === "meta"
                 ? on
                   ? "Desligue para usar a Meta só nos Disparos e receber as conversas apenas pelo QR code."
@@ -367,8 +367,8 @@ export function DisconnectControl({
             <Unplug size={18} />
           </span>
           <div className="min-w-0">
-            <p className="font-medium text-white">Desconectar número</p>
-            <p id={`whatsapp-disconnect-desc-${provider}`} className="mt-0.5 max-w-prose text-sm text-white/65">
+            <p className="font-medium text-fg">Desconectar número</p>
+            <p id={`whatsapp-disconnect-desc-${provider}`} className="mt-0.5 max-w-prose text-sm text-muted">
               {meta
                 ? "O fechai para de enviar e processar mensagens deste número. As credenciais ficam salvas para uma reconexão rápida."
                 : "O WhatsApp sai do ar e para de receber mensagens. Para voltar, conecte o número de novo com um novo código."}

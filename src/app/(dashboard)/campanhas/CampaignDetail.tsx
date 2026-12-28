@@ -57,10 +57,10 @@ export function CampaignDetail(props: {
       <Link
         href="/campanhas"
         className={
-          "inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-medium text-neutral " +
-          "hover:text-ink panel:text-white/60 panel:hover:text-white " +
+          "inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-medium text-muted " +
+          "hover:text-fg panel:text-muted " +
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 " +
-          "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink sm:min-h-0"
+          "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface sm:min-h-0"
         }
       >
         <ArrowLeft size={16} aria-hidden />
@@ -86,7 +86,7 @@ export function CampaignDetail(props: {
       />
 
       {!canEdit && (
-        <p className="text-sm text-neutral panel:text-white/60">Você pode ver, mas só o dono ou um administrador edita.</p>
+        <p className="text-sm text-muted">Você pode ver, mas só o dono ou um administrador edita.</p>
       )}
 
       {notice && <Alert tone="info">{notice}</Alert>}

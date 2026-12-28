@@ -23,16 +23,16 @@ export function UserPasswords({ users }: { users: TenantUser[] }) {
   if (!regular.length) return null;
 
   return (
-    <section className="border-t border-white/10 pt-5">
-      <p className="text-sm font-medium text-white/85">Senha dos usuários</p>
-      <p className="mt-1 text-sm text-white/50">
+    <section className="border-t border-line pt-5">
+      <p className="text-sm font-medium text-fg-soft">Senha dos usuários</p>
+      <p className="mt-1 text-sm text-subtle">
         Defina uma nova senha ou gere uma provisória. A pessoa usa a nova senha no próximo login.
       </p>
       <ul className="mt-3 space-y-2">
         {regular.map((u) => (
-          <li key={u.id} className="rounded-control border border-white/10 bg-white/[0.03] p-3">
+          <li key={u.id} className="rounded-control border border-line bg-soft p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="min-w-0 truncate text-sm text-white/85" title={u.email}>
+              <span className="min-w-0 truncate text-sm text-fg-soft" title={u.email}>
                 {u.email}
               </span>
               <Button
@@ -85,19 +85,19 @@ function PasswordForm({ user, onDone }: { user: TenantUser; onDone: () => void }
       <Alert tone="success" title="Senha alterada" className="mt-3">
         {done.temp ? (
           <>
-            <p className="text-white/70">
+            <p className="text-muted">
               Senha provisória — copie agora, ela não será mostrada de novo.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <code className="rounded bg-black/40 px-3 py-2 font-mono text-sm text-white">
+              <code className="rounded bg-black/40 px-3 py-2 font-mono text-sm text-fg">
                 {done.temp}
               </code>
               <CopyButton value={done.temp} label="Copiar senha" onCopyError={setCopyError} />
             </div>
-            {copyError && <p className="mt-2 text-white/70">{copyError}</p>}
+            {copyError && <p className="mt-2 text-muted">{copyError}</p>}
           </>
         ) : (
-          <p className="text-white/70">Use a senha que você definiu para avisar a pessoa.</p>
+          <p className="text-muted">Use a senha que você definiu para avisar a pessoa.</p>
         )}
         <Button size="sm" variant="ghost" className="mt-2" onClick={onDone}>
           Fechar
@@ -107,8 +107,8 @@ function PasswordForm({ user, onDone }: { user: TenantUser; onDone: () => void }
 
   return (
     <div className="mt-3 space-y-2">
-      <label htmlFor={id} className="block text-xs text-white/70">
-        Nova senha <span className="text-white/45">(deixe vazio para gerar uma provisória)</span>
+      <label htmlFor={id} className="block text-xs text-muted">
+        Nova senha <span className="text-subtle">(deixe vazio para gerar uma provisória)</span>
       </label>
       <div className="flex items-center gap-2">
         <Input

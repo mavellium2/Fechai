@@ -42,15 +42,15 @@ export function HolidayCard({ holidayKey, when, active, templateStatus, defaultS
   const isActive = active.length > 0;
   const state = holidayState(active, templateStatus);
   return (
-    <section aria-label={holiday.label} className="space-y-4 rounded-surface border border-white/10 p-5">
+    <section aria-label={holiday.label} className="space-y-4 rounded-surface border border-line p-5">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-semibold text-white">{holiday.label}</h2>
-          <p className="text-sm text-white/65">{when}, horário de Brasília</p>
+          <h2 className="font-display text-lg font-semibold text-fg">{holiday.label}</h2>
+          <p className="text-sm text-muted">{when}, horário de Brasília</p>
         </div>
         <Badge tone={state.tone}>{state.badge}</Badge>
       </header>
-      <p className="text-xs text-white/65">
+      <p className="text-xs text-muted">
         Disparo pela API oficial da Meta (Marketing), não pelo QR code. Não sai na hora: sai no dia e horário acima. {messageCostLabel()} por mensagem entregue.
       </p>
       {isActive ? (
@@ -93,12 +93,12 @@ function ActiveHoliday({ holidayKey, label, active, state }: {
   const finished = active.every((c) => c.status === "completed");
   return (
     <div className="space-y-4">
-      <p className="text-sm text-white/85">
-        <span className="font-medium text-white">{state.headline}</span>{" "}
+      <p className="text-sm text-fg-soft">
+        <span className="font-medium text-fg">{state.headline}</span>{" "}
         {finished ? "Enviada para" : "Vai para"} {people(total)}.
       </p>
       {!finished && state.template && (
-        <p className="text-sm text-white/85">
+        <p className="text-sm text-fg-soft">
           Modelo na Meta: <Badge tone={state.template.tone}>{state.template.label}</Badge>
         </p>
       )}
@@ -114,7 +114,7 @@ function ActiveHoliday({ holidayKey, label, active, state }: {
       <ul className="space-y-1 text-sm">
         {active.map((c, i) => (
           <li key={c.id}>
-            <Link className="text-white underline underline-offset-4" href={`/disparos/${c.id}`}>
+            <Link className="text-fg underline underline-offset-4" href={`/disparos/${c.id}`}>
               Ver disparo{active.length > 1 ? ` ${i + 1}` : ""}
             </Link>
           </li>
@@ -238,7 +238,7 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
             <Field label="Dia do envio" htmlFor={dayId}>
               <select
                 {...fieldProps(dayId)}
-                className="h-10 w-full rounded-control border border-white/10 bg-transparent px-3 text-sm text-white"
+                className="h-10 w-full rounded-control border border-line bg-transparent px-3 text-sm text-fg"
                 value={sendDay}
                 disabled={save.saving}
                 onChange={(e) => onSendDay(Number(e.target.value))}
@@ -258,7 +258,7 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
               />
             </Field>
           </div>
-          <p className="text-xs text-white/65">
+          <p className="text-xs text-muted">
             A frase de {label} também aparece no fim da resposta do agente, de 28/12 até o horário do disparo. Dentro da
             conversa, não tem custo extra. O disparo pula quem já recebeu a frase.
           </p>
@@ -273,24 +273,24 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
         <Alert tone="info">Nenhum contato já escreveu para a empresa e pode receber.</Alert>
       ) : (
         <>
-          <p className="text-sm text-white/85">
+          <p className="text-sm text-fg-soft">
             Recebe quem já escreveu para a empresa. Ficam de fora contatos bloqueados, quem pediu para parar e quem foi
             desqualificado.
           </p>
           <SendCost contacts={chosen.length} />
           <fieldset disabled={save.saving}>
-            <legend className="text-sm font-medium text-white">
+            <legend className="text-sm font-medium text-fg">
               {chosen.length} de {people(review.contacts.length)} marcados
             </legend>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button type="button" variant="outline" onClick={markAll}>Marcar todos</Button>
               <Button type="button" variant="outline" onClick={unmarkAll}>Desmarcar todos</Button>
             </div>
-            <p className="mt-2 text-xs text-white/65">Para testar, deixe só 2 ou 3 contatos marcados.</p>
-            <ul className="mt-2 max-h-64 divide-y divide-white/5 overflow-auto rounded-control border border-white/10">
+            <p className="mt-2 text-xs text-muted">Para testar, deixe só 2 ou 3 contatos marcados.</p>
+            <ul className="mt-2 max-h-64 divide-y divide-line overflow-auto rounded-control border border-line">
               {review.contacts.map((c) => (
                 <li key={c.phone}>
-                  <label className="flex items-center gap-3 px-3 py-2 text-sm text-white/85">
+                  <label className="flex items-center gap-3 px-3 py-2 text-sm text-fg-soft">
                     <input
                       type="checkbox"
                       className="accent-iris"
@@ -298,7 +298,7 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
                       onChange={() => toggle(c.phone)}
                     />
                     <span className="min-w-0 flex-1 truncate">{c.name ?? "Sem nome"}</span>
-                    <span className="font-mono text-xs text-white/60">{formatPhone(c.phone)}</span>
+                    <span className="font-mono text-xs text-muted">{formatPhone(c.phone)}</span>
                   </label>
                 </li>
               ))}
@@ -309,7 +309,7 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
               {people(review.recent)} desta lista já {review.recent === 1 ? "recebeu" : "receberam"} disparo nos últimos 7 dias.
             </Alert>
           )}
-          <label className="flex items-start gap-3 text-sm text-white/85">
+          <label className="flex items-start gap-3 text-sm text-fg-soft">
             <input
               type="checkbox"
               className="mt-1 accent-iris"
@@ -336,8 +336,8 @@ function ActivateHoliday({ holidayKey, label, signature, onSignature, sendOption
 /** Custo no pior caso: todos os marcados recebem e a Meta cobra cada um. */
 function SendCost({ contacts }: { contacts: number }) {
   return (
-    <p className="rounded-control border border-white/10 px-3 py-2 text-sm text-white/85" aria-live="polite">
-      <span className="font-medium text-white">Custo estimado: até {totalCostLabel(contacts)}</span> para {people(contacts)}
+    <p className="rounded-control border border-line px-3 py-2 text-sm text-fg-soft" aria-live="polite">
+      <span className="font-medium text-fg">Custo estimado: até {totalCostLabel(contacts)}</span> para {people(contacts)}
       {" "}({messageCostLabel()} por mensagem entregue, como Marketing). Quem não receber, por número inativo, não é
       cobrado.
       {contacts > 0 && <> O envio leva {sendDurationLabel(contacts)}, a partir do horário marcado.</>}

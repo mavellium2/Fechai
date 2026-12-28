@@ -139,9 +139,9 @@ export default async function AfiliadoPage() {
               <FunilLinha icon={Users} label="Cadastros" value={funnel.signups} />
               <FunilLinha icon={TrendingUp} label="Assinantes ativos" value={funnel.active} />
               <FunilLinha icon={Wallet} label="Cancelaram" value={funnel.churned} />
-              <div className="flex items-baseline justify-between border-t border-ink/10 pt-3 panel:border-white/10">
-                <dt className="text-sm text-neutral panel:text-white/60">Conversão</dt>
-                <dd className="font-display text-lg font-semibold tabular-nums text-ink panel:text-white">
+              <div className="flex items-baseline justify-between border-t border-line pt-3">
+                <dt className="text-sm text-muted">Conversão</dt>
+                <dd className="font-display text-lg font-semibold tabular-nums text-fg">
                   {funnel.conversionRate}%
                 </dd>
               </div>
@@ -167,7 +167,7 @@ export default async function AfiliadoPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
-                <tr className="border-b border-ink/10 text-left panel:border-white/10">
+                <tr className="border-b border-line text-left">
                   <Th>Conta</Th>
                   <Th>Situação</Th>
                   <Th>Plano</Th>
@@ -182,22 +182,22 @@ export default async function AfiliadoPage() {
                   return (
                     <tr
                       key={r.id}
-                      className="border-b border-ink/5 last:border-0 panel:border-white/5"
+                      className="border-b border-line last:border-0"
                     >
-                      <Td className="font-medium text-ink panel:text-white">
+                      <Td className="font-medium text-fg">
                         {/* Nome do negócio indicado; sem conta ainda, é só clique. */}
                         {r.tenant?.name ?? "—"}
                       </Td>
                       <Td>
                         <Badge tone={status.tone}>{status.label}</Badge>
                       </Td>
-                      <Td className="text-neutral panel:text-white/60">
+                      <Td className="text-muted">
                         {r.tenant?.planKey ?? r.planKeyHint ?? "—"}
                       </Td>
-                      <Td className="text-right font-mono tabular-nums text-ink panel:text-white">
+                      <Td className="text-right font-mono tabular-nums text-fg">
                         {formatBRL(total)}
                       </Td>
-                      <Td className="text-right text-neutral panel:text-white/55">
+                      <Td className="text-right text-muted">
                         {dateTimeLabel(r.signedUpAt ?? r.clickedAt)}
                       </Td>
                     </tr>
@@ -221,7 +221,7 @@ export default async function AfiliadoPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
-                <tr className="border-b border-ink/10 text-left panel:border-white/10">
+                <tr className="border-b border-line text-left">
                   <Th>Competência</Th>
                   <Th>Cliente</Th>
                   <Th>Plano</Th>
@@ -235,21 +235,21 @@ export default async function AfiliadoPage() {
                   return (
                     <tr
                       key={c.id}
-                      className="border-b border-ink/5 last:border-0 panel:border-white/5"
+                      className="border-b border-line last:border-0"
                     >
-                      <Td className="font-mono text-xs text-neutral panel:text-white/60">
+                      <Td className="font-mono text-xs text-muted">
                         {c.periodMonth}
                       </Td>
-                      <Td className="text-ink panel:text-white">
+                      <Td className="text-fg">
                         {c.referral.tenant?.name ?? "—"}
                       </Td>
-                      <Td className="text-neutral panel:text-white/60">{c.planKey}</Td>
+                      <Td className="text-muted">{c.planKey}</Td>
                       <Td>
                         <Badge tone={status.tone} title={status.hint}>
                           {status.label}
                         </Badge>
                       </Td>
-                      <Td className="text-right font-mono tabular-nums text-ink panel:text-white">
+                      <Td className="text-right font-mono tabular-nums text-fg">
                         {formatBRL(c.amountCents)}
                       </Td>
                     </tr>
@@ -275,11 +275,11 @@ function FunilLinha({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <dt className="flex items-center gap-2 text-sm text-neutral panel:text-white/60">
+      <dt className="flex items-center gap-2 text-sm text-muted">
         <Icon size={14} className="text-iris" aria-hidden />
         {label}
       </dt>
-      <dd className="font-mono tabular-nums text-ink panel:text-white">{value}</dd>
+      <dd className="font-mono tabular-nums text-fg">{value}</dd>
     </div>
   );
 }
@@ -288,7 +288,7 @@ function Th({ children, className }: { children: React.ReactNode; className?: st
   return (
     <th
       scope="col"
-      className={`pb-3 pr-4 font-mono text-micro font-normal uppercase tracking-[0.15em] text-neutral panel:text-white/50 ${className ?? ""}`}
+      className={`pb-3 pr-4 font-mono text-micro font-normal uppercase tracking-[0.15em] text-subtle ${className ?? ""}`}
     >
       {children}
     </th>

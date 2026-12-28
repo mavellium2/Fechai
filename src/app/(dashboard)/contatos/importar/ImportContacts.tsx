@@ -65,11 +65,11 @@ export function ImportContacts({ max }: { max: number }) {
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-2">
         <div>
-          <label htmlFor="contatos-arquivo" className="mb-2 block text-sm font-medium text-ink panel:text-white/80">Planilha de contatos</label>
+          <label htmlFor="contatos-arquivo" className="mb-2 block text-sm font-medium text-fg-soft">Planilha de contatos</label>
           <input
             id="contatos-arquivo" type="file" accept=".xlsx" disabled={pending}
             onChange={(event) => choose(event.target.files?.[0] ?? null)}
-            className="block w-full rounded-control border border-dashed border-neutral p-4 text-sm file:mr-3 file:rounded-control file:border-0 file:bg-iris/15 file:px-3 file:py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:border-white/25 panel:text-white/70 panel:file:text-white"
+            className="block w-full rounded-control border border-dashed border-line-strong p-4 text-sm file:mr-3 file:rounded-control file:border-0 file:bg-iris/15 file:px-3 file:py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-muted panel:file:text-fg"
           />
           <p className="mt-2 text-xs opacity-70" aria-live="polite">{pending && !preview ? "Lendo o arquivo…" : `Até ${max} contatos. Quem já está na lista não é alterado.`}</p>
         </div>
@@ -83,7 +83,7 @@ export function ImportContacts({ max }: { max: number }) {
       {error && <Alert tone="danger">{error}</Alert>}
 
       {preview && (
-        <div className="space-y-4 border-t border-neutral/40 pt-5">
+        <div className="space-y-4 border-t border-line pt-5">
           <p className="text-sm">
             <strong>{plural(preview.contacts.length, "contato pronto", "contatos prontos")}</strong> para importar
             {preview.duplicates > 0 && ` · ${plural(preview.duplicates, "repetido ignorado", "repetidos ignorados")}`}

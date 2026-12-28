@@ -12,6 +12,7 @@ import { LeadQualityView } from "./LeadQualityView";
 import { MonthlyReportDocument } from "./monthly-v2/MonthlyReportDocument";
 import { MonthlyReportEvidence } from "./monthly-v2/MonthlyReportEvidence";
 import { MonthlyView } from "./MonthlyView";
+import { NaturalnessView } from "./NaturalnessView";
 import { OperationalView, RecoveryView } from "./OperationalView";
 import type { CampaignData, ReportData } from "./report-data";
 import type { ReportLinks, ReportSearch, View } from "./report-params";
@@ -69,6 +70,9 @@ export function ReportBody({ view, tenantId, units, range, monthly, data, links,
           <OperationalView tenantId={tenantId} range={range} units={units} />
         </Suspense>
         <Suspense fallback={null}>
+          <NaturalnessView tenantId={tenantId} range={range} units={units} />
+        </Suspense>
+        <Suspense fallback={null}>
           <RecoveryView tenantId={tenantId} range={range} units={units} />
         </Suspense>
       </div>
@@ -83,10 +87,10 @@ export function ReportBody({ view, tenantId, units, range, monthly, data, links,
             gastar"), do mesmo tipo do ROI logo acima. */}
         <section className="space-y-4">
           <div>
-            <h2 className="font-display text-lg font-semibold text-ink panel:text-white">
+            <h2 className="font-display text-lg font-semibold text-fg">
               O que o agente filtrou
             </h2>
-            <p className="mt-1 max-w-prose text-sm text-neutral panel:text-white/55">
+            <p className="mt-1 max-w-prose text-sm text-muted">
               Contatos que não eram clientes em potencial e o agente
               encerrou sozinho — sem ocupar ninguém da equipe.
             </p>

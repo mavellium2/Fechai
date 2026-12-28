@@ -25,13 +25,13 @@ const sourceNames = { ai: "Agente", system: "Sistema", user: "Equipe", group: "G
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="min-w-0 space-y-3">
-      <h3 className="font-mono text-micro uppercase tracking-[0.2em] text-neutral panel:text-white/50">{title}</h3>
+      <h3 className="font-mono text-micro uppercase tracking-[0.2em] text-subtle">{title}</h3>
       {children}
     </section>
   );
 }
 
-const muted = "text-sm text-neutral panel:text-white/55";
+const muted = "text-sm text-muted";
 
 const minutesBetween = (from: Date, to: Date) => Math.max(0, Math.floor((+to - +from) / 60_000));
 
@@ -102,7 +102,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
   const openTasks = lead.tasks.filter((task) => !task.completedAt).length;
   // Etapa, responsável, telefone e origem vão no cabeçalho: é o que se procura primeiro.
   const meta = (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-neutral panel:text-white/60">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
       {stageLabel ? <Badge tone="iris">{stageLabel}</Badge>
         : <Badge tone={lead.stage?.kind === "lost" ? "danger" : lead.stage?.kind === "won" ? "success" : "iris"}>{lead.stage?.name ?? "Etapa indisponível"}</Badge>}
       {handoff?.status === "waiting" && <Badge tone="warn">Aguardando a equipe</Badge>}
@@ -110,7 +110,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
       <span aria-hidden>·</span>
       <span>{origin === "Anúncio" && adName ? `${origin} · ${adName}` : origin}</span>
       <span aria-hidden>·</span>
-      <span>Responsável: <span className="text-ink panel:text-white">{assignee}</span></span>
+      <span>Responsável: <span className="text-fg">{assignee}</span></span>
     </div>
   );
 
@@ -139,7 +139,7 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
         <SendMessageForm conversationId={conversation.id} textReplyAction={sendCrmReply.bind(null, lead.id)} />
       )}
       {!params.antes && !readOnly && reply && reply.status !== "ready" && (
-        <div className="space-y-2 border-t border-ink/10 pt-3 text-sm text-neutral panel:border-white/10 panel:text-white/65">
+        <div className="space-y-2 border-t border-line pt-3 text-sm text-muted">
           <p>{crmReplyPaused[reply.status]}</p>
           {reply.templates && (reply.status === "no_inbound" || reply.status === "window_closed") && (
             <ButtonLink href="/disparos" variant="action" size="sm">Usar modelo aprovado em Disparos</ButtonLink>
@@ -163,10 +163,10 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
         </DetailSection>
       )}
       <DetailSection title="Dados do contato">
-        <dl className="divide-y divide-ink/10 text-sm panel:divide-white/10">
+        <dl className="divide-y divide-line text-sm">
           {facts.map(([label, value]) => (
             <div key={label} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 py-2">
-              <dt className="text-neutral panel:text-white/55">{label}</dt>
+              <dt className="text-muted">{label}</dt>
               <dd className="whitespace-pre-line [overflow-wrap:anywhere]">{value}</dd>
             </div>
           ))}
@@ -189,12 +189,12 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
   const tasksTab = (
     <>
       {lead.tasks.length === 0 ? <p className={muted}>Nenhuma tarefa para este lead.</p> : (
-        <ul className="divide-y divide-ink/10 panel:divide-white/10">
+        <ul className="divide-y divide-line">
           {lead.tasks.map((task) => (
             <li key={task.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="font-medium">{task.text}</p>
-                <p className="text-neutral panel:text-white/55">
+                <p className="text-muted">
                   <time dateTime={task.dueAt.toISOString()}>{dateTimeLabel(task.dueAt)}</time>
                   {task.assignedUserId && userNames.has(task.assignedUserId) && ` · ${userNames.get(task.assignedUserId)}`}
                 </p>
@@ -215,13 +215,13 @@ export function CrmLeadDetail({ lead, params, now, readOnly = false, stageLabel 
   );
 
   const historyTab = timeline.length === 0 ? <p className={muted}>Nenhum evento registrado.</p> : (
-    <ol className="sla-timeline crm-history-timeline relative space-y-4 border-l border-ink/10 pl-4 text-sm panel:border-white/10">
+    <ol className="sla-timeline crm-history-timeline relative space-y-4 border-l border-line pl-4 text-sm">
       {timeline.map((event, i) => (
         <li key={event.id} className="sla-step relative break-words" style={{ "--i": i } as CSSProperties}>
           <span aria-hidden className="sla-dot absolute -left-[1.3rem] top-1.5 size-2 rounded-full bg-signal" />
           <p className="font-medium">{event.title}</p>
-          {event.details && <p className="text-neutral panel:text-white/55">{event.details}</p>}
-          <p className="text-neutral panel:text-white/55">{event.source && `${event.source} · `}<time dateTime={event.at.toISOString()}>{dateTimeLabel(event.at)}</time></p>
+          {event.details && <p className="text-muted">{event.details}</p>}
+          <p className="text-muted">{event.source && `${event.source} · `}<time dateTime={event.at.toISOString()}>{dateTimeLabel(event.at)}</time></p>
         </li>
       ))}
     </ol>

@@ -53,7 +53,7 @@ function Attendance({ card, column, now, sla, canAttend }: {
   const label = situation === "ai" ? "IA atendendo"
     : situation === "waiting" ? "Aguardando a equipe"
       : situation === "human" ? attendant ?? "Equipe atendendo" : "Atendimento encerrado";
-  const tone = situation === "waiting" ? "border-warn/50 bg-warn/15" : "border-ink/10 bg-ink/5 panel:border-white/10 panel:bg-white/10";
+  const tone = situation === "waiting" ? "border-warn/50 bg-warn/15" : "border-line bg-raised";
   const switchable = isAttendanceColumn(column.systemKey) || situation === "waiting" || situation === "human";
   return (
     <div className="mt-2 space-y-2">
@@ -125,7 +125,7 @@ function ColumnList({ column, params, departure, onBusy, children }: {
   return (
     <ul className={`flex min-h-0 flex-col gap-2 md:flex-1 ${cards.length ? "md:overflow-y-auto md:overscroll-contain md:pr-1" : ""}`}>
       {children(cards)}
-      <li ref={sentinel} className="shrink-0 pt-1 text-center text-xs text-neutral panel:text-white/55">
+      <li ref={sentinel} className="shrink-0 pt-1 text-center text-xs text-muted">
         {loading && <span className="inline-flex items-center gap-1.5"><LoaderCircle size={13} aria-hidden className="animate-spin" />Carregando mais…</span>}
         {!loading && error && <span role="alert" className="inline-flex flex-wrap items-center justify-center gap-2">{error} <Button type="button" variant="action" size="sm" onClick={() => void load()}>Tentar novamente</Button></span>}
         {!loading && !error && cursor && <Button type="button" variant="action" size="sm" onClick={() => void load()}>Carregar mais</Button>}
@@ -202,7 +202,7 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
   return (
     <>
       {!readOnly && last && (
-        <div role="status" className="flex shrink-0 flex-wrap items-center gap-2 rounded-surface border border-ink/10 bg-ink/[0.03] px-3 py-2 text-sm panel:border-white/10 panel:bg-white/[0.04]">
+        <div role="status" className="flex shrink-0 flex-wrap items-center gap-2 rounded-surface border border-line bg-soft px-3 py-2 text-sm">
           <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{last.card.name}: {stage(last.from)?.name} → {stage(last.to)?.name}</p>
           <Button type="button" variant="action" size="sm" disabled={pending}
             onClick={() => go({ ...last.card, stageId: last.to }, last.from, true)}><Undo2 size={14} aria-hidden />Desfazer</Button>
@@ -213,7 +213,7 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
         className={`w-full min-w-0 max-w-full rounded-surface max-md:flex max-md:flex-col max-md:gap-3 md:flex md:flex-1 md:min-h-0 md:items-stretch md:gap-3 md:overflow-x-auto md:overflow-y-hidden md:pb-2 ${panning ? "cursor-grabbing select-none" : "md:cursor-grab"}`}>
         {columns.map((column) => (
           <section key={column.id} data-crm-column={column.id} aria-labelledby={`funnel-column-${column.id}`}
-            className={`flex min-h-0 min-w-0 flex-col rounded-surface border px-3 py-3 md:h-full md:w-[clamp(15rem,21vw,19rem)] md:shrink-0 ${hover === column.id ? "border-signal bg-signal/10" : "border-ink/10 bg-ink/[0.03] panel:border-white/10 panel:bg-white/[0.04]"}`}
+            className={`flex min-h-0 min-w-0 flex-col rounded-surface border px-3 py-3 md:h-full md:w-[clamp(15rem,21vw,19rem)] md:shrink-0 ${hover === column.id ? "border-signal bg-signal/10" : "border-line bg-soft"}`}
             onDragOver={(event) => {
               if (!dragged.current || dragged.current.stageId === column.id || pending) return;
               event.preventDefault();
@@ -231,16 +231,16 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
               <h2 id={`funnel-column-${column.id}`} className="flex min-w-0 items-center gap-2 break-words text-sm font-semibold">
                 <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: column.color ?? "currentColor" }} />{column.name}
               </h2>
-              <span className="rounded-control bg-ink/5 px-2 py-1 text-xs tabular-nums panel:bg-white/10" aria-label={`${column.total} oportunidades`}>{column.total.toLocaleString("pt-BR")}</span>
+              <span className="rounded-control bg-raised px-2 py-1 text-xs tabular-nums" aria-label={`${column.total} oportunidades`}>{column.total.toLocaleString("pt-BR")}</span>
             </div>
             <CrmLiveSearch params={params} term={searches.columns[column.id] ?? ""} name={`q_${column.id}`}
               label={`Buscar em ${column.name}`} placeholder="Buscar nesta etapa" className="mb-2 shrink-0" inputClassName="h-8 text-xs" />
             <ColumnList key={`${column.id}:${column.cards.map(({ id }) => id).join(",")}`} column={column} params={params} departure={departure} onBusy={setLoadingMore}>
               {(cards) => cards.length === 0 ? (
-                <li className="py-4 text-sm text-neutral panel:text-white/55">Ninguém nesta etapa.</li>
+                <li className="py-4 text-sm text-muted">Ninguém nesta etapa.</li>
               ) : cards.map((card) => (
                 <li key={card.id} data-crm-card={card.id} draggable={!pending && !readOnly}
-                  className={`min-w-0 shrink-0 rounded-control border border-ink/10 bg-white p-3 transition-colors hover:border-signal/60 panel:border-white/10 panel:bg-ink ${dragging === card.id ? "opacity-45" : ""}`}
+                  className={`min-w-0 shrink-0 rounded-control border border-line bg-overlay p-3 transition-colors hover:border-signal/60 ${dragging === card.id ? "opacity-45" : ""}`}
                   onDragStart={(event) => {
                     dragged.current = card;
                     setDragging(card.id);
@@ -248,23 +248,23 @@ export function FunnelBoard({ funnel, funnels, columns, params, searches, versio
                     event.dataTransfer.setData("text/plain", card.id);
                   }} onDragEnd={endDrag}>
                   <div className="flex items-start gap-2">
-                    {!readOnly && <GripVertical size={15} className="mt-0.5 hidden shrink-0 cursor-grab text-neutral md:block" aria-hidden />}
+                    {!readOnly && <GripVertical size={15} className="mt-0.5 hidden shrink-0 cursor-grab text-muted md:block" aria-hidden />}
                     <div className="min-w-0 flex-1">
                       <Link href={crmBoardHref(params, { lead: card.leadId, antes: null })} prefetch={false} draggable={false}
-                        className="block text-sm font-medium text-ink [overflow-wrap:anywhere] hover:underline panel:text-white">{card.name}</Link>
-                      <p className="mt-1 text-xs text-neutral panel:text-white/60">{card.phone}</p>
+                        className="block text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline">{card.name}</Link>
+                      <p className="mt-1 text-xs text-muted">{card.phone}</p>
                     </div>
                   </div>
                   <p className="mt-2 text-xs [overflow-wrap:anywhere]">
                     {card.title}{card.valueCents !== null && <span className="font-mono"> · {formatBRL(card.valueCents)}</span>}
                   </p>
-                  <p className="mt-1 text-xs text-neutral panel:text-white/60">{card.origin} · {since(card.stageSince, current)}</p>
-                  {card.lossReason && <p className="mt-1 text-xs text-neutral panel:text-white/60">Motivo: {LOSS_REASON_LABELS[card.lossReason]}</p>}
-                  {card.responsible && <p className="mt-1 text-xs [overflow-wrap:anywhere]"><span className="text-neutral panel:text-white/55">Responsável: </span>{card.responsible}</p>}
+                  <p className="mt-1 text-xs text-muted">{card.origin} · {since(card.stageSince, current)}</p>
+                  {card.lossReason && <p className="mt-1 text-xs text-muted">Motivo: {LOSS_REASON_LABELS[card.lossReason]}</p>}
+                  {card.responsible && <p className="mt-1 text-xs [overflow-wrap:anywhere]"><span className="text-muted">Responsável: </span>{card.responsible}</p>}
                   <Attendance card={card} column={column} now={current} sla={sla} canAttend={canAttend} />
                   {card.tags.length > 0 && (
                     <ul className="mt-2 flex flex-wrap gap-1" aria-label="Etiquetas">
-                      {card.tags.map((tag) => <li key={tag.id} className="min-w-0 rounded-control bg-ink/5 px-2 py-0.5 text-xs [overflow-wrap:anywhere] panel:bg-white/10">{tag.name}</li>)}
+                      {card.tags.map((tag) => <li key={tag.id} className="min-w-0 rounded-control bg-raised px-2 py-0.5 text-xs [overflow-wrap:anywhere]">{tag.name}</li>)}
                     </ul>
                   )}
                   {!readOnly && (

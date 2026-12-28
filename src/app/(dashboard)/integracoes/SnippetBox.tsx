@@ -114,12 +114,12 @@ export function SnippetBox({
       )}
 
       <div className="space-y-3">
-        <pre className="overflow-x-auto rounded-control border border-white/10 bg-black/40 p-4 font-mono text-xs text-white/80">
+        <pre className="overflow-x-auto rounded-control border border-line bg-black/40 p-4 font-mono text-xs text-fg-soft">
           {snippet}
         </pre>
         <div className="flex flex-wrap items-center gap-3">
           <CopyButton value={snippet} label="Copiar código" onCopyError={setCopyError} />
-          <span className="text-xs text-white/60">
+          <span className="text-xs text-muted">
             Não sabe onde colar? Copie e envie para quem cuida do seu site — é só colar antes do
             final da página.
           </span>
@@ -127,8 +127,8 @@ export function SnippetBox({
         {copyError && <Alert tone="warn">{copyError}</Alert>}
       </div>
 
-      <UnsavedForm action={formAction} result={state} label="Personalização do widget" className="space-y-5 border-t border-white/10 pt-4">
-        <h4 className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+      <UnsavedForm action={formAction} result={state} label="Personalização do widget" className="space-y-5 border-t border-line pt-4">
+        <h4 className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
           Personalizar botão
         </h4>
 
@@ -187,7 +187,7 @@ export function SnippetBox({
                   <img
                     src={widgetIconUrl}
                     alt=""
-                    className="h-12 w-12 rounded-full border border-white/10 object-cover"
+                    className="h-12 w-12 rounded-full border border-line object-cover"
                   />
                 )}
                 <input
@@ -195,9 +195,9 @@ export function SnippetBox({
                   name="widgetIconImage"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={handleIconFileChange}
-                  className="w-full text-sm text-white/70 file:mr-3 file:rounded-control file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-sm file:text-white file:transition-colors hover:file:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                  className="w-full text-sm text-muted file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-2 file:text-sm file:text-fg file:transition-colors hover:file:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                 />
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-subtle">
                   PNG/JPG quadrado funciona melhor. Máximo 5MB.
                   {widgetIconUrl && " Deixe em branco para manter a imagem atual."}
                 </p>
@@ -237,7 +237,7 @@ export function SnippetBox({
                 type="color"
                 value={borderColor}
                 onChange={(e) => setBorderColor(e.target.value)}
-                className="h-8 w-14 cursor-pointer rounded-control border border-white/20 bg-transparent p-0.5"
+                className="h-8 w-14 cursor-pointer rounded-control border border-line-strong bg-transparent p-0.5"
               />
             )}
           </div>

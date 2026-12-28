@@ -28,7 +28,7 @@ import { SITUATION_LABELS } from "@/modules/contacts/situation";
 
 export const metadata: Metadata = { title: "Contatos" };
 
-const NAME_LINK = "rounded-control font-display text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white";
+const NAME_LINK = "rounded-control font-display text-sm font-semibold text-fg underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris";
 
 function NewContactLink({ label = "Novo contato" }: { label?: string }) {
   return (
@@ -162,7 +162,7 @@ export default async function ContatosPage({
       )}
 
       <Card className="flex min-h-0 flex-col p-0">
-        <div className="space-y-3 border-b border-ink/10 p-4 panel:border-white/10">
+        <div className="space-y-3 border-b border-line p-4">
           <ContactSearchForm path="/contatos" query={{ q: search, ...(filters.aba && { aba: filters.aba }), ...(filters.passo && { passo: filters.passo }), ...(order && { ordem: order }) }} label="Buscar contato por nome ou telefone" />
           <div className="flex flex-wrap items-center justify-between gap-3">
               <FilterTabs label="Filtrar por tipo de contato" accent="signal" active={tab}
@@ -177,7 +177,7 @@ export default async function ContatosPage({
               )}
             </div>
           {withoutNext && (
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted">
               {withoutNext === "recent"
                 ? <>Quem teve interação nos últimos {RECENT_DAYS} dias e não tem contato marcado.{" "}
                     {list.withoutNext.all > list.withoutNext.recent && <Link href={listHref({ ...filters, passo: "sem-todos" })} className="text-signal hover:underline">Ver todos sem próximo passo ({list.withoutNext.all})</Link>}</>
@@ -206,7 +206,7 @@ export default async function ContatosPage({
             )
           ) : (
             <>
-              <div className={`sticky top-0 z-20 hidden border-b border-ink/10 bg-white px-2 py-2 text-xs font-medium text-neutral panel:border-white/10 panel:bg-ink panel:text-white/55 ${COLUMNS}`}>
+              <div className={`sticky top-0 z-20 hidden border-b border-line bg-overlay px-2 py-2 text-xs font-medium text-muted ${COLUMNS}`}>
                 <span>Nome</span>
                 <span>Situação</span>
                 <span>Última atividade</span>
@@ -216,7 +216,7 @@ export default async function ContatosPage({
                 {showOwner && <span>Responsável</span>}
                 <span />
               </div>
-              <ul className="divide-y divide-ink/5 panel:divide-white/10">
+              <ul className="divide-y divide-line">
                 {list.rows.map((row) => {
                   const { lead } = row;
                   const status = contactStatus(lead.status);
@@ -233,7 +233,7 @@ export default async function ContatosPage({
                   return (
                     <li
                       key={lead.id}
-                      className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control px-2 py-3 transition-colors hover:bg-ink/[0.03] panel:hover:bg-white/5 ${COLUMNS}`}
+                      className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control px-2 py-3 transition-colors hover:bg-soft ${COLUMNS}`}
                     >
                       <div className="min-w-0 basis-full">
                         <div className="flex flex-wrap items-center gap-2">
@@ -243,14 +243,14 @@ export default async function ContatosPage({
                           </Link>
                           {CONTACT_TYPES.filter(({ value }) => lead.types.includes(value)).map(({ value, label }) => <Badge key={value} tone="neutral">{label}</Badge>)}
                         </div>
-                        <p className="mt-0.5 text-xs tabular-nums text-neutral panel:text-white/60">
+                        <p className="mt-0.5 text-xs tabular-nums text-muted">
                           {phoneLabel(lead.phone, lead.name)}
                           {lead.whatsappName && lead.whatsappName !== lead.name && ` · no WhatsApp: ${lead.whatsappName}`}
                         </p>
-                        {preview && <p className="mt-1 truncate text-xs text-neutral panel:text-white/50">{preview}</p>}
+                        {preview && <p className="mt-1 truncate text-xs text-subtle">{preview}</p>}
                       </div>
 
-                      <p className="flex items-center gap-2 text-sm text-ink panel:text-white/85">
+                      <p className="flex items-center gap-2 text-sm text-fg-soft">
                         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${row.noHistory ? "border border-neutral" : row.situation ? SITUATION_DOT[row.situation] : STATUS_DOT[status.tone]}`} />
                         {row.noHistory ? "Sem histórico" : row.situation ? inVocabulary(SITUATION_LABELS[row.situation], vocabulary) : status.label}
                       </p>
@@ -263,7 +263,7 @@ export default async function ContatosPage({
                       {showCrm && <NextStep row={row} funnels={funnels} />}
 
                       {showOwner && (
-                        <p className="min-w-0 truncate text-sm text-neutral panel:text-white/60">
+                        <p className="min-w-0 truncate text-sm text-muted">
                           <span className="@4xl:sr-only">Responsável: </span>
                           {row.ownerName ?? "—"}
                         </p>
@@ -281,8 +281,8 @@ export default async function ContatosPage({
           )}
         </div>
         {list.pages > 1 && (
-          <nav aria-label="Páginas" className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 p-4 panel:border-white/10">
-            <p className="text-xs text-neutral panel:text-white/60">
+          <nav aria-label="Páginas" className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
+            <p className="text-xs text-muted">
               {list.total.toLocaleString("pt-BR")} contatos · página {list.page} de {list.pages}
             </p>
             <div className="flex gap-2">
@@ -312,9 +312,9 @@ function SortHeader({ label, field, order, filters }: { label: string; field: "a
 
 function Money({ label, cents }: { label: string; cents: number }) {
   return (
-    <p className="text-sm tabular-nums text-ink panel:text-white/85 @4xl:text-right">
-      <span className="text-xs text-neutral panel:text-white/50 @4xl:sr-only">{label}: </span>
-      {cents ? formatBRLWhole(cents) : <span className="text-neutral panel:text-white/40">—</span>}
+    <p className="text-sm tabular-nums text-fg-soft @4xl:text-right">
+      <span className="text-xs text-subtle @4xl:sr-only">{label}: </span>
+      {cents ? formatBRLWhole(cents) : <span className="text-subtle">—</span>}
     </p>
   );
 }
@@ -326,9 +326,9 @@ function LastActivity({ lead }: { lead: ContactListRow["lead"] }) {
       ? { kind: "consulta", when: lead.lastVisitAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) }
       : null;
   return (
-    <p className="text-sm tabular-nums text-ink panel:text-white/85">
-      {value?.when ?? <span className="text-neutral panel:text-white/40">—</span>}
-      {value && <span className="ml-1 text-xs text-neutral panel:text-white/50 @4xl:ml-0 @4xl:block">{value.kind}</span>}
+    <p className="text-sm tabular-nums text-fg-soft">
+      {value?.when ?? <span className="text-subtle">—</span>}
+      {value && <span className="ml-1 text-xs text-subtle @4xl:ml-0 @4xl:block">{value.kind}</span>}
     </p>
   );
 }
@@ -337,9 +337,9 @@ function LastActivity({ lead }: { lead: ContactListRow["lead"] }) {
 function NextStep({ row, funnels }: { row: ContactListRow; funnels: boolean }) {
   const late = row.next && row.next.dueAt < new Date();
   return (
-    <div className="min-w-0 basis-full space-y-0.5 text-xs text-neutral panel:text-white/60">
+    <div className="min-w-0 basis-full space-y-0.5 text-xs text-muted">
       {row.next ? (
-        <p className="line-clamp-2 break-words text-ink panel:text-white">
+        <p className="line-clamp-2 break-words text-fg">
           <span className={late ? "font-medium text-danger" : undefined}>
             {dateTimeLabel(row.next.dueAt)}{late && " (atrasado)"}
           </span>

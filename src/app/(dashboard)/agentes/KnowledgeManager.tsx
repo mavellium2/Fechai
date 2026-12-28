@@ -155,21 +155,21 @@ export function KnowledgeManager({ agentId, documents, addOnly = false }: { agen
               multiple
               accept=".txt,.md,.pdf"
               onChange={handleFileChange}
-              className="w-full text-sm text-white/70 file:mr-3 file:rounded-control file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-sm file:text-white file:transition-colors hover:file:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+              className="w-full text-sm text-muted file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-2 file:text-sm file:text-fg file:transition-colors hover:file:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
             />
           </Field></div>
           {addOnly && <p className="agent-help">Arquivos .txt, .md ou .pdf · até 50 MB por arquivo</p>}
 
           {files.length > 0 && <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-white/70">{files.length} arquivo(s) selecionado(s)</p>
+              <p className="text-sm text-muted">{files.length} arquivo(s) selecionado(s)</p>
               <Button type="button" variant="ghost" size="sm" onClick={() => { setFiles([]); setFileError(null); }}>Limpar seleção</Button>
             </div>
-            <ul className="space-y-2">{files.map((file) => <li key={file.id} className="rounded-control border border-white/10 p-3">
+            <ul className="space-y-2">{files.map((file) => <li key={file.id} className="rounded-control border border-line p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="break-all text-sm text-white/75">{file.file.name} · {(file.file.size / (1024 * 1024)).toFixed(1)} MB</p>
-                  <label className="mt-2 block text-xs text-white/55" htmlFor={`kb-file-${file.id}`}>Título na base</label>
+                  <p className="break-all text-sm text-muted">{file.file.name} · {(file.file.size / (1024 * 1024)).toFixed(1)} MB</p>
+                  <label className="mt-2 block text-xs text-muted" htmlFor={`kb-file-${file.id}`}>Título na base</label>
                   <Input id={`kb-file-${file.id}`} className="mt-1" value={file.title} required maxLength={200}
                     onChange={(e) => setFiles((current) => current.map((f) => f.id === file.id ? { ...f, title: e.target.value } : f))} />
                 </div>
@@ -184,7 +184,7 @@ export function KnowledgeManager({ agentId, documents, addOnly = false }: { agen
           {fileError && <Alert tone="warn">{fileError}</Alert>}
 
 
-          {progress && <p role="status" className="text-sm text-white/70">{progress}</p>}
+          {progress && <p role="status" className="text-sm text-muted">{progress}</p>}
           <Button type="submit" disabled={!content.trim() && !files.length} loading={pending} loadingLabel="Enviando documentos">
             {files.some((file) => file.error) ? "Tentar enviar os pendentes" : "Adicionar à base"}
           </Button>
@@ -215,10 +215,10 @@ export function KnowledgeManager({ agentId, documents, addOnly = false }: { agen
                 return (
                   <li
                     key={d.id}
-                    className="flex items-center justify-between gap-3 rounded-surface border border-white/10 p-3"
+                    className="flex items-center justify-between gap-3 rounded-surface border border-line p-3"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-white">{d.title}</p>
+                      <p className="truncate text-sm font-medium text-fg">{d.title}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         <Badge tone={s.tone}>{s.label}</Badge>
                         {d.fileUrl && (
@@ -226,7 +226,7 @@ export function KnowledgeManager({ agentId, documents, addOnly = false }: { agen
                             href={d.fileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-white/60 underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                            className="inline-flex items-center gap-1 text-xs text-muted underline-offset-2 hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                           >
                             <Download size={12} aria-hidden />
                             {d.fileName ?? "arquivo original"}
@@ -246,7 +246,7 @@ export function KnowledgeManager({ agentId, documents, addOnly = false }: { agen
                       <ConfirmButton
                         variant="ghost"
                         size="icon"
-                        className="text-white/60 enabled:hover:text-danger"
+                        className="text-muted enabled:hover:text-danger"
                         aria-label={`Remover documento ${d.title}`}
                         disabled={removingId === d.id}
                         confirm={{

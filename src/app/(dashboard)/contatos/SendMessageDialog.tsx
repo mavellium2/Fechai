@@ -102,15 +102,15 @@ export function SendMessageDialog({
               onChange={(e) => setLength(e.target.value.length)}
             />
           </Field>
-          <p className="text-right font-mono text-micro text-white/40">{length}/{MESSAGE_LIMIT}</p>
+          <p className="text-right font-mono text-micro text-subtle">{length}/{MESSAGE_LIMIT}</p>
 
           {instagram && !windowOpen && (
-            <p role="status" className="rounded-control bg-warn/10 px-3 py-2 text-sm text-white/80">
+            <p role="status" className="rounded-control bg-warn/10 px-3 py-2 text-sm text-fg-soft">
               Passaram mais de 24 horas desde a última mensagem deste contato. O Instagram só permite responder dentro desse prazo: espere ele escrever de novo.
             </p>
           )}
           {instagram && windowOpen && (
-            <p className="text-xs text-white/55">O Instagram permite responder até 24 horas depois da última mensagem do contato.</p>
+            <p className="text-xs text-muted">O Instagram permite responder até 24 horas depois da última mensagem do contato.</p>
           )}
 
           <FormFeedback error={result?.error} info={result?.ok ? result.info : undefined} />

@@ -12,7 +12,7 @@ export function SessionsForm() {
 
   return (
     <form action={formAction} className="space-y-3">
-      <p className="text-sm text-white/60">
+      <p className="text-sm text-muted">
         Encerra o acesso em todos os computadores e celulares em que você entrou, inclusive este. Use se esqueceu a
         conta aberta em outro lugar ou se acha que alguém sabe a sua senha.
       </p>

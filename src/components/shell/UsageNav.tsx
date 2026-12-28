@@ -59,7 +59,7 @@ export function UsageNav({
       : null;
 
   const neutralTone = "text-ink/65 panel:text-muted";
-  const dangerTone = "text-danger panel:text-red-400";
+  const dangerTone = "text-danger panel:text-danger";
   const tone = stopped ? dangerTone : warning ? "text-amber-800 panel:text-warn" : neutralTone;
   const iconTone = stopped || warning ? tone : "text-[var(--tenant-nav-icon)]";
   const fill = stopped ? "bg-danger" : warning ? "bg-amber-700 panel:bg-warn" : "bg-muted";
@@ -73,7 +73,7 @@ export function UsageNav({
       aria-label={`Uso da conta: ${full}`}
       className={cn(
         "flex items-center gap-2.5 rounded-control px-3 py-2 font-mono text-micro uppercase tracking-[0.15em] transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
         "text-fg hover:bg-raised",
         collapsed && "justify-center px-0",
       )}

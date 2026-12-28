@@ -4,15 +4,15 @@ import { formatCountdown, type ConnectView } from "./whatsapp-connect-view";
 
 const STEPS = [
   <>
-    Abra o <strong className="font-medium text-white">WhatsApp</strong> no celular.
+    Abra o <strong className="font-medium text-fg">WhatsApp</strong> no celular.
   </>,
   <>
-    Vá em <strong className="font-medium text-white">Aparelhos conectados</strong> (no menu ou nas
+    Vá em <strong className="font-medium text-fg">Aparelhos conectados</strong> (no menu ou nas
     configurações).
   </>,
   <>
-    Toque em <strong className="font-medium text-white">Conectar aparelho</strong> e{" "}
-    <strong className="font-medium text-white">leia o código</strong> ao lado.
+    Toque em <strong className="font-medium text-fg">Conectar aparelho</strong> e{" "}
+    <strong className="font-medium text-fg">leia o código</strong> ao lado.
   </>,
 ];
 
@@ -30,18 +30,18 @@ export function WhatsappQrImage({ view, qr, secondsLeft }: { view: ConnectView; 
               height={240}
             />
           ) : (
-            // `text-neutral` no container: os pontos usam `bg-current` e ficariam
+            // `text-muted` no container: os pontos usam `bg-current` e ficariam
             // brancos-no-branco herdando a cor do painel escuro.
-            <div className="px-6 text-center text-neutral">
+            <div className="px-6 text-center text-muted">
               {view === "loading" ? (
                 <>
                   <LoadingDots size={6} label={null} />
                   <p className="mt-3 text-sm">Gerando seu código…</p>
-                  <p className="mt-1 text-xs text-neutral/70">Leva alguns segundos.</p>
+                  <p className="mt-1 text-xs text-subtle">Leva alguns segundos.</p>
                 </>
               ) : (
                 // A mensagem fica no título ao lado; aqui só o espaço do código.
-                <QrCode size={72} aria-hidden strokeWidth={1.25} className="mx-auto text-neutral/35" />
+                <QrCode size={72} aria-hidden strokeWidth={1.25} className="mx-auto text-subtle" />
               )}
             </div>
           )}
@@ -49,7 +49,7 @@ export function WhatsappQrImage({ view, qr, secondsLeft }: { view: ConnectView; 
 
         <div aria-live="polite" role="status" className="mt-3 text-center md:text-left">
           {view === "waiting" ? (
-            <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/60">
+            <p className="font-mono text-micro uppercase tracking-[0.15em] text-muted">
               muda em {formatCountdown(secondsLeft)} · aguardando leitura
             </p>
           ) : null}
@@ -61,12 +61,12 @@ export function WhatsappQrImage({ view, qr, secondsLeft }: { view: ConnectView; 
 /** Os três passos para ler o código no celular. */
 export function WhatsappQrSteps() {
   return (
-      <ol className="space-y-3 text-sm text-white/80">
+      <ol className="space-y-3 text-sm text-fg-soft">
         {STEPS.map((text, i) => (
           <li key={i} className="flex gap-3">
             <span
               aria-hidden
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-iris font-mono text-xs font-semibold text-white"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-iris-solid font-mono text-xs font-semibold text-white"
             >
               {i + 1}
             </span>

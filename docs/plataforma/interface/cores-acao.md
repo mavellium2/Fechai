@@ -29,7 +29,7 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
 ## Como aplicar
 
 - **Botão/link secundário:** `variant="action"` (`Button`/`ButtonLink`). Texto e
-  borda neutros (`text-ink panel:text-fg`, borda `line-strong`), fundo
+  borda neutros (`text-fg`, borda `line-strong`), fundo
   transparente, **ícone laranja** (`actionSurface` já aplica
   `[&_svg]:text-signal-ink panel:[&_svg]:text-signal`) e anel de foco laranja.
   Use em "Filtros", "Voltar", "Cancelar", "Limpar", "Mover", "Carregar mais" e
@@ -38,7 +38,7 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
   — use `className="text-ink"` até o primitivo trocar o padrão das telas de
   conversão). **Um por seção**, no máximo: "Aplicar", "Salvar prazos",
   "Adicionar lead", "Criar etapa".
-- **Nome do lead/card:** sempre `text-ink panel:text-white` (com `hover:underline`
+- **Nome do lead/card:** sempre `text-fg` (com `hover:underline`
   quando é link). Nunca `actionText` — o laranja é do clique, não da pessoa.
 - **Texto/link solto de ação:** `actionText` de `src/components/ui/action.ts`.
 - **Borda própria:** `actionBorder`; **foco próprio:** `actionFocus` (quando o
@@ -56,14 +56,14 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
   valem para os ícones dos controles de menu, perfil e tema. As regras de cor
   ficam em `src/components/shell/tenant-shell.css`. Os avisos de cota usam
   âmbar e vermelho, e o indicador do agente segue `success`/`warn`.
-  Nas telas com a [paleta escura nova](paleta.md#menu), o menu não usa laranja:
+  No [tema escuro](paleta.md#menu), o menu não usa laranja:
   os ícones são neutros e só o item ativo tem cor, em `iris`.
 
 ### Exemplo
 
 ```tsx
 <ButtonLink href="/crm" variant="action"><ArrowLeft size={16} />Voltar ao CRM</ButtonLink>
-<Link className="text-ink hover:underline panel:text-white" href={href}>{lead.name}</Link>
+<Link className="text-fg hover:underline" href={href}>{lead.name}</Link>
 <FilterTabs accent="signal" label="Período" active={days} href={href} options={periods} />
 <Switch accent="signal" checked={on} onCheckedChange={setOn} label="…" />
 <Button type="submit" variant="cta" className="text-ink">Aplicar</Button>
@@ -84,7 +84,7 @@ branco sobre laranja reprova AA. A exceção histórica `variant="cta"` com
 ## Checklist da página
 
 - [ ] Ícone de ação, CTA, filtros, aba, busca e interruptor ligado usam `signal`.
-- [ ] Nome de lead/card e rótulo de botão secundário continuam neutros. No menu principal, o laranja fica nos ícones e na barra do item ativo. Na paleta escura nova, só o item ativo tem cor, em `iris`.
+- [ ] Nome de lead/card e rótulo de botão secundário continuam neutros. No menu principal, o laranja fica nos ícones e na barra do item ativo. No escuro, só o item ativo tem cor, em `iris`.
 - [ ] Há no máximo um `cta` preenchido por seção; o resto é `action`.
 - [ ] `text-signal` não aparece em fundo `paper`; ícones sobre `paper` usam `signal-ink`.
 - [ ] `focus-visible` continua visível e com contraste; `disabled`/`loading` intactos.

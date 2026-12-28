@@ -36,15 +36,15 @@ export function RelationshipForm({ leadId, ownerUserId, users, origin, origins, 
               disabled={pending} options={[...(origins.some((item) => item.value === origin) ? [] : [{ value: origin, label: originLabel }]), ...origins]} />
           </Field>
         ) : (
-          <div><p className="text-sm text-white/55">Como conheceu</p><p className="mt-1 text-sm text-white">{originLabel}</p></div>
+          <div><p className="text-sm text-muted">Como conheceu</p><p className="mt-1 text-sm text-fg">{originLabel}</p></div>
         )}
       </div>
       <fieldset className="space-y-2" disabled={pending}>
-        <legend className="text-sm text-white/55">Tipo de contato</legend>
+        <legend className="text-sm text-muted">Tipo de contato</legend>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {[{ name: "patient", value: "on", label: "Paciente", checked: patient },
             ...CONTACT_TYPES.map(({ value, label }) => ({ name: "types", value, label, checked: types.includes(value) }))].map((item) => (
-            <label key={item.label} className="flex items-center gap-2 text-sm text-white">
+            <label key={item.label} className="flex items-center gap-2 text-sm text-fg">
               <input type="checkbox" name={item.name} value={item.value} defaultChecked={item.checked} className="accent-signal" />
               {item.label}
             </label>

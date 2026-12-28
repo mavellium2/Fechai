@@ -73,7 +73,7 @@ export function CostPeriodSelect({
               if (e.target.value && to) go({ periodo: "custom", de: e.target.value, ate: to });
             }}
           />
-          <span className="text-xs text-white/60">até</span>
+          <span className="text-xs text-muted">até</span>
           <Input
             type="date"
             aria-label="Até o dia"

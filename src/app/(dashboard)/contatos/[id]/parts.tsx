@@ -14,8 +14,8 @@ export function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
     <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
       {rows.map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-xs text-white/55">{label}</dt>
-          <dd className="break-words text-sm text-white">{value}</dd>
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd className="break-words text-sm text-fg">{value}</dd>
         </div>
       ))}
     </dl>

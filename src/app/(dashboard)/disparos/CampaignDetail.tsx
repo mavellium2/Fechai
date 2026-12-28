@@ -104,22 +104,22 @@ export function CampaignDetail({ initial }: { initial: Detail }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-xl font-semibold text-white">{c.name}</h2>
+              <h2 className="font-display text-xl font-semibold text-fg">{c.name}</h2>
               <Badge tone={state.tone}>{state.label}</Badge>
             </div>
-            <p className="mt-1 text-sm text-white/60">
+            <p className="mt-1 text-sm text-muted">
               {c.templateName} · envia todo dia das {minuteLabel(c.windowStart)} às{" "}
               {minuteLabel(c.windowEnd)} ({TIMEZONE_LABEL[c.timezone] ?? c.timezone})
               {c.scheduledAt && ` · início em ${formatDate(c.scheduledAt, c.timezone)}`}
             </p>
             {c.confirmedAt && (
-              <p className="mt-1 text-xs text-white/50">
+              <p className="mt-1 text-xs text-subtle">
                 Confirmado por {c.confirmedByLabel ?? "conta"} em{" "}
                 {formatDate(c.confirmedAt, c.timezone)}
               </p>
             )}
             {c.retryOfCampaignId && (
-              <Link href={`/disparos/${c.retryOfCampaignId}`} className="mt-2 inline-block text-sm text-white/80 underline underline-offset-2">
+              <Link href={`/disparos/${c.retryOfCampaignId}`} className="mt-2 inline-block text-sm text-fg-soft underline underline-offset-2">
                 Ver disparo original
               </Link>
             )}
@@ -190,14 +190,14 @@ export function CampaignDetail({ initial }: { initial: Detail }) {
         <CampaignStats c={c} />
 
         {message && (
-          <details className="rounded-control border border-white/10 p-4">
-            <summary className="cursor-pointer text-sm font-medium text-white">
+          <details className="rounded-control border border-line p-4">
+            <summary className="cursor-pointer text-sm font-medium text-fg">
               Mensagem enviada
             </summary>
-            <p className="mt-3 whitespace-pre-wrap break-words text-sm text-white/80">
+            <p className="mt-3 whitespace-pre-wrap break-words text-sm text-fg-soft">
               {message}
             </p>
-            <p className="mt-2 text-xs text-white/50">
+            <p className="mt-2 text-xs text-subtle">
               Exemplo com os dados do primeiro contato.
             </p>
           </details>
@@ -206,11 +206,11 @@ export function CampaignDetail({ initial }: { initial: Detail }) {
 
       <Card className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <h3 className="font-display text-lg font-semibold text-white">Contatos</h3>
+          <h3 className="font-display text-lg font-semibold text-fg">Contatos</h3>
           <div className="relative w-full lg:max-w-xs">
             <Search
               size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
               aria-hidden
             />
             <Input
@@ -223,14 +223,14 @@ export function CampaignDetail({ initial }: { initial: Detail }) {
           </div>
         </div>
         {data.retry ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-white/10 p-3">
-            <p className="text-sm text-white/70">Revise a causa das falhas antes de reenviar. A seleção considera todo o disparo.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line p-3">
+            <p className="text-sm text-muted">Revise a causa das falhas antes de reenviar. A seleção considera todo o disparo.</p>
             <RetryBroadcastButton campaignId={c.id} count={retryIds.size} token={data.retry.token} recentCount={data.retry.recentCount}
               hours={`${minuteLabel(c.windowStart)}–${minuteLabel(c.windowEnd)}, ${TIMEZONE_LABEL[c.timezone] ?? c.timezone}`}
               refresh={reload} />
           </div>
         ) : ended && (c.failed + c.deliveryFailed > 0) && (
-          <p className="text-sm text-white/65">Nenhuma falha está disponível para reenvio agora. Confira o motivo em cada contato.</p>
+          <p className="text-sm text-muted">Nenhuma falha está disponível para reenvio agora. Confira o motivo em cada contato.</p>
         )}
         <SegmentedControl
           label="Filtrar contatos por resultado"
@@ -252,7 +252,7 @@ export function CampaignDetail({ initial }: { initial: Detail }) {
         />
         {tests.length > 0 && (
           <details>
-            <summary className="cursor-pointer text-sm text-white/70">
+            <summary className="cursor-pointer text-sm text-muted">
               Testes enviados ({tests.length})
             </summary>
             <div className="mt-3">
@@ -260,8 +260,8 @@ export function CampaignDetail({ initial }: { initial: Detail }) {
             </div>
           </details>
         )}
-        <details className="text-xs leading-relaxed text-white/55">
-          <summary className="cursor-pointer text-sm text-white/70">Como contamos</summary>
+        <details className="text-xs leading-relaxed text-muted">
+          <summary className="cursor-pointer text-sm text-muted">Como contamos</summary>
           <p className="mt-2 max-w-prose">
             Respostas contam quando chegam em até 7 dias e são atribuídas ao
             último disparo anterior. Oportunidade é o contato que passou a quente

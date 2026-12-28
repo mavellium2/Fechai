@@ -20,12 +20,12 @@ export function ContactProfileFields({ idPrefix, data, nameFields }: {
   const nameId = `${idPrefix}-nome`;
   return (
     <div className="space-y-4">
-      <div className="rounded-control border border-ink/10 bg-ink/[0.02] px-3 py-2 text-sm panel:border-white/10 panel:bg-white/[0.03]">
-        <p className="font-mono text-micro uppercase tracking-[0.15em] text-neutral panel:text-white/50">Original do WhatsApp</p>
+      <div className="rounded-control border border-line bg-soft px-3 py-2 text-sm">
+        <p className="font-mono text-micro uppercase tracking-[0.15em] text-subtle">Original do WhatsApp</p>
         <dl className="mt-1 grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-3 gap-y-1">
-          <dt className="text-neutral panel:text-white/55">Nome no perfil</dt>
-          <dd className="[overflow-wrap:anywhere]">{data.whatsappName || <span className="text-neutral panel:text-white/45">não recebido</span>}</dd>
-          <dt className="text-neutral panel:text-white/55">Telefone</dt>
+          <dt className="text-muted">Nome no perfil</dt>
+          <dd className="[overflow-wrap:anywhere]">{data.whatsappName || <span className="text-subtle">não recebido</span>}</dd>
+          <dt className="text-muted">Telefone</dt>
           <dd>{phoneLabel(data.phone)}</dd>
         </dl>
       </div>
@@ -38,7 +38,7 @@ export function ContactProfileFields({ idPrefix, data, nameFields }: {
       </Field>}
 
       {data.fields === null ? (
-        <p className="text-sm text-neutral panel:text-white/55">As variáveis do agente aparecem depois da primeira conversa com este contato.</p>
+        <p className="text-sm text-muted">As variáveis do agente aparecem depois da primeira conversa com este contato.</p>
       ) : data.fields.map((field) => {
         const id = `${idPrefix}-var-${field.key}`;
         return (

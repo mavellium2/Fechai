@@ -61,7 +61,7 @@ export function Modal({
       }}
       className={cn(
         "m-auto w-[calc(100%-2rem)] rounded-surface border p-0",
-        "max-h-[calc(100dvh-4rem)] border-white/12 bg-ink text-white",
+        "max-h-[calc(100dvh-4rem)] border-line bg-overlay text-fg",
         // Overlay: escurece e desfoca o que está atrás, para o diálogo virar o
         // único assunto sem esconder de todo o contexto.
         "backdrop:bg-ink/80 backdrop:backdrop-blur-sm",
@@ -71,18 +71,18 @@ export function Modal({
     >
       {/* O cabeçalho fica fixo: num formulário longo, o botão de fechar não
           pode sumir junto com a rolagem. */}
-      <header className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-5">
+      <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
         <div className="min-w-0">
           <h2 id={titleId} className="font-display text-lg font-semibold">
             {title}
           </h2>
-          {description && <p className="mt-1 text-sm text-white/55">{description}</p>}
+          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar"
-          className="shrink-0 rounded-control p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+          className="shrink-0 rounded-control p-1.5 text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         >
           <X size={18} aria-hidden />
         </button>

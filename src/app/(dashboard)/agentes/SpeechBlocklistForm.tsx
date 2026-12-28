@@ -82,8 +82,8 @@ export function SpeechBlocklistForm({ agentId, initial }: { agentId: string; ini
   }
 
   return (
-    <div className="mt-5 border-t border-white/10 pt-5">
-      <h4 className="flex items-center gap-1.5 font-display text-sm font-semibold text-white">
+    <div className="mt-5 border-t border-line pt-5">
+      <h4 className="flex items-center gap-1.5 font-display text-sm font-semibold text-fg">
         O que ele não fala
         <InfoHint label="o que ele não fala">
           Risada escrita (“kkkk”, “hahaha”, “rsrs”), emoji e formatação já saem do áudio sozinhos.
@@ -122,13 +122,13 @@ export function SpeechBlocklistForm({ agentId, initial }: { agentId: string; ini
       {terms.length === 0 ? (
         // Estado vazio sem ilustração: aqui vazio é o normal (a limpeza padrão
         // já resolve o caso comum), e um bloco grande sugeriria pendência.
-        <p className="mt-3 text-sm text-white/45">Nenhum termo — ele fala a resposta inteira.</p>
+        <p className="mt-3 text-sm text-subtle">Nenhum termo — ele fala a resposta inteira.</p>
       ) : (
         <ul className="mt-3 flex flex-wrap gap-2">
           {terms.map((termo, i) => (
             <li
               key={`${termo}-${i}`}
-              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 py-1 pl-3 pr-1 text-sm text-white/85"
+              className="flex items-center gap-1.5 rounded-full border border-line bg-soft py-1 pl-3 pr-1 text-sm text-fg-soft"
             >
               <span className="min-w-0 break-words">{termo}</span>
               <Button
@@ -143,7 +143,7 @@ export function SpeechBlocklistForm({ agentId, initial }: { agentId: string; ini
                     terms,
                   )
                 }
-                className="h-6 w-6 shrink-0 text-white/55 hover:text-danger"
+                className="h-6 w-6 shrink-0 text-muted hover:text-danger"
               >
                 <X size={14} aria-hidden />
               </Button>

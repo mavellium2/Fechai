@@ -28,15 +28,15 @@ export function ActivateStep({ audience, ready }: Props) {
   }
 
   return (
-    <section aria-labelledby="etapa-ativar" className="space-y-3 rounded-xl border border-ink/10 bg-white p-4">
-      <h2 id="etapa-ativar" className="font-display text-xl font-semibold text-ink">Ativar o agente</h2>
+    <section aria-labelledby="etapa-ativar" className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      <h2 id="etapa-ativar" className="font-display text-xl font-semibold text-fg">Ativar o agente</h2>
       {ready ? (
-        <p className="max-w-prose text-base text-ink">
+        <p className="max-w-prose text-base text-fg">
           <strong>Ao ativar, o agente passa a responder {audience} reais</strong> que escreverem no número conectado, a qualquer hora.
           Você pode desligá-lo depois em Agentes.
         </p>
       ) : (
-        <p className="max-w-prose text-sm text-neutral">Conecte o WhatsApp para poder ativar. Até lá o agente fica desligado.</p>
+        <p className="max-w-prose text-sm text-muted">Conecte o WhatsApp para poder ativar. Até lá o agente fica desligado.</p>
       )}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button type="button" variant="cta" disabled={!ready || busy} loading={busy} loadingLabel="Ativando" onClick={activate}>

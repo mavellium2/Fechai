@@ -51,7 +51,7 @@ function Columns({ title, days, value, format, labels, active, onActive }: Colum
 
   return (
     <figure>
-      <h4 className="mb-4 text-sm font-medium text-white">{title}</h4>
+      <h4 className="mb-4 text-sm font-medium text-fg">{title}</h4>
       <div className="relative">
         <ChartAxisY max={max} formatValue={format} />
         <div className="ml-16">
@@ -83,7 +83,7 @@ function Columns({ title, days, value, format, labels, active, onActive }: Colum
           </div>
         </div>
       </div>
-      <figcaption className="ml-16 mt-2 flex justify-between gap-4 text-xs tabular-nums text-white/60">
+      <figcaption className="ml-16 mt-2 flex justify-between gap-4 text-xs tabular-nums text-muted">
         <span>{dayName(days[0].day)}</span>
         <span>Hoje</span>
       </figcaption>

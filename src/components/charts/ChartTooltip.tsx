@@ -41,8 +41,8 @@ export function ChartTooltip({
       className="pointer-events-none absolute z-10 -translate-y-full"
       style={{ left: `${left}%`, top: `${top ?? 0}%`, transform: `translateX(${translate}) translateY(-100%)` }}
     >
-      <div className="mb-2 w-max min-w-[9rem] max-w-64 rounded-control border border-ink/10 bg-white px-3 py-2 shadow-lg panel:border-white/15 panel:bg-ink">
-        <p className="font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/55">
+      <div className="mb-2 w-max min-w-[9rem] max-w-64 rounded-control border border-line-strong bg-overlay px-3 py-2 shadow-lg">
+        <p className="font-mono text-micro uppercase tracking-wide text-muted">
           {content.title}
         </p>
         <dl className="mt-1.5 space-y-1">
@@ -55,8 +55,8 @@ export function ChartTooltip({
                   style={{ backgroundColor: row.color }}
                 />
               )}
-              <dt className="min-w-0 flex-1 truncate text-neutral panel:text-white/60">{row.label}</dt>
-              <dd className="shrink-0 font-mono font-semibold tabular-nums text-ink panel:text-white">
+              <dt className="min-w-0 flex-1 truncate text-muted">{row.label}</dt>
+              <dd className="shrink-0 font-mono font-semibold tabular-nums text-fg">
                 {row.value}
               </dd>
             </div>
@@ -73,7 +73,7 @@ export function ChartCrosshair({ left }: { left: number | null }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 w-px bg-ink/15 panel:bg-white/20"
+      className="pointer-events-none absolute inset-y-0 w-px bg-line-strong"
       style={{ left: `${left}%` }}
     />
   );
@@ -109,7 +109,7 @@ export function ChartHoverLayer({
           aria-label={labels[i]}
           className={cn(
             "h-full min-w-0 flex-1 cursor-crosshair bg-transparent focus-visible:outline-none",
-            active === i && "bg-ink/[0.02] panel:bg-white/[0.03]",
+            active === i && "bg-soft",
           )}
           onPointerMove={() => onActivate(i)}
           onFocus={() => onActivate(i)}

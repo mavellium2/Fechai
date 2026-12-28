@@ -44,7 +44,7 @@ export function CalendarSyncStatus({ items }: { items: CalendarSyncItem[] }) {
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-display text-base font-semibold text-white">Sincronização</h2>
+        <h2 className="font-display text-base font-semibold text-fg">Sincronização</h2>
         <Link
           href={INTEGRATION_ROUTES.catalogAgenda}
           className="shrink-0 rounded-control font-mono text-micro uppercase tracking-wide text-iris underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
@@ -62,23 +62,23 @@ export function CalendarSyncStatus({ items }: { items: CalendarSyncItem[] }) {
               <Icon
                 size={16}
                 aria-hidden
-                className={`mt-0.5 shrink-0 ${item.error ? "text-warn" : item.connected ? "text-success" : "text-white/40"}`}
+                className={`mt-0.5 shrink-0 ${item.error ? "text-warn" : item.connected ? "text-success" : "text-subtle"}`}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-white">{item.name}</p>
+                <p className="text-sm text-fg">{item.name}</p>
 
                 {!item.connected ? (
-                  <p className="mt-0.5 text-xs text-white/50">
+                  <p className="mt-0.5 text-xs text-subtle">
                     Habilitado, falta conectar.{" "}
                     <Link
                       href={ROUTES[item.key]}
-                      className="rounded-control underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+                      className="rounded-control underline underline-offset-4 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                     >
                       Conectar
                     </Link>
                   </p>
                 ) : (
-                  <p className="mt-0.5 text-xs text-white/55">
+                  <p className="mt-0.5 text-xs text-muted">
                     {/* Enviando/recebendo em vez de só "conectado": é o que a
                         pessoa quer saber ao marcar um horário. */}
                     {item.error ? "Sincronização precisa de atenção" : describeFlow(item.sending, item.receiving)}

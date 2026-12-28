@@ -42,21 +42,21 @@ export function VariablesSettings({ agentId, initial }: { agentId: string; initi
 
   return <div ref={rootRef} className="space-y-5">
     <div>
-      <h3 className="text-sm font-semibold text-white">Campos padrão</h3>
+      <h3 className="text-sm font-semibold text-fg">Campos padrão</h3>
       <ul className="mt-2 space-y-2">
-        {DEFAULT_VARIABLES.map((row) => <li key={row.key} className="rounded-control border border-white/10 p-3 text-sm">
+        {DEFAULT_VARIABLES.map((row) => <li key={row.key} className="rounded-control border border-line p-3 text-sm">
           <span className="block font-medium">{{ nome: "Nome", numero: "Número", endereco: "Endereço" }[row.key] ?? row.key}</span>
-          <span className="mt-2 block text-xs text-white/60">{row.description}</span>
+          <span className="mt-2 block text-xs text-muted">{row.description}</span>
         </li>)}
       </ul>
     </div>
     <fieldset disabled={pending} className="min-w-0 space-y-3">
-      <legend className="text-sm font-semibold text-white">Campos personalizados</legend>
-      {rows.length === 0 && <p className="text-sm text-white/50">Nenhuma variável personalizada.</p>}
-      {rows.map((row, index) => <div key={index} className="space-y-3 rounded-control border border-white/10 p-3">
+      <legend className="text-sm font-semibold text-fg">Campos personalizados</legend>
+      {rows.length === 0 && <p className="text-sm text-subtle">Nenhuma variável personalizada.</p>}
+      {rows.map((row, index) => <div key={index} className="space-y-3 rounded-control border border-line p-3">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-40 flex-1">
-            <label htmlFor={`variable-key-${index}`} className="text-sm text-white/80">Nome do campo</label>
+            <label htmlFor={`variable-key-${index}`} className="text-sm text-fg-soft">Nome do campo</label>
             <Input id={`variable-key-${index}`} className="mt-1" value={row.key} maxLength={40}
               placeholder="ex: tipo_paciente" onChange={(e) => change(index, { key: e.target.value })} />
           </div>
@@ -64,12 +64,12 @@ export function VariablesSettings({ agentId, initial }: { agentId: string; initi
             onClick={() => { setRows(rows.filter((_, i) => i !== index)); setState(null); }}><Trash2 size={15} aria-hidden /></Button>
         </div>
         <div>
-          <label htmlFor={`variable-description-${index}`} className="text-sm text-white/80">O que o agente deve guardar</label>
+          <label htmlFor={`variable-description-${index}`} className="text-sm text-fg-soft">O que o agente deve guardar</label>
           <Textarea id={`variable-description-${index}`} className="mt-1" rows={2} maxLength={300}
             placeholder="Ex: tipo de atendimento pedido pela pessoa" value={row.description}
             onChange={(e) => change(index, { description: e.target.value })} />
         </div>
-        {row.key && <p className="text-xs text-white/50">Aparecerá como <code>{`{{${row.key}}}`}</code> na conversa.</p>}
+        {row.key && <p className="text-xs text-subtle">Aparecerá como <code>{`{{${row.key}}}`}</code> na conversa.</p>}
       </div>)}
       <Button type="button" variant="outline" disabled={rows.length >= MAX_CUSTOM_VARIABLES}
         onClick={() => { setRows([...rows, { key: "", description: "" }]); setState(null); }}>

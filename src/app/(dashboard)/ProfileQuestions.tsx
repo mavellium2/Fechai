@@ -22,7 +22,7 @@ export function ProfileQuestions({ prompt }: { prompt: ProfilePrompt }) {
   }, [result]);
   if (result?.ok) return null;
   const controls = <>
-    {result?.error && <p role="alert" className="text-sm text-red-300">{result.error}</p>}
+    {result?.error && <p role="alert" className="text-sm text-danger">{result.error}</p>}
     <div className="flex flex-wrap items-center justify-end gap-2">
       <Button type="submit" disabled={pending}>Salvar</Button>
       <Button ref={later} type="submit" variant="ghost" name="intent" value="later" formNoValidate disabled={pending}>

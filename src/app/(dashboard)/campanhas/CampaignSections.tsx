@@ -35,7 +35,7 @@ type Props = Parameters<typeof CampaignDetail>[0];
 type StepState = "done" | "default" | "missing";
 
 const STATE_ICON = { done: CircleCheck, default: CircleDashed, missing: CircleAlert } as const;
-const STATE_CLASS = { done: "text-success", default: "text-neutral panel:text-white/55", missing: "text-warn" } as const;
+const STATE_CLASS = { done: "text-success", default: "text-muted", missing: "text-warn" } as const;
 
 /** Situação e resumo de cada passo, em uma frase — o que a pessoa lê sem abrir nada. */
 function stepInfo(props: Props): Record<StepId, { state: StepState; summary: string }> {
@@ -117,7 +117,7 @@ export function CampaignSections(props: Props) {
         {section === "resultados" && props.results && <OverviewTab campaign={campaign} results={props.results} />}
         {section === "resultados" && campaign.status === "finished" && props.agentSetup.learned.some((d) => !d.merged) && (
           <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
-            <p className="text-sm text-ink panel:text-white/90">
+            <p className="text-sm text-fg-soft">
               A cópia do agente aprendeu coisas nesta campanha. Escolha o que vale levar para o agente original.
             </p>
             <ButtonLink href={`${base}?aba=configuracao&passo=agente#passo-agente`} size="sm" className="max-sm:h-11">
@@ -157,7 +157,7 @@ function SetupSteps(props: Props & { editable: boolean }) {
   return (
     <div className="space-y-4">
       {draft && (
-        <p className="text-sm text-neutral panel:text-white/60">
+        <p className="text-sm text-muted">
           Monte a campanha nestes passos. Tudo é salvo na hora; nada muda no atendimento até você ativar no último passo. ({done} de{" "}
           {STEPS.length} prontos)
         </p>
@@ -173,13 +173,13 @@ function SetupSteps(props: Props & { editable: boolean }) {
               <Card className={cn("p-4 sm:p-6", isOpen && "border-iris/40")}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink/5 font-mono text-sm text-ink panel:bg-white/10 panel:text-white">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-raised font-mono text-sm text-fg">
                       {index + 1}
                     </span>
                     <div className="min-w-0">
-                      <h2 className="font-display text-base font-semibold text-ink panel:text-white">{s.title}</h2>
-                      <p className="text-sm text-neutral panel:text-white/60">{s.purpose}</p>
-                      <p className="mt-2 flex items-start gap-2 text-sm text-ink panel:text-white/90">
+                      <h2 className="font-display text-base font-semibold text-fg">{s.title}</h2>
+                      <p className="text-sm text-muted">{s.purpose}</p>
+                      <p className="mt-2 flex items-start gap-2 text-sm text-fg-soft">
                         <Icon size={16} aria-hidden className={cn("mt-1 shrink-0", STATE_CLASS[state])} />
                         <span className="wrap-anywhere">{summary}</span>
                       </p>
@@ -197,7 +197,7 @@ function SetupSteps(props: Props & { editable: boolean }) {
                 </div>
 
                 {isOpen && (
-                  <div className="mt-6 space-y-6 border-t border-ink/10 pt-6 panel:border-white/10">
+                  <div className="mt-6 space-y-6 border-t border-line pt-6">
                     <StepEditor {...props} stepId={s.id} />
                     <div className="flex flex-wrap justify-between gap-2">
                       <ButtonLink href={`${base}#passo-${s.id}`} variant="ghost" size="sm" className="max-sm:h-11">
@@ -294,8 +294,8 @@ function StepEditor(props: Props & { editable: boolean; stepId: StepId }) {
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-neutral panel:text-white/60">{label}</dt>
-      <dd className="mt-1 whitespace-pre-line break-words text-ink panel:text-white/90">{children}</dd>
+      <dt className="text-muted">{label}</dt>
+      <dd className="mt-1 whitespace-pre-line break-words text-fg-soft">{children}</dd>
     </div>
   );
 }

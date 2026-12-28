@@ -15,8 +15,8 @@ import { EVOLUTION_SERIES, MAX_MONTHS, axisScale, evolutionRows, evolutionSummar
 type Hidden = ReadonlySet<EvolutionSeriesKey>;
 const NONE: Hidden = new Set();
 const MODES: { value: EvolutionMode; label: string }[] = [{ value: "mes", label: "Por mês" }, { value: "acumulado", label: "Acumulado" }];
-const muted = "text-neutral panel:text-white/60";
-const strong = "text-ink panel:text-white";
+const muted = "text-muted";
+const strong = "text-fg";
 const number = (value: number) => value.toLocaleString("pt-BR");
 
 /** Resumo, legenda e filtro no mesmo lugar. Fica parado: um balão cobriria as abas e as colunas vizinhas. */
@@ -41,7 +41,7 @@ function Summary({ summary, hidden, onToggle }: { summary: EvolutionSummary; hid
                   <span className={cn("min-w-0 flex-1", off ? muted : strong)}>{series.label}</span>
                   <span className={cn("font-medium tabular-nums", off ? muted : strong)}>{number(summary.values[index])}</span>
                 </span>
-                <span aria-hidden className="mt-2 block h-1 overflow-hidden rounded-full bg-ink/5 panel:bg-white/10">
+                <span aria-hidden className="mt-2 block h-1 overflow-hidden rounded-full bg-raised">
                   <span className="block h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${share}%`, backgroundColor: chartColor(index) }} />
                 </span>
               </label>
@@ -90,7 +90,7 @@ function Columns({ rows, hidden, focused, pinned, onHover, onPin }: { rows: Evol
             className={cn(
               "flex min-w-0 flex-1 cursor-pointer flex-col items-center rounded-control px-0.5 pb-2 pt-7 transition-colors @xl:px-1",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset", actionFocus,
-              pinned === row.key ? "bg-ink/5 panel:bg-white/10" : focused === row.key && "bg-ink/[0.03] panel:bg-white/5",
+              pinned === row.key ? "bg-raised" : focused === row.key && "bg-soft",
             )}
           >
             <span className={cn("flex w-full justify-center transition-opacity", focused !== null && focused !== row.key && "opacity-45")}>

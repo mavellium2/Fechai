@@ -26,10 +26,10 @@ export function SuppliersPanel({ tenantId, rows, companies, legacy }: {
 }) {
   const [open, setOpen] = useState<Open | null>(null);
   return (
-    <section className="space-y-4 border-b border-white/10 pb-6">
+    <section className="space-y-4 border-b border-line pb-6">
       <div>
-        <h3 className="text-sm font-semibold text-white">Empresas e softwares</h3>
-        <p className="mt-1 text-sm text-white/55">
+        <h3 className="text-sm font-semibold text-fg">Empresas e softwares</h3>
+        <p className="mt-1 text-sm text-muted">
           Cada empresa é cadastrada uma vez e vale para todos os clientes. <Link href="/admin/empresas" className="underline">Ver todas e editar contatos</Link>
         </p>
       </div>
@@ -37,9 +37,9 @@ export function SuppliersPanel({ tenantId, rows, companies, legacy }: {
         {byService(rows).map((service) => {
           const old = !service.current && !service.past.length ? legacy[service.value] : undefined;
           return (
-            <li key={service.value} className="min-w-0 space-y-3 rounded-control border border-white/10 bg-white/5 p-4">
+            <li key={service.value} className="min-w-0 space-y-3 rounded-control border border-line bg-soft p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-xs text-white/55">{service.label}</h4>
+                <h4 className="text-xs text-muted">{service.label}</h4>
                 <Button type="button" size="sm" variant="ghost" aria-haspopup="dialog" aria-label={`${service.current ? "Trocar" : "Cadastrar"}: ${service.label}`}
                   onClick={() => setOpen({ service: service.value, row: null, prefill: old?.name })}>
                   <Plus size={14} aria-hidden />{service.current ? "Trocar" : "Cadastrar"}
@@ -48,26 +48,26 @@ export function SuppliersPanel({ tenantId, rows, companies, legacy }: {
               {service.current ? (
                 <div className="space-y-2">
                   <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="font-display break-words text-base font-semibold text-white">{supplierName(service.current)}</span>
-                    <button type="button" aria-haspopup="dialog" aria-label={`Editar ${service.label}`} className="cursor-pointer rounded-control text-xs text-white/70 underline focus-visible:ring-2 focus-visible:ring-iris"
+                    <span className="font-display break-words text-base font-semibold text-fg">{supplierName(service.current)}</span>
+                    <button type="button" aria-haspopup="dialog" aria-label={`Editar ${service.label}`} className="cursor-pointer rounded-control text-xs text-muted underline focus-visible:ring-2 focus-visible:ring-iris"
                       onClick={() => setOpen({ service: service.value, row: service.current })}>Editar</button>
                   </p>
-                  <p className="break-words text-xs text-white/55">{[periodLabel(service.current), service.current.note].filter(Boolean).join(" · ")}</p>
+                  <p className="break-words text-xs text-muted">{[periodLabel(service.current), service.current.note].filter(Boolean).join(" · ")}</p>
                   {service.current.company && <SupplierContacts contacts={service.current.company.contacts} />}
                 </div>
               ) : old ? (
-                <p className="break-words text-sm text-white/70">Anotado antes: {old.name}{old.contact ? ` (${old.contact})` : ""}. Cadastre para guardar contatos e trocas.</p>
-              ) : <p className="text-sm text-white/55">{service.hint}</p>}
+                <p className="break-words text-sm text-muted">Anotado antes: {old.name}{old.contact ? ` (${old.contact})` : ""}. Cadastre para guardar contatos e trocas.</p>
+              ) : <p className="text-sm text-muted">{service.hint}</p>}
               {service.past.length > 0 && (
-                <div className="border-t border-white/10 pt-3">
-                  <p className="mb-2 text-xs text-white/55">Antes</p>
+                <div className="border-t border-line pt-3">
+                  <p className="mb-2 text-xs text-muted">Antes</p>
                   <ul className="space-y-2">
                     {service.past.map((row) => (
                       <li key={row.id}>
                         <button type="button" aria-haspopup="dialog" onClick={() => setOpen({ service: service.value, row })} className="w-full cursor-pointer rounded-control text-left text-sm focus-visible:ring-2 focus-visible:ring-iris">
-                          <span className="text-white/90 underline decoration-white/30">{supplierName(row)}</span>
-                          <span className="text-xs text-white/55"> {periodLabel(row)}</span>
-                          <span className="block break-words text-xs text-white/70">{row.endReason ? `Saíram porque: ${row.endReason}` : "Motivo da saída não informado."}</span>
+                          <span className="text-fg-soft underline decoration-subtle">{supplierName(row)}</span>
+                          <span className="text-xs text-muted"> {periodLabel(row)}</span>
+                          <span className="block break-words text-xs text-muted">{row.endReason ? `Saíram porque: ${row.endReason}` : "Motivo da saída não informado."}</span>
                         </button>
                       </li>
                     ))}
@@ -75,7 +75,7 @@ export function SuppliersPanel({ tenantId, rows, companies, legacy }: {
                 </div>
               )}
               <button type="button" aria-haspopup="dialog" aria-label={`Registrar anterior: ${service.label}`} onClick={() => setOpen({ service: service.value, row: null, past: true })}
-                className="cursor-pointer rounded-control text-xs text-white/55 underline focus-visible:ring-2 focus-visible:ring-iris">Registrar um anterior</button>
+                className="cursor-pointer rounded-control text-xs text-muted underline focus-visible:ring-2 focus-visible:ring-iris">Registrar um anterior</button>
             </li>
           );
         })}
@@ -134,7 +134,7 @@ function SupplierModal({ tenantId, open, companies, current, onClose }: { tenant
     </Field>
   );
   const toggle = (key: "none" | "ended", label: string) => (
-    <label className="flex items-center justify-between gap-3 text-sm text-white/90">
+    <label className="flex items-center justify-between gap-3 text-sm text-fg-soft">
       {label}<Switch checked={values[key]} onCheckedChange={(next) => set({ [key]: next })} label={label} />
     </label>
   );
@@ -158,20 +158,20 @@ function SupplierModal({ tenantId, open, companies, current, onClose }: { tenant
         {values.ended && reason("endReason", "Por que saíram")}
         {replacing && reason("replacedReason", `Por que saíram de ${supplierName(replacing)}`)}
         {!values.none && (
-          <fieldset className="space-y-3 border-t border-white/10 pt-4">
+          <fieldset className="space-y-3 border-t border-line pt-4">
             <legend className="sr-only">Novo contato</legend>
-            <p aria-hidden className="text-sm font-semibold text-white">Novo contato <span className="font-normal text-white/55">(opcional)</span></p>
+            <p aria-hidden className="text-sm font-semibold text-fg">Novo contato <span className="font-normal text-muted">(opcional)</span></p>
             <div className="grid gap-4 sm:grid-cols-2">
               {field("contactName", "Nome", { maxLength: 80 })}
               {field("contactRole", "O que faz", { maxLength: 60 })}
               {field("contactPhone", "WhatsApp", { inputMode: "tel", value: maskPhone(values.contactPhone), onChange: (e) => set({ contactPhone: e.target.value.replace(/\D/g, "").slice(0, 11) }) })}
               {field("contactEmail", "E-mail", { type: "email", maxLength: 120 })}
             </div>
-            <p className="text-xs text-white/55">O contato fica na empresa e aparece em todos os clientes dela.</p>
+            <p className="text-xs text-muted">O contato fica na empresa e aparece em todos os clientes dela.</p>
           </fieldset>
         )}
         <FormFeedback error={error} />
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
           {row && (removing
             ? <Button type="button" size="sm" variant="destructive" className="mr-auto" disabled={feedback.saving} onClick={() => void run(() => removeSupplierAction(tenantId, row.id))}>Confirmar exclusão</Button>
             : <Button type="button" size="sm" variant="ghost" className="mr-auto text-danger" onClick={() => setRemoving(true)}>Excluir registro</Button>)}

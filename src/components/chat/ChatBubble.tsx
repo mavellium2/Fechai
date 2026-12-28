@@ -32,13 +32,13 @@ export function ChatBubble({
         className={cn(
           "inline-block max-w-[85%] rounded-surface px-4 py-2 text-sm leading-snug whitespace-pre-wrap break-words",
           // o canto "quebrado" é a pontinha da bolha, do lado de quem fala
-          isUser ? "rounded-br-sm bg-iris text-white" : "rounded-bl-sm bg-white text-ink",
+          isUser ? "rounded-br-sm bg-iris-solid text-white" : "rounded-bl-sm bg-white text-ink",
         )}
       >
         {children}
       </span>
       {footer && (
-        <p className="mt-1 font-mono text-micro uppercase tracking-wide text-neutral panel:text-white/50">
+        <p className="mt-1 font-mono text-micro uppercase tracking-wide text-subtle">
           {footer}
         </p>
       )}

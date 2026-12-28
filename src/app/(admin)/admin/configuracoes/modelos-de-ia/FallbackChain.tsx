@@ -50,11 +50,11 @@ export function FallbackChain({ initial, models, credentials }: {
 
   return (
     <section ref={section} aria-labelledby="ordem-titulo">
-      <div className="rounded-surface border border-white/10 bg-white/5">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 p-4 @2xl:px-6">
+      <div className="rounded-surface border border-line bg-soft">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-4 @2xl:px-6">
           <div className="min-w-[min(100%,16rem)] flex-1">
-            <h3 id="ordem-titulo" className="font-display text-lg font-semibold text-white">Quem atende os leads</h3>
-            <p className="mt-1 text-sm text-white/70">Se um modelo falhar ou ficar sem cota, o próximo assume. Arraste para mudar a ordem.</p>
+            <h3 id="ordem-titulo" className="font-display text-lg font-semibold text-fg">Quem atende os leads</h3>
+            <p className="mt-1 text-sm text-muted">Se um modelo falhar ou ficar sem cota, o próximo assume. Arraste para mudar a ordem.</p>
           </div>
           <Button
             variant="outline"
@@ -70,7 +70,7 @@ export function FallbackChain({ initial, models, credentials }: {
           </Button>
         </div>
 
-        {test.result && !dirty && <div className="border-b border-white/10 p-4 @2xl:px-6"><TestResult result={test.result} /></div>}
+        {test.result && !dirty && <div className="border-b border-line p-4 @2xl:px-6"><TestResult result={test.result} /></div>}
 
         <Reorder.Group as="ol" axis="y" values={rows} onReorder={draft.reorder}>
           {rows.map((row, index) => (
@@ -96,7 +96,7 @@ export function FallbackChain({ initial, models, credentials }: {
 
         <NoReserveWarning enabled={rows.filter((row) => row.enabled).length} />
 
-        <div className="border-t border-white/10 px-2 py-2 @2xl:px-4">
+        <div className="border-t border-line px-2 py-2 @2xl:px-4">
           <Button variant="ghost" onClick={draft.add} disabled={models.length === 0}>
             <Plus size={16} aria-hidden />
             Adicionar reserva
@@ -106,15 +106,15 @@ export function FallbackChain({ initial, models, credentials }: {
 
       {draft.error && <Alert tone="danger" className="mt-3">{draft.error}</Alert>}
       {dirty && (
-        <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-ink/10 bg-white p-4 shadow-lg panel:border-white/15 panel:bg-ink">
-          <p className="text-sm text-ink panel:text-white/80">A mudança só vale depois de salvar.</p>
+        <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-line-strong bg-overlay p-4 shadow-lg">
+          <p className="text-sm text-fg-soft">A mudança só vale depois de salvar.</p>
           <div className="flex gap-2">
             <Button variant="ghost" disabled={draft.pending} onClick={draft.discard}>Descartar</Button>
             <Button onClick={draft.save} loading={draft.pending} loadingLabel="Salvando">Salvar ordem</Button>
           </div>
         </div>
       )}
-      <p role="status" className="mt-3 text-sm text-white/70 empty:hidden">
+      <p role="status" className="mt-3 text-sm text-muted empty:hidden">
         {draft.saved && !dirty ? "Ordem salva. Já vale para as próximas respostas." : ""}
       </p>
     </section>
@@ -124,7 +124,7 @@ export function FallbackChain({ initial, models, credentials }: {
 function NoReserveWarning({ enabled }: { enabled: number }) {
   if (enabled > 1) return null;
   return (
-    <p className="flex items-start gap-2 border-t border-white/10 px-4 py-3 text-sm text-white/80 @2xl:px-6">
+    <p className="flex items-start gap-2 border-t border-line px-4 py-3 text-sm text-fg-soft @2xl:px-6">
       <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0 text-warn" />
       {enabled === 0
         ? "Nenhum modelo ligado. A IA não tem como responder."

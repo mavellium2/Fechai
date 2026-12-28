@@ -53,7 +53,7 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[16rem] flex-1 sm:max-w-sm">
-          <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+          <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
           <Input
             type="search"
             value={query}
@@ -73,19 +73,19 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
                 filter === name
-                  ? "border-white/40 bg-white/15 text-white"
-                  : "border-white/15 text-white/65 hover:border-white/30 hover:text-white",
+                  ? "border-line-strong bg-raised text-fg"
+                  : "border-line-strong text-muted hover:border-subtle hover:text-fg",
               )}
             >
               {FILTER_LABEL(name)}
-              {name === "conectadas" && connected > 0 && <span className="ml-1.5 text-white/50">{connected}</span>}
+              {name === "conectadas" && connected > 0 && <span className="ml-1.5 text-subtle">{connected}</span>}
             </button>
           ))}
         </div>
       </div>
 
       {visible.length === 0 ? (
-        <p className="rounded-2xl border border-white/10 px-5 py-10 text-center text-sm text-white/60">
+        <p className="rounded-2xl border border-line px-5 py-10 text-center text-sm text-muted">
           Nenhuma integração encontrada{query ? ` para “${query.trim()}”` : ""}.
         </p>
       ) : filter === "conectadas" || query.trim() ? (
@@ -98,7 +98,7 @@ export function IntegrationsDirectory({ items }: { items: DirectoryItem[] }) {
             const { title } = CATEGORY_LABELS[category];
             return (
               <section key={category} id={category === "agendas" ? "agenda" : undefined} aria-labelledby={`grupo-${category}`} className="scroll-mt-6 space-y-3">
-                <h2 id={`grupo-${category}`} className="font-display text-lg font-semibold text-white">{title}</h2>
+                <h2 id={`grupo-${category}`} className="font-display text-lg font-semibold text-fg">{title}</h2>
                 <Grid items={group} />
               </section>
             );
@@ -124,16 +124,16 @@ function DirectoryCard({ item }: { item: DirectoryItem }) {
   return (
     <Link
       href={item.href}
-      className="group flex h-full items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+      className="group flex h-full items-center gap-4 rounded-2xl border border-line bg-soft p-4 transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
     >
-      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06]">
+      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-soft">
         {item.icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-white">{item.name}</span>
-        <span className="mt-0.5 line-clamp-2 block text-xs text-white/60">{item.description}</span>
+        <span className="block truncate text-sm font-medium text-fg">{item.name}</span>
+        <span className="mt-0.5 line-clamp-2 block text-xs text-muted">{item.description}</span>
         {(item.detail || warn || unavailable) && (
-          <span className={cn("mt-1 block text-xs", warn ? "text-warn" : "text-white/45")}>
+          <span className={cn("mt-1 block text-xs", warn ? "text-warn" : "text-subtle")}>
             {item.detail ?? (warn ? "Precisa de atenção" : "Indisponível")}
           </span>
         )}
@@ -144,9 +144,9 @@ function DirectoryCard({ item }: { item: DirectoryItem }) {
             <Check size={12} aria-hidden />{warn ? "Atenção" : "Conectado"}
           </span>
         ) : unavailable ? (
-          <ChevronRight size={16} aria-hidden className="text-white/40" />
+          <ChevronRight size={16} aria-hidden className="text-subtle" />
         ) : (
-          <span className="inline-flex size-8 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors group-hover:border-white/50 group-hover:text-white" title={item.state === "disabled" ? "Ativar" : "Conectar"}>
+          <span className="inline-flex size-8 items-center justify-center rounded-full border border-line-strong text-fg-soft transition-colors group-hover:border-line-strong group-hover:text-fg" title={item.state === "disabled" ? "Ativar" : "Conectar"}>
             <Plus size={16} aria-hidden /><span className="sr-only">{item.state === "disabled" ? "Ativar" : "Conectar"} {item.name}</span>
           </span>
         )}

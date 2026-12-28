@@ -1,47 +1,32 @@
 .agents-layout {
-  --tenant-muted: #4d586d;
-  --agent-control-line: #7c879b;
-  --agent-success: #08715d;
-  --agent-warn: #8a5200;
-  --agent-danger: #ad231a;
+  --agent-control-line: #77749c;
+  --agent-success: var(--color-success);
+  --agent-warn: var(--color-warn);
+  --agent-danger: var(--color-danger);
   display: flex;
   min-height: 0;
   min-width: 0;
   flex: 1;
 }
 
-[data-surface="dark"] .agents-layout {
-  --tenant-muted: #b0b9ce;
-  --agent-control-line: #6c7a93;
-  --agent-success: var(--color-success);
-  --agent-warn: #ffc66b;
-  --agent-danger: #ff9992;
+[data-surface="light"] .agents-layout {
+  --tenant-muted: #4d586d;
+  --muted: var(--tenant-muted);
+  --subtle: var(--tenant-muted);
+  --agent-control-line: #7c879b;
+  --agent-success: #08715d;
+  --agent-warn: #8a5200;
+  --agent-danger: #ad231a;
 }
 
-/* O layout integral fica fora de .tenant-content. Os formulários antigos e
-   controles compartilhados ainda usam utilitários de cor do painel escuro. */
-.agents-layout :is([class~="text-white"], [class~="text-white/90"], [class~="text-white/85"], [class~="text-white/80"]) {
-  color: var(--agent-on-fill, var(--tenant-text));
-}
-.agents-layout :is([class~="text-neutral"], [class~="text-white/75"], [class~="text-white/70"], [class~="text-white/65"], [class~="text-white/60"], [class~="text-white/55"], [class~="text-white/50"], [class~="text-white/45"], [class~="text-white/40"], [class~="text-white/35"]) {
-  color: var(--agent-on-fill, var(--tenant-muted));
-}
-.agents-layout :is([class~="bg-iris"], [class~="bg-iris-solid"], [class~="bg-danger"], [class~="bg-danger-solid"]) { --agent-on-fill: #fff; }
-.agents-layout [class~="bg-signal"] { --agent-on-fill: var(--color-ink); }
+.agents-layout [class~="bg-signal"][class~="text-white"] { color: var(--color-ink); }
 .agents-layout [class~="text-iris"] { color: var(--tenant-accent); }
 .agents-layout [class~="text-success"] { color: var(--agent-success); }
 .agents-layout [class~="text-warn"] { color: var(--agent-warn); }
 .agents-layout [class~="text-danger"],
 .agents-layout :is([class~="hover:text-danger"], [class~="enabled:hover:text-danger"]):hover:not(:disabled) { color: var(--agent-danger); }
-.agents-layout :is([class~="hover:text-white"], [class~="hover:text-white/80"], [class~="enabled:hover:text-white"]):hover:not(:disabled) {
-  color: var(--agent-on-fill, var(--tenant-text));
-}
-
-.agents-layout :is([class~="border-white/5"], [class~="border-white/10"], [class~="border-white/15"], [class~="border-white/20"]) { border-color: var(--tenant-line); }
-.agents-layout :is([class~="bg-black/20"], [class~="bg-white/5"], [class~="bg-white/10"], [class~="bg-white/[0.035]"]),
-.agents-layout :is([class~="hover:bg-white/5"], [class~="hover:bg-white/10"]):hover { background-color: var(--tenant-soft); }
 .agents-layout dialog:not(.agent-editor) {
-  background-color: var(--tenant-surface);
+  background-color: var(--overlay);
   border-color: var(--tenant-line);
   color: var(--tenant-text);
 }

@@ -31,7 +31,7 @@ export type MemberData = {
 
 const roleLabel = (role: string) => (isTeamRoleKey(role) ? TEAM_ROLE_LABELS[role] : role);
 
-const ICON_BUTTON = "flex h-8 w-8 cursor-pointer items-center justify-center rounded-control text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-iris disabled:cursor-not-allowed disabled:opacity-40";
+const ICON_BUTTON = "flex h-8 w-8 cursor-pointer items-center justify-center rounded-control text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-iris disabled:cursor-not-allowed disabled:opacity-40";
 
 /** A equipe em tabela; clicar na pessoa abre a ficha dela. */
 export function TeamTable({ members, roleOptions, units, actor }: {
@@ -52,7 +52,7 @@ export function TeamTable({ members, roleOptions, units, actor }: {
         <table className="w-full min-w-[48rem] border-collapse text-sm">
           <caption className="sr-only">Pessoas da equipe</caption>
           <thead>
-            <tr className="border-b border-white/10 text-left text-xs text-white/55">
+            <tr className="border-b border-line text-left text-xs text-muted">
               <th scope="col" className="pb-2 pr-4 font-medium">Nome</th>
               <th scope="col" className="px-4 pb-2 font-medium">E-mail</th>
               <th scope="col" className="px-4 pb-2 font-medium">Cargo</th>
@@ -66,30 +66,30 @@ export function TeamTable({ members, roleOptions, units, actor }: {
               const initials = member.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
               const show = (view: MemberView) => setOpen({ id: member.id, view });
               return (
-                <tr key={member.id} onClick={() => show("edit")} className="cursor-pointer border-t border-white/10 transition-colors first:border-t-0 hover:bg-white/5">
+                <tr key={member.id} onClick={() => show("edit")} className="cursor-pointer border-t border-line transition-colors first:border-t-0 hover:bg-raised">
                   <th scope="row" className="py-3 pr-4 text-left font-medium">
                     <button type="button" aria-haspopup="dialog" className="flex cursor-pointer items-center gap-3 rounded-control text-left focus-visible:ring-2 focus-visible:ring-iris">
-                      <span aria-hidden className="font-display flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-iris text-sm font-semibold text-paper">
+                      <span aria-hidden className="font-display flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-iris-solid text-sm font-semibold text-paper">
                         {member.avatarUrl
                           // eslint-disable-next-line @next/next/no-img-element
                           ? <img src={member.avatarUrl} alt="" className="h-full w-full object-cover" />
                           : initials}
                       </span>
-                      <span className="flex flex-wrap items-center gap-2 text-white">
+                      <span className="flex flex-wrap items-center gap-2 text-fg">
                         {member.name}
                         {member.isSelf && <Badge tone="iris">Você</Badge>}
                         {!member.active && <Badge tone="danger">Desativado</Badge>}
                       </span>
                     </button>
                   </th>
-                  <td className="px-4 py-3 text-white/70">{member.email}</td>
+                  <td className="px-4 py-3 text-muted">{member.email}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge>{roleLabel(member.teamRole)}</Badge>
-                      {extras > 0 && <span className="text-xs text-white/55">+{extras} {extras === 1 ? "permissão" : "permissões"}</span>}
+                      {extras > 0 && <span className="text-xs text-muted">+{extras} {extras === 1 ? "permissão" : "permissões"}</span>}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-white/70">
+                  <td className="px-4 py-3 text-muted">
                     {member.active
                       ? member.lastSeen ? `Último acesso ${member.lastSeen}` : "Ainda não entrou"
                       : `Desativado em ${member.deactivatedAt ?? "data não registrada"}`}

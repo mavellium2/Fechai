@@ -23,7 +23,7 @@ export function FollowUpDays({ weekdays, onChange }: { weekdays: number[] | unde
     <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Dias da semana de envio">
       {WEEKDAYS.map(([letter, day, name]) => (
         <button type="button" key={day} aria-pressed={active.includes(day)} aria-label={name} title={name} onClick={() => toggle(day)}
-          className={`h-8 w-8 rounded-full border text-sm ${active.includes(day) ? "border-white/40 bg-white/15 text-ink panel:text-white" : "border-white/10 text-neutral panel:text-white/45"}`}>{letter}</button>
+          className={`h-8 w-8 rounded-full border text-sm ${active.includes(day) ? "border-line-strong bg-raised text-fg" : "border-line text-subtle"}`}>{letter}</button>
       ))}
     </div>
   );
@@ -37,7 +37,7 @@ export function FollowUpTimes({ window, onChange }: { window: FollowUpWindow; on
     if (times) onChange(times);
   };
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral panel:text-white/60">
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
       <span>Das</span>
       <Input type="time" aria-label="Início do horário de envio" value={clock.start} onChange={(e) => change(e.target.value, clock.end)} className="w-28" />
       <span>às</span>

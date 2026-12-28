@@ -21,9 +21,9 @@ export function CrmLeadDeleteDialog({ lead, close }: { lead: { id: string; name:
 
   return (
     <dialog ref={ref} onClose={close} aria-labelledby={title} onCancel={(event) => { if (pending) event.preventDefault(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-ink/10 bg-white p-5 text-ink backdrop:bg-ink/70 panel:border-white/15 panel:bg-ink panel:text-white">
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-line-strong bg-overlay p-5 text-fg backdrop:bg-ink/70">
       <h2 id={title} className="font-display break-words text-lg font-semibold">Excluir {lead.name}?</h2>
-      <p className="mt-2 text-sm text-neutral panel:text-white/65">
+      <p className="mt-2 text-sm text-muted">
         O card sai do quadro e o cadastro é apagado. Só é possível excluir lead
         sem conversa e sem agendamento — atendimento real fica protegido.
       </p>

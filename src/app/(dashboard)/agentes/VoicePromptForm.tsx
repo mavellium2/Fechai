@@ -28,7 +28,7 @@ export function VoicePromptForm({ agentId, initial }: { agentId: string; initial
   }
 
   return (
-    <div className="mt-5 border-t border-white/10 pt-5">
+    <div className="mt-5 border-t border-line pt-5">
       <Field
         label="Instruções para a fala"
         htmlFor={inputId}
@@ -48,7 +48,7 @@ export function VoicePromptForm({ agentId, initial }: { agentId: string; initial
         />
       </Field>
       <div className="mt-2 flex items-center justify-between gap-3">
-        <span className="text-xs text-white/50">{value.length}/{MAX_LENGTH}</span>
+        <span className="text-xs text-subtle">{value.length}/{MAX_LENGTH}</span>
         <Button type="button" variant="outline" onClick={save} disabled={pending || value.trim() === saved}>
           {pending ? "Salvando..." : "Salvar instruções"}
         </Button>

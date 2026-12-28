@@ -36,11 +36,11 @@ export function CrmLeadCreateDialog({ stages, defaultStageId, close }: {
 
   return (
     <dialog ref={ref} onClose={close} aria-labelledby={title} onCancel={(event) => { if (pending) event.preventDefault(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-ink/10 bg-white p-5 text-ink backdrop:bg-ink/70 panel:border-white/15 panel:bg-ink panel:text-white">
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-surface border border-line-strong bg-overlay p-5 text-fg backdrop:bg-ink/70">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 id={title} className="font-display break-words text-lg font-semibold">Adicionar lead</h2>
-          <p className="mt-1 text-sm text-neutral panel:text-white/60">Cadastro manual: entra no quadro sem iniciar conversa.</p>
+          <p className="mt-1 text-sm text-muted">Cadastro manual: entra no quadro sem iniciar conversa.</p>
         </div>
         <Button type="button" variant="action" size="icon" aria-label="Fechar" onClick={() => ref.current?.close()} disabled={pending}>
           <X size={18} aria-hidden />

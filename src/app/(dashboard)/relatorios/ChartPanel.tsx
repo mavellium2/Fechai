@@ -75,7 +75,7 @@ function chartContent(data: ChartData): ChartContent {
       const series = points.map((p) => ({ key: p.key, label: p.label, a: p.inbound, b: p.outbound }));
       return {
         chart: (tall) => (
-          <SeriesChart points={series} labelA="Recebidas" labelB="Enviadas" colorA="text-success" colorB="text-neutral"
+          <SeriesChart points={series} labelA="Recebidas" labelB="Enviadas" colorA="text-success" colorB="text-muted"
             empty="Nenhuma mensagem no período." className={tall ? "h-64" : undefined} />
         ),
         table: {
@@ -252,7 +252,7 @@ function chartContent(data: ChartData): ChartContent {
       const rate = sent > 0 ? `${Math.round((recovered / sent) * 100)}%` : "—";
       return {
         chart: () => sent === 0 ? (
-          <p className="py-8 text-center text-sm text-neutral panel:text-white/55">Nenhum follow-up enviado no período.</p>
+          <p className="py-8 text-center text-sm text-muted">Nenhum follow-up enviado no período.</p>
         ) : (
           <HorizontalBars
             points={[
@@ -336,7 +336,7 @@ export function ChartPanel({ title, hint, summary, ...data }: { title: string; h
         {title}
       </CardTitle>
 
-      {summary && <div className="mb-3 text-neutral panel:text-white/75">{summary}</div>}
+      {summary && <div className="mb-3 text-muted">{summary}</div>}
       {chart(false)}
     </Card>
   );

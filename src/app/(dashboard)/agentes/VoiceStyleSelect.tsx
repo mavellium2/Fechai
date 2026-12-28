@@ -45,9 +45,9 @@ export function VoiceStyleSelect({ agentId, initial }: { agentId: string; initia
   }
 
   return (
-    <div className="mt-5 border-t border-white/10 pt-5">
+    <div className="mt-5 border-t border-line pt-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h4 id={labelId} className="flex items-center gap-1.5 font-display text-sm font-semibold text-white">
+        <h4 id={labelId} className="flex items-center gap-1.5 font-display text-sm font-semibold text-fg">
           Como ele fala
           <InfoHint label="como ele fala">
             Vale para todo áudio do agente — a resposta automática e o “enviar como áudio” em
@@ -55,7 +55,7 @@ export function VoiceStyleSelect({ agentId, initial }: { agentId: string; initia
             <ul className="mt-2 space-y-1">
               {VOICE_STYLES.map((s) => (
                 <li key={s.key}>
-                  <strong className="font-medium text-white">{s.label}:</strong> {s.description}
+                  <strong className="font-medium text-fg">{s.label}:</strong> {s.description}
                 </li>
               ))}
             </ul>

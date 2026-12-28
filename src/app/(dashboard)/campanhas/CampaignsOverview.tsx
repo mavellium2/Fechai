@@ -95,7 +95,7 @@ export function CampaignsOverview({
 
       {running.length > 0 && (
         <section aria-labelledby="ativas-agora" className="space-y-2">
-          <h2 id="ativas-agora" className="font-display text-base font-semibold text-ink panel:text-white">
+          <h2 id="ativas-agora" className="font-display text-base font-semibold text-fg">
             Ativas agora
           </h2>
           <ul className="flex flex-wrap gap-2">
@@ -104,12 +104,12 @@ export function CampaignsOverview({
                 <Link
                   href={`/campanhas/${campaign.id}`}
                   className={
-                    "inline-flex min-h-11 items-center gap-2 rounded-full border border-iris/30 bg-iris/10 px-3 text-sm text-ink " +
-                    "hover:bg-iris/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white sm:min-h-0 sm:py-1"
+                    "inline-flex min-h-11 items-center gap-2 rounded-full border border-iris/30 bg-iris/10 px-3 text-sm text-fg " +
+                    "hover:bg-iris/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-fg sm:min-h-0 sm:py-1"
                   }
                 >
                   {campaign.name}
-                  {campaign.until && <span className="text-neutral panel:text-white/60">até {campaign.until}</span>}
+                  {campaign.until && <span className="text-muted">até {campaign.until}</span>}
                 </Link>
               </li>
             ))}

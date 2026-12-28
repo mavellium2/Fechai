@@ -47,24 +47,24 @@ export function SendEstimate({
   if (scheduled && (!scheduled.date || !scheduled.time)) return null;
 
   return (
-    <div className="space-y-2 rounded-control bg-white/5 p-3 text-xs text-white/70" aria-live="polite">
-      <p className="flex items-center gap-2 text-sm font-medium text-white">
+    <div className="space-y-2 rounded-control bg-soft p-3 text-xs text-muted" aria-live="polite">
+      <p className="flex items-center gap-2 text-sm font-medium text-fg">
         <Clock size={14} aria-hidden />
         Leva {durationLabel(e.sendingMinutes)}
-        <span className="font-normal text-white/55">para {total} {total === 1 ? "mensagem" : "mensagens"}</span>
+        <span className="font-normal text-muted">para {total} {total === 1 ? "mensagem" : "mensagens"}</span>
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        <dt className="text-white/55">Começa</dt>
-        <dd className="text-white/85">
+        <dt className="text-muted">Começa</dt>
+        <dd className="text-fg-soft">
           {dayLabel(e.startDay, today)} às {e.startTime}
         </dd>
-        <dt className="text-white/55">Termina</dt>
-        <dd className="text-white/85">
+        <dt className="text-muted">Termina</dt>
+        <dd className="text-fg-soft">
           por volta de {dayLabel(e.endDay, today)} às {e.endTime}
         </dd>
       </dl>
       {e.days > 1 && (
-        <p className="text-white/60">
+        <p className="text-muted">
           Não cabe em um dia: para às {windowEnd} e continua no dia seguinte a partir de {windowStart}.
         </p>
       )}

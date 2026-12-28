@@ -75,7 +75,7 @@ function NewUserModal({ tenantId, clients, person, onClose }: Omit<Props, "label
       description={created ? "Passe o acesso para a pessoa. A senha não aparece de novo depois que você fechar." : "A pessoa entra com a senha temporária e cria a própria no primeiro acesso."}>
       {created ? (
         <div className="space-y-4">
-          <p className="whitespace-pre-line break-all rounded-control border border-white/10 p-4 font-mono text-sm text-white">{access}</p>
+          <p className="whitespace-pre-line break-all rounded-control border border-line p-4 font-mono text-sm text-fg">{access}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <CopyButton value={access} size="sm" variant="soft" label="Copiar acesso" />
             <Button type="button" size="sm" variant="ghost" onClick={close}>Concluir</Button>

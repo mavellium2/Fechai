@@ -54,11 +54,11 @@ export default async function MonthlyRoiPage({ params, searchParams }: {
         rows={buildPendencyBoard({ metrics: report.current, config: report.assumptions, monthName: report.label.split(" de ")[0], tracking, data: report.data })}
         contact={{ name: owner?.name ?? null, email: owner?.email ?? null, phone: owner?.phone ?? null }} /> : undefined} />
     {report.data ? <>
-      <div><h2 className="font-display text-lg font-semibold text-ink panel:text-white">Como o decisor recebe</h2><p className="mt-1 text-sm text-neutral panel:text-white/60">A revisão salva, na mesma folha do painel da clínica e do PDF.</p></div>
+      <div><h2 className="font-display text-lg font-semibold text-fg">Como o decisor recebe</h2><p className="mt-1 text-sm text-muted">A revisão salva, na mesma folha do painel da clínica e do PDF.</p></div>
       <MonthlyReportDocument report={report} />
       <MonthlyReportEvidence report={report} />
-      <details className="rounded-surface border border-ink/10 p-4 panel:border-white/10">
-        <summary className="cursor-pointer rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-white/85">Registros e metodologia (indicadores da versão anterior)</summary>
+      <details className="rounded-surface border border-line p-4">
+        <summary className="cursor-pointer rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-iris panel:text-fg-soft">Registros e metodologia (indicadores da versão anterior)</summary>
         <div className="mt-4"><MonthlyView report={report} showSummary={false} /></div>
       </details>
     </> : <MonthlyView report={report} showSummary={false} />}

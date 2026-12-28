@@ -69,7 +69,7 @@ export default async function NovoModeloPage({
   return (
     <div className="space-y-6">
       <DisparosNav
-        actions={<p className="text-right text-sm font-medium text-white">{title}</p>}
+        actions={<p className="text-right text-sm font-medium text-fg">{title}</p>}
       />
       {missing && (
         <Alert tone="warn">Não encontramos o modelo de origem. Comece um novo abaixo.</Alert>

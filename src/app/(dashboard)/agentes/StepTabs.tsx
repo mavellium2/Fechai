@@ -35,7 +35,7 @@ export function StepTabs({ tabs }: { tabs: StepTab[] }) {
 
   return (
     <div>
-      <div role="tablist" aria-label="Seções" className="mb-6 flex flex-wrap gap-2 border-b border-white/10">
+      <div role="tablist" aria-label="Seções" className="mb-6 flex flex-wrap gap-2 border-b border-line">
         {tabs.map((t, i) => {
           const on = i === active;
           const tabId = `${groupId}-tab-${t.key}`;
@@ -66,9 +66,9 @@ export function StepTabs({ tabs }: { tabs: StepTab[] }) {
                 }}
                 className={cn(
                   "-mb-px rounded-t-control border-b-2 px-3 py-2 font-mono text-micro uppercase tracking-[0.15em] transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
                   actionFocus,
-                  on ? "border-signal-ink panel:border-signal text-white" : "border-transparent text-white/50 hover:text-white/80",
+                  on ? "border-signal-ink panel:border-signal text-fg" : "border-transparent text-subtle hover:text-fg-soft",
                 )}
               >
                 {t.label}

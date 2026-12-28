@@ -67,20 +67,20 @@ export function AtivarPrograma() {
 
         {/* A escada em texto: o argumento de entrada não é o 5%, é o caminho
             até o 20% — e ele precisa estar visível antes do botão. */}
-        <div className="mt-6 rounded-control border border-ink/10 p-4 panel:border-white/10">
-          <p className="font-mono text-micro uppercase tracking-[0.2em] text-neutral panel:text-white/55">
+        <div className="mt-6 rounded-control border border-line p-4">
+          <p className="font-mono text-micro uppercase tracking-[0.2em] text-muted">
             níveis de comissão
           </p>
           <ul className="mt-3 space-y-1.5 text-sm">
             {[...COMMISSION_TIERS].reverse().map((t) => (
               <li key={t.minSales} className="flex items-center justify-between gap-3">
-                <span className="text-neutral panel:text-white/60">
+                <span className="text-muted">
                   {t.label}
-                  <span className="text-neutral/70 panel:text-white/40">
+                  <span className="text-subtle">
                     {t.minSales === 0 ? " · da 1ª venda" : ` · ${t.minSales}+ vendas ativas`}
                   </span>
                 </span>
-                <span className="font-mono tabular-nums text-ink panel:text-white">
+                <span className="font-mono tabular-nums text-fg">
                   {bpsToPercentLabel(t.bps)}
                 </span>
               </li>
@@ -88,7 +88,7 @@ export function AtivarPrograma() {
           </ul>
         </div>
 
-        <form action={action} className="mt-8 border-t border-ink/10 pt-6 panel:border-white/10">
+        <form action={action} className="mt-8 border-t border-line pt-6">
           <Button type="submit" variant="cta" loading={pending}>
             <HandCoins size={16} aria-hidden />
             Ativar meu programa de afiliado
@@ -123,8 +123,8 @@ function Item({
     <li className="flex gap-3">
       <Icon size={18} className="mt-0.5 shrink-0 text-iris" aria-hidden />
       <div>
-        <p className="font-display text-sm font-semibold text-ink panel:text-white">{titulo}</p>
-        <p className="mt-1 text-sm leading-relaxed text-neutral panel:text-white/60">{desc}</p>
+        <p className="font-display text-sm font-semibold text-fg">{titulo}</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted">{desc}</p>
       </div>
     </li>
   );

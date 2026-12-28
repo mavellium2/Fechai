@@ -39,23 +39,23 @@ export function SuperadminAccess({ userId, name, isSuperadmin }: { userId: strin
       </Button>
       {open && (
         <Modal open onClose={() => setOpen(false)} title={isSuperadmin ? "Remover SuperAdmin" : "Tornar SuperAdmin"} description={name}>
-          <div className="space-y-4 text-left text-sm text-white/85">
+          <div className="space-y-4 text-left text-sm text-fg-soft">
             {isSuperadmin ? (
               <p>A pessoa perde o painel da Mavellium e continua como Dono da conta em que está. As sessões abertas dela caem.</p>
             ) : loading || !plan ? (
-              <p role="status" className="text-white/60">Conferindo…</p>
+              <p role="status" className="text-muted">Conferindo…</p>
             ) : !plan.ok ? (
               <p>{plan.error}</p>
             ) : (
               <>
-                <p><strong className="text-white">Passa a ver e alterar todos os clientes</strong>, inclusive planos, senhas e exclusão de contas. Dê esse acesso só a gente da Mavellium.</p>
+                <p><strong className="text-fg">Passa a ver e alterar todos os clientes</strong>, inclusive planos, senhas e exclusão de contas. Dê esse acesso só a gente da Mavellium.</p>
                 {plan.move && <p>O login sai da conta {plan.tenantName} e vai para a sua. Na ficha de {plan.tenantName}, a pessoa continua cadastrada, sem login.</p>}
-                {plan.turnsInternal && <p>É a única pessoa de {plan.tenantName}: <strong className="text-white">essa conta passa a ser tratada como interna</strong> e sai da comparação de clientes. Se for um cliente de verdade, não confirme.</p>}
-                <p className="text-white/60">A pessoa precisa entrar de novo.</p>
+                {plan.turnsInternal && <p>É a única pessoa de {plan.tenantName}: <strong className="text-fg">essa conta passa a ser tratada como interna</strong> e sai da comparação de clientes. Se for um cliente de verdade, não confirme.</p>}
+                <p className="text-muted">A pessoa precisa entrar de novo.</p>
               </>
             )}
             <FormFeedback error={error} />
-            <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
               <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
               {(isSuperadmin || plan?.ok) && (
                 <Button type="button" size="sm" variant="destructive" loading={feedback.saving} onClick={() => void confirm()}>

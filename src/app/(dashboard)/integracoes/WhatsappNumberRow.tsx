@@ -47,11 +47,11 @@ export function WhatsappNumberRow({
   return (
     <div className={`${NUMBER_ROW_GRID} items-center gap-x-4 gap-y-1`}>
       <div className="relative flex min-w-0 flex-wrap items-center justify-center gap-x-2">
-        <p className="text-sm font-semibold text-white">{phone ? phoneLabel(phone) : "Seu número"}</p>
+        <p className="text-sm font-semibold text-fg">{phone ? phoneLabel(phone) : "Seu número"}</p>
         {/* Ao lado do telefone sem empurrá-lo: o telefone fica no centro da coluna. */}
         <span className="md:absolute md:left-full md:top-1/2 md:ml-1 md:-translate-y-1/2">{heading}</span>
       </div>
-      <p className="text-center text-sm text-white/70">
+      <p className="text-center text-sm text-muted">
         <span className="md:hidden">Conectado em </span>
         {connectedSince ?? "—"}
       </p>

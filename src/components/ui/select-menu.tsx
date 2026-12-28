@@ -384,7 +384,7 @@ export function SelectMenu({
           "flex w-full items-center gap-2 rounded-control border text-sm transition-colors",
           size === "sm" ? "h-8 px-2.5" : "h-10 px-3",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-          "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-ink",
+          "focus-visible:ring-offset-paper panel:focus-visible:ring-offset-surface",
           // Mesmo desabilitado dos campos de `input.tsx`: a borda de hover sai
           // junto, senão o controle apagado ainda reage ao mouse.
           "disabled:cursor-not-allowed disabled:opacity-50",
@@ -393,15 +393,15 @@ export function SelectMenu({
               "disabled:hover:border-signal/60", open && "border-signal ring-2 ring-signal panel:ring-signal")
             : cn("focus-visible:ring-iris",
               "border-ink/15 bg-white text-ink hover:border-ink/25",
-              "panel:border-white/20 panel:bg-white/5 panel:text-white panel:hover:border-white/30",
-              "disabled:hover:border-ink/15 panel:disabled:hover:border-white/20",
+              "panel:border-line-strong panel:bg-soft panel:text-fg panel:hover:border-line-strong",
+              "disabled:hover:border-line-strong",
               open && "border-iris ring-2 ring-iris panel:border-iris"),
         )}
       >
         {Icon && (
           <Icon
             size={14}
-            className="shrink-0 text-neutral panel:text-white/50"
+            className="shrink-0 text-subtle"
           />
         )}
         {!multiple && selected?.dot && (
@@ -414,12 +414,12 @@ export function SelectMenu({
         {/* No múltiplo o contador substitui o badge da opção: com vários
             marcados, o badge de um só deles enganaria. */}
         {multiple && selectedValues.size > 1 && (
-          <span className="shrink-0 rounded-full bg-iris/20 px-1.5 font-mono text-micro tabular-nums text-white">
+          <span className="shrink-0 rounded-full bg-iris/20 px-1.5 font-mono text-micro tabular-nums text-fg">
             {selectedValues.size}
           </span>
         )}
         {!multiple && selected?.badge !== undefined && (
-          <span className="shrink-0 font-mono text-micro tabular-nums text-neutral panel:text-white/50">
+          <span className="shrink-0 font-mono text-micro tabular-nums text-subtle">
             {selected.badge}
           </span>
         )}
@@ -427,7 +427,7 @@ export function SelectMenu({
           size={14}
           aria-hidden
           className={cn(
-            "shrink-0 text-neutral transition-transform panel:text-white/50",
+            "shrink-0 text-subtle transition-transform",
             open && "rotate-180",
           )}
         />
@@ -444,7 +444,7 @@ export function SelectMenu({
           style={pos}
           className={cn(
             "fixed z-[100] flex max-h-72 flex-col overflow-hidden rounded-surface border shadow-xl",
-            "border-ink/10 bg-white panel:border-white/15 panel:bg-ink",
+            "border-line-strong bg-overlay",
           )}
         >
           {searchable && (
@@ -463,11 +463,11 @@ export function SelectMenu({
               aria-controls={listId}
               aria-activedescendant={visible.length ? `${listId}-opt-${activeIndex}` : undefined}
               placeholder="Digite para buscar"
-              className="h-10 shrink-0 border-b border-ink/10 bg-transparent px-3 text-sm text-ink placeholder:text-neutral focus:outline-none panel:border-white/10 panel:text-white"
+              className="h-10 shrink-0 border-b border-line bg-transparent px-3 text-sm text-fg placeholder:text-muted focus:outline-none"
             />
           )}
           {searchable && visible.length === 0 && (
-            <p role="status" className="px-3 py-2 text-sm text-neutral">Nada encontrado.</p>
+            <p role="status" className="px-3 py-2 text-sm text-muted">Nada encontrado.</p>
           )}
         <ul
           ref={listRef}
@@ -487,7 +487,7 @@ export function SelectMenu({
                   <li
                     role="presentation"
                     aria-hidden
-                    className="my-1 border-t border-ink/10 panel:border-white/10"
+                    className="my-1 border-t border-line"
                   />
                 )}
                 <li
@@ -503,10 +503,10 @@ export function SelectMenu({
                   className={cn(
                     "flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-sm transition-colors",
                     o.disabled && "cursor-not-allowed opacity-40",
-                    isActive && !o.disabled && (accent === "signal" ? "bg-signal/10 panel:bg-signal/15" : "bg-iris/10 panel:bg-white/10"),
+                    isActive && !o.disabled && (accent === "signal" ? "bg-signal/10 panel:bg-signal/15" : "bg-iris/10 panel:bg-raised"),
                     isSelected
-                      ? "font-medium text-ink panel:text-white"
-                      : "text-neutral panel:text-white/70",
+                      ? "font-medium text-fg"
+                      : "text-muted",
                   )}
                 >
                   {/* Espaço do check reservado sempre: sem isso o rótulo dança
@@ -520,8 +520,8 @@ export function SelectMenu({
                         cn(
                           "rounded-[3px] border",
                           isSelected
-                            ? (accent === "signal" ? "border-signal bg-signal text-ink panel:text-ink" : "border-iris bg-iris text-white")
-                            : "border-ink/25 panel:border-white/25",
+                            ? (accent === "signal" ? "border-signal bg-signal text-ink panel:text-ink" : "border-iris bg-iris-solid text-white")
+                            : "border-line-strong",
                         ),
                     )}
                   >
@@ -530,7 +530,7 @@ export function SelectMenu({
                         size={multiple ? 11 : 13}
                         aria-hidden
                         className={multiple
-                          ? (accent === "signal" ? "text-ink" : "text-white")
+                          ? (accent === "signal" ? "text-ink" : "text-fg")
                           : (accent === "signal" ? "text-signal-ink panel:text-signal" : "text-iris")}
                       />
                     )}
@@ -544,10 +544,10 @@ export function SelectMenu({
                   <span className="min-w-0 flex-1 truncate">
                     {o.label}
                     {o.hint && " "}
-                    {o.hint && <span className="ml-1 font-normal text-neutral panel:text-white/45">{o.hint}</span>}
+                    {o.hint && <span className="ml-1 font-normal text-subtle">{o.hint}</span>}
                   </span>
                   {o.badge !== undefined && (
-                    <span className="shrink-0 font-mono text-micro tabular-nums text-neutral panel:text-white/45">
+                    <span className="shrink-0 font-mono text-micro tabular-nums text-subtle">
                       {o.badge}
                     </span>
                   )}

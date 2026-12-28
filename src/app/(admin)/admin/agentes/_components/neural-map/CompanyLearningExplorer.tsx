@@ -23,15 +23,15 @@ const KINDS: { value: LearningKind; label: string }[] = [
   { value: "fixes", label: "Correções" },
   { value: "profile", label: "Ficha" },
 ];
-const card = "rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5";
-const heading = "font-display text-base font-semibold text-ink panel:text-white";
-const muted = "text-neutral panel:text-white/65";
+const card = "rounded-surface border border-line bg-surface";
+const heading = "font-display text-base font-semibold text-fg";
+const muted = "text-muted";
 const number = (value: number) => value.toLocaleString("pt-BR");
 
 function LearningRow({ item, onOpen }: { item: LearningEntry; onOpen: (() => void) | null }) {
   return (
     <li className="space-y-2 px-4 py-4 sm:px-6">
-      <h3 className="max-w-prose break-words text-sm font-medium text-ink panel:text-white">{item.title}</h3>
+      <h3 className="max-w-prose break-words text-sm font-medium text-fg">{item.title}</h3>
       <p className={cn("line-clamp-4 max-w-prose break-words text-sm leading-relaxed", item.kind === "open" ? "text-amber-800 panel:text-warn" : muted)}>{item.detail}</p>
       {item.examples.length > 0 && (
         <Disclosure variant="plain" label="Como os contatos perguntaram">
@@ -72,12 +72,12 @@ function LearningFeed({ state, learning, nodeIds, onOpenNode }: { state: Company
         <KindFilter state={state} total={total} counts={learning.counts} />
       </header>
       {list ? (
-        <ul className="divide-y divide-ink/10 border-t border-ink/10 panel:divide-white/10 panel:border-white/10">
+        <ul className="divide-y divide-line border-t border-line">
           {list.learnings.map((item) => <LearningRow key={item.id} item={item} onOpen={learning.tenant.isOwnerTenant && nodeIds.has(item.nodeId) ? () => onOpenNode(item.nodeId) : null} />)}
         </ul>
-      ) : loadingMore && <div role="status" aria-label="Carregando" className="space-y-3 border-t border-ink/10 p-4 sm:px-6 panel:border-white/10"><Skeleton className="h-16" /><Skeleton className="h-16" /><Skeleton className="h-16" /></div>}
+      ) : loadingMore && <div role="status" aria-label="Carregando" className="space-y-3 border-t border-line p-4 sm:px-6"><Skeleton className="h-16" /><Skeleton className="h-16" /><Skeleton className="h-16" /></div>}
       {(moreFailed || list?.nextOffset != null) && (
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-4 py-3 sm:px-6 panel:border-white/10">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6">
           <p role="status" className={cn("text-sm tabular-nums", muted)}>{moreFailed ? "Não carregou. Confira a conexão e tente de novo." : `Mostrando ${number(list?.learnings.length ?? 0)} de ${number(chosen)}`}</p>
           <Button type="button" variant="action" size="sm" loading={loadingMore} onClick={() => void state.loadMore()}>{moreFailed ? "Tentar de novo" : "Mostrar mais"}</Button>
         </footer>
@@ -98,7 +98,7 @@ function Patterns({ patterns }: { patterns: CompanyLearningSnapshot["patterns"] 
   ].filter((list) => list.items.length > 0);
   if (lists.length === 0) return null;
   return (
-    <aside aria-label="Padrões das conversas" className={cn(card, "divide-y divide-ink/10 panel:divide-white/10")}>
+    <aside aria-label="Padrões das conversas" className={cn(card, "divide-y divide-line")}>
       {lists.map((list) => (
         <section key={list.title} className="p-4 sm:p-6">
           <h2 className={cn(heading, "mb-4")}>{list.title}</h2>

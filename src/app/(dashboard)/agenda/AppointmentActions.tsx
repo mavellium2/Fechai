@@ -101,13 +101,13 @@ export function AppointmentActions({
               }));
             }}>
               <label>Motivo da falta
-                <select className="mt-1 w-full rounded-control border bg-white p-2 text-ink" name="reason" defaultValue={reason ?? ""}>
+                <select className="mt-1 w-full rounded-control border border-line-strong bg-surface p-2 text-fg" name="reason" defaultValue={reason ?? ""}>
                   <option value="">Não informado</option>
                   {noShowReasons.map(item => <option key={item}>{item}</option>)}
                 </select>
               </label>
               <label>Observação opcional
-                <textarea className="mt-1 w-full rounded-control border bg-white p-2 text-ink" name="note" defaultValue={note ?? ""} maxLength={300} />
+                <textarea className="mt-1 w-full rounded-control border border-line-strong bg-surface p-2 text-fg" name="note" defaultValue={note ?? ""} maxLength={300} />
               </label>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" type="submit" disabled={save.saving}>Salvar falta</Button>

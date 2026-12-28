@@ -140,7 +140,7 @@ export function ReminderList({
   return (
     <div className="space-y-3">
       {value.length === 0 && (
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-subtle">
           Nenhum lembrete. O contato não receberá aviso antes da consulta.
         </p>
       )}
@@ -153,12 +153,12 @@ export function ReminderList({
           <div
             key={index}
             className={`space-y-3 rounded-control border p-3 ${
-              duplicated ? "border-danger/60" : "border-white/10"
+              duplicated ? "border-danger/60" : "border-line"
             }`}
           >
             <div className="flex flex-wrap items-end gap-2">
               <div className="w-24">
-                <label htmlFor={id} className="text-sm font-medium text-white/85">
+                <label htmlFor={id} className="text-sm font-medium text-fg-soft">
                   Avisar
                 </label>
                 <Input
@@ -206,7 +206,7 @@ export function ReminderList({
 
             {minutes > 0 && minutes % 1440 === 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor={`${id}-horario`} className="text-sm font-medium text-white/85">
+                <label htmlFor={`${id}-horario`} className="text-sm font-medium text-fg-soft">
                   Horário do envio
                 </label>
                 <Input
@@ -216,14 +216,14 @@ export function ReminderList({
                   value={draft.sendTime ?? ""}
                   onChange={(e) => update(index, { sendTime: e.target.value || undefined })}
                 />
-                <span className="text-sm text-white/50">
+                <span className="text-sm text-subtle">
                   {draft.sendTime ? "no fuso da agenda" : "Em branco: antecedência exata"}
                 </span>
               </div>
             )}
 
             <div>
-              <label htmlFor={`${id}-texto`} className="text-sm font-medium text-white/85">
+              <label htmlFor={`${id}-texto`} className="text-sm font-medium text-fg-soft">
                 Mensagem
               </label>
               <Textarea
@@ -238,7 +238,7 @@ export function ReminderList({
               />
               {/* A prévia é o que faz um token escrito errado aparecer como
                   buraco na frase aqui, e não na mensagem do paciente. */}
-              <p className="mt-1.5 text-sm text-white/45">
+              <p className="mt-1.5 text-sm text-subtle">
                 {draft.template.trim()
                   ? renderReminder(draft.template, {
                       nome: "Maria",
@@ -255,8 +255,8 @@ export function ReminderList({
 
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {REMINDER_VARIABLES.map((v) => (
-          <span key={v.token} className="text-sm text-white/45">
-            <code className="text-white/70">{v.token}</code> {v.label}
+          <span key={v.token} className="text-sm text-subtle">
+            <code className="text-muted">{v.token}</code> {v.label}
           </span>
         ))}
       </div>
@@ -283,13 +283,13 @@ export function ReminderList({
         description="Nada foi bloqueado — o lembrete foi adicionado. Só vale saber o risco."
       >
         <div className="space-y-4">
-          <p className="text-sm text-white/75">
+          <p className="text-sm text-muted">
             Acima de {REMINDER_COUNT_WARNING} avisos, o contato recebe uma sequência de mensagens
             sobre o mesmo compromisso. Quem recebe demais costuma marcar como spam ou bloquear — e
-            o bloqueio cai sobre <strong className="text-white">o número da {v.business}</strong>, não
+            o bloqueio cai sobre <strong className="text-fg">o número da {v.business}</strong>, não
             sobre o fechai. Um número bloqueado deixa de alcançar também os outros {v.people}.
           </p>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-muted">
             Se a intenção é insistir com quem costuma faltar, costuma funcionar melhor poucos
             lembretes bem colocados (uma semana, um dia e duas horas antes) do que muitos seguidos.
           </p>

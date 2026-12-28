@@ -31,15 +31,15 @@ export function CampaignCostSummary({
     <Card className="space-y-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-neutral panel:text-white/60">Custo das campanhas</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-display text-2xl font-semibold text-ink panel:text-white">
+          <p className="text-sm text-muted">Custo das campanhas</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-display text-2xl font-semibold text-fg">
             {formatBRL(summary.totalCents)}
-            <span className="font-sans text-sm font-normal text-neutral panel:text-white/60">{period.label}</span>
+            <span className="font-sans text-sm font-normal text-muted">{period.label}</span>
           </p>
         </div>
         <CostPeriodSelect value={period.key} de={de} ate={ate} />
       </div>
-      <div className="space-y-1 text-sm text-neutral panel:text-white/60">
+      <div className="space-y-1 text-sm text-muted">
         <p>Estimado pela tabela de preços da Meta. Não inclui o gasto com anúncios.</p>
         {showArchived && summary.archivedCents > 0 && <p>Inclui {formatBRL(summary.archivedCents)} de campanhas arquivadas.</p>}
         {summary.withoutCost > 0 && <p>{withoutCostText(summary.withoutCost)}</p>}

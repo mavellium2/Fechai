@@ -38,9 +38,9 @@ const plural = (count: number, one: string, many: string) => `${count.toLocaleSt
 function Summary({ data }: { data: AdminAgentHubData }) {
   const openQuestions = data.agents.reduce((sum, agent) => sum + agent.counts.openGaps, 0);
   const { activeAgents, totalAgents, companiesWithAgents, reusableKnowledgeDocs, totalKnowledgeDocs } = data.kpis;
-  const strong = "font-medium tabular-nums text-ink panel:text-white";
+  const strong = "font-medium tabular-nums text-fg";
   return (
-    <p className="max-w-prose text-base leading-relaxed text-neutral panel:text-white/70">
+    <p className="max-w-prose text-base leading-relaxed text-muted">
       <span className={strong}>{activeAgents === totalAgents ? plural(totalAgents, "agente ligado", "agentes ligados") : `${activeAgents} de ${plural(totalAgents, "agente ligado", "agentes ligados")}`}</span> em {plural(companiesWithAgents, "empresa", "empresas")}.{" "}
       {totalKnowledgeDocs > 0 && <><span className={strong}>{reusableKnowledgeDocs} de {plural(totalKnowledgeDocs, "documento", "documentos")}</span> {reusableKnowledgeDocs === 1 ? "pode" : "podem"} ir em cópias. </>}
       {openQuestions > 0
@@ -80,9 +80,9 @@ function AgentRow({ agent, onClone }: { agent: AdminAgentFleetItem; onClone: (ag
           {agent.primary && <Badge tone="iris">Principal</Badge>}
           {agent.clonedFromAgentId && <Badge tone="neutral">Cópia</Badge>}
         </div>
-        <p className="mt-1 line-clamp-1 text-sm text-neutral panel:text-white/60">{agent.objective || "Sem objetivo definido"}</p>
+        <p className="mt-1 line-clamp-1 text-sm text-muted">{agent.objective || "Sem objetivo definido"}</p>
       </div>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-neutral panel:text-white/65">
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-muted">
         <span>{plural(documents, "documento", "documentos")}</span>
         <span>{plural(activeActions, "habilidade", "habilidades")}</span>
         {openGaps > 0 && <span className="font-medium text-amber-800 panel:text-warn">{plural(openGaps, "dúvida sem resposta", "dúvidas sem resposta")}</span>}
@@ -91,7 +91,7 @@ function AgentRow({ agent, onClone }: { agent: AdminAgentFleetItem; onClone: (ag
         <Button type="button" size="sm" variant="action" className="relative" aria-label={`Copiar ${agent.name}`} onClick={() => onClone(agent.id)}>
           <Copy size={14} aria-hidden />Copiar
         </Button>
-        <ChevronRight size={16} aria-hidden className="text-neutral panel:text-white/50" />
+        <ChevronRight size={16} aria-hidden className="text-subtle" />
       </div>
     </li>
   );
@@ -119,7 +119,7 @@ export function AgentFleet({ data, onClone }: { data: AdminAgentHubData; onClone
       <Filters data={data} filters={filters} onChange={setFilters} />
       <p role="status" className="sr-only">{plural(shown, "agente encontrado", "agentes encontrados")}</p>
       {groups.length === 0 ? (
-        <div className="rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5">
+        <div className="rounded-surface border border-line bg-surface">
           <EmptyState
             icon={SearchX} title="Nenhum agente com esses filtros" description="Tente outro termo ou volte a mostrar todos os agentes."
             action={<Button type="button" variant="action" onClick={() => setFilters(EMPTY_AGENT_FILTERS)}><X size={16} aria-hidden />Limpar filtros</Button>}

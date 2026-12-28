@@ -17,7 +17,7 @@ export function IntegrationVideo({ url, title = "Assistir ao tutorial" }: { url?
         href={video.src}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-3 text-sm font-medium text-white transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+        className="flex items-center gap-3 rounded-2xl border border-line bg-soft px-5 py-3 text-sm font-medium text-fg transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
       >
         <PlayCircle size={20} aria-hidden className="text-iris" />
         {title}
@@ -26,13 +26,13 @@ export function IntegrationVideo({ url, title = "Assistir ao tutorial" }: { url?
   }
 
   return (
-    <details className="group rounded-2xl border border-white/10 bg-white/[0.03]">
-      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-5 py-3 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-2xl border border-line bg-soft">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-5 py-3 text-sm font-medium text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris [&::-webkit-details-marker]:hidden">
         <PlayCircle size={20} aria-hidden className="text-iris" />
         {title}
       </summary>
       <div className="px-5 pb-5">
-        <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
+        <div className="aspect-video overflow-hidden rounded-xl border border-line bg-black">
           {video.kind === "embed" ? (
             <iframe
               src={video.src}

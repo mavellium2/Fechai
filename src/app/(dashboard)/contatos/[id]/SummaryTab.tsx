@@ -46,14 +46,14 @@ export function SummaryTab({ contact, base, users, funnels, interests, showCrm, 
         <Block title="Resumo da conversa">
           {lead.conversation?.summary ? (
             <>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-white/80">{lead.conversation.summary}</p>
-              {lead.conversation.summaryAt && <p className="mt-2 text-xs text-white/55">Resumo por IA, atualizado em {dateTimeLabel(lead.conversation.summaryAt)}</p>}
+              <p className="whitespace-pre-line text-sm leading-relaxed text-fg-soft">{lead.conversation.summary}</p>
+              {lead.conversation.summaryAt && <p className="mt-2 text-xs text-muted">Resumo por IA, atualizado em {dateTimeLabel(lead.conversation.summaryAt)}</p>}
             </>
-          ) : <p className="text-sm text-white/60">Ainda sem resumo. Ele é gerado a partir da conversa no WhatsApp.</p>}
+          ) : <p className="text-sm text-muted">Ainda sem resumo. Ele é gerado a partir da conversa no WhatsApp.</p>}
         </Block>
         <Block title="Pacientes deste número" action={<Link href={`${base}?aba=dados#pacientes`} className={textLink}>Ver cadastros</Link>}>
           {contact.patients.length === 0
-            ? <p className="text-sm text-white/60">Nenhum paciente neste número ainda. Ele aparece quando houver consulta ou orçamento.</p>
+            ? <p className="text-sm text-muted">Nenhum paciente neste número ainda. Ele aparece quando houver consulta ou orçamento.</p>
             : <ul className="grid gap-3 sm:grid-cols-2">{contact.patients.map((patient) => <Card key={patient.key} patient={patient} now={now} />)}</ul>}
         </Block>
       </div>
@@ -67,7 +67,7 @@ export function SummaryTab({ contact, base, users, funnels, interests, showCrm, 
           </Block>
         )}
         <Block title="Últimos acontecimentos" action={<Link href={`${base}?aba=historico`} className={textLink}>Abrir histórico</Link>}>
-          {recent.length === 0 ? <p className="text-sm text-white/60">Nada aconteceu ainda.</p> : <Entries entries={recent} leadId={lead.id} canRemove={false} />}
+          {recent.length === 0 ? <p className="text-sm text-muted">Nada aconteceu ainda.</p> : <Entries entries={recent} leadId={lead.id} canRemove={false} />}
         </Block>
       </div>
     </div>
@@ -84,16 +84,16 @@ function Card({ patient, now }: { patient: PatientCard; now: Date }) {
     : away > AWAY_AFTER_DAYS ? `${Math.floor(away / 30)} meses sem vir` : null;
 
   return (
-    <li className="min-w-0 rounded-control border border-ink/10 p-4 panel:border-white/10">
-      <p className="break-words text-sm font-semibold text-white">{displayName(patient.name)}</p>
-      <p className="text-xs text-white/55">{facts || "Idade não informada"}</p>
+    <li className="min-w-0 rounded-control border border-line p-4">
+      <p className="break-words text-sm font-semibold text-fg">{displayName(patient.name)}</p>
+      <p className="text-xs text-muted">{facts || "Idade não informada"}</p>
       <dl className="mt-3 space-y-1 text-xs">
         {[["Última consulta", patient.lastVisitAt ? dateLabel(patient.lastVisitAt) : "Nenhuma"], ["Faltas", String(patient.misses)]].map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-2"><dt className="text-white/55">{label}</dt><dd className="tabular-nums text-white">{value}</dd></div>
+          <div key={label} className="flex justify-between gap-2"><dt className="text-muted">{label}</dt><dd className="tabular-nums text-fg">{value}</dd></div>
         ))}
         <div className="flex justify-between gap-2">
-          <dt className="text-white/55">Próxima consulta</dt>
-          <dd className={patient.nextVisitAt ? "font-semibold tabular-nums text-success" : "text-white"}>{patient.nextVisitAt ? dateTimeLabel(patient.nextVisitAt) : "Nada marcado"}</dd>
+          <dt className="text-muted">Próxima consulta</dt>
+          <dd className={patient.nextVisitAt ? "font-semibold tabular-nums text-success" : "text-fg"}>{patient.nextVisitAt ? dateTimeLabel(patient.nextVisitAt) : "Nada marcado"}</dd>
         </div>
       </dl>
       {alert && <p className="mt-3 rounded-control bg-signal/15 px-2 py-1 text-xs font-semibold text-signal-ink panel:text-signal">{alert}</p>}

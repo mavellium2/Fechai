@@ -145,8 +145,8 @@ function ToggleRow({ label, description, checked, onChange }: { label: string; d
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-ink panel:text-white/85">{label}</p>
-        <p id={id} className="mt-0.5 text-sm text-neutral panel:text-white/60">{description}</p>
+        <p className="text-sm font-medium text-fg-soft">{label}</p>
+        <p id={id} className="mt-0.5 text-sm text-muted">{description}</p>
       </div>
       <Switch checked={checked} onCheckedChange={onChange} label={`${label}: ${checked ? "ligado" : "desligado"}`} describedBy={id} />
     </div>

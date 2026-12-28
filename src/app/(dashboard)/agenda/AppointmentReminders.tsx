@@ -129,18 +129,18 @@ export function AppointmentReminders({
           )}
 
           {!custom && (
-            <div className="rounded-control border border-white/10 bg-white/[0.03] p-3">
-              <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/50">
+            <div className="rounded-control border border-line bg-soft p-3">
+              <p className="font-mono text-micro uppercase tracking-[0.15em] text-subtle">
                 Do agente
               </p>
               {agentReminders.length === 0 ? (
-                <p className="mt-1.5 text-sm text-white/60">
+                <p className="mt-1.5 text-sm text-muted">
                   O agente não manda lembrete. Este contato não será avisado.
                 </p>
               ) : (
                 <ul className="mt-1.5 space-y-1">
                   {agentReminders.map((r) => (
-                    <li key={r.minutesBefore} className="text-sm text-white/75">
+                    <li key={r.minutesBefore} className="text-sm text-muted">
                       {formatReminderLead(r.minutesBefore)} antes{r.sendTime ? ` às ${r.sendTime}` : ""}
                     </li>
                   ))}

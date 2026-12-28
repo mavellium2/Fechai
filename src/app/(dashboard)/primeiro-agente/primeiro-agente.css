@@ -1,7 +1,7 @@
 /* Primeiro agente: o chat do assistente ao lado dos três passos. Usa os tokens do painel (tenant-shell.css). */
-.primeiro-agente{--tenant-muted:#4d586d;--agent-success:#08715d;--agent-warn:#8a5200;--agent-danger:#ad231a;display:grid;grid-template-columns:minmax(320px,2fr) minmax(0,3fr);gap:24px;padding:24px 32px;align-items:start;min-height:0}
+.primeiro-agente{--agent-success:var(--color-success);--agent-warn:var(--color-warn);--agent-danger:var(--color-danger);display:grid;grid-template-columns:minmax(320px,2fr) minmax(0,3fr);gap:24px;padding:24px 32px;align-items:start;min-height:0}
 .primeiro-agente-chat{position:sticky;top:24px;display:flex;height:min(720px,calc(100vh - 48px));min-height:480px;border:1px solid var(--tenant-line);border-radius:12px;overflow:hidden;background:var(--tenant-surface)}
-[data-surface="dark"] .primeiro-agente{--tenant-muted:#b0b9ce;--agent-success:var(--color-success);--agent-warn:#ffc66b;--agent-danger:#ff9992}
+[data-surface="light"] .primeiro-agente{--tenant-muted:#4d586d;--muted:var(--tenant-muted);--subtle:var(--tenant-muted);--agent-success:#08715d;--agent-warn:#8a5200;--agent-danger:#ad231a}
 /* Base do painel do assistente (no /agentes ela vem de agents-v7.css, que esta rota não carrega). */
 .primeiro-agente-chat .agent-assistant-inline{width:100%;min-width:0;flex:1;display:flex;flex-direction:column;min-height:0;background:var(--tenant-surface);color:var(--tenant-text)}
 .primeiro-agente-chat .agent-assistant-inline[hidden]{display:none}

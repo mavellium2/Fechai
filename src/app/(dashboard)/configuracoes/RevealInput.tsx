@@ -34,7 +34,7 @@ export function RevealInput({ className, onChange, ...props }: Omit<ComponentPro
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
           aria-pressed={visible}
-          className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-control text-white/55 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-iris"
+          className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-control text-muted transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-iris"
         >
           {visible ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
         </button>

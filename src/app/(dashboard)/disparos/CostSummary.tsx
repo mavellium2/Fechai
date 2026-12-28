@@ -15,15 +15,15 @@ export function CostSummary({
   return (
     <Card className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5">
       <div className="min-w-0">
-        <p className="text-xs text-white/60">
-          Custo dos disparos · <span className="text-white/80">{data.period.label}</span>
+        <p className="text-xs text-muted">
+          Custo dos disparos · <span className="text-fg-soft">{data.period.label}</span>
         </p>
-        <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-white">
+        <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-fg">
           {formatBRL(costTotal.totalCents)}
         </p>
-        <p className="mt-1 text-xs text-white/60">Estimado pela tabela de preços da Meta</p>
+        <p className="mt-1 text-xs text-muted">Estimado pela tabela de preços da Meta</p>
         {costTotal.testCents > 0 && (
-          <p className="text-xs text-white/60">
+          <p className="text-xs text-muted">
             Inclui {formatBRL(costTotal.testCents)} de testes
           </p>
         )}

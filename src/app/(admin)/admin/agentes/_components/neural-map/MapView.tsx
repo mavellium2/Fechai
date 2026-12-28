@@ -45,7 +45,7 @@ export function MapView({ map, reducedMotion }: { map: AgentMapState; reducedMot
   const showSide = !full || listOpen;
   return (
     <div className={cn("grid", full
-      ? cn("fixed inset-0 z-50 bg-paper panel:bg-ink", showSide && "grid-rows-[minmax(0,1fr)_45dvh] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1")
+      ? cn("fixed inset-0 z-50 bg-paper panel:bg-overlay", showSide && "grid-rows-[minmax(0,1fr)_45dvh] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1")
       : "gap-4 lg:h-[calc(100dvh-19.5rem)] lg:min-h-[36rem] lg:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]")}
     >
       <MapStage map={map} reducedMotion={reducedMotion} full={full} listOpen={listOpen} onToggleFull={toggleFull} onToggleList={() => setListOpen(!listOpen)} onSelect={open} />

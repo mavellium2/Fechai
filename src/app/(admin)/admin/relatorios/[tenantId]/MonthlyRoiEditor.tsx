@@ -288,16 +288,16 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
   const unverified = unverifiedMetrics(r);
   const closeProblems = monthlyCloseProblems(r, owners);
 
-  return <Card className="text-ink panel:text-white/85">
+  return <Card className="text-fg-soft">
     <CardTitle action={<Badge tone={locked ? "success" : "neutral"}>{locked ? "Fechado" : "Rascunho"}</Badge>}>Fechamento do mês</CardTitle>
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="max-w-xl text-sm text-neutral panel:text-white/60"><p>{locked ? `Relatório disponível para a clínica${r.decisionMaker ? ` · decisor (dono): ${r.decisionMaker}` : ""}${r.operationalContact ? ` · cópia: ${r.operationalContact}` : ""}.` : "Siga as etapas na ordem ou pule para qualquer uma. Nada trava o avanço: o que ficar sem evidência sai como limitação explícita no fechamento."}</p><p className="mt-1">Prazo de entrega: {new Intl.DateTimeFormat("pt-BR", { timeZone: c.timezone }).format(new Date(r.dueAt))}.</p></div>
+      <div className="max-w-xl text-sm text-muted"><p>{locked ? `Relatório disponível para a clínica${r.decisionMaker ? ` · decisor (dono): ${r.decisionMaker}` : ""}${r.operationalContact ? ` · cópia: ${r.operationalContact}` : ""}.` : "Siga as etapas na ordem ou pule para qualquer uma. Nada trava o avanço: o que ficar sem evidência sai como limitação explícita no fechamento."}</p><p className="mt-1">Prazo de entrega: {new Intl.DateTimeFormat("pt-BR", { timeZone: c.timezone }).format(new Date(r.dueAt))}.</p></div>
       {!locked && <Button variant="outline" disabled={pending} onClick={() => setAiOpen(true)}><Sparkles size={15} aria-hidden />Perguntar à I.A</Button>}
     </div>
 
-    {!locked && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-control border border-ink/10 p-4 panel:border-white/10">
+    {!locked && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-control border border-line p-4">
       <div className="flex items-start gap-3"><Switch checked={financial} onCheckedChange={setFinancial} disabled={pending} label="Incluir retorno estimado no relatório" />
-        <div><p className="text-sm font-medium">Retorno estimado · {financial ? "ligado" : "desligado"}</p><p className="mt-1 text-xs text-neutral panel:text-white/60">{financial ? "Mostra parcelas financeiras disponíveis; ROI só com premissas e comparecimentos completos. Confira os valores na etapa 2." : "Receita, economia e ROI ficam fora do painel e do PDF."} Salve a revisão para aplicar.</p></div>
+        <div><p className="text-sm font-medium">Retorno estimado · {financial ? "ligado" : "desligado"}</p><p className="mt-1 text-xs text-muted">{financial ? "Mostra parcelas financeiras disponíveis; ROI só com premissas e comparecimentos completos. Confira os valores na etapa 2." : "Receita, economia e ROI ficam fora do painel e do PDF."} Salve a revisão para aplicar.</p></div>
       </div>
       <input type="hidden" name="financialToggle" form="roi-edit-form" value={String(financial)} />
       {step === 4 && <Button type="submit" form="roi-edit-form" variant="outline" size="sm" loading={saving} disabled={pending}>Salvar revisão</Button>}
@@ -310,10 +310,10 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
           <button type="button" onClick={() => goTo(i)} disabled={disabled} aria-current={current ? "step" : undefined}
             title={disabled ? "Reabra a revisão para editar esta etapa." : undefined}
             className={cn("flex h-full w-full items-start gap-2 rounded-control border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-iris disabled:cursor-not-allowed disabled:opacity-60",
-              current ? "border-iris/60 bg-iris/10" : "border-ink/10 hover:bg-ink/5 panel:border-white/10 panel:hover:bg-white/5")}>
+              current ? "border-iris/60 bg-iris/10" : "border-line hover:bg-raised")}>
             <span aria-hidden className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
-              st.done ? "bg-success/20 text-success" : "bg-ink/10 panel:bg-white/10")}>{st.done ? <Check size={11} /> : i + 1}</span>
-            <span className="min-w-0"><span className="block text-sm font-medium">{s.label}</span><span className="mt-0.5 block text-xs text-neutral panel:text-white/55">{st.hint}</span></span>
+              st.done ? "bg-success/20 text-success" : "bg-line")}>{st.done ? <Check size={11} /> : i + 1}</span>
+            <span className="min-w-0"><span className="block text-sm font-medium">{s.label}</span><span className="mt-0.5 block text-xs text-muted">{st.hint}</span></span>
             {st.done && <span className="sr-only">(concluída)</span>}
           </button>
         </li>;
@@ -323,7 +323,7 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
     {/* Central de pendências: tem os próprios formulários, então fica fora do formulário da revisão. */}
     {!locked && step === 1 && pendencyCenter && <div className="mt-6">{pendencyCenter}</div>}
 
-    {!locked && <UnsavedForm ref={formRef} id="roi-edit-form" hidden={step === 4} result={state} label="Revisão do relatório mensal" className="mt-6 space-y-6 border-t border-ink/10 pt-6 panel:border-white/10" onSubmit={(event) => {
+    {!locked && <UnsavedForm ref={formRef} id="roi-edit-form" hidden={step === 4} result={state} label="Revisão do relatório mensal" className="mt-6 space-y-6 border-t border-line pt-6" onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       try {
@@ -341,7 +341,7 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
       <fieldset key={formVersion} disabled={pending} className="min-w-0 space-y-8">
         {/* 1 · Importar e conferir */}
         <div hidden={step !== 0} className="space-y-8">
-          <p className="text-sm text-neutral panel:text-white/60">Os indicadores do mês já vêm carregados da conta. Escolha os agentes, confira a cobertura e corrija só o que os registros não sustentam.</p>
+          <p className="text-sm text-muted">Os indicadores do mês já vêm carregados da conta. Escolha os agentes, confira a cobertura e corrija só o que os registros não sustentam.</p>
           <MonthlyAgentImport sources={sources} agentIds={agentIds} onChange={setAgentIds} onImport={importData} pending={pending} />
           {importInfo && <Alert>{importInfo}</Alert>}
           {issues && <IssueList issues={issues} />}
@@ -356,12 +356,12 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
             <div className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-3"><Switch checked={hoursConfirmed} onCheckedChange={setHoursConfirmed} disabled={pending} label="Horário humano conferido com a clínica" /><span className="text-sm">Horário conferido com a clínica</span></div><div className="w-full sm:w-64"><SelectMenu label="Fuso da clínica" options={TIMEZONES} value={timezone} onChange={setTimezone} disabled={pending} /></div></div>
             {numberField("receptionTargetMinutes", "Meta de primeira resposta humana (min)", c.receptionTargetMinutes ?? null, "Defina com a clínica. Sem valor, o relatório acompanha 1 hora sem tratar esse prazo como meta acordada.")}
             <input type="hidden" name="humanHours" value={JSON.stringify({ hoursConfirmed, hours })} />
-            <p className="text-sm text-neutral panel:text-white/55">Use o expediente da recepção. Adicione um período para cada turno; deixe as pausas fora dos intervalos.</p>
-            {hoursOrigin && <p className="text-sm text-neutral panel:text-white/65">Grade importada de {hoursOrigin}. Confira se esses turnos correspondem ao atendimento da equipe humana.</p>}
+            <p className="text-sm text-muted">Use o expediente da recepção. Adicione um período para cada turno; deixe as pausas fora dos intervalos.</p>
+            {hoursOrigin && <p className="text-sm text-muted">Grade importada de {hoursOrigin}. Confira se esses turnos correspondem ao atendimento da equipe humana.</p>}
             {!hoursConfirmed && <Alert tone="warn">Confirme o expediente para separar atendimentos dentro e fora do horário.</Alert>}
-            <div className="divide-y divide-ink/10 rounded-control border border-ink/10 panel:divide-white/10 panel:border-white/10">{DAYS.map((day, index) => <div key={day} className="flex flex-wrap items-start gap-3 p-3 sm:p-4">
+            <div className="divide-y divide-line rounded-control border border-line">{DAYS.map((day, index) => <div key={day} className="flex flex-wrap items-start gap-3 p-3 sm:p-4">
               <div className="flex w-full shrink-0 items-center gap-3 pt-2 sm:w-36"><Switch label={`Atendimento humano: ${day}`} checked={hours[index].length > 0} disabled={pending} onCheckedChange={(checked) => setHours(hours.map((h, i) => i === index ? checked ? [{ start: "09:00", end: "18:00" }] : [] : h))} /><span className="text-sm font-medium">{day}</span></div>
-              <div className="min-w-0 flex-1 space-y-3">{hours[index].length === 0 ? <p className="py-2 text-sm text-neutral panel:text-white/50">Sem atendimento humano</p> : hours[index].map((range, j) => <div key={j} className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 space-y-3">{hours[index].length === 0 ? <p className="py-2 text-sm text-subtle">Sem atendimento humano</p> : hours[index].map((range, j) => <div key={j} className="flex flex-wrap items-end gap-2">
                 {(["start", "end"] as const).map((key) => <Field key={key} htmlFor={`hour-${index}-${j}-${key}`} label={key === "start" ? "Das" : "Até"} className="w-24"><Input {...fieldProps(`hour-${index}-${j}-${key}`)} inputMode="numeric" placeholder="09:00" maxLength={5} value={range[key]} onChange={(e) => setHours(hours.map((h, i) => i === index ? h.map((v, k) => k === j ? { ...v, [key]: e.target.value } : v) : h))} /></Field>)}
                 <Button type="button" size="icon" variant="ghost" aria-label={`Remover período ${j + 1} de ${day}`} onClick={() => setHours(hours.map((h, i) => i === index ? h.filter((_, k) => k !== j) : h))}><Trash2 size={15} aria-hidden /></Button>
                 {j === hours[index].length - 1 && hours[index].length < 4 && <Button type="button" size="sm" variant="ghost" onClick={() => setHours(hours.map((h, i) => i === index ? [...h, { start: "13:00", end: "18:00" }] : h))}><Plus size={14} aria-hidden />Período</Button>}
@@ -372,40 +372,40 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
               <Textarea {...fieldProps("roi-humanClosedDates", { hint: true, error: closedDatesError })} name="humanClosedDates"
                 value={closedDatesText} onChange={(e) => setClosedDatesText(e.target.value)} rows={3} placeholder="2026-09-07" />
             </Field>
-            <p className="text-sm text-neutral panel:text-white/55">Essas datas contam como fora do expediente humano neste relatório. Confira com a clínica; as datas bloqueadas da agenda do agente não são importadas como feriados.</p>
+            <p className="text-sm text-muted">Essas datas contam como fora do expediente humano neste relatório. Confira com a clínica; as datas bloqueadas da agenda do agente não são importadas como feriados.</p>
           </section>
-          <section className="space-y-5 border-t border-ink/10 pt-6 panel:border-white/10">
+          <section className="space-y-5 border-t border-line pt-6">
             <CardTitle as="h3" hint="Agendado ou confirmado nunca é presença.">Agendamentos e comparecimentos</CardTitle>
-            <p className="text-sm text-neutral panel:text-white/60">O comparecimento vem da marcação da clínica na Agenda, depois do horário da consulta, ou do status do Clinicorp conferido abaixo. Sem nenhum dos dois, a avaliação fica sem confirmação e a receita, não verificada.</p>
+            <p className="text-sm text-muted">O comparecimento vem da marcação da clínica na Agenda, depois do horário da consulta, ou do status do Clinicorp conferido abaixo. Sem nenhum dos dois, a avaliação fica sem confirmação e a receita, não verificada.</p>
             <div className="grid gap-5 lg:grid-cols-2"><Field label="Variável que identifica o procedimento" htmlFor="roi-procedureVariable" hint="Use o nome configurado em Agentes → Variáveis."><Input {...fieldProps("roi-procedureVariable", { hint: true })} name="procedureVariable" maxLength={60} defaultValue={c.procedureVariable} /></Field><Field label="Tipos de atendimento considerados avaliações" htmlFor="roi-evaluationTypes" hint="Um nome por linha, conforme o agendamento do agente."><Textarea {...fieldProps("roi-evaluationTypes", { hint: true })} name="evaluationTypes" defaultValue={c.evaluationTypes.join("\n")} /></Field></div>
             <div className="flex items-start gap-3"><Switch label="Agendamentos antigos sem tipo conferidos como avaliações" checked={untyped} onCheckedChange={setUntyped} disabled={pending} /><p className="text-sm">Conferi que as marcações antigas do agente sem tipo são avaliações.</p></div><input type="hidden" name="untypedConfirmed" value={String(untyped)} />
-            <div><p className="text-sm font-medium">Status que comprovam comparecimento no Clinicorp</p><p className="mt-1 text-sm text-neutral panel:text-white/55">Confira com a clínica. Confirmado e agendado não comprovam presença.</p></div>
+            <div><p className="text-sm font-medium">Status que comprovam comparecimento no Clinicorp</p><p className="mt-1 text-sm text-muted">Confira com a clínica. Confirmado e agendado não comprovam presença.</p></div>
             <MonthlyClinicorpStatus report={loaded} />
             {loaded.clinicorpError && <div className="flex flex-wrap items-center gap-3">
               <Button type="button" variant="outline" size="sm" loading={busy} disabled={pending} onClick={importData}><RefreshCw size={14} aria-hidden />Consultar Clinicorp novamente</Button>
-              <p className="text-sm text-neutral panel:text-white/60">Se a leitura continuar falhando, confira cada avaliação na Agenda do Fechai e marque o comparecimento após a consulta. Salve a revisão para atualizar as limitações.</p>
+              <p className="text-sm text-muted">Se a leitura continuar falhando, confira cada avaliação na Agenda do Fechai e marque o comparecimento após a consulta. Salve a revisão para atualizar as limitações.</p>
             </div>}
             {[...new Map([...c.completedStatusTypes.map((type) => ({ type, description: type })), ...loaded.clinicorpStatusTypes].map((s) => [s.type, s])).values()].map((s) => <div key={s.type} className="flex items-center gap-3"><Switch label={`Comparecimento: ${s.description}`} disabled={pending || s.type.toUpperCase() === "CONFIRMED"} checked={statuses.includes(s.type)} onCheckedChange={(checked) => setStatuses(checked ? [...statuses, s.type] : statuses.filter((type) => type !== s.type))} /><span className="text-sm">{s.description}</span></div>)}<input type="hidden" name="completedStatusTypes" value={JSON.stringify(statuses)} />
-            {v2 && <><div><p className="text-sm font-medium">Status que comprovam a falta no Clinicorp</p><p className="mt-1 text-sm text-neutral panel:text-white/55">Sem este mapeamento, consulta passada sem presença fica como não verificada, nunca como falta.</p></div>
+            {v2 && <><div><p className="text-sm font-medium">Status que comprovam a falta no Clinicorp</p><p className="mt-1 text-sm text-muted">Sem este mapeamento, consulta passada sem presença fica como não verificada, nunca como falta.</p></div>
               {[...new Map([...noShowStatuses.map((type) => ({ type, description: type })), ...loaded.clinicorpStatusTypes].map((s) => [s.type, s])).values()].filter((s) => !statuses.includes(s.type)).map((s) => <div key={s.type} className="flex items-center gap-3"><Switch label={`Falta: ${s.description}`} disabled={pending || s.type.toUpperCase() === "CONFIRMED"} checked={noShowStatuses.includes(s.type)} onCheckedChange={(checked) => setNoShowStatuses(checked ? [...noShowStatuses, s.type] : noShowStatuses.filter((type) => type !== s.type))} /><span className="text-sm">{s.description}</span></div>)}</>}
           </section>
-          <section className="space-y-4 border-t border-ink/10 pt-6 panel:border-white/10"><CardTitle as="h3" hint="Opcional. Sem ele, o relatório não mostra horas devolvidas.">Tempo devolvido à equipe</CardTitle><div className="grid items-end gap-5 sm:grid-cols-2">
+          <section className="space-y-4 border-t border-line pt-6"><CardTitle as="h3" hint="Opcional. Sem ele, o relatório não mostra horas devolvidas.">Tempo devolvido à equipe</CardTitle><div className="grid items-end gap-5 sm:grid-cols-2">
             {numberField("secondsPerMessage", "Tempo por mensagem (s)", c.secondsPerMessage, "Ler e responder cada mensagem que o agente atendeu, somado aos minutos de áudio ouvidos. Ex.: 30.")}
             {numberField("minutesPerConversation", "Tempo humano por conversa (min)", c.minutesPerConversation, "Usado só enquanto o tempo por mensagem estiver vazio.")}
           </div></section>
-          <section className="space-y-4 border-t border-ink/10 pt-6 panel:border-white/10">
+          <section className="space-y-4 border-t border-line pt-6">
             <CardTitle as="h3" hint="O relatório mede atendimento, agendamento e comparecimento. O financeiro da clínica é opcional.">Retorno estimado (opcional)</CardTitle>
-            <p className="text-sm text-neutral panel:text-white/60">Use a chave de retorno estimado no topo do assistente. Ligue só com ticket, conversão e custo do atendente conferidos com a clínica.</p>
+            <p className="text-sm text-muted">Use a chave de retorno estimado no topo do assistente. Ligue só com ticket, conversão e custo do atendente conferidos com a clínica.</p>
             {!financial && <Alert>Desligado: o relatório não mostra receita, economia nem ROI, e a falta dessas premissas não é pendência nem limitação. O fechamento segue normalmente.</Alert>}
           </section>
           {/* Desligado, os campos seguem no formulário (ocultos) para o que já foi levantado não se perder. */}
           <section hidden={!financial} className="space-y-4"><CardTitle as="h3" hint="Campos vazios viram limitação enquanto o retorno estimado estiver ligado.">Investimento e equipe</CardTitle><div className="grid items-end gap-5 sm:grid-cols-3">
             {moneyField("investmentCents", "Mensalidade do Fechai (R$)", c.investmentCents)}{moneyField("attendantMonthlyCents", "Custo mensal do atendente (R$)", c.attendantMonthlyCents)}
             {numberField("attendantMonthlyHours", "Carga mensal do atendente (h)", c.attendantMonthlyHours)}
-          </div>{r.investmentSource && <p className="text-xs text-neutral panel:text-white/55">Mensalidade carregada de: {r.investmentSource}. Confira o valor cobrado nesta competência antes de salvar.</p>}</section>
-          <section hidden={!financial} className="space-y-4 border-t border-ink/10 pt-6 panel:border-white/10"><CardTitle as="h3" hint="Conversão é a porcentagem das avaliações que viram tratamento.">Ticket e conversão por procedimento</CardTitle>
-            {procedures.length === 0 && <p className="text-sm text-neutral panel:text-white/55">Adicione os procedimentos para estimar a receita.</p>}
-            <div className="space-y-4">{procedures.map((p) => <div key={p.id} className="grid items-end gap-4 rounded-control border border-ink/10 p-4 panel:border-white/10 sm:grid-cols-[1fr_1fr_1fr_auto]">
+          </div>{r.investmentSource && <p className="text-xs text-muted">Mensalidade carregada de: {r.investmentSource}. Confira o valor cobrado nesta competência antes de salvar.</p>}</section>
+          <section hidden={!financial} className="space-y-4 border-t border-line pt-6"><CardTitle as="h3" hint="Conversão é a porcentagem das avaliações que viram tratamento.">Ticket e conversão por procedimento</CardTitle>
+            {procedures.length === 0 && <p className="text-sm text-muted">Adicione os procedimentos para estimar a receita.</p>}
+            <div className="space-y-4">{procedures.map((p) => <div key={p.id} className="grid items-end gap-4 rounded-control border border-line p-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
               {/* Sem `required`: a seção pode estar oculta ao salvar de outra etapa, e o navegador recusaria o envio sem mostrar por quê. */}
               <Field label="Procedimento" htmlFor={`procedure-${p.id}`}><Input {...fieldProps(`procedure-${p.id}`)} name={`procedure-${p.id}`} maxLength={60} defaultValue={p.name} placeholder="Ex.: Implante" /></Field>
               {moneyField(`ticket-${p.id}`, "Ticket médio (R$)", p.ticketCents)}<Field label="Conversão (%)" htmlFor={`conversion-${p.id}`}><Input {...fieldProps(`conversion-${p.id}`)} name={`conversion-${p.id}`} inputMode="decimal" defaultValue={decimal(p.conversionBps, 100)} placeholder="Ex.: 30" /></Field>
@@ -422,9 +422,9 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
 
         {/* 4 · Análise com IA */}
         <div hidden={step !== 3} className="space-y-6">
-          <section className="space-y-4 rounded-control border border-ink/10 p-4 panel:border-white/10">
+          <section className="space-y-4 rounded-control border border-line p-4">
             <div className="flex items-center gap-2 text-sm font-medium"><Sparkles size={16} aria-hidden />Gerar a análise com IA</div>
-            <p className="text-sm text-neutral panel:text-white/60">A IA lê só os números agregados, o selo de cada um, as limitações e as alterações registradas no agente neste mês. Ela redige; você confere e salva. Número sem evidência nunca é citado, dinheiro só aparece com o retorno estimado ligado e melhoria sem registro não é inventada.</p>
+            <p className="text-sm text-muted">A IA lê só os números agregados, o selo de cada um, as limitações e as alterações registradas no agente neste mês. Ela redige; você confere e salva. Número sem evidência nunca é citado, dinheiro só aparece com o retorno estimado ligado e melhoria sem registro não é inventada.</p>
             <Field label="Contexto para a IA (opcional)" htmlFor="roi-ai-context" hint="O que a Mavellium fez ou combinou com a clínica e o sistema não registra. Não vai para o relatório."><Textarea {...fieldProps("roi-ai-context", { hint: true })} value={aiContext} onChange={(e) => setAiContext(e.target.value)} maxLength={ANALYSIS_CONTEXT_MAX} rows={2} placeholder="Ex.: revisamos o tom das respostas e incluímos os preços de clareamento na base." /></Field>
             <Button type="button" size="sm" loading={busy} disabled={pending} onClick={generateAnalysis}><Sparkles size={14} aria-hidden />Gerar ajustes, próximas ações e o que não saiu como planejado</Button>
             {analysisInfo && <Alert title="Rascunho preenchido">Confira o resumo, as limitações, os ajustes e as ações abaixo e salve a revisão.{analysisInfo.notes && ` ${analysisInfo.notes}`} <span className="opacity-75">IA: {analysisInfo.provider}.</span></Alert>}
@@ -432,15 +432,15 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
           <Field label="Resumo do período (opcional)" htmlFor="roi-highlights" hint={`Até ${HIGHLIGHTS_MAX} caracteres. Abre a análise detalhada, depois da página 1.`}><Textarea {...fieldProps("roi-highlights", { hint: true })} name="highlights" maxLength={HIGHLIGHTS_MAX} defaultValue={defaults.highlights} rows={5} /></Field>
           <div className="space-y-3">
             <Field label="O que não saiu como planejado (opcional)" htmlFor="roi-limitationsNote" hint={`Até ${LIMITATIONS_NOTE_MAX} caracteres. A seção aparece sempre: mostra os incidentes comprovados abaixo e este texto. Escreva só o que aconteceu de fato e o sistema não registra; não invente problema para preencher.`}><Textarea {...fieldProps("roi-limitationsNote", { hint: true })} name="limitationsNote" maxLength={LIMITATIONS_NOTE_MAX} defaultValue={defaults.limitationsNote} rows={3} /></Field>
-            {incidents.length > 0 && <div><p className="text-sm font-medium">Incidentes comprovados pelos dados (entram sozinhos)</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-neutral panel:text-white/60">{incidents.map((item) => <li key={item}>{item}</li>)}</ul></div>}
-            {limitations.length > 0 && <div><p className="text-sm font-medium">Limites dos dados deste mês (entram sozinhos)</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-neutral panel:text-white/60">{limitations.map((l) => <li key={l.key}>{l.text}</li>)}</ul></div>}
-            {!incidents.length && !limitations.length && <p className="text-sm text-neutral panel:text-white/55">Sem incidente comprovado na revisão salva. Com o campo em branco, a seção dirá: “{NO_INCIDENT}”</p>}
+            {incidents.length > 0 && <div><p className="text-sm font-medium">Incidentes comprovados pelos dados (entram sozinhos)</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">{incidents.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+            {limitations.length > 0 && <div><p className="text-sm font-medium">Limites dos dados deste mês (entram sozinhos)</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">{limitations.map((l) => <li key={l.key}>{l.text}</li>)}</ul></div>}
+            {!incidents.length && !limitations.length && <p className="text-sm text-muted">Sem incidente comprovado na revisão salva. Com o campo em branco, a seção dirá: “{NO_INCIDENT}”</p>}
           </div>
           {previousActions.length > 0 && <section className="space-y-3">
             <CardTitle as="h3" hint="Abrem o bloco “O que ajustamos no agente”. Fechar exige o status e o número que comprova em cada uma.">Ações combinadas no mês anterior</CardTitle>
             <input type="hidden" name="previousActions" value={JSON.stringify(previousActions)} />
-            {previousActions.map((item, i) => <div key={item.action} className="space-y-3 rounded-control border border-ink/10 p-3 panel:border-white/10">
-              <p className="text-sm font-medium">{item.action}{item.owner && <span className="font-normal text-neutral panel:text-white/55"> · {item.owner}{item.indicator && ` · indicador: ${item.indicator}`}</span>}</p>
+            {previousActions.map((item, i) => <div key={item.action} className="space-y-3 rounded-control border border-line p-3">
+              <p className="text-sm font-medium">{item.action}{item.owner && <span className="font-normal text-muted"> · {item.owner}{item.indicator && ` · indicador: ${item.indicator}`}</span>}</p>
               <div className="grid items-end gap-3 md:grid-cols-[14rem_1fr]">
                 <SelectMenu label={`Status da ação ${i + 1}`} value={item.status ?? ""} disabled={pending} onChange={(value) => setPrevious(i, { status: (ACTION_STATUSES as readonly string[]).includes(value) ? value as ActionStatus : null })}
                   options={[{ value: "", label: "Como foi?" }, ...ACTION_STATUSES.map((status) => ({ value: status, label: ACTION_STATUS_LABEL[status] }))]} />
@@ -462,7 +462,7 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
                 <p className="text-sm font-medium">Decisor (dono)</p>
                 <SelectMenu label="Decisor (dono)" name="decisionMaker" value={chosenOwner} onChange={setDecisionMaker} disabled={pending || accountOwners.length === 0}
                   options={[{ value: "", label: accountOwners.length ? "Escolha um dono ou sócio" : "Informe os donos e sócios acima" }, ...accountOwners.map((name) => ({ value: name, label: name }))]} />
-                <p className="text-xs text-neutral panel:text-white/55">Recebe o relatório e a reunião de 30 min.</p>
+                <p className="text-xs text-muted">Recebe o relatório e a reunião de 30 min.</p>
                 {v2 && <><SelectMenu label="Papel do decisor" options={[{ value: "", label: "Papel não informado" }, { value: "owner", label: "Dono" }, { value: "partner", label: "Sócio" }]} value={decisionMakerRole} onChange={setDecisionMakerRole} disabled={pending} /><input type="hidden" name="decisionMakerRole" value={decisionMakerRole} /></>}
               </div>
               <Field label="Contato operacional (recepção)" htmlFor="roi-operationalContact" hint="Opcional. Recebe cópia do relatório; não substitui o decisor.">
@@ -479,9 +479,9 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
           {/* O formulário só diz qual conversa e a idade: duração dos áudios, dia e período são lidos no servidor. */}
           <input type="hidden" name="caseConversationId" value={caseConversation} />
           <input type="hidden" name="caseAge" value={caseConversation ? caseAge : ""} />
-          {(caseCandidates.length > 0 || caseConversation) && <div className="space-y-3 rounded-control border border-ink/10 p-4 panel:border-white/10">
+          {(caseCandidates.length > 0 || caseConversation) && <div className="space-y-3 rounded-control border border-line p-4">
             <div><p className="text-sm font-medium">Fatos do caso: escolha a conversa</p>
-              <p className="mt-1 text-xs text-neutral panel:text-white/55">O relatório mostra a idade, a duração de cada áudio, o dia da semana e o período da conversa escolhida. Nunca o nome, o telefone ou a data. Para abrir, use “Entrar como” na conta do cliente e leia a conversa antes de escrever.</p></div>
+              <p className="mt-1 text-xs text-muted">O relatório mostra a idade, a duração de cada áudio, o dia da semana e o período da conversa escolhida. Nunca o nome, o telefone ou a data. Para abrir, use “Entrar como” na conta do cliente e leia a conversa antes de escrever.</p></div>
             <ul className="space-y-2">{caseCandidates.map((candidate) => {
               const selected = candidate.conversationId === caseConversation;
               return <li key={candidate.conversationId} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-control border p-2 text-sm", selected ? "border-iris/60 bg-iris/10" : "border-transparent")}>
@@ -494,15 +494,15 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
             })}</ul>
             {caseConversation && <div className="grid items-end gap-4 sm:grid-cols-[10rem_1fr]">
               <Field label="Idade (anos)" htmlFor="roi-caseAge" hint="Como o contato disse. Em branco, não aparece."><Input {...fieldProps("roi-caseAge", { hint: true })} inputMode="numeric" maxLength={3} value={caseAge} onChange={(e) => setCaseAge(e.target.value.replace(/\D/g, ""))} placeholder="Ex.: 76" /></Field>
-              <p className="text-sm text-neutral panel:text-white/65">{chosenCase
-                ? <>Vai ao relatório: <span className="text-ink panel:text-white/90">{caseFactItems({ conversationId: "", age: caseAge ? Number(caseAge) : null, audioSeconds: chosenCase.audios, weekday: chosenCase.weekday, period: chosenCase.period, scheduled: chosenCase.scheduled }).join(" · ")}</span></>
-                : r.caseFacts ? <>Fatos salvos: <span className="text-ink panel:text-white/90">{caseFactItems(r.caseFacts).join(" · ")}</span>. A conversa saiu da lista de sugestões; ao salvar, os fatos são lidos dela de novo.</> : null}
+              <p className="text-sm text-muted">{chosenCase
+                ? <>Vai ao relatório: <span className="text-fg-soft">{caseFactItems({ conversationId: "", age: caseAge ? Number(caseAge) : null, audioSeconds: chosenCase.audios, weekday: chosenCase.weekday, period: chosenCase.period, scheduled: chosenCase.scheduled }).join(" · ")}</span></>
+                : r.caseFacts ? <>Fatos salvos: <span className="text-fg-soft">{caseFactItems(r.caseFacts).join(" · ")}</span>. A conversa saiu da lista de sugestões; ao salvar, os fatos são lidos dela de novo.</> : null}
                 {" "}<button type="button" className="rounded-sm text-iris underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-iris" onClick={() => setCaseConversation("")}>Remover os fatos</button></p>
             </div>}
           </div>}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-5 panel:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
           <Button type="button" variant="ghost" size="sm" disabled={step === 0} onClick={() => goTo(step - 1)}><ArrowLeft size={14} aria-hidden />Voltar</Button>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="outline" loading={saving}><Check size={15} aria-hidden />Salvar revisão</Button>
@@ -513,8 +513,8 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
     </UnsavedForm>}
 
     {/* 5 · Aprovar e entregar */}
-    {step === 4 && <div className="mt-6 space-y-5 border-t border-ink/10 pt-6 panel:border-white/10">
-      {!locked && <p className="text-sm text-neutral panel:text-white/60">O fechamento usa a revisão <strong>salva</strong>. Salve antes de aprovar: os números, as premissas, os textos e as limitações ficam congelados para a entrega.</p>}
+    {step === 4 && <div className="mt-6 space-y-5 border-t border-line pt-6">
+      {!locked && <p className="text-sm text-muted">O fechamento usa a revisão <strong>salva</strong>. Salve antes de aprovar: os números, as premissas, os textos e as limitações ficam congelados para a entrega.</p>}
       {!locked && closeProblems.length > 0 && <Alert tone="warn" title="Complete a revisão na etapa 4">
         <p>A cobertura parcial permite entregar números incompletos. O destinatário e o plano do relatório precisam estar revisados e salvos.</p>
         <ul className="mt-2 list-disc space-y-1 pl-4">{closeProblems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
@@ -543,10 +543,10 @@ function MonthlyRoiEditor({ tenantId, report: r, sources, owners, caseCandidates
         </>}
       </div>
       {locked && !r.sentAt && savedDecisorProblem && <Alert tone="warn" title="Decisor a corrigir antes do envio">{savedDecisorProblem} Reabra a revisão e escolha o dono ou sócio.</Alert>}
-      {preview && <div id="roi-pdf-preview" className="overflow-hidden rounded-control border border-ink/10 panel:border-white/10">
+      {preview && <div id="roi-pdf-preview" className="overflow-hidden rounded-control border border-line">
         <iframe src={`${pdfHref}&ver=1`} title={`Prévia do PDF de ${r.label}`} className="h-[80vh] w-full bg-white" />
       </div>}
-      <p className="text-xs text-neutral panel:text-white/55">A Mavellium envia o PDF e apresenta os resultados. Registre o envio e a reunião depois que acontecerem.</p>
+      <p className="text-xs text-muted">A Mavellium envia o PDF e apresenta os resultados. Registre o envio e a reunião depois que acontecerem.</p>
       {!locked && <Button type="button" variant="ghost" size="sm" onClick={() => goTo(3)}><ArrowLeft size={14} aria-hidden />Voltar</Button>}
     </div>}
     {!locked && <MonthlyRoiAiAssistant open={aiOpen} onClose={() => setAiOpen(false)} tenantId={tenantId} month={r.month} getDraft={getAiDraft} onApply={applyAi} />}
@@ -576,7 +576,7 @@ function NextActionsFields({ defaults, legacy }: { defaults: MonthlyNextAction[]
     {/* O texto antigo segue salvo para os relatórios de antes; aqui ele vira referência. */}
     <input type="hidden" name="nextMonth" value={legacy} />
     {legacy && !defaults.length && <Alert title="Plano antigo, em texto livre">{legacy}</Alert>}
-    {Array.from({ length: NEXT_ACTIONS_MAX }, (_, i) => <div key={i} className="grid items-end gap-3 rounded-control border border-ink/10 p-3 panel:border-white/10 md:grid-cols-[2fr_1fr_1.4fr]">
+    {Array.from({ length: NEXT_ACTIONS_MAX }, (_, i) => <div key={i} className="grid items-end gap-3 rounded-control border border-line p-3 md:grid-cols-[2fr_1fr_1.4fr]">
       <Field label={`Ação ${i + 1}`} htmlFor={`roi-action-${i}`}><Input {...fieldProps(`roi-action-${i}`)} name={`nextAction-${i}-action`} maxLength={120} defaultValue={defaults[i]?.action ?? ""} placeholder={i === 0 ? "Ex.: Confirmar os comparecimentos na agenda" : ""} /></Field>
       <Field label="Responsável" htmlFor={`roi-owner-${i}`}><Input {...fieldProps(`roi-owner-${i}`)} name={`nextAction-${i}-owner`} maxLength={60} defaultValue={defaults[i]?.owner ?? ""} placeholder={i === 0 ? "Ex.: Recepção" : ""} /></Field>
       <Field label="Indicador" htmlFor={`roi-indicator-${i}`}><Input {...fieldProps(`roi-indicator-${i}`)} name={`nextAction-${i}-indicator`} maxLength={100} defaultValue={defaults[i]?.indicator ?? ""} placeholder={i === 0 ? "Ex.: Comparecimentos confirmados" : ""} /></Field>
@@ -632,22 +632,22 @@ function ResultsCheck({ report, check, investmentSource, onRecalculate, pending 
         : "(receita + economia − investimento) ÷ investimento: precisa dos três.",
     ] },
   ];
-  const grid = (items: typeof rows) => <div className="grid gap-4 lg:grid-cols-2">{items.map((row) => <div key={row.metric} className="rounded-control border border-ink/10 p-4 panel:border-white/10">
+  const grid = (items: typeof rows) => <div className="grid gap-4 lg:grid-cols-2">{items.map((row) => <div key={row.metric} className="rounded-control border border-line p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{row.label}</p><QualityBadge all quality={q[row.metric]} /></div>
     <p className="mt-1 font-display text-2xl font-semibold tabular-nums">{row.value}</p>
-    <ul className="mt-2 space-y-1 text-xs leading-relaxed text-neutral panel:text-white/60">{row.lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
+    <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted">{row.lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
   </div>)}</div>;
   return <section className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><CardTitle as="h3" hint="São os quatro números da página 1. A âncora do relatório é a agenda: avaliações agendadas e realizadas.">Validar os resultados</CardTitle>
-        <p className="text-sm text-neutral panel:text-white/60">{check.fresh ? "Recalculado agora com os dados da tela, ainda não salvos." : "Calculado com a revisão salva. Recalcule depois de mudar premissas ou indicadores."}</p></div>
+        <p className="text-sm text-muted">{check.fresh ? "Recalculado agora com os dados da tela, ainda não salvos." : "Calculado com a revisão salva. Recalcule depois de mudar premissas ou indicadores."}</p></div>
       <Button type="button" size="sm" variant="outline" loading={pending} onClick={onRecalculate}><RefreshCw size={14} aria-hidden />Recalcular com os dados da tela</Button>
     </div>
     {grid(anchors)}
     {financial ? <><CardTitle as="h3" hint="Estimativas: somam só o que tem evidência nos registros. O bloco só vai ao relatório com os três valores calculados.">Retorno estimado</CardTitle>{grid(rows)}
       {!exec.financial && <Alert tone="warn">O retorno estimado está ligado, mas ainda não dá para calcular os três valores. Enquanto isso, o bloco não aparece no painel nem no PDF.</Alert>}</>
       : <Alert>Retorno estimado desligado: receita, economia e ROI não aparecem no painel nem no PDF, e a falta de ticket, conversão ou custo não é pendência. Para incluir, ative na etapa 2.</Alert>}
-    {check.limitations.length > 0 && <p className="text-sm text-neutral panel:text-white/60">{count(check.limitations.length, "limitação segue", "limitações seguem")} nesta revisão. Dá para fechar assim: o que não tem evidência vai como não verificado.</p>}
+    {check.limitations.length > 0 && <p className="text-sm text-muted">{count(check.limitations.length, "limitação segue", "limitações seguem")} nesta revisão. Dá para fechar assim: o que não tem evidência vai como não verificado.</p>}
   </section>;
 }
 
@@ -657,9 +657,9 @@ const SEVERITY_LABEL = { blocking: "Impede o fechamento", warning: "Aviso" } as 
 function IssueList({ issues }: { issues: MonthlyIssue[] }) {
   return <section className="space-y-3">
     <CardTitle as="h3" hint="Bloqueio é número que não fecha ou decisor errado. Aviso não impede fechar: o número sai com o selo que tem.">Validação dos números</CardTitle>
-    {issues.length ? <ul className="divide-y divide-ink/10 rounded-control border border-ink/10 panel:divide-white/10 panel:border-white/10">{issues.map((i) => <li key={i.key + i.metric} className="flex flex-wrap items-start gap-3 p-3 text-sm">
+    {issues.length ? <ul className="divide-y divide-line rounded-control border border-line">{issues.map((i) => <li key={i.key + i.metric} className="flex flex-wrap items-start gap-3 p-3 text-sm">
       <Badge tone={i.severity === "blocking" ? "danger" : "warn"}>{SEVERITY_LABEL[i.severity]}</Badge>
-      <div className="min-w-0 flex-1"><p><span className="font-medium">{i.metric}:</span> {i.message}</p><p className="mt-0.5 text-neutral panel:text-white/60">{i.action}</p></div>
+      <div className="min-w-0 flex-1"><p><span className="font-medium">{i.metric}:</span> {i.message}</p><p className="mt-0.5 text-muted">{i.action}</p></div>
     </li>)}</ul> : <Alert tone="success">Os números fecham entre si e nenhum aviso foi encontrado.</Alert>}
   </section>;
 }
@@ -682,15 +682,15 @@ function DataCheck({ report, financial, fresh, onRecalculate, pending }: { repor
   return <section className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><CardTitle as="h3" hint="Todos saem do motor: nenhum número é digitado ou recalculado na tela.">Validar os resultados</CardTitle>
-        <p className="text-sm text-neutral panel:text-white/60">{fresh ? "Recalculado agora com os dados da tela, ainda não salvos." : "Calculado com a revisão salva. Recalcule depois de mudar expediente, status ou premissas."}</p></div>
+        <p className="text-sm text-muted">{fresh ? "Recalculado agora com os dados da tela, ainda não salvos." : "Calculado com a revisão salva. Recalcule depois de mudar expediente, status ou premissas."}</p></div>
       <Button type="button" size="sm" variant="outline" loading={pending} onClick={onRecalculate}><RefreshCw size={14} aria-hidden />Recalcular com os dados da tela</Button>
     </div>
-    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">{rows.map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 border-b border-ink/10 py-1.5 panel:border-white/10"><dt className="text-neutral panel:text-white/60">{label}</dt><dd className="flex items-center gap-2 font-medium">{value}</dd></div>)}</dl>
-    <div className="rounded-control border border-ink/10 p-4 panel:border-white/10">
+    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">{rows.map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 border-b border-line py-1.5"><dt className="text-muted">{label}</dt><dd className="flex items-center gap-2 font-medium">{value}</dd></div>)}</dl>
+    <div className="rounded-control border border-line p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">Retorno estimado (bloco opcional)</p><Badge tone={er ? "success" : "neutral"}>{er ? "Aparece no relatório" : "Não aparece"}</Badge></div>
-      {!financial ? <p className="mt-2 text-sm text-neutral panel:text-white/60">Desligado na revisão: salve para retirar receita, economia e ROI do painel e do PDF.</p>
-        : er ? <p className="mt-2 text-sm text-neutral panel:text-white/60">{formatReais(er.revenueCents)} em tratamentos potenciais + {formatReais(er.savingsCents)} de tempo devolvido − {formatReais(er.investmentCents)} de investimento = {formatReais(er.netCents)} ({er.multiple.toLocaleString("pt-BR")}x). Receita só de quem chegou com a recepção fechada.</p>
-        : <><p className="mt-2 text-sm text-neutral panel:text-white/60">Sem estes dados o bloco some do painel e do PDF, sem “pendente” nem zero:</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-neutral panel:text-white/60">{d.estimatedReturnMissing.map((m) => <li key={m}>{m}</li>)}</ul></>}
+      {!financial ? <p className="mt-2 text-sm text-muted">Desligado na revisão: salve para retirar receita, economia e ROI do painel e do PDF.</p>
+        : er ? <p className="mt-2 text-sm text-muted">{formatReais(er.revenueCents)} em tratamentos potenciais + {formatReais(er.savingsCents)} de tempo devolvido − {formatReais(er.investmentCents)} de investimento = {formatReais(er.netCents)} ({er.multiple.toLocaleString("pt-BR")}x). Receita só de quem chegou com a recepção fechada.</p>
+        : <><p className="mt-2 text-sm text-muted">Sem estes dados o bloco some do painel e do PDF, sem “pendente” nem zero:</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">{d.estimatedReturnMissing.map((m) => <li key={m}>{m}</li>)}</ul></>}
     </div>
   </section>;
 }
@@ -700,8 +700,8 @@ function AgentChangesFields({ value, onChange, disabled }: { value: ReportedAgen
   const set = (i: number, patch: Partial<ReportedAgentChange>) => onChange(value.map((c, n) => n === i ? { ...c, ...patch } : c));
   return <section className="space-y-3">
     <CardTitle as="h3" hint="O que foi incluído na base, virou regra ou foi corrigido neste mês. Só o que foi feito de fato e conferido: o documento inclui somente linhas com data e finalidade.">Mudanças no agente</CardTitle>
-    {value.length === 0 && <p className="text-sm text-neutral panel:text-white/55">Nenhuma mudança detalhada registrada. Texto genérico não vai para o documento do cliente.</p>}
-    {value.map((change, i) => <div key={i} className="grid items-end gap-3 rounded-control border border-ink/10 p-3 panel:border-white/10 md:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_9rem_auto]">
+    {value.length === 0 && <p className="text-sm text-muted">Nenhuma mudança detalhada registrada. Texto genérico não vai para o documento do cliente.</p>}
+    {value.map((change, i) => <div key={i} className="grid items-end gap-3 rounded-control border border-line p-3 md:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_9rem_auto]">
       <SelectMenu label={`Tipo da mudança ${i + 1}`} options={AGENT_CHANGE_KINDS.map((kind) => ({ value: kind, label: AGENT_CHANGE_LABELS[kind] }))} value={change.kind} onChange={(kind) => set(i, { kind: kind as AgentChangeKind })} disabled={disabled} />
       <Field label="O que mudou" htmlFor={`roi-change-${i}`}><Input {...fieldProps(`roi-change-${i}`)} maxLength={200} value={change.text} onChange={(e) => set(i, { text: e.target.value })} placeholder="Ex.: Onde estacionar e como chegar a pé do centro." /></Field>
       <Field label="Finalidade" htmlFor={`roi-change-purpose-${i}`}><Input {...fieldProps(`roi-change-purpose-${i}`)} maxLength={200} value={change.purpose ?? ""} onChange={(e) => set(i, { purpose: e.target.value })} placeholder="Ex.: Esclarecer acesso à clínica" /></Field>

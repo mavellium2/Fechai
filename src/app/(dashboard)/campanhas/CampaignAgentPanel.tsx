@@ -49,20 +49,20 @@ export function CampaignAgentPanel({ campaignId, editable, setup }: { campaignId
 
   return (
     <section className="space-y-4" aria-labelledby={`${labelId}-titulo`}>
-      <h3 id={`${labelId}-titulo`} className="font-display text-base font-semibold text-ink panel:text-white">
+      <h3 id={`${labelId}-titulo`} className="font-display text-base font-semibold text-fg">
         Agente desta campanha
       </h3>
 
-      <div className="rounded-control border border-ink/10 p-4 panel:border-white/15">
+      <div className="rounded-control border border-line-strong p-4">
         {current ? (
           <div className="space-y-2">
-            <p className="flex flex-wrap items-center gap-2 text-sm text-ink panel:text-white/90">
+            <p className="flex flex-wrap items-center gap-2 text-sm text-fg-soft">
               <Bot size={16} aria-hidden />
               <strong className="font-medium">{current.name}</strong>
               {base && <Badge tone="iris">cópia de {base.name}</Badge>}
               {!current.enabled && <Badge tone="warn">desligado</Badge>}
             </p>
-            <p className="text-sm text-neutral panel:text-white/60">
+            <p className="text-sm text-muted">
               Atende os leads da campanha enquanto ela estiver ativa. Depois do fim, eles voltam ao agente de sempre.
               {base ? ` A ${base.name} não muda.` : ""}
             </p>
@@ -78,7 +78,7 @@ export function CampaignAgentPanel({ campaignId, editable, setup }: { campaignId
             </div>
           </div>
         ) : (
-          <p className="text-sm text-ink panel:text-white/90">
+          <p className="text-sm text-fg-soft">
             Hoje cada lead da campanha é atendido pelo agente que já atende a conversa dele, com as regras da campanha por cima.
           </p>
         )}
@@ -86,7 +86,7 @@ export function CampaignAgentPanel({ campaignId, editable, setup }: { campaignId
 
       {editable && setup.agents.length > 0 && (
         <div className="space-y-3">
-          <p id={labelId} className="text-sm font-medium text-ink panel:text-white/90">
+          <p id={labelId} className="text-sm font-medium text-fg-soft">
             {current ? "Trocar o agente" : "Escolher um agente para a campanha"}
           </p>
           <SelectMenu label="Agente" labelledBy={labelId} value={choice} onChange={setChoice} options={options} className="w-full sm:w-auto" />
@@ -127,7 +127,7 @@ export function CampaignAgentPanel({ campaignId, editable, setup }: { campaignId
               </Button>
             )}
           </div>
-          <p className="text-sm text-neutral panel:text-white/60">
+          <p className="text-sm text-muted">
             Recomendado: a cópia. Ela começa igual ao agente escolhido, e você muda o que quiser só para a campanha.
           </p>
         </div>
@@ -156,22 +156,22 @@ function LearningBlock({
   const [picked, setPicked] = useState<string[]>([]);
 
   return (
-    <div className="space-y-3 rounded-control border border-ink/10 p-4 panel:border-white/15">
-      <h4 className="flex items-center gap-2 font-display text-base font-semibold text-ink panel:text-white">
+    <div className="space-y-3 rounded-control border border-line-strong p-4">
+      <h4 className="flex items-center gap-2 font-display text-base font-semibold text-fg">
         <GraduationCap size={16} aria-hidden />
         Levar para {baseName}
       </h4>
-      <p className="text-sm text-neutral panel:text-white/60">
+      <p className="text-sm text-muted">
         O que entrou na base da cópia depois que ela foi criada (documentos e perguntas respondidas). Marque só o que vale fora da
         campanha — data e oferta do evento não devem ir.
       </p>
       {learned.length === 0 ? (
-        <p className="text-sm text-ink panel:text-white/90">A cópia ainda não aprendeu nada novo.</p>
+        <p className="text-sm text-fg-soft">A cópia ainda não aprendeu nada novo.</p>
       ) : (
         <ul className="space-y-2">
           {learned.map((doc) => (
             <li key={doc.id}>
-              <label className="flex min-h-11 items-start gap-3 text-sm text-ink panel:text-white/90 sm:min-h-0">
+              <label className="flex min-h-11 items-start gap-3 text-sm text-fg-soft sm:min-h-0">
                 <input
                   type="checkbox"
                   className="mt-1 size-4 accent-iris"
@@ -181,7 +181,7 @@ function LearningBlock({
                 />
                 <span>
                   {doc.title}
-                  <span className="block text-neutral panel:text-white/60">
+                  <span className="block text-muted">
                     {doc.createdAt}
                     {doc.merged ? ` · já está na ${baseName}` : ""}
                   </span>

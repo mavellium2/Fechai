@@ -56,8 +56,8 @@ export function PartnersForm({ tenantId, initial, history }: { tenantId: string;
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-4 border-b border-white/10 pb-5">
-      <h3 className="text-sm font-semibold text-white">{title}</h3>
+    <div className="space-y-4 border-b border-line pb-5">
+      <h3 className="text-sm font-semibold text-fg">{title}</h3>
       {children}
     </div>
   );

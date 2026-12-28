@@ -90,8 +90,8 @@ export function AfiliadoView({ overview }: { overview: AffiliateOverview }) {
               <Linha icon={TrendingUp} label="Viraram assinantes" value={String(funnel.active)} />
               <Linha icon={Wallet} label="Cancelaram" value={String(funnel.churned)} />
               {overview.tier.next && (
-                <div className="flex items-baseline justify-between gap-4 border-t border-ink/10 pt-3 panel:border-white/10">
-                  <dt className="text-sm text-neutral panel:text-white/60">
+                <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
+                  <dt className="text-sm text-muted">
                     Faltam para {overview.tier.next.tier.label}
                   </dt>
                   <dd className="font-mono tabular-nums text-signal">
@@ -136,12 +136,12 @@ function Linha({
   value: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-ink/5 pb-3 last:border-0 last:pb-0 panel:border-white/5">
-      <dt className="flex items-center gap-2 text-sm text-neutral panel:text-white/60">
+    <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3 last:border-0 last:pb-0">
+      <dt className="flex items-center gap-2 text-sm text-muted">
         <Icon size={14} className="text-iris" aria-hidden />
         {label}
       </dt>
-      <dd className="font-mono tabular-nums text-ink panel:text-white">{value}</dd>
+      <dd className="font-mono tabular-nums text-fg">{value}</dd>
     </div>
   );
 }

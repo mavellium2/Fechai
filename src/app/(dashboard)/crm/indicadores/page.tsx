@@ -69,7 +69,7 @@ export default async function HandoffIndicatorsPage({ searchParams }: { searchPa
             <table className="w-full min-w-[36rem] text-sm">
               <caption className="sr-only">Indicadores do transbordo por pessoa, últimos {days} dias</caption>
               <thead>
-                <tr className="border-y border-ink/10 text-left text-neutral panel:border-white/10 panel:text-white/60">
+                <tr className="border-y border-line text-left text-muted">
                   <th scope="col" className="px-4 py-3 font-medium sm:px-5">Pessoa</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">Assumidos</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">Mediana até assumir</th>
@@ -79,7 +79,7 @@ export default async function HandoffIndicatorsPage({ searchParams }: { searchPa
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.key} className="border-b border-ink/5 last:border-0 panel:border-white/5">
+                  <tr key={row.key} className="border-b border-line last:border-0">
                     <th scope="row" className="px-4 py-3 text-left font-medium [overflow-wrap:anywhere] sm:px-5">{row.name}</th>
                     <td className="px-4 py-3 text-right tabular-nums">{row.assumed}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{seconds(row.medianAssumeSeconds)}</td>

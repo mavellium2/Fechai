@@ -19,7 +19,7 @@ const STATUS = {
   pending: { label: "Pendente", tone: "iris" }, applied: { label: "Aplicada", tone: "success" }, rejected: { label: "Recusada", tone: "neutral" },
   expired: { label: "Vencida", tone: "warn" }, stale: { label: "Desatualizada", tone: "warn" },
 } as const;
-const muted = "text-neutral panel:text-white/65";
+const muted = "text-muted";
 
 /** Mudanças sugeridas por ferramentas de IA. A decisão acontece na página da proposta. */
 export function ProposalList({ rows }: { rows: ProposalRow[] }) {
@@ -29,7 +29,7 @@ export function ProposalList({ rows }: { rows: ProposalRow[] }) {
     <div className="space-y-6">
       <FilterPills label="Filtrar propostas" value={filter} onChange={setFilter} options={FILTERS.map((option) => ({ ...option, count: rows.filter((row) => matchesProposal(row, option.value)).length }))} />
       {groups.length === 0 ? (
-        <div className="rounded-surface border border-ink/10 bg-white panel:border-white/10 panel:bg-white/5">
+        <div className="rounded-surface border border-line bg-surface">
           <EmptyState icon={GitPullRequestArrow} title={filter === "pending" ? "Nenhuma proposta esperando" : "Nenhuma proposta aqui"} description="Quando uma ferramenta com a permissão Propor mudanças sugerir algo, você aprova ou recusa por aqui." />
         </div>
       ) : (
@@ -46,7 +46,7 @@ export function ProposalList({ rows }: { rows: ProposalRow[] }) {
                     <p className={cn("mt-1 text-sm", muted)}>Agente {row.agentName}</p>
                   </div>
                   <p className={cn("flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums", muted)}><span>{row.when}</span>{row.deadline && <span>{row.deadline}</span>}</p>
-                  <ChevronRight size={16} aria-hidden className="text-neutral panel:text-white/50" />
+                  <ChevronRight size={16} aria-hidden className="text-subtle" />
                 </li>
               ))}
             </ListSection>

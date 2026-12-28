@@ -11,7 +11,7 @@ export function OptOutSwitch({ leadId, optedOut, askedToStop, disabled }: { lead
     <div className="flex items-start gap-3">
       <Switch accent="signal" label="Aceita disparos" checked={!optedOut && !askedToStop} disabled={disabled || askedToStop}
         onCheckedChange={async (accepts) => { await save.run(() => saveContactOptOut(leadId, !accepts)); }} />
-      <p className="min-w-0 text-xs text-white/55">
+      <p className="min-w-0 text-xs text-muted">
         {askedToStop ? "Pediu para parar na conversa. Lembretes de consulta continuam." : "Disparos, pesquisa e follow-up. Lembretes de consulta continuam."}
       </p>
     </div>

@@ -54,7 +54,7 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
       {fields.map((field) => <Info key={field} label={RELATIONSHIP_LABELS[field]}>{value(field)}</Info>)}
     </dl>
   );
-  const unset = <span className="text-sm font-normal text-white/55">Não informado</span>;
+  const unset = <span className="text-sm font-normal text-muted">Não informado</span>;
 
   const numbers = [
     { label: "Idade", value: person.birthDate ? `${yearsBetween(person.birthDate, today)} anos` : null, detail: person.birthDate ? `nasceu em ${calendarDateLabel(person.birthDate)}` : null },
@@ -73,12 +73,12 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
 
   return (
     <div className="min-w-0 space-y-4">
-      <Link href={base} className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white">
+      <Link href={base} className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
         <ArrowLeft size={14} aria-hidden />
         Perfil de {clientName}
       </Link>
       <Card className="settings-surface overflow-hidden p-0">
-        <div aria-hidden className="h-28 bg-gradient-to-r from-iris to-iris/40 sm:h-32" />
+        <div aria-hidden className="h-28 bg-gradient-to-r from-iris-solid to-iris-solid/40 sm:h-32" />
         <div className="px-5 pb-5 lg:px-6 lg:pb-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="relative -mt-12">
@@ -92,8 +92,8 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
               </ButtonLink>
             </div>
           </div>
-          <h2 className="font-display mt-3 break-words text-2xl font-semibold leading-tight text-white">{name}</h2>
-          <p className="text-sm text-white/70">{functions.map((role) => role.name).join(", ") || "Sem função"} · {clientName}</p>
+          <h2 className="font-display mt-3 break-words text-2xl font-semibold leading-tight text-fg">{name}</h2>
+          <p className="text-sm text-muted">{functions.map((role) => role.name).join(", ") || "Sem função"} · {clientName}</p>
           {(position > 0 || !person.active) && (
             <p className="mt-2 flex flex-wrap gap-2">
               {position > 0 && <Badge tone="iris">{position}º contato principal</Badge>}
@@ -101,12 +101,12 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
             </p>
           )}
           <ContactLinks person={person} className="mt-4" />
-          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-5 xl:grid-cols-4">
+          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5 xl:grid-cols-4">
             {numbers.map((item) => (
               <div key={item.label}>
-                <dt className="text-xs text-white/55">{item.label}</dt>
-                <dd className="font-display mt-1 text-xl font-semibold text-white">{item.value ?? unset}</dd>
-                {item.detail && <dd className="text-xs text-white/55">{item.detail}</dd>}
+                <dt className="text-xs text-muted">{item.label}</dt>
+                <dd className="font-display mt-1 text-xl font-semibold text-fg">{item.value ?? unset}</dd>
+                {item.detail && <dd className="text-xs text-muted">{item.detail}</dd>}
               </div>
             ))}
           </dl>
@@ -136,7 +136,7 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
               <Info label="Último acesso">{lastSeenAt ? relativeTime(lastSeenAt) : "Sem registro"}</Info>
             </dl>
           ) : (
-            <p className="text-sm text-white/60">Sem login. Este cadastro não dá acesso ao sistema.</p>
+            <p className="text-sm text-muted">Sem login. Este cadastro não dá acesso ao sistema.</p>
           )}
         </Block>
       </div>
@@ -148,10 +148,10 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
           {lastDays !== null || known.lastContactSubject ? (
             <div className="space-y-1 text-sm">
               {lastDays !== null && (
-                <p className="font-display text-xl font-semibold text-white">{lastDays <= 0 ? "Hoje" : lastDays === 1 ? "Ontem" : `Há ${lastDays} dias`}</p>
+                <p className="font-display text-xl font-semibold text-fg">{lastDays <= 0 ? "Hoje" : lastDays === 1 ? "Ontem" : `Há ${lastDays} dias`}</p>
               )}
-              {known.lastContactOn && <p className="text-xs text-white/55">{calendarDateLabel(known.lastContactOn)}</p>}
-              {known.lastContactSubject && <p className="break-words pt-2 text-white/90">{known.lastContactSubject}</p>}
+              {known.lastContactOn && <p className="text-xs text-muted">{calendarDateLabel(known.lastContactOn)}</p>}
+              {known.lastContactSubject && <p className="break-words pt-2 text-fg-soft">{known.lastContactSubject}</p>}
             </div>
           ) : fill}
         </Block>
@@ -162,7 +162,7 @@ export function PersonView({ tenantId, clientName, person, people, roles, lastSe
           <ul className="flex flex-wrap gap-2">
             {colleagues.map((item) => (
               <li key={personKey(item)}>
-                <Link href={personHref(base, item)} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 text-sm text-white/85 transition-colors hover:bg-white/10">
+                <Link href={personHref(base, item)} className="flex items-center gap-2 rounded-full border border-line bg-soft py-1 pl-1 pr-3 text-sm text-fg-soft transition-colors hover:bg-raised">
                   <Avatar person={item} className="h-8 w-8 text-xs" />
                   {displayName(item, roles)}
                 </Link>

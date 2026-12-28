@@ -100,10 +100,10 @@ export function DayPanel({
 
   return (
     <Card className="flex flex-col p-5 lg:p-6 lg:col-span-5 xl:col-span-5 max-h-[33rem]">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5 shrink-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5 shrink-0">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="font-display text-lg font-semibold capitalize text-white">
+            <h2 className="font-display text-lg font-semibold capitalize text-fg">
               {label ?? "Escolha um dia"}
             </h2>
             {isToday && (
@@ -112,7 +112,7 @@ export function DayPanel({
               </span>
             )}
           </div>
-          <p className="mt-0.5 font-mono text-micro uppercase tracking-wider text-white/45">
+          <p className="mt-0.5 font-mono text-micro uppercase tracking-wider text-subtle">
             {entries.length} {entries.length === 1 ? "registro na agenda" : "registros na agenda"}
             {clinicorpCount > 0 && ` · ${clinicorpCount} no Clinicorp`}
             {icloudCount > 0 && ` · ${icloudCount} no iPhone`}
@@ -140,7 +140,7 @@ export function DayPanel({
           </div>
         ) : (
           <>
-          {agentReminders.length > 0 && <p className="mb-3 text-xs text-white/60">Confirmações: {handledCount} tratadas · {attentionCount} exigem conferência. Os demais aguardam o horário ou a seleção de categoria.</p>}
+          {agentReminders.length > 0 && <p className="mb-3 text-xs text-muted">Confirmações: {handledCount} tratadas · {attentionCount} exigem conferência. Os demais aguardam o horário ou a seleção de categoria.</p>}
           <ul className="space-y-3">
             {entries.map((entry) => {
               if (entry.kind === "reschedule") return <AppointmentRescheduleItem key={`reschedule-${entry.history.id}`} history={entry.history} timezone={timezone} />;
@@ -175,7 +175,7 @@ export function DayPanel({
                   : attendance === "no_show"
                     ? { text: SITUATION_LABELS[situation], color: "text-warn", bar: "bg-warn" }
                     : attendance === "attended"
-                      ? { text: SITUATION_LABELS[situation], color: "text-white/50", bar: "bg-white/25" }
+                      ? { text: SITUATION_LABELS[situation], color: "text-subtle", bar: "bg-line-strong" }
                       : { text: SITUATION_LABELS[situation], color: "text-success", bar: "bg-success" };
               const dimensions = [
                 { label: "Tipo", value: kind ? KIND_LABELS[kind] : "Não classificado", muted: !kind },
@@ -194,7 +194,7 @@ export function DayPanel({
               return (
                 <li
                   key={appointment.id}
-                  className="relative flex flex-col gap-3 rounded-surface border border-white/10 bg-white/5 p-3.5 transition-all duration-150 hover:border-white/20 hover:bg-white/[0.08]"
+                  className="relative flex flex-col gap-3 rounded-surface border border-line bg-soft p-3.5 transition-all duration-150 hover:border-line-strong hover:bg-raised"
                 >
                   {/* Faixa indicadora de urgência/status na borda esquerda */}
                   <span
@@ -206,7 +206,7 @@ export function DayPanel({
                     {/* Avatar / Inicial do Lead */}
                     <span
                       aria-hidden
-                      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 font-display text-xs font-semibold uppercase text-white/80"
+                      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-raised font-display text-xs font-semibold uppercase text-fg-soft"
                     >
                       {avatarInitial}
                     </span>
@@ -217,7 +217,7 @@ export function DayPanel({
                           {timeInZone(appointment.startsAt, timezone)}–
                           {timeInZone(appointment.endsAt, timezone)}
                         </span>
-                        <span className="truncate font-semibold text-white text-sm">{appointment.title}</span>
+                        <span className="truncate font-semibold text-fg text-sm">{appointment.title}</span>
 
                         {/* Situação como texto discreto (padrão conversas) */}
                         <span className={cn("font-mono text-micro uppercase tracking-wider font-medium ml-1", statusConfig.color)}>
@@ -228,16 +228,16 @@ export function DayPanel({
                       <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                         {dimensions.map((d) => (
                           <div key={d.label} className="flex items-baseline gap-1 text-xs">
-                            <dt className="font-mono text-micro uppercase tracking-wider text-white/40">{d.label}</dt>
-                            <dd className={d.muted ? "text-white/45" : "text-white/80"}>{d.value}</dd>
+                            <dt className="font-mono text-micro uppercase tracking-wider text-subtle">{d.label}</dt>
+                            <dd className={d.muted ? "text-subtle" : "text-fg-soft"}>{d.value}</dd>
                           </div>
                         ))}
                       </dl>
 
                       {appointment.lead && (
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/60">
-                          <span className="flex items-center gap-1 font-mono text-micro uppercase tracking-wider text-white/70">
-                            <User size={12} aria-hidden className="text-white/40" />
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                          <span className="flex items-center gap-1 font-mono text-micro uppercase tracking-wider text-muted">
+                            <User size={12} aria-hidden className="text-subtle" />
                             Contato: {appointment.lead.name ? `${appointment.lead.name} · ` : ""}{phoneLabel(appointment.lead.phone)}
                           </span>
                           <Link
@@ -257,22 +257,22 @@ export function DayPanel({
                       )}
 
                       {appointment.notes && (
-                        <p className="mt-1.5 whitespace-pre-line rounded-control border border-white/5 bg-black/20 px-2.5 py-1 text-xs leading-relaxed text-white/70">
+                        <p className="mt-1.5 whitespace-pre-line rounded-control border border-line bg-black/20 px-2.5 py-1 text-xs leading-relaxed text-muted">
                           {appointment.notes}
                         </p>
                       )}
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-3">
                         {appointment.googleEventId && (
-                          <span className="inline-flex items-center gap-1.5 font-mono text-micro uppercase tracking-wide text-white/40">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-micro uppercase tracking-wide text-subtle">
                             <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
                             Google Agenda
                           </span>
                         )}
 
                         {appointment.icloudEventUrl && appointment.status === "scheduled" && (
-                          <span className="inline-flex items-center gap-1.5 font-mono text-micro uppercase tracking-wide text-white/40">
-                            <span className="h-1.5 w-1.5 rounded-full bg-white/60" />
+                          <span className="inline-flex items-center gap-1.5 font-mono text-micro uppercase tracking-wide text-subtle">
+                            <span className="h-1.5 w-1.5 rounded-full bg-line-strong" />
                             Calendário da Apple
                           </span>
                         )}
@@ -303,7 +303,7 @@ export function DayPanel({
 
                   {/* Legado `done` também entra: é uma consulta de pé com comparecimento marcado. */}
                   {situation !== "canceled" && (
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-white/10 pt-2 sm:border-t-0 sm:pt-0">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line pt-2 sm:border-t-0 sm:pt-0">
                       <AppointmentClassification
                         id={appointment.id}
                         title={appointment.title}

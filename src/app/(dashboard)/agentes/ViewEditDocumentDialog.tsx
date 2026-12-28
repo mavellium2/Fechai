@@ -70,7 +70,7 @@ export function ViewEditDocumentDialog({
         type="button"
         variant="ghost"
         size="icon"
-        className="text-white/60 enabled:hover:text-white"
+        className="text-muted enabled:hover:text-fg"
         aria-label={`Ver e editar documento ${title}`}
         onClick={open}
       >
@@ -84,7 +84,7 @@ export function ViewEditDocumentDialog({
         className={cn(
           "m-auto w-[calc(100%-2rem)] max-w-2xl rounded-surface border p-6 backdrop:bg-ink/70",
           "border-ink/10 bg-white text-ink",
-          "panel:border-white/15 panel:bg-ink panel:text-white",
+          "panel:border-line-strong panel:bg-overlay panel:text-fg",
         )}
       >
         <div className="flex items-start justify-between gap-3">
@@ -103,7 +103,7 @@ export function ViewEditDocumentDialog({
         </div>
 
         {loading ? (
-          <p className="mt-6 text-sm text-neutral panel:text-white/65">Carregando texto…</p>
+          <p className="mt-6 text-sm text-muted">Carregando texto…</p>
         ) : loadError ? (
           <FormFeedback error={loadError} />
         ) : content !== null ? (

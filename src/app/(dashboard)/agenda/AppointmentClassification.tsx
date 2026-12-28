@@ -78,7 +78,7 @@ export function AppointmentClassification({
       >
         <fieldset disabled={save.saving} className="min-w-0 space-y-4">
           <div>
-            <p id={labelId} className="mb-1.5 text-sm font-medium text-white/80">Tipo</p>
+            <p id={labelId} className="mb-1.5 text-sm font-medium text-fg-soft">Tipo</p>
             <SelectMenu
               options={KIND_OPTIONS}
               value={draftKind}

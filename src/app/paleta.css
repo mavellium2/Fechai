@@ -5,6 +5,7 @@
  */
 @theme inline {
   --color-surface: var(--surface);
+  --color-soft: var(--soft);
   --color-raised: var(--raised);
   --color-overlay: var(--overlay);
   --color-line: var(--line);
@@ -13,7 +14,6 @@
   --color-fg-soft: var(--fg-soft);
   --color-muted: var(--muted);
   --color-subtle: var(--subtle);
-  --color-iris-ink: var(--iris-ink);
   --color-iris-solid: var(--iris-solid);
   --color-danger-solid: var(--danger-solid);
 }
@@ -21,6 +21,7 @@
 /* Claro: painel, site, cadastro e login. */
 :root {
   --surface: #fff;
+  --soft: color-mix(in oklab, var(--color-ink) 3%, transparent);
   --raised: color-mix(in oklab, var(--color-ink) 5%, transparent);
   --overlay: #fff;
   --line: color-mix(in oklab, var(--color-ink) 10%, transparent);
@@ -29,38 +30,19 @@
   --fg-soft: var(--color-ink);
   --muted: var(--color-neutral);
   --subtle: var(--color-neutral);
-  --iris-ink: var(--color-iris);
   --iris-solid: var(--color-iris);
   --danger-solid: var(--color-danger);
 }
 
 /*
- * Escuro das telas que ainda não migraram: os valores de antes, com os dez
- * tons de branco do texto reduzidos a três. Sai quando a última migrar.
+ * Escuro. É o tema claro à noite: os neutros têm o matiz da marca e clareiam
+ * conforme se aproximam (fundo, área, cartão, controle).
  */
 [data-surface="dark"] {
-  --surface: color-mix(in oklab, #fff 5%, transparent);
-  --raised: color-mix(in oklab, #fff 10%, transparent);
-  --overlay: var(--color-ink);
-  --toast: color-mix(in srgb, var(--color-ink), white 9%);
-  --line: color-mix(in oklab, #fff 10%, transparent);
-  --line-strong: color-mix(in oklab, #fff 20%, transparent);
-  --fg: #fff;
-  --fg-soft: color-mix(in oklab, #fff 75%, transparent);
-  --muted: color-mix(in oklab, #fff 60%, transparent);
-  --subtle: color-mix(in oklab, #fff 50%, transparent);
-  --iris-ink: var(--fg);
-}
-
-/*
- * Escuro novo. Vale nas rotas listadas em `TenantShell`, com o menu, o
- * carregamento e o erro delas. É o tema claro à noite: os neutros têm o matiz da
- * marca e clareiam conforme se aproximam (fundo, área, cartão, controle).
- */
-.tenant-theme[data-surface="dark"]:has([data-paleta="nova"]) {
   --canvas: #090814;
   --main: #111020;
   --surface: #1a192e;
+  --soft: #1a192e;
   --raised: #292743;
   --overlay: #232139;
   --toast: #2f2d4a;
@@ -74,55 +56,36 @@
 
   /* Tons para texto, ícone, ponto e contorno. O cheio leva texto branco. */
   --color-iris: #ab9eff;
-  --iris-ink: var(--color-iris);
   --iris-solid: #6054f8;
   --color-success: #47dab4;
   --color-warn: #f8b74f;
   --color-danger: #ff7b8c;
   --danger-solid: #d2243e;
   --chart-1: var(--iris-solid);
-  /* Vermelhos soltos do menu e do questionário, até virarem `text-danger`. */
-  --color-red-300: var(--color-danger);
-  --color-red-400: var(--color-danger);
-
-  /* Menu, conta e cabeçalho leem os tokens `--tenant-*`. */
-  --tenant-canvas: var(--canvas);
-  --tenant-surface: var(--surface);
-  --tenant-soft: var(--raised);
-  --tenant-line: var(--line);
-  --tenant-text: var(--fg);
-  --tenant-muted: var(--muted);
-
-  /* No menu, só o item ativo tem cor. */
-  --tenant-rail: var(--main);
-  --tenant-nav-text: var(--fg-soft);
-  --tenant-nav-icon: var(--muted);
-  --tenant-nav-accent: var(--color-iris);
-  --tenant-nav-active: color-mix(in srgb, var(--iris-solid) 28%, var(--main));
-  --tenant-switch-icon: var(--iris-solid);
 }
 /* O brilho do tema claro: iris no topo e signal no canto. */
-.tenant-theme[data-surface="dark"]:has([data-paleta="nova"]) .tenant-main {
+.tenant-theme[data-surface="dark"] .tenant-main {
   background:
     radial-gradient(120% 70% at 20% 0%, color-mix(in srgb, var(--iris-solid) 18%, transparent), transparent 70%),
     radial-gradient(70% 60% at 100% 100%, color-mix(in srgb, var(--color-signal) 9%, transparent), transparent 70%),
     var(--main);
 }
-.tenant-theme[data-surface="dark"]:has([data-paleta="nova"]) dialog::backdrop {
+[data-surface="dark"] dialog::backdrop {
   background-color: color-mix(in srgb, var(--canvas) 75%, transparent);
 }
-/* Cartão dentro de cartão sobe um degrau. Com a mesma cor, ele sumiria. */
-.tenant-theme[data-surface="dark"]:has([data-paleta="nova"]) .bg-surface .bg-surface {
+/* Bloco dentro de cartão ou de peça que flutua sobe um degrau. Com a mesma cor, ele sumiria. */
+[data-surface="dark"] :is(.bg-surface, .bg-soft, .bg-overlay) :is(.bg-surface, .bg-soft) {
   border-color: transparent;
   background-color: var(--raised);
 }
-.tenant-theme[data-surface="dark"]:has([data-paleta="nova"]) .tenant-account-menu {
+.tenant-theme[data-surface="dark"] .tenant-account-menu {
   border-color: var(--line-strong);
   background: var(--overlay);
 }
 
-/* No claro, a tela migrada troca os três cinzas de texto por um só. */
-.tenant-theme[data-surface="light"]:has([data-paleta="nova"]) {
+/* No painel claro, os cinzas de texto e o bloco suave seguem a moldura. */
+.tenant-theme[data-surface="light"] {
+  --soft: var(--tenant-soft);
   --muted: var(--tenant-muted);
   --subtle: var(--tenant-muted);
 }

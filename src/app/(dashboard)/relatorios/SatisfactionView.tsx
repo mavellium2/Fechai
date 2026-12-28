@@ -52,7 +52,7 @@ export function SatisfactionView({
           Pesquisa de satisfação · {describeSurveySettings(settings)}
         </CardTitle>
         <SurveySettingsForm settings={settings} />
-        <div className="border-t border-ink/10 pt-6 panel:border-white/10">
+        <div className="border-t border-line pt-6">
           <SurveyTestForm />
         </div>
       </Card>
@@ -142,9 +142,9 @@ export function SatisfactionView({
             </div>
 
             {rows.length === 0 ? (
-              <p className="py-6 text-center text-sm text-neutral panel:text-white/55">Nenhuma resposta com esse filtro.</p>
+              <p className="py-6 text-center text-sm text-muted">Nenhuma resposta com esse filtro.</p>
             ) : (
-              <ul className="divide-y divide-ink/10 panel:divide-white/10">
+              <ul className="divide-y divide-line">
                 {rows.map((r) => (
                   <li key={r.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -154,15 +154,15 @@ export function SatisfactionView({
                       {r.topics.map((t) => <Badge key={t} tone="neutral">{topicLabel(t)}</Badge>)}
                       {r.rating <= 2 && !r.reviewedAt && <Badge tone="warn">para revisar</Badge>}
                       {r.reviewedAt && <Badge tone="success">revisada</Badge>}
-                      <span className="text-sm text-neutral panel:text-white/60">
+                      <span className="text-sm text-muted">
                         {dateTimeLabel(r.ratedAt)}
                         {r.agentName && <> · agente {r.agentName}</>}
                       </span>
                     </div>
                     {r.comment ? (
-                      <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed text-ink panel:text-white/85">“{r.comment}”</p>
+                      <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed text-fg-soft">“{r.comment}”</p>
                     ) : (
-                      <p className="text-sm text-neutral panel:text-white/55">
+                      <p className="text-sm text-muted">
                         {r.hasAudioComment ? "Respondeu por áudio. Abra a conversa para ouvir." : "Sem comentário."}
                       </p>
                     )}
@@ -171,7 +171,7 @@ export function SatisfactionView({
                       {linkConversations && (
                         <Link
                           href={`/conversas?status=all&id=${r.conversationId}`}
-                          className="inline-flex items-center gap-1.5 text-sm text-iris underline-offset-2 hover:underline panel:text-white/85"
+                          className="inline-flex items-center gap-1.5 text-sm text-iris underline-offset-2 hover:underline"
                         >
                           <MessageSquareText size={14} aria-hidden />
                           Abrir conversa
@@ -186,7 +186,7 @@ export function SatisfactionView({
         </>
       )}
 
-      <p className="text-xs leading-relaxed text-neutral panel:text-white/55">
+      <p className="text-xs leading-relaxed text-muted">
         A pesquisa só vai para quem conversou de verdade e não passou pela equipe, uma vez a cada 30 dias por contato, dentro das 24 horas do WhatsApp. Nota e comentário ficam fora do histórico da conversa e da cota de mensagens. Conversas de teste não entram nestes números.
       </p>
     </div>

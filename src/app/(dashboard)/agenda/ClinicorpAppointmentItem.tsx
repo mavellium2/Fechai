@@ -25,13 +25,13 @@ export function ClinicorpAppointmentItem({
   reminderSentAt?: Date | null;
 }) {
   return (
-    <li className="relative flex flex-col gap-3 rounded-surface border border-white/10 bg-white/[0.03] p-3.5">
-      <span aria-hidden className="absolute left-0 top-3 bottom-3 w-1 rounded-full bg-white/30" />
+    <li className="relative flex flex-col gap-3 rounded-surface border border-line bg-soft p-3.5">
+      <span aria-hidden className="absolute left-0 top-3 bottom-3 w-1 rounded-full bg-line-strong" />
 
       <div className="flex min-w-0 flex-1 items-start gap-3 pl-1.5">
         <span
           aria-hidden
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 font-display text-xs font-semibold uppercase text-white/80"
+          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-raised font-display text-xs font-semibold uppercase text-fg-soft"
         >
           {item.patientName.slice(0, 1).toUpperCase()}
         </span>
@@ -42,24 +42,24 @@ export function ClinicorpAppointmentItem({
               {timeInZone(item.startsAt, timezone)}
               {item.endsAt && `–${timeInZone(item.endsAt, timezone)}`}
             </span>
-            <span className="truncate text-sm font-semibold text-white">{item.patientName}</span>
+            <span className="truncate text-sm font-semibold text-fg">{item.patientName}</span>
             {item.canceled && <span className="font-mono text-xs font-semibold text-danger">Cancelado</span>}
-            <span className="ml-1 font-mono text-micro font-medium uppercase tracking-wider text-white/55">
+            <span className="ml-1 font-mono text-micro font-medium uppercase tracking-wider text-muted">
               • no Clinicorp
             </span>
           </div>
 
           {(item.professional || item.phone) && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-micro uppercase tracking-wider text-white/70">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-micro uppercase tracking-wider text-muted">
               {item.professional && (
                 <span className="flex items-center gap-1">
-                  <User size={12} aria-hidden className="text-white/40" />
+                  <User size={12} aria-hidden className="text-subtle" />
                   {item.professional}
                 </span>
               )}
               {item.phone && (
                 <span className="flex items-center gap-1">
-                  <Phone size={12} aria-hidden className="text-white/40" />
+                  <Phone size={12} aria-hidden className="text-subtle" />
                   {item.phone}
                 </span>
               )}
@@ -67,7 +67,7 @@ export function ClinicorpAppointmentItem({
           )}
 
           {(item.notes || item.canceled) && (
-            <p className="mt-1.5 whitespace-pre-line rounded-control border border-white/5 bg-black/20 px-2.5 py-1 text-xs leading-relaxed text-white/70">
+            <p className="mt-1.5 whitespace-pre-line rounded-control border border-line bg-black/20 px-2.5 py-1 text-xs leading-relaxed text-muted">
               {item.notes}
               {item.canceled && `${item.notes ? "\n" : ""}Consulta cancelada no Clinicorp.`}
             </p>
@@ -81,7 +81,7 @@ export function ClinicorpAppointmentItem({
           )}
 
           {confirmationsEnabled && <AppointmentConfirmation timezone={timezone} id={item.id} source="clinicorp" startsAt={item.startsAt.toISOString()} status={confirmationStatus} disabled={Boolean(item.canceled || item.startsAt <= new Date())} />}
-          <p className="mt-1.5 text-xs text-white/45">
+          <p className="mt-1.5 text-xs text-subtle">
             {item.canceled ? "Cancelada no Clinicorp. Horário liberado; sem novos lembretes." : "Marcada direto no Clinicorp. Para alterar ou cancelar, use o Clinicorp."}
           </p>
         </div>

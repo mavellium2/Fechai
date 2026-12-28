@@ -29,9 +29,9 @@ export type LeadPanelData = {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="border-t border-white/5 py-3 first:border-t-0 first:pt-0">
-      <dt className="font-mono text-micro uppercase tracking-[0.15em] text-white/50">{label}</dt>
-      <dd className="mt-1 text-sm text-white/85">{children}</dd>
+    <div className="border-t border-line py-3 first:border-t-0 first:pt-0">
+      <dt className="font-mono text-micro uppercase tracking-[0.15em] text-subtle">{label}</dt>
+      <dd className="mt-1 text-sm text-fg-soft">{children}</dd>
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function LeadPanel({ conversation, canAttend = true }: { conversation: Le
   return (
     <div className="space-y-5">
       <div>
-        <p className="font-mono text-micro uppercase tracking-[0.15em] text-white/50">Situação</p>
+        <p className="font-mono text-micro uppercase tracking-[0.15em] text-subtle">Situação</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {conversation.isTest ? (
             <Badge tone="neutral">teste</Badge>
@@ -133,7 +133,7 @@ export function LeadPanel({ conversation, canAttend = true }: { conversation: Le
         ) : (
           // O lead de teste (sandbox ou simulação do MCP) tem telefone sintético:
           // não há número para abrir. Dizer isso é melhor do que oferecer um link quebrado.
-          <p className="text-xs leading-relaxed text-white/50">
+          <p className="text-xs leading-relaxed text-subtle">
             Esta é a conversa de teste do sandbox — não há número de WhatsApp para responder.
           </p>
         )}

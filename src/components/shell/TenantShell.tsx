@@ -35,10 +35,6 @@ function pinnedPreference(context: "tenant" | "admin") {
   } catch { return memoryPinned[context]; }
 }
 
-/** Telas que já usam a paleta escura nova (docs/plataforma/interface/paleta.md). */
-const NEW_PALETTE = ["/inicio"];
-const usesNewPalette = (pathname: string) => NEW_PALETTE.some((route) => pathname === route || pathname.startsWith(`${route}/`));
-
 /** Common workspace frame. Providers and analytics remain in PanelShell. */
 export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, userLabel, avatarUrl, usage,
   signOutAction, onSignOut, banner, children, context = "tenant" }: {
@@ -89,7 +85,7 @@ export function TenantShell({ navItems, brandHref, brandSubtitle, footerLabel, u
   }
 
   return (
-    <div className="tenant-frame" data-paleta={usesNewPalette(pathname) ? "nova" : undefined}>
+    <div className="tenant-frame">
       <a href="#conteudo" className="tenant-skip">Pular para o conteúdo</a>
       <aside aria-label="Navegação principal" className={`tenant-rail ${expanded ? "tenant-rail-expanded" : ""}`}>
         <div className="tenant-brand">

@@ -63,7 +63,7 @@ export function BlockedDatesList({
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[10rem] flex-1">
-          <label htmlFor="blocked-date" className="text-xs font-medium text-white/70">
+          <label htmlFor="blocked-date" className="text-xs font-medium text-muted">
             Data
           </label>
           <Input
@@ -86,8 +86,8 @@ export function BlockedDatesList({
         </div>
 
         <div className="min-w-[10rem] flex-[2]">
-          <label htmlFor="blocked-label" className="text-xs font-medium text-white/70">
-            Motivo <span className="font-normal text-white/45">(opcional)</span>
+          <label htmlFor="blocked-label" className="text-xs font-medium text-muted">
+            Motivo <span className="font-normal text-subtle">(opcional)</span>
           </label>
           <Input
             id="blocked-label"
@@ -124,8 +124,8 @@ export function BlockedDatesList({
       )}
 
       {value.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-control border border-white/10 bg-white/[0.035] px-3 py-2.5 text-sm text-white/55">
-          <CalendarOff size={15} className="shrink-0 text-white/40" aria-hidden />
+        <p className="flex items-center gap-2 rounded-control border border-line bg-soft px-3 py-2.5 text-sm text-muted">
+          <CalendarOff size={15} className="shrink-0 text-subtle" aria-hidden />
           Nenhuma data bloqueada — o agente atende em todos os dias liberados na grade.
         </p>
       ) : (
@@ -135,20 +135,20 @@ export function BlockedDatesList({
             return (
               <li
                 key={b.date}
-                className={`flex items-center gap-2 rounded-control border border-white/10 bg-white/[0.035] px-3 py-2 text-sm ${
+                className={`flex items-center gap-2 rounded-control border border-line bg-soft px-3 py-2 text-sm ${
                   isPast ? "opacity-55" : ""
                 }`}
               >
                 <CalendarOff size={14} className="shrink-0 text-warn" aria-hidden />
-                <span className="font-mono text-xs text-white/85">{formatDate(b.date)}</span>
-                {b.label && <span className="truncate text-white/60">{b.label}</span>}
-                {isPast && <span className="text-xs text-white/40">· já passou</span>}
+                <span className="font-mono text-xs text-fg-soft">{formatDate(b.date)}</span>
+                {b.label && <span className="truncate text-muted">{b.label}</span>}
+                {isPast && <span className="text-xs text-subtle">· já passou</span>}
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => remove(b.date)}
                   aria-label={`Remover ${formatDate(b.date)}${b.label ? ` (${b.label})` : ""}`}
-                  className="ml-auto shrink-0 rounded p-1 text-white/45 outline-none transition-colors hover:text-danger focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-50"
+                  className="ml-auto shrink-0 rounded p-1 text-subtle outline-none transition-colors hover:text-danger focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-50"
                 >
                   <Trash2 size={14} aria-hidden />
                 </button>

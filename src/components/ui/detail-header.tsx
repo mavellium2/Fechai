@@ -18,10 +18,10 @@ export function DetailHeader({ back, title, badges, description, descriptionTitl
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-[1_1_20rem]">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="break-words font-display text-2xl font-semibold leading-tight text-ink panel:text-white">{title}</h1>
+            <h1 className="break-words font-display text-2xl font-semibold leading-tight text-fg">{title}</h1>
             {badges}
           </div>
-          <p title={descriptionTitle} className="mt-1 line-clamp-2 max-w-prose text-sm text-neutral panel:text-white/65">{description}</p>
+          <p title={descriptionTitle} className="mt-1 line-clamp-2 max-w-prose text-sm text-muted">{description}</p>
         </div>
         {actions}
       </div>

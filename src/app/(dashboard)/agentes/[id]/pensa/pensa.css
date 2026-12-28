@@ -1,6 +1,6 @@
 /* Como este agente pensa: tela de leitura, tokens do painel. */
-.pensa{--tenant-muted:#4d586d;display:flex;flex-direction:column;gap:24px;padding:24px 32px;max-width:960px;overflow:auto}
-[data-surface="dark"] .pensa{--tenant-muted:#b0b9ce}
+.pensa{display:flex;flex-direction:column;gap:24px;padding:24px 32px;max-width:960px;overflow:auto}
+[data-surface="light"] .pensa{--tenant-muted:#4d586d;--muted:var(--tenant-muted);--subtle:var(--tenant-muted)}
 .pensa-header{display:flex;align-items:center;gap:12px}
 .pensa-header h1{font-size:24px;font-weight:600;line-height:1.2}
 .pensa-header p,.pensa-nota{margin:4px 0 0;font-size:14px;color:var(--tenant-muted);max-width:65ch}

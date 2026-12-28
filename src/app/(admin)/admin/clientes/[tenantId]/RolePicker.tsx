@@ -55,10 +55,10 @@ export function RolePicker({ id, roles, selected, onChange, onCreate, disabled }
       {selected.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-2" aria-label="Funções escolhidas">
           {rolesOf(selected, roles).map((role) => (
-            <li key={role.id} className="flex items-center gap-1 rounded-full border border-white/15 bg-white/5 py-1 pl-3 pr-1 text-sm text-white">
+            <li key={role.id} className="flex items-center gap-1 rounded-full border border-line-strong bg-soft py-1 pl-3 pr-1 text-sm text-fg">
               {role.name}
               <button type="button" aria-label={`Tirar ${role.name}`} onClick={() => onChange(selected.filter((item) => item !== role.id))}
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-iris">
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-iris">
                 <X size={13} aria-hidden />
               </button>
             </li>
@@ -70,24 +70,24 @@ export function RolePicker({ id, roles, selected, onChange, onCreate, disabled }
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={onKeyDown}
         onChange={(event) => { setText(event.target.value); setActive(0); setOpen(true); }} />
       {open && (
-        <ul id={listId} role="listbox" aria-label="Funções" className="mt-1 max-h-44 overflow-y-auto rounded-control border border-white/10 bg-white/5 py-1">
+        <ul id={listId} role="listbox" aria-label="Funções" className="mt-1 max-h-44 overflow-y-auto rounded-control border border-line bg-soft py-1">
           {matches.map((role, index) => (
             <li key={role.id} id={`${listId}-${index}`} role="option" aria-selected={index === current}
               // mousedown: escolher antes de o campo perder o foco.
               onMouseDown={(event) => { event.preventDefault(); void choose(index); }} onMouseEnter={() => setActive(index)}
-              className={`${OPTION} ${index === current ? "bg-white/10 text-white" : "text-white/75"}`}>
+              className={`${OPTION} ${index === current ? "bg-raised text-fg" : "text-muted"}`}>
               {role.name}
             </li>
           ))}
           {canCreate && (
             <li id={`${listId}-${matches.length}`} role="option" aria-selected={current === matches.length}
               onMouseDown={(event) => { event.preventDefault(); void choose(matches.length); }} onMouseEnter={() => setActive(matches.length)}
-              className={`${OPTION} font-medium ${current === matches.length ? "bg-white/10 text-white" : "text-white/85"}`}>
+              className={`${OPTION} font-medium ${current === matches.length ? "bg-raised text-fg" : "text-fg-soft"}`}>
               <Plus size={14} aria-hidden />
               Criar função “{typed}”
             </li>
           )}
-          {!total && <li className="px-3 py-2 text-sm text-white/55">{typed ? "Essa função já foi escolhida." : "Digite para criar uma função."}</li>}
+          {!total && <li className="px-3 py-2 text-sm text-muted">{typed ? "Essa função já foi escolhida." : "Digite para criar uma função."}</li>}
         </ul>
       )}
     </div>

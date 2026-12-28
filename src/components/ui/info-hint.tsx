@@ -83,7 +83,7 @@ export function InfoHint({
         onFocus={show}
         onBlur={() => setOpen(false)}
         className={cn(
-          "rounded-full p-0.5 text-neutral/70 transition-colors",
+          "rounded-full p-0.5 text-subtle transition-colors",
           "hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris",
           "panel:text-subtle panel:hover:text-fg",
         )}

@@ -122,14 +122,14 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
       {evolutionEnabled && evolutionConfigured && (
         <Card id="whatsapp-qr" aria-label={`Números por QR code${unitSuffix}`} className="scroll-mt-6 p-0">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
-            <h2 className="font-display text-base font-semibold text-white">
+            <h2 className="font-display text-base font-semibold text-fg">
               {numbers.length > 1 ? `${numbers.length} números` : "Número"} por QR code
             </h2>
             {evolutionConnected && <AddWhatsappNumber unitId={unitId} />}
           </div>
           {/* Número que ainda precisa ler o código fica ACIMA da tabela; os conectados, na tabela. */}
           {pendingRows.length > 0 && (
-            <ul className="divide-y divide-white/20 border-t border-white/10">
+            <ul className="divide-y divide-line-strong border-t border-line">
               {pendingRows.map(renderNumber)}
             </ul>
           )}
@@ -137,22 +137,22 @@ export default async function WhatsappQrPage({ searchParams }: { searchParams: P
             <>
               <div
                 aria-hidden
-                className={`${NUMBER_ROW_GRID} max-md:hidden gap-x-4 border-t border-white/10 px-5 py-2 text-xs font-medium uppercase tracking-wide text-white/50`}
+                className={`${NUMBER_ROW_GRID} max-md:hidden gap-x-4 border-t border-line px-5 py-2 text-xs font-medium uppercase tracking-wide text-subtle`}
               >
                 <span className="text-center">Telefone</span>
                 <span className="text-center">Conectado desde</span>
                 <span className="text-center">Status</span>
                 <span className="text-center">Ações</span>
               </div>
-              <ul className="divide-y divide-white/20 border-t border-white/10">
+              <ul className="divide-y divide-line-strong border-t border-line">
                 {connectedRows.map(renderNumber)}
               </ul>
             </>
           )}
           {isSuperadmin && evolutionRow?.externalId && (
             // Ferramenta do suporte: discreta, no rodapé do cartão.
-            <details className="border-t border-white/10 px-5 py-3 text-sm">
-              <summary className="cursor-pointer text-white/60">Ferramentas de suporte</summary>
+            <details className="border-t border-line px-5 py-3 text-sm">
+              <summary className="cursor-pointer text-muted">Ferramentas de suporte</summary>
               <div className="mt-3">
                 <WhatsappHistoryRecovery initial={await readHistoryRecovery(tenantId)} />
               </div>

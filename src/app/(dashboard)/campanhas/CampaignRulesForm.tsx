@@ -37,8 +37,8 @@ type ReminderDraft = { amount: string; unit: string; template: string };
 
 const DEFAULT_REMINDER_TEXT = "Oi {{nome}}! Passando para lembrar da sua consulta em {{data}} às {{hora}}{{local}}.";
 
-const QUESTION = "font-display text-base font-semibold text-ink panel:text-white";
-const HELP = "text-sm text-neutral panel:text-white/60";
+const QUESTION = "font-display text-base font-semibold text-fg";
+const HELP = "text-sm text-muted";
 
 /**
  * As regras da campanha, em duas partes que salvam separado (o servidor junta
@@ -192,12 +192,12 @@ export function CampaignRulesForm({
             {dates.length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {dates.map((day) => (
-                  <li key={day} className="inline-flex items-center gap-1 rounded-full bg-iris/15 py-1 pl-3 pr-1 text-sm text-ink panel:text-white">
+                  <li key={day} className="inline-flex items-center gap-1 rounded-full bg-iris/15 py-1 pl-3 pr-1 text-sm text-fg">
                     {dayLabel(day)}
                     <button
                       type="button"
                       aria-label={`Tirar ${dayLabel(day)}`}
-                      className="inline-flex size-8 items-center justify-center rounded-full hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris panel:hover:bg-white/10"
+                      className="inline-flex size-8 items-center justify-center rounded-full hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
                       onClick={() => {
                         setDates((list) => list.filter((d) => d !== day));
                         setByDate((map) => Object.fromEntries(Object.entries(map).filter(([key]) => key !== day)));
@@ -230,7 +230,7 @@ export function CampaignRulesForm({
             </Field>
             {dates.length > 1 && (
               <details className="text-sm">
-                <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink panel:text-white">Algum dia tem horários diferentes?</summary>
+                <summary className="min-h-11 cursor-pointer py-3 font-medium text-fg">Algum dia tem horários diferentes?</summary>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {dates.map((day) => (
                     <Field key={day} label={dayLabel(day)} htmlFor={`${base}-d-${day}`} optional>
@@ -302,9 +302,9 @@ export function CampaignRulesForm({
                   : `Os mesmos lembretes da agenda da ${v.business}.`}
             </p>
             {reminders === "off" && (
-              <div className="flex items-start justify-between gap-4 rounded-control border border-ink/10 p-3 panel:border-white/15">
+              <div className="flex items-start justify-between gap-4 rounded-control border border-line-strong p-3">
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-ink panel:text-white">Pausar também os lembretes de quem não é da campanha</p>
+                  <p className="text-sm font-medium text-fg">Pausar também os lembretes de quem não é da campanha</p>
                   <p className={HELP}>
                     {!hasEnd
                       ? "Defina a data de fim da campanha para usar a pausa: é nela que os lembretes voltam sozinhos."
@@ -324,7 +324,7 @@ export function CampaignRulesForm({
             {reminders === "custom" && (
               <div className="space-y-3">
                 {custom.map((reminder, index) => (
-                  <div key={index} className="space-y-2 rounded-control border border-ink/10 p-3 panel:border-white/15">
+                  <div key={index} className="space-y-2 rounded-control border border-line-strong p-3">
                     <div className="flex flex-wrap items-end gap-2">
                       <Field label="Quanto antes" htmlFor={`${base}-r-${index}`}>
                         <Input
@@ -390,7 +390,7 @@ export function CampaignRulesForm({
           </div>
 
           <details className="text-sm">
-            <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink panel:text-white">Mais opções</summary>
+            <summary className="min-h-11 cursor-pointer py-3 font-medium text-fg">Mais opções</summary>
             <Field
               label="Manter as regras por mais alguns dias depois do fim"
               htmlFor={`${base}-grace`}
@@ -403,9 +403,9 @@ export function CampaignRulesForm({
         </fieldset>
       )}
 
-      <div className="space-y-2 rounded-control border border-ink/10 p-3 panel:border-white/15">
-        <p className="text-sm font-medium text-ink panel:text-white">Um lead desta campanha verá:</p>
-        <pre className="whitespace-pre-wrap break-words font-sans text-sm text-neutral panel:text-white/70">{preview}</pre>
+      <div className="space-y-2 rounded-control border border-line-strong p-3">
+        <p className="text-sm font-medium text-fg">Um lead desta campanha verá:</p>
+        <pre className="whitespace-pre-wrap break-words font-sans text-sm text-muted">{preview}</pre>
       </div>
 
       {editable && part === "agenda" && (

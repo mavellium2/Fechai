@@ -208,12 +208,12 @@ export function VoiceMessageRecorder({
         </Alert>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-control border border-white/15 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-control border border-line-strong px-3 py-2">
         {recording ? (
           <>
             <span
               role="status"
-              className="inline-flex items-center gap-2 font-mono text-sm tabular-nums text-white"
+              className="inline-flex items-center gap-2 font-mono text-sm tabular-nums text-fg"
             >
               <span aria-hidden className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" />
               Gravando {formatSeconds(seconds)}
@@ -256,7 +256,7 @@ export function VoiceMessageRecorder({
           </>
         ) : (
           <>
-            <span className="text-sm text-white/60">Preparando o microfone…</span>
+            <span className="text-sm text-muted">Preparando o microfone…</span>
             <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={discard}>
               Cancelar
             </Button>
@@ -265,7 +265,7 @@ export function VoiceMessageRecorder({
       </div>
 
       {recording && (
-        <p className="text-xs text-white/50">
+        <p className="text-xs text-subtle">
           O áudio vai na sua voz e é transcrito para o histórico. Máximo de 2 minutos.
         </p>
       )}

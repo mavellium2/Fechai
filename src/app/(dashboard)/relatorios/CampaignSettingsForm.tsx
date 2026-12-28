@@ -103,8 +103,8 @@ export function CampaignSettingsForm({ settings, questionsGroup }: {
 
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-ink panel:text-white/85">Enviar o relatório toda semana</p>
-          <p id={switchHint} className="mt-0.5 text-sm text-neutral panel:text-white/60">{target}</p>
+          <p className="text-sm font-medium text-fg-soft">Enviar o relatório toda semana</p>
+          <p id={switchHint} className="mt-0.5 text-sm text-muted">{target}</p>
         </div>
         <Switch checked={enabled} onCheckedChange={setEnabled} label={`Envio semanal: ${enabled ? "ligado" : "desligado"}`} describedBy={switchHint} />
       </div>
@@ -182,7 +182,7 @@ export function CampaignSendNowForm({ disabledReason, destination }: { disabledR
       <Button type="submit" variant="outline" loading={pending} loadingLabel="Enviando" disabled={Boolean(disabledReason)}>
         Enviar agora
       </Button>
-      <p className="text-sm text-neutral panel:text-white/60">
+      <p className="text-sm text-muted">
         {disabledReason ?? `Manda ${destination === "phone" ? "no seu número" : "no grupo"} agora, sem esperar o horário. Se já tiver saído hoje, o do horário marcado sai de novo.`}
       </p>
     </form>
@@ -221,7 +221,7 @@ export function CampaignHistoryImport({ history, canRequest, days }: {
       <Button type="submit" variant="outline" loading={pending || active} loadingLabel={active ? "Importando" : "Pedindo"} disabled={!canRequest}>
         {history.status === "done" ? "Importar de novo" : history.status === "failed" ? "Tentar de novo" : "Importar histórico"}
       </Button>
-      <p className="min-w-[14rem] flex-1 text-sm text-neutral panel:text-white/60">
+      <p className="min-w-[14rem] flex-1 text-sm text-muted">
         {message ?? `Lê as mensagens dos últimos ${days} dias do WhatsApp e liga cada lead ao anúncio de onde veio.`}
       </p>
     </form>

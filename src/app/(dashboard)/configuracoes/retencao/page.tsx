@@ -44,20 +44,20 @@ export default async function RetentionPage({ searchParams }: { searchParams: Pr
           <CardTitle action={<ButtonLink href={path + "?simular=1"} prefetch={false} variant="outline" size="sm">Simular agora</ButtonLink>}>
             Registros para revisão
           </CardTitle>
-          <p className="text-sm text-neutral">Revisão dos prazos · {draft.revision}</p>
-          {draft.lastPreviewAt && <p className="text-sm text-neutral">Última simulação diária registrada em {dateTimeLabel(draft.lastPreviewAt)}.</p>}
+          <p className="text-sm text-muted">Revisão dos prazos · {draft.revision}</p>
+          {draft.lastPreviewAt && <p className="text-sm text-muted">Última simulação diária registrada em {dateTimeLabel(draft.lastPreviewAt)}.</p>}
           {simular === "1" && !preview && <Alert tone="danger">Não foi possível concluir a simulação. Tente novamente.</Alert>}
           {preview && (
             <>
               <dl className="grid gap-4 sm:grid-cols-2">
                 {(Object.keys(RETENTION_PREVIEW_LABELS) as (keyof typeof RETENTION_PREVIEW_LABELS)[]).map((field) => preview[field] !== null && (
                   <div key={field} className="space-y-1">
-                    <dt className="text-sm text-neutral">{RETENTION_PREVIEW_LABELS[field]}</dt>
+                    <dt className="text-sm text-muted">{RETENTION_PREVIEW_LABELS[field]}</dt>
                     <dd className="font-medium">{preview[field]?.toLocaleString("pt-BR")}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="text-sm text-neutral">A idade do áudio usa a data da mensagem ou do comentário. Revise os vínculos com relatórios fechados antes de decidir o tratamento dos registros.</p>
+              <p className="text-sm text-muted">A idade do áudio usa a data da mensagem ou do comentário. Revise os vínculos com relatórios fechados antes de decidir o tratamento dos registros.</p>
             </>
           )}
         </Card>

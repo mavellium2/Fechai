@@ -57,7 +57,7 @@ export function LogsSearch({ values }: { values: LogFilterValues }) {
         <Search
           size={15}
           aria-hidden
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral panel:text-white/45"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
         />
         <Input
           {...fieldProps("busca-log")}

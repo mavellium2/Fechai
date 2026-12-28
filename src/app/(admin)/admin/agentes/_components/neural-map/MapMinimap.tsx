@@ -57,7 +57,7 @@ export function MapMinimap({ ref, shown, onMove }: { ref: Ref<MinimapHandle>; sh
   return (
     <canvas
       ref={canvas} aria-hidden width={WIDTH * 2} height={HEIGHT * 2} style={{ width: WIDTH, height: HEIGHT }}
-      className={cn("touch-none cursor-pointer rounded-control border panel:border-white/15 panel:bg-[#161a24]/90", !shown && "hidden")}
+      className={cn("touch-none cursor-pointer rounded-control border panel:border-line-strong panel:bg-[#1a192e]/90", !shown && "hidden")}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); go(event); }}
       onPointerMove={(event) => { if (event.buttons === 1) go(event); }}
     />

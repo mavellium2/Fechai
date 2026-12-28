@@ -160,8 +160,8 @@ export default async function AdminIaPage({
 
       {tab === "catalogo" && (
         <section aria-labelledby="catalogo-titulo">
-          <h3 id="catalogo-titulo" className="font-display text-lg font-semibold text-white">Modelos disponíveis</h3>
-          <p className="mb-4 mt-1 max-w-prose text-sm text-white/70">
+          <h3 id="catalogo-titulo" className="font-display text-lg font-semibold text-fg">Modelos disponíveis</h3>
+          <p className="mb-4 mt-1 max-w-prose text-sm text-muted">
             O escolhido aqui responde só enquanto não houver uma ordem montada em Quem responde.
             {embedding && ` Embeddings: ${embedding}.`}
             {meta &&

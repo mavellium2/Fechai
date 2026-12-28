@@ -176,11 +176,11 @@ export default async function ClientePage({ params, searchParams }: {
         />
         {selected && personTab !== "person-profile" ? (
           <Card className="settings-surface min-w-0 p-5 lg:p-6">
-            <header className="mb-5 flex items-center gap-4 border-b border-white/10 pb-5">
+            <header className="mb-5 flex items-center gap-4 border-b border-line pb-5">
               <PersonPhoto tenantId={tenant.id} person={selected} className="h-16 w-16" />
               <div className="min-w-0">
-                <h2 className="font-display break-words text-lg font-semibold text-white">{displayName(selected, roles)}</h2>
-                <p className="text-sm text-white/70">
+                <h2 className="font-display break-words text-lg font-semibold text-fg">{displayName(selected, roles)}</h2>
+                <p className="text-sm text-muted">
                   {personTab === "person-relationship" ? "Interno da Mavellium: o cliente não vê."
                     : selected.access ? `Entra no Fechai como ${selected.access}. Nome e e-mail são os do login.` : "Sem login no Fechai: o cadastro não dá acesso."}
                 </p>
@@ -202,18 +202,18 @@ export default async function ClientePage({ params, searchParams }: {
             href={(next, person) => `${base}?secao=fechai&periodo=${next}${person ? `&quem=${encodeURIComponent(person)}` : ""}`} />
         ) : (
           <Card className="settings-surface min-w-0 p-5 lg:p-6">
-            <header className="mb-5 flex flex-wrap items-center gap-5 border-b border-white/10 pb-5">
-              <span aria-hidden className="font-display flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full bg-iris text-2xl font-semibold text-paper">
+            <header className="mb-5 flex flex-wrap items-center gap-5 border-b border-line pb-5">
+              <span aria-hidden className="font-display flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full bg-iris-solid text-2xl font-semibold text-paper">
                 {name.trim().charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0">
-                <h2 className="font-display break-words text-lg font-semibold text-white">{name}</h2>
-                <p className="break-words text-sm text-white/70">
+                <h2 className="font-display break-words text-lg font-semibold text-fg">{name}</h2>
+                <p className="break-words text-sm text-muted">
                   {contacts.length
                     ? <>Contatos principais: {contacts.map((person, index) => `${index + 1}º ${displayName(person, roles)}`).join(" · ")}</>
                     : <>Sem contato principal. <Link href={`${base}?secao=equipe`} className="underline">Definir na Equipe</Link></>}
                 </p>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/55">
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                   <Badge>{planOf(tenant.planKey).name}</Badge>
                   <Badge tone={tenant.status === "suspended" ? "danger" : "success"}>{tenant.status === "suspended" ? "Suspenso" : "Ativo"}</Badge>
                   {[niche, place].filter(Boolean).join(" · ")}

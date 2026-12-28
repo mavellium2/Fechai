@@ -16,7 +16,7 @@ export function CampaignKeywordsForm({ campaignId, editable, keywords }: { campa
   const id = useId();
   return (
     <section className="space-y-3">
-      <h3 className="font-display text-base font-semibold text-ink panel:text-white">Palavras-chave</h3>
+      <h3 className="font-display text-base font-semibold text-fg">Palavras-chave</h3>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={async (event) => {

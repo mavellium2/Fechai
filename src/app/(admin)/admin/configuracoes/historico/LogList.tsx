@@ -108,8 +108,8 @@ export function LogList({
     <div className="space-y-6">
       {groupByDay(rows).map((day) => (
         <section key={day.key} aria-label={`Eventos: ${day.label}`}>
-          <h3 className="mb-2 text-sm font-semibold text-white first-letter:uppercase">{day.label}</h3>
-          <ul className="divide-y divide-white/10 rounded-surface border border-white/10 bg-white/5">
+          <h3 className="mb-2 text-sm font-semibold text-fg first-letter:uppercase">{day.label}</h3>
+          <ul className="divide-y divide-line rounded-surface border border-line bg-soft">
             {day.rows.map((row) => (
               <LogItem
                 key={row.id}

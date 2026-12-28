@@ -97,7 +97,7 @@ export function BroadcastList({
             <div className="relative w-full sm:w-64">
               <Search
                 size={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
                 aria-hidden
               />
               <Input
@@ -180,7 +180,7 @@ export function BroadcastList({
       )}
 
       {data.pages > 1 && (
-        <div className="flex items-center justify-between gap-3 text-sm text-white/60">
+        <div className="flex items-center justify-between gap-3 text-sm text-muted">
           <span>
             {data.total} disparos · página {data.page} de {data.pages}
           </span>
@@ -226,13 +226,13 @@ function CampaignCard({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={href}
-              className="font-display text-lg font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+              className="font-display text-lg font-semibold text-fg underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
             >
               {c.name}
             </Link>
             <Badge tone={state.tone}>{state.label}</Badge>
           </div>
-          <p className="mt-1 text-xs text-white/60">
+          <p className="mt-1 text-xs text-muted">
             {c.templateName && <>{c.templateName} · </>}
             {c.status === "draft"
               ? `${c.total} contatos · criado em ${formatDate(c.createdAt, c.timezone)}`

@@ -89,12 +89,12 @@ export function TriagePanel({ triage }: { triage: TriageSummary }) {
         />
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-surface border border-ink/10 bg-white p-4 panel:border-white/10 panel:bg-white/5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-surface border border-line bg-surface p-4 sm:p-6">
         <div className="min-w-0">
-          <p className="font-mono text-micro uppercase tracking-[0.2em] text-neutral panel:text-white/55">
+          <p className="font-mono text-micro uppercase tracking-[0.2em] text-muted">
             Triagem do agente
           </p>
-          <p className="mt-2 max-w-prose text-sm text-neutral panel:text-white/55">
+          <p className="mt-2 max-w-prose text-sm text-muted">
             {screened === 0 ? (
               <>
                 Nenhum contato foi filtrado neste período. Quando o agente
@@ -119,16 +119,16 @@ export function TriagePanel({ triage }: { triage: TriageSummary }) {
         </div>
 
         <div className="shrink-0 text-right">
-          <p className="text-sm text-neutral panel:text-white/55">Custo do atendimento</p>
+          <p className="text-sm text-muted">Custo do atendimento</p>
           {hasCost ? (
-            <p className="font-display text-xl font-bold tabular-nums text-ink panel:text-white">
+            <p className="font-display text-xl font-bold tabular-nums text-fg">
               {triage.minutesPerLead} min
             </p>
           ) : (
-            <p className="text-sm text-neutral panel:text-white/55">não definido</p>
+            <p className="text-sm text-muted">não definido</p>
           )}
           {hasCost && (
-            <p className="text-xs text-neutral panel:text-white/55">
+            <p className="text-xs text-muted">
               a {formatBRL(triage.hourlyCostCents!)}/hora
             </p>
           )}
@@ -142,10 +142,10 @@ export function TriagePanel({ triage }: { triage: TriageSummary }) {
       {triage.byReason.length > 0 ? (
         <Card>
           <div className="mb-4">
-            <h3 className="font-display text-base font-semibold text-ink panel:text-white">
+            <h3 className="font-display text-base font-semibold text-fg">
               Por que foram filtrados
             </h3>
-            <p className="mt-1 text-sm text-neutral panel:text-white/55">
+            <p className="mt-1 text-sm text-muted">
               O motivo que o agente registrou ao encerrar cada conversa.
             </p>
           </div>
@@ -176,14 +176,14 @@ export function TriagePanel({ triage }: { triage: TriageSummary }) {
           close();
         }}
         aria-labelledby="custo-atendimento-titulo"
-        className="m-auto w-[min(28rem,92vw)] rounded-surface border border-white/15 bg-ink p-6 text-white backdrop:bg-ink/70"
+        className="m-auto w-[min(28rem,92vw)] rounded-surface border border-line-strong bg-overlay p-6 text-fg backdrop:bg-ink/70"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id="custo-atendimento-titulo" className="font-display text-lg font-semibold">
               Custo do atendimento
             </h2>
-            <p className="mt-1 text-sm text-white/55">
+            <p className="mt-1 text-sm text-muted">
               Quanto custa atender um contato à mão. É o que converte a triagem
               do agente em tempo e dinheiro.
             </p>
@@ -192,7 +192,7 @@ export function TriagePanel({ triage }: { triage: TriageSummary }) {
             type="button"
             onClick={close}
             aria-label="Fechar"
-            className="shrink-0 rounded-control p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+            className="shrink-0 rounded-control p-1 text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
           >
             <X size={18} aria-hidden />
           </button>
@@ -242,7 +242,7 @@ export function TriagePanel({ triage }: { triage: TriageSummary }) {
             />
           </Field>
 
-          <p className="flex items-start gap-2 text-xs text-white/55">
+          <p className="flex items-start gap-2 text-xs text-muted">
             <Clock size={14} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               A economia é uma estimativa: multiplica os contatos filtrados por

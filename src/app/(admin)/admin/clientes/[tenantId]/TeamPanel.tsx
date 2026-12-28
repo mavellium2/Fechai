@@ -25,7 +25,7 @@ export function TeamPanel({ tenantId, people, roles, history }: { tenantId: stri
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-white">Equipe do cliente</h3>
+        <h3 className="text-sm font-semibold text-fg">Equipe do cliente</h3>
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" aria-haspopup="dialog" onClick={() => setAdding(true)}>
             <Plus size={14} aria-hidden />
@@ -35,7 +35,7 @@ export function TeamPanel({ tenantId, people, roles, history }: { tenantId: stri
         </div>
       </div>
       {people.length === 0 ? (
-        <p className="rounded-lg border border-white/10 p-4 text-sm text-white/70">
+        <p className="rounded-lg border border-line p-4 text-sm text-muted">
           Ninguém cadastrado ainda. Adicione quem decide, quem atende e quem são os contatos principais, mesmo sem login no Fechai.
         </p>
       ) : (
@@ -43,30 +43,30 @@ export function TeamPanel({ tenantId, people, roles, history }: { tenantId: stri
           <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
             <caption className="sr-only">Pessoas da equipe do cliente</caption>
             <thead>
-              <tr className="border-b border-white/10 text-xs text-white/55">
+              <tr className="border-b border-line text-xs text-muted">
                 {["Nome", "Função", "Na compra", "Acesso ao Fechai"].map((label) => <th key={label} scope="col" className="pb-2 pr-4 font-medium">{label}</th>)}
               </tr>
             </thead>
             <tbody>
               {people.map((person) => (
-                <tr key={personKey(person)} onClick={() => router.push(personHref(base, person))} className="cursor-pointer border-t border-white/10 transition-colors first:border-t-0 hover:bg-white/5">
+                <tr key={personKey(person)} onClick={() => router.push(personHref(base, person))} className="cursor-pointer border-t border-line transition-colors first:border-t-0 hover:bg-raised">
                   <th scope="row" className="py-3 pr-4 font-medium">
                     <Link href={personHref(base, person)} onClick={(event) => event.stopPropagation()} className="flex items-center gap-3 rounded-control focus-visible:ring-2 focus-visible:ring-iris">
                       <Avatar person={person} className="h-10 w-10 text-xs" />
                       <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-2 text-white">
+                      <span className="flex flex-wrap items-center gap-2 text-fg">
                         {displayName(person, roles)}
                         {person.contactRank && <Badge tone="iris">{person.contactRank}º contato</Badge>}
                         {!person.active && <Badge tone="danger">Desativado</Badge>}
                       </span>
-                      <span className="block text-xs font-normal text-white/55">
+                      <span className="block text-xs font-normal text-muted">
                         {[person.phone && maskPhone(person.phone), person.email !== person.name && person.email, person.birthDate && `Nasc. ${calendarDateLabel(person.birthDate)}`].filter(Boolean).join(" · ")}
                       </span>
                       </span>
                     </Link>
                   </th>
-                  <td className="py-3 pr-4 text-white/70">{personText("jobRoleIds", person.jobRoleIds, roles) ?? "—"}</td>
-                  <td className="py-3 pr-4 text-white/70">{personText("buyingRole", person.buyingRole) ?? "—"}</td>
+                  <td className="py-3 pr-4 text-muted">{personText("jobRoleIds", person.jobRoleIds, roles) ?? "—"}</td>
+                  <td className="py-3 pr-4 text-muted">{personText("buyingRole", person.buyingRole) ?? "—"}</td>
                   <td className="py-3 pr-4" onClick={person.access ? undefined : (event) => event.stopPropagation()}>
                     {person.access ? <Badge>{person.access}</Badge>
                       : <NewUser tenantId={tenantId} person={{ id: person.id!, name: person.name, email: person.email }} label="Criar acesso" />}

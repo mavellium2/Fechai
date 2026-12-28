@@ -24,7 +24,7 @@ export function PasteContacts({
 
   return (
     <div className="space-y-3">
-      <label htmlFor="broadcast-paste" className="block text-sm text-white/80">
+      <label htmlFor="broadcast-paste" className="block text-sm text-fg-soft">
         Um contato por linha: telefone e, se quiser, o nome
       </label>
       <Textarea
@@ -37,7 +37,7 @@ export function PasteContacts({
         className="font-mono text-sm"
         aria-describedby="broadcast-paste-help"
       />
-      <p id="broadcast-paste-help" className="text-xs text-white/60">
+      <p id="broadcast-paste-help" className="text-xs text-muted">
         Separe o nome com vírgula, ponto e vírgula ou tabulação. Também dá para
         copiar as colunas de telefone e nome direto do Excel ou do Google
         Planilhas e colar aqui. Inclua o DDI (55 no Brasil).
@@ -45,8 +45,8 @@ export function PasteContacts({
 
       {lines.length > 0 && (
         <div className="space-y-2 text-sm" aria-live="polite">
-          <p className="text-white/70">
-            <span className="font-semibold text-white">{valid}</span>{" "}
+          <p className="text-muted">
+            <span className="font-semibold text-fg">{valid}</span>{" "}
             {valid === 1 ? "número reconhecido" : "números reconhecidos"}
             {invalid.length > 0 && (
               <>
@@ -66,7 +66,7 @@ export function PasteContacts({
           </p>
           {missingCountry > 0 && (
             <div className="flex flex-wrap items-center gap-3 rounded-control border border-warn/30 bg-warn/10 p-3">
-              <p className="flex-1 text-white/80">
+              <p className="flex-1 text-fg-soft">
                 {missingCountry === 1
                   ? "1 número parece brasileiro sem o 55."
                   : `${missingCountry} números parecem brasileiros sem o 55.`}
@@ -82,12 +82,12 @@ export function PasteContacts({
             </div>
           )}
           {invalid.length > 0 && (
-            <ul className="max-h-32 space-y-1 overflow-auto text-xs text-white/60">
+            <ul className="max-h-32 space-y-1 overflow-auto text-xs text-muted">
               {invalid.slice(0, 20).map((l) =>
                 l.ok ? null : (
                   <li key={l.line}>
                     Linha {l.line}:{" "}
-                    <span className="font-mono text-white/80">{l.text}</span>{" "}
+                    <span className="font-mono text-fg-soft">{l.text}</span>{" "}
                     — telefone não reconhecido
                   </li>
                 ),

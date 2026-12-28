@@ -34,11 +34,11 @@ export function UnitsPanel({ units, agents, limitReached, limitText }: {
   const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-4">
-      <ul className="divide-y divide-white/5">
+      <ul className="divide-y divide-line">
         {units.map((unit) => <UnitRow key={unit.id} unit={unit} agents={agents} />)}
       </ul>
       {limitReached
-        ? <p className="text-sm text-white/60">O plano da conta permite {limitText}. Para abrir outra, fale com o suporte para mudar de plano.</p>
+        ? <p className="text-sm text-muted">O plano da conta permite {limitText}. Para abrir outra, fale com o suporte para mudar de plano.</p>
         : adding
           ? <UnitForm agents={agents} onDone={() => setAdding(false)} />
           : <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>Nova unidade</Button>}
@@ -55,12 +55,12 @@ function UnitRow({ unit, agents }: { unit: UnitRowData; agents: Option[] }) {
     <li className="space-y-3 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-white">
+          <p className="flex flex-wrap items-center gap-2 text-fg">
             <span className="truncate">{unit.name}</span>
             {unit.isPrimary && <Badge tone="iris">Principal</Badge>}
             {!unit.active && <Badge tone="danger">Desativada</Badge>}
           </p>
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-subtle">
             {agentName ? `Responde: ${agentName}` : "Responde: o agente principal da conta"}
             {unit.clinicorpBusinessId ? ` · Clinicorp: unidade ${unit.clinicorpBusinessId}` : ""}
           </p>
@@ -88,7 +88,7 @@ function UnitForm({ unit, agents, onDone }: { unit?: UnitRowData; agents: Option
   const [agentId, setAgentId] = useState(unit?.agentId ?? "");
 
   return (
-    <form action={formAction} className="space-y-3 rounded-lg border border-white/10 p-3">
+    <form action={formAction} className="space-y-3 rounded-lg border border-line p-3">
       {unit && <input type="hidden" name="unitId" value={unit.id} />}
       <Field label="Nome" htmlFor={nameId}>
         <Input {...fieldProps(nameId)} name="name" defaultValue={unit?.name ?? ""} maxLength={80} required />

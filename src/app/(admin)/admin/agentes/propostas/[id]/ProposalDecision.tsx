@@ -48,9 +48,9 @@ export function ProposalDecision({ proposalId }: { proposalId: string }) {
   }
 
   return (
-    <section className="rounded-surface border border-white/10 bg-white/5 p-6">
-      <h2 className="font-display text-lg font-semibold text-white">Decisão</h2>
-      <p className="mt-1 text-sm text-white/60">
+    <section className="rounded-surface border border-line bg-soft p-6">
+      <h2 className="font-display text-lg font-semibold text-fg">Decisão</h2>
+      <p className="mt-1 text-sm text-muted">
         Aprovar grava a mudança no agente, agora. Recusar não altera nada e guarda o motivo.
       </p>
 
@@ -61,7 +61,7 @@ export function ProposalDecision({ proposalId }: { proposalId: string }) {
         </Button>
       </div>
 
-      <div className="mt-6 border-t border-white/10 pt-5">
+      <div className="mt-6 border-t border-line pt-5">
         <Field
           label="Motivo da recusa"
           htmlFor={`${uid}-reason`}

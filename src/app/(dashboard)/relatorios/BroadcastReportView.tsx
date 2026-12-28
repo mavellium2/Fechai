@@ -64,7 +64,7 @@ export function BroadcastReportView({ report, sort, selected, hrefFor }: {
       <div id="funil"><ReportFunnel steps={steps} description={chosen
         ? `${chosen.name}. Recibos de leitura são opcionais, então as respostas podem superar as leituras confirmadas.`
         : "Todos os disparos do período. Escolha um disparo na lista para ver suas etapas. Recibos de leitura são opcionais."} /></div>
-      {chosen && <Link href={hrefFor({ sort })} className="text-sm font-medium text-iris underline panel:text-white">Mostrar funil de todos os disparos</Link>}
+      {chosen && <Link href={hrefFor({ sort })} className="text-sm font-medium text-iris underline">Mostrar funil de todos os disparos</Link>}
       <Card>
         <CardTitle>Disparos confirmados</CardTitle>
         <FilterTabs label="Ordenar disparos" active={order?.key ?? "recent"}
@@ -73,21 +73,21 @@ export function BroadcastReportView({ report, sort, selected, hrefFor }: {
         <div className="hidden lg:block">
           <table className="w-full table-fixed text-left text-sm">
             <caption className="sr-only">Resultados por disparo</caption>
-            <thead><tr className="border-b border-ink/10 panel:border-white/15">
+            <thead><tr className="border-b border-line-strong">
               <th scope="col" className="w-1/4 pb-2">Disparo</th>
               {metrics.map(({ key, label }) => <th key={key} scope="col" className="break-words px-1 pb-2 text-right">{label}</th>)}
             </tr></thead>
-            <tbody>{rows.map((row) => <tr key={row.id} className="border-b border-ink/10 panel:border-white/10">
+            <tbody>{rows.map((row) => <tr key={row.id} className="border-b border-line">
               <th scope="row" className="py-3 font-medium"><BroadcastLinks row={row} funnelHref={hrefFor({ sort, selected: row.id })} /></th>
               {metrics.map((metric) => <td key={metric.key} className="px-1 text-right tabular-nums">{display(metric.read(row), metric.percent)}</td>)}
             </tr>)}</tbody>
           </table>
         </div>
-        <ul className="divide-y divide-ink/10 panel:divide-white/10 lg:hidden">
+        <ul className="divide-y divide-line lg:hidden">
           {rows.map((row) => <li key={row.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
             <BroadcastLinks row={row} funnelHref={hrefFor({ sort, selected: row.id })} />
             <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-              {metrics.map((metric) => <div key={metric.key}><dt className="text-neutral panel:text-white/65">{metric.label}</dt>
+              {metrics.map((metric) => <div key={metric.key}><dt className="text-muted">{metric.label}</dt>
                 <dd className="font-medium tabular-nums">{display(metric.read(row), metric.percent)}</dd></div>)}
             </dl>
           </li>)}
@@ -97,7 +97,7 @@ export function BroadcastReportView({ report, sort, selected, hrefFor }: {
         <CardTitle>Saúde dos disparos</CardTitle>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           {[ ["Falhas de envio", totals.failed], ["Envios sem confirmação", totals.unknown], ["Falhas de entrega", totals.deliveryFailed] ].map(([label, value]) => (
-            <div key={label}><dt className="text-neutral panel:text-white/65">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd></div>
+            <div key={label}><dt className="text-muted">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd></div>
           ))}
         </dl>
       </Card>
@@ -107,8 +107,8 @@ export function BroadcastReportView({ report, sort, selected, hrefFor }: {
 
 function BroadcastLinks({ row, funnelHref }: { row: Row; funnelHref: string }) {
   return <div className="min-w-0 space-y-1 pr-2">
-    <Link href={`/disparos/${row.id}`} className="block break-words font-semibold text-iris underline-offset-4 hover:underline panel:text-white">{row.name}</Link>
-    {row.confirmedAt && <p className="text-xs text-neutral panel:text-white/65">{formatInZone(row.confirmedAt, "America/Sao_Paulo")}</p>}
-    <Link href={`${funnelHref}#funil`} aria-label={`Ver funil de ${row.name}`} className="inline-flex min-h-11 items-center text-xs text-iris underline panel:text-white/80">Ver funil</Link>
+    <Link href={`/disparos/${row.id}`} className="block break-words font-semibold text-iris underline-offset-4 hover:underline">{row.name}</Link>
+    {row.confirmedAt && <p className="text-xs text-muted">{formatInZone(row.confirmedAt, "America/Sao_Paulo")}</p>}
+    <Link href={`${funnelHref}#funil`} aria-label={`Ver funil de ${row.name}`} className="inline-flex min-h-11 items-center text-xs text-iris underline">Ver funil</Link>
   </div>;
 }

@@ -12,7 +12,7 @@ export function ButtonRow({ buttons }: { buttons?: TemplateButton[] }) {
       {buttons.map((b, i) => (
         <li
           key={i}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-sm font-medium text-iris shadow-sm"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-raised px-3 py-2 text-sm font-medium text-iris shadow-sm"
         >
           {b.type === "URL" ? <ExternalLink size={14} aria-hidden /> : <Reply size={14} aria-hidden />}
           <span className="truncate">{b.text}</span>

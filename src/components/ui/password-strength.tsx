@@ -56,7 +56,7 @@ export function PasswordStrength({ password }: { password: string }) {
             key={r.id}
             className={cn(
               "flex items-start gap-1.5 text-xs leading-relaxed",
-              r.ok ? "text-success" : "text-neutral",
+              r.ok ? "text-success" : "text-muted",
             )}
           >
             {r.ok ? (

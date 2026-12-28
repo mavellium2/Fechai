@@ -75,20 +75,20 @@ export function SidePanel({
       aria-label={title}
       className={cn(
         "m-0 ml-auto h-dvh max-h-dvh w-full max-w-full border-l p-0 sm:w-[28rem]",
-        "border-white/10 bg-ink text-white backdrop:bg-ink/70",
+        "border-line bg-overlay text-fg backdrop:bg-ink/70",
         "open:flex open:flex-col",
       )}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-white/10 p-5">
+      <header className="flex items-start justify-between gap-4 border-b border-line p-5">
         <div className="min-w-0">
           <h2 className="font-display truncate text-lg font-semibold">{title}</h2>
-          {subtitle && <div className="mt-1 text-sm text-white/55">{subtitle}</div>}
+          {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar painel"
-          className="shrink-0 rounded-control p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
+          className="shrink-0 rounded-control p-1.5 text-muted transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris"
         >
           <X size={18} aria-hidden />
         </button>
@@ -99,7 +99,7 @@ export function SidePanel({
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
 
       {footer && (
-        <footer className="border-t border-white/10 p-5">{footer}</footer>
+        <footer className="border-t border-line p-5">{footer}</footer>
       )}
     </dialog>
   );

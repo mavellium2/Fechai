@@ -25,11 +25,11 @@ export function FilterPills<T extends string | null>({ options, value, onChange,
               size === "sm" ? "text-xs" : "text-sm leading-5",
               on
                 ? "border-signal/60 bg-signal/10 text-signal-ink panel:text-signal"
-                : "border-ink/10 text-neutral hover:text-ink panel:border-white/10 panel:text-white/65 panel:hover:text-white",
+                : "border-line text-muted hover:text-fg",
             )}
           >
             {option.label}
-            {option.count !== undefined && <span className="ml-2 tabular-nums opacity-70">{option.count.toLocaleString("pt-BR")}</span>}
+            {option.count !== undefined && <span className="ml-2 tabular-nums opacity-90">{option.count.toLocaleString("pt-BR")}</span>}
           </button>
         );
       })}
